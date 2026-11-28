@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-28: Layout chosen (end of Phase 0a)
+
+- **Lesson pages:** variant C. A meta strip under the title (path, stage, tier, prerequisites, courses), plus a per-path sidebar and prev/next links on lesson pages only.
+- **Landing page:** three large cards (UC course, learning on my own, how the guide is organized). Clicking a card opens its content in a full-width panel below the row ("panels" look, from option C1).
+- **Path index:** stages shown as numbered circles on a vertical timeline. Each stage expands to list its lessons; extension lessons carry a badge ("timeline" look, from option C2).
+- **Course pages:** weeks in one compact table, each row showing the week's title, its intent, and quick Slides / Notebook / Lab links. Expanding a week shows objectives, then three columns: lessons with Colab notebooks, the Tuesday lecture slides and notebook, and the lab and cheat sheet. Project weeks are highlighted ("timeline" look, from option C2).
+- **Data lives in front matter:** stage intents go in each path's `_metadata.yml`, the `weeks:` list on each course page, and a `notebook:` field on each lesson. A Lua filter builds the views, reading each lesson's title and Colab link from the lesson itself.
+- **Next:** promote `layout-prototypes/` with profile `c` into the Phase 1 scaffold, then start the Phase 0b audit.
+
 ## 2026-11-28: Planning session
 
 - **Deadline:** BANA 4080 and 7025 are taught from the new site in Spring 2027 (early January). The work through Phase 2 (migrating the wrangling and ml paths) must be done by then. The Phase 2b rewrite, the ml-systems path, and full CI continue during the semester.

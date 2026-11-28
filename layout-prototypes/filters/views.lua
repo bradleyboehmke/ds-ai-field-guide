@@ -9,7 +9,8 @@
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
 --                           the lesson files themselves
 --
--- `field-guide.views` picks the look: "panels" (default) or "timeline".
+-- `field-guide.views` picks the look, "panels" or "timeline": either one string
+-- for every view, or a map {landing, paths, courses}.
 
 local function str(x)
   if x == nil then return nil end
@@ -39,6 +40,7 @@ end
 local CHEV = '<span class="fg-chev" aria-hidden="true"></span>'
 
 local style = "panels"
+local styles = {}
 local docdir = "."
 local doc_meta = nil
 local needs_script = false
@@ -60,7 +62,7 @@ local function reveal(div)
     end
   end
   needs_script = true
-  return pandoc.Div(cards, { class = "fg-reveal fg-style-" .. style })
+  return pandoc.Div(cards, { class = "fg-reveal fg-style-" .. (styles.landing or style) })
 end
 
 -- ---------- path stages ----------
@@ -81,7 +83,7 @@ local function path_stages()
     end
   end
 
-  local out = { '<div class="fg-rows fg-stages fg-style-' .. style .. '">' }
+  local out = { '<div class="fg-rows fg-stages fg-style-' .. (styles.paths or style) .. '">' }
   for i, st in ipairs(doc_meta.stages or {}) do
     local lessons = groups[i] or {}
     table.sort(lessons, function(a, b) return a.order < b.order end)
@@ -109,7 +111,7 @@ local function link(href, text, cls)
 end
 
 local function course_weeks()
-  local out = { '<div class="fg-rows fg-weeks fg-style-' .. style .. '">' }
+  local out = { '<div class="fg-rows fg-weeks fg-style-' .. (styles.courses or style) .. '">' }
   for _, w in ipairs(doc_meta.weeks or {}) do
     local num = str(w.week)
     local lecture = w.lecture or {}
@@ -193,7 +195,12 @@ local SCRIPT = [[
 function Pandoc(doc)
   doc_meta = doc.meta
   local cfg = doc.meta["field-guide"] or {}
-  style = str(cfg.views) or "panels"
+  local v = cfg.views
+  if type(v) == "table" and v.t == nil and (v.landing or v.paths or v.courses) then
+    styles = { landing = str(v.landing), paths = str(v.paths), courses = str(v.courses) }
+  else
+    style = str(v) or "panels"
+  end
   if quarto and quarto.doc and quarto.doc.input_file then
     docdir = pandoc.path.directory(quarto.doc.input_file)
   end
