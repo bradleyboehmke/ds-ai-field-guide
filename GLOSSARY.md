@@ -1,0 +1,45 @@
+# Data Science & AI Field Guide
+
+A single website that holds UC data science and AI teaching content once, organized by subject into paths, with thin course pages that sequence that content for a specific class.
+
+## Language
+
+### Content
+
+**Path**:
+An ordered sequence of stages on one subject (e.g. wrangling, ml, ml-systems, ai-engineering). Paths hold the content.
+_Avoid_: Track, book, course (for the content itself)
+
+**Stage**:
+A position within a path's order, holding one or more lessons in a fixed order.
+_Avoid_: Module, step, unit, theme
+
+**Lesson**:
+A page that sits on a path, within a stage. Every lesson is either core or extension.
+_Avoid_: Chapter, write-up, path page, page (too broad)
+
+**Core lesson**:
+A lesson that is required by at least one course and stays stable during a semester.
+_Avoid_: Required, main
+
+**Extension lesson**:
+An optional lesson, linked from the core lesson it extends.
+_Avoid_: Optional, bonus, appendix
+
+### Courses
+
+**Course page**:
+A thin page for one UC course that sequences links into paths, week by week, plus that course's projects, labs, and slides. Grades, policies, and deadlines stay in Canvas.
+_Avoid_: Syllabus, course site
+
+**Week**:
+A slot in a course page's schedule. Weeks belong to courses, never to paths.
+_Avoid_: Module, session
+
+### Legacy
+
+**Module** / **Chapter**:
+Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content.
+
+**Theme**:
+A grouping in the ai-engineering-notes site. Each theme with a stage becomes a stage of the ai-engineering path; themes without one become extension lessons.
