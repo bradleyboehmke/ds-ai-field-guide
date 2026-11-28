@@ -1,0 +1,41 @@
+---
+title: "Random forests"
+description: "Combine many decision trees to cut variance, and read out-of-bag error and feature importance."
+tier: core
+stage: 1
+order: 2
+prerequisites:
+  - text: "Decision trees"
+    href: decision-trees.qmd
+courses: [bana-4080]
+---
+
+::: {.callout-note title="Follow along in Colab"}
+Run every example in the [companion notebook](#) as you read.
+:::
+
+## Concept
+
+A single tree is unstable: small changes in the data can change its splits. A random forest trains hundreds of trees on bootstrap samples, each considering a random subset of features at every split, and averages their votes.
+
+## Hands-on
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+
+rf = RandomForestClassifier(n_estimators=500, oob_score=True, random_state=42)
+rf.fit(X_train, y_train)
+rf.oob_score_
+```
+
+```
+0.8412
+```
+
+## AI in practice
+
+Worked example to come.
+
+## Going deeper
+
+Nothing yet.

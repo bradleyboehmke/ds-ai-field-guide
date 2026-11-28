@@ -1,0 +1,155 @@
+---
+title: "Manipulating data"
+description: "Rename columns, compute new variables, handle missing values, and apply functions to columns."
+tier: core
+stage: 2
+order: 2
+prerequisites:
+  - text: "Subsetting data"
+    href: subsetting-data.qmd
+  - text: "DataFrames"
+    href: dataframes.qmd
+courses: [bana-7025, bana-4080]
+---
+
+> *"A significant amount of time is spent on data preparation: loading, cleaning, transforming, and rearranging."* — Wes McKinney, *Python for Data Analysis*
+
+::: {.callout-note title="Follow along in Colab"}
+Run every example in the [companion notebook](#) as you read.
+:::
+
+By the end of this lesson, you will be able to:
+
+- Rename and reformat column names
+- Add, drop, and overwrite columns
+- Find and fill missing values
+- Apply your own functions to columns with `.apply()` and `.map()`
+
+## Concept
+
+Raw data almost never arrives analysis-ready. Column names have spaces, prices are in the wrong units, and some values are missing. Manipulating data means changing the table's shape and contents, deliberately and reproducibly, so that every later step can trust it.
+
+### Why naming comes first
+
+Consistent `snake_case` names let you use dot access (`ames.sale_price`), avoid quoting, and make code easier to read. Fix names once, at the top of your script, and everything downstream benefits.
+
+### Missing values are information
+
+A missing `Garage Area` might mean "no garage", not "unknown". Before you fill anything, decide what missing *means* for that column.
+
+## Hands-on
+
+### Renaming columns
+
+```python
+ames.columns = (
+    ames.columns
+        .str.lower()
+        .str.replace(" ", "_")
+)
+ames.columns[:6]
+```
+
+```
+Index(['order', 'pid', 'ms_subclass', 'ms_zoning', 'lot_frontage', 'lot_area'], dtype='object')
+```
+
+::: {.callout-ai title="Using AI here"}
+Renaming is a good task to hand off. Give the assistant the column list (`list(ames.columns)`) and your naming rule. Check that it didn't silently drop or merge columns: the count before and after should match.
+:::
+
+### Computing new columns
+
+```python
+ames["price_per_sqft"] = ames["saleprice"] / ames["gr_liv_area"]
+ames[["saleprice", "gr_liv_area", "price_per_sqft"]].describe()
+```
+
+| | saleprice | gr_liv_area | price_per_sqft |
+|---|---|---|---|
+| count | 2930.0 | 2930.0 | 2930.0 |
+| mean | 180796.1 | 1499.7 | 121.3 |
+| std | 79886.7 | 505.5 | 32.5 |
+| min | 12789.0 | 334.0 | 15.4 |
+| 25% | 129500.0 | 1126.0 | 99.8 |
+| 50% | 160000.0 | 1442.0 | 120.4 |
+| 75% | 213500.0 | 1742.8 | 140.0 |
+| max | 755000.0 | 5642.0 | 276.3 |
+
+### Handling missing values
+
+```python
+missing = ames.isna().sum().sort_values(ascending=False)
+missing[missing > 0].head()
+```
+
+```
+pool_qc         2917
+misc_feature    2824
+alley           2732
+fence           2358
+fireplace_qu    1422
+dtype: int64
+```
+
+```python
+ames["garage_area"] = ames["garage_area"].fillna(0)
+```
+
+::: {.callout-ai-challenge title="AI challenge: impute lot frontage"}
+**Task.** Ask your AI assistant to fill missing `lot_frontage` values with the median frontage *of the same neighborhood*.
+
+**Verify before you accept it:**
+
+- [ ] `ames["lot_frontage"].isna().sum()` is `0` afterwards (or explain any that remain).
+- [ ] The row count is still 2,930.
+- [ ] For one neighborhood, compute the median by hand and confirm the filled values match.
+- [ ] Non-missing values are unchanged: compare against a copy taken before the fill.
+
+```python
+assert len(ames) == 2930
+assert (before.dropna(subset=["lot_frontage"])["lot_frontage"]
+        == ames.loc[before["lot_frontage"].notna(), "lot_frontage"]).all()
+```
+
+::: {.callout-note collapse="true" title="What to watch for"}
+- Using the overall median instead of the per-neighborhood median.
+- `groupby().transform("median")` vs `groupby().median()`: the second changes the shape and breaks the assignment.
+- Overwriting the column before you saved a copy to compare against.
+:::
+:::
+
+### Applying functions
+
+```python
+def size_band(sqft):
+    if sqft < 1000:
+        return "small"
+    elif sqft < 2000:
+        return "medium"
+    return "large"
+
+ames["size_band"] = ames["gr_liv_area"].apply(size_band)
+ames["size_band"].value_counts()
+```
+
+```
+size_band
+medium    2032
+small      491
+large      407
+Name: count, dtype: int64
+```
+
+## AI in practice
+
+**Scenario.** A marketing analyst needs a clean extract of Ames sales for a pricing dashboard: snake_case names, price per square foot, and no missing garage data.
+
+1. **Prompt.** "Here are my column names and the first 5 rows. Write pandas code to rename columns to snake_case, add `price_per_sqft`, and fill missing `garage_area` with 0."
+2. **Output.** The assistant's code ran, but it computed `price_per_sqft` from `lot_area` instead of `gr_liv_area`.
+3. **Check.** The median came out near 16, not the 120 expected from local listings.
+4. **Fix.** Corrected the denominator and added an assertion that the median falls between 80 and 200.
+
+## Going deeper
+
+- [Method chaining](method-chaining.qmd): write the steps above as one readable pipeline.

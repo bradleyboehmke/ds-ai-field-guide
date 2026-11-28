@@ -1,0 +1,63 @@
+---
+title: "Importing data"
+description: "Read CSV, Excel, and JSON files into pandas and confirm that what loaded is what you expected."
+tier: core
+stage: 1
+order: 1
+prerequisites:
+  - text: "Python basics"
+courses: [bana-7025, bana-4080]
+---
+
+::: {.callout-note title="Follow along in Colab"}
+Run every example in the [companion notebook](#) as you read.
+:::
+
+## Concept
+
+Almost every analysis starts with a file someone else made. Before you can clean or model anything, you need to get that file into a DataFrame and confirm it arrived intact: the right number of rows, the columns you expected, and types that make sense.
+
+pandas gives you one reader per format, and they all follow the same pattern: a path in, a DataFrame out.
+
+| Format | Reader | Typical source |
+|---|---|---|
+| CSV | `pd.read_csv()` | Exports from databases and spreadsheets |
+| Excel | `pd.read_excel()` | Files shared by business teams |
+| JSON | `pd.read_json()` | Web APIs |
+
+## Hands-on
+
+```python
+import pandas as pd
+
+ames = pd.read_csv("data/ames_raw.csv")
+ames.shape
+```
+
+```
+(2930, 82)
+```
+
+That's 2,930 houses and 82 columns. Check a few rows before trusting it:
+
+```python
+ames.head(3)
+```
+
+| Order | PID | MS SubClass | MS Zoning | Lot Frontage | Lot Area | SalePrice |
+|---|---|---|---|---|---|---|
+| 1 | 0526301100 | 20 | RL | 141.0 | 31770 | 215000 |
+| 2 | 0526350040 | 20 | RH | 80.0 | 11622 | 105000 |
+| 3 | 0526351010 | 20 | RL | 81.0 | 14267 | 172000 |
+
+::: {.callout-ai title="Using AI here"}
+Ask your assistant to write the import code, but give it the first few lines of the raw file and tell it the delimiter and encoding if you know them. Assistants often guess the wrong separator for semicolon-delimited European exports.
+:::
+
+## AI in practice
+
+A short worked example will go here: asking an assistant to load a messy Excel export with two header rows, checking the result with `.shape` and `.dtypes`, and fixing the `header=` argument it got wrong.
+
+## Going deeper
+
+Nothing yet.

@@ -1,0 +1,39 @@
+---
+title: "Method chaining"
+description: "Write multi-step transformations as one readable pipeline with .assign(), .pipe(), and parentheses."
+tier: extension
+stage: 2
+order: 3
+extends:
+  text: "Manipulating data"
+  href: manipulating-data.qmd
+courses: [bana-7025]
+---
+
+## Concept
+
+Each step in [Manipulating data](manipulating-data.qmd) reassigned `ames`. Method chaining writes the same steps as one expression, top to bottom, with no intermediate variables to get out of sync.
+
+## Hands-on
+
+```python
+clean = (
+    pd.read_csv("data/ames_raw.csv")
+      .rename(columns=lambda c: c.lower().replace(" ", "_"))
+      .assign(price_per_sqft=lambda d: d.saleprice / d.gr_liv_area,
+              garage_area=lambda d: d.garage_area.fillna(0))
+      .query("saleprice > 0")
+)
+```
+
+::: {.callout-ai title="Using AI here"}
+Ask the assistant to convert your step-by-step script into a chain, then diff the two results with `pd.testing.assert_frame_equal`.
+:::
+
+## AI in practice
+
+Worked example to come.
+
+## Going deeper
+
+Nothing yet.

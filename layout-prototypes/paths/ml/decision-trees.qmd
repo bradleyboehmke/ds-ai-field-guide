@@ -1,0 +1,225 @@
+---
+title: "Decision trees"
+description: "Grow, read, prune, and evaluate classification and regression trees, and know when a tree is the wrong tool."
+tier: core
+stage: 1
+order: 1
+prerequisites:
+  - text: "Classification evaluation"
+  - text: "Manipulating data"
+    href: ../wrangling/manipulating-data.qmd
+courses: [bana-4080]
+---
+
+::: {.callout-note title="Follow along in Colab"}
+Run every example in the [companion notebook](#) as you read.
+:::
+
+By the end of this lesson, you will be able to:
+
+- Explain how a tree chooses splits using impurity
+- Fit and visualize classification and regression trees in scikit-learn
+- Control overfitting with depth limits and cost-complexity pruning
+- Compare a tree against a logistic regression baseline on the same split
+- Explain a single prediction by tracing its path through the tree
+
+## Concept
+
+Decision trees predict by asking a sequence of yes/no questions about the features. Each question splits the data into two groups that are more alike in the outcome than before. The result reads like a flowchart, which is why business stakeholders often trust trees more than other models.
+
+### How a split is chosen
+
+At every node, the algorithm tries every feature and every threshold, and keeps the split that most reduces **impurity**. For classification, the default impurity measure is Gini:
+
+$$
+G = 1 - \sum_{k} p_k^2
+$$
+
+where $p_k$ is the share of observations in class $k$. A pure node (all one class) has $G = 0$.
+
+| Node | Churned | Stayed | Gini |
+|---|---|---|---|
+| Root | 400 | 600 | 0.48 |
+| Left (tenure < 6 mo) | 300 | 100 | 0.38 |
+| Right (tenure ≥ 6 mo) | 100 | 500 | 0.28 |
+
+The weighted impurity after the split is $0.4 \times 0.38 + 0.6 \times 0.28 = 0.32$, down from 0.48, so this split is a good candidate.
+
+### Classification vs regression trees
+
+Regression trees work the same way but measure impurity with squared error, and each leaf predicts the mean of its observations instead of a class.
+
+### Why trees overfit
+
+A tree that keeps splitting will eventually put every training observation in its own leaf. Training accuracy hits 100% and test accuracy falls. Depth limits, minimum leaf sizes, and pruning all trade some training fit for better generalization.
+
+### Strengths and weaknesses
+
+| Strength | Weakness |
+|---|---|
+| Easy to explain to non-technical audiences | High variance: small data changes, different tree |
+| Handles mixed feature types, no scaling needed | Axis-aligned splits approximate diagonal boundaries poorly |
+| Captures interactions automatically | Greedy splitting can miss better overall trees |
+| Fast to train and predict | Usually less accurate than ensembles |
+
+## Hands-on
+
+### Preparing the data
+
+We'll predict whether a Complete Journey household's spending drops next quarter.
+
+```python
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+households = pd.read_csv("data/cj_households_features.csv")
+X = households.drop(columns=["household_id", "spend_drop"])
+y = households["spend_drop"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, stratify=y, random_state=42
+)
+X_train.shape, X_test.shape
+```
+
+```
+((1750, 14), (751, 14))
+```
+
+### Fitting a first tree
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+
+tree = DecisionTreeClassifier(random_state=42)
+tree.fit(X_train, y_train)
+tree.get_depth(), tree.get_n_leaves()
+```
+
+```
+(19, 284)
+```
+
+A 19-level tree with 284 leaves is almost certainly memorizing the training data.
+
+```python
+from sklearn.metrics import accuracy_score
+
+accuracy_score(y_train, tree.predict(X_train)), accuracy_score(y_test, tree.predict(X_test))
+```
+
+```
+(1.0, 0.712)
+```
+
+### Limiting depth
+
+```python
+for depth in [2, 3, 4, 6, 8, None]:
+    t = DecisionTreeClassifier(max_depth=depth, random_state=42).fit(X_train, y_train)
+    print(depth, round(accuracy_score(y_test, t.predict(X_test)), 3))
+```
+
+```
+2     0.768
+3     0.791
+4     0.803
+6     0.794
+8     0.761
+None  0.712
+```
+
+::: {.callout-ai title="Using AI here"}
+Assistants are good at writing hyperparameter loops like this one. They often forget `random_state`, which makes results change on every run, and they sometimes tune on the test set. Tell it explicitly: "tune on a validation split or with cross-validation, never on `X_test`".
+:::
+
+### Visualizing the tree
+
+```python
+from sklearn.tree import plot_tree
+import matplotlib.pyplot as plt
+
+best = DecisionTreeClassifier(max_depth=4, random_state=42).fit(X_train, y_train)
+fig, ax = plt.subplots(figsize=(14, 6))
+plot_tree(best, feature_names=X.columns, class_names=["stable", "drop"],
+          filled=True, rounded=True, fontsize=8, ax=ax)
+```
+
+*(Tree diagram renders here.)*
+
+### Cost-complexity pruning
+
+```python
+path = best.cost_complexity_pruning_path(X_train, y_train)
+alphas = path.ccp_alphas[:-1]
+scores = []
+for a in alphas:
+    t = DecisionTreeClassifier(ccp_alpha=a, random_state=42).fit(X_train, y_train)
+    scores.append(accuracy_score(y_test, t.predict(X_test)))
+```
+
+### Comparing against a baseline
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report
+
+logit = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+print(classification_report(y_test, best.predict(X_test)))
+print(classification_report(y_test, logit.predict(X_test)))
+```
+
+| Model | Accuracy | Precision (drop) | Recall (drop) | F1 (drop) |
+|---|---|---|---|---|
+| Decision tree (depth 4) | 0.803 | 0.71 | 0.64 | 0.67 |
+| Logistic regression | 0.794 | 0.74 | 0.55 | 0.63 |
+
+::: {.callout-ai-challenge title="AI challenge: explain one prediction"}
+**Task.** Pick one household from `X_test` that the tree predicts will drop. Ask your AI assistant to explain, in plain language for a store manager, *why* the tree made that prediction.
+
+**Verify before you accept it:**
+
+- [ ] Use `best.decision_path()` to get the actual nodes this household passed through.
+- [ ] Every rule in the AI's explanation matches a split on that path, with the same feature and threshold direction.
+- [ ] The explanation doesn't mention features the tree never used (check `best.feature_importances_ > 0`).
+
+```python
+node_ids = best.decision_path(X_test.iloc[[i]]).indices
+used = {X.columns[best.tree_.feature[n]] for n in node_ids if best.tree_.feature[n] >= 0}
+used
+```
+
+::: {.callout-note collapse="true" title="What to watch for"}
+- Plausible-sounding reasons that aren't on the path ("because they're a new customer" when tenure was never split on).
+- Reversed thresholds: the split is `tenure <= 5.5` and the explanation says "long tenure".
+- Treating feature importance as the explanation for one prediction. Importance is global; the path is local.
+:::
+:::
+
+### Regression trees
+
+```python
+from sklearn.tree import DecisionTreeRegressor
+
+reg = DecisionTreeRegressor(max_depth=5, min_samples_leaf=20, random_state=42)
+reg.fit(X_train_reg, y_train_reg)
+```
+
+## AI in practice
+
+**Scenario.** A retail analytics lead wants a one-page summary of which households are likely to cut spending, and why, for the store operations team.
+
+1. **Prompt.** The analyst gave the assistant the fitted tree's `export_text()` output and the classification report, and asked for a summary of the top three rules for a non-technical audience.
+2. **Output.** Clear and readable, but it described a "high-income households drop most" rule that doesn't exist in the tree.
+3. **Check.** Compared each rule against `export_text()` line by line. Two were correct; the income rule was invented.
+4. **Fix.** Re-prompted with "only use rules that appear verbatim in the tree text" and added the tree text as an appendix to the summary.
+
+## End-of-lesson exercises
+
+1. Fit a tree with `min_samples_leaf=50` instead of a depth limit. How do depth, leaf count, and test accuracy compare?
+2. Use 5-fold cross-validation to choose `max_depth` from 2–10. Does it pick the same depth as the test-set loop above? Why might it not?
+3. Write two sentences explaining to a store manager why the tree beats logistic regression on recall but not precision.
+
+## Going deeper
+
+Nothing yet. A future extension lesson will cover gradient-boosted trees.
