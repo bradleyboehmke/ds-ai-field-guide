@@ -1,0 +1,210 @@
+-- views.lua: interactive views built from front matter.
+--
+--   ::: {.fg-reveal}        landing cards; each child ::: {.fg-panel title="" teaser=""}
+--                           is a big box that reveals its content when clicked
+--   ::: {.path-stages}      path index: one expandable row per stage (stages come
+--   :::                     from the folder's _metadata.yml), lessons read from the
+--                           lesson files' front matter
+--   ::: {.course-weeks}     course page: one expandable row per entry in the page's
+--   :::                     `weeks:` front matter; lesson titles/notebooks come from
+--                           the lesson files themselves
+--
+-- `field-guide.views` picks the look: "panels" (default) or "timeline".
+
+local function str(x)
+  if x == nil then return nil end
+  return pandoc.utils.stringify(x)
+end
+
+local function esc(s)
+  s = s or ""
+  s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
+  return s
+end
+
+local function to_html(h)
+  return (h:gsub("%.qmd$", ".html"))
+end
+
+local function read_front_matter(path)
+  local f = io.open(path, "r")
+  if not f then return nil end
+  local txt = f:read("a")
+  f:close()
+  local yaml = txt:match("^%-%-%-\r?\n(.-)\r?\n%-%-%-")
+  if not yaml then return nil end
+  return pandoc.read("---\n" .. yaml .. "\n---\n", "markdown").meta
+end
+
+local CHEV = '<span class="fg-chev" aria-hidden="true"></span>'
+
+local style = "panels"
+local docdir = "."
+local doc_meta = nil
+local needs_script = false
+
+-- ---------- landing reveal cards ----------
+local function reveal(div)
+  local cards = {}
+  local i = 0
+  for _, child in ipairs(div.content) do
+    if child.t == "Div" and child.classes:includes("fg-panel") then
+      i = i + 1
+      local id = "fg-panel-" .. i
+      local head = pandoc.RawBlock("html",
+        '<button class="fg-card-head" type="button" aria-expanded="false" aria-controls="' .. id .. '">' ..
+        '<span class="fg-card-title">' .. esc(child.attributes.title) .. '</span>' ..
+        '<span class="fg-card-teaser">' .. esc(child.attributes.teaser) .. '</span>' .. CHEV .. '</button>')
+      local body = pandoc.Div(child.content, { id = id, class = "fg-card-body", hidden = "" })
+      table.insert(cards, pandoc.Div({ head, body }, { class = "fg-card" }))
+    end
+  end
+  needs_script = true
+  return pandoc.Div(cards, { class = "fg-reveal fg-style-" .. style })
+end
+
+-- ---------- path stages ----------
+local function path_stages()
+  local groups = {}
+  for _, file in ipairs(pandoc.system.list_directory(docdir)) do
+    if file:match("%.qmd$") and file ~= "index.qmd" then
+      local m = read_front_matter(pandoc.path.join({ docdir, file }))
+      if m and m.tier then
+        local s = tonumber(str(m.stage))
+        groups[s] = groups[s] or {}
+        table.insert(groups[s], {
+          title = str(m.title), desc = str(m.description) or "",
+          tier = str(m.tier), order = tonumber(str(m.order)) or 99,
+          href = to_html(file),
+        })
+      end
+    end
+  end
+
+  local out = { '<div class="fg-rows fg-stages fg-style-' .. style .. '">' }
+  for i, st in ipairs(doc_meta.stages or {}) do
+    local lessons = groups[i] or {}
+    table.sort(lessons, function(a, b) return a.order < b.order end)
+    local n = #lessons
+    table.insert(out, '<details class="fg-row">')
+    table.insert(out, '<summary><span class="fg-num">' .. i .. '</span><span class="fg-head">' ..
+      '<span class="fg-title">' .. esc(str(st.title)) .. '</span>' ..
+      '<span class="fg-intent">' .. esc(str(st.intent)) .. '</span></span>' ..
+      '<span class="fg-count">' .. n .. (n == 1 and " lesson" or " lessons") .. '</span>' .. CHEV .. '</summary>')
+    table.insert(out, '<ol class="fg-items">')
+    for _, l in ipairs(lessons) do
+      local badge = l.tier == "extension" and ' <span class="badge-tier badge-extension">extension</span>' or ""
+      table.insert(out, '<li><a href="' .. l.href .. '">' .. esc(l.title) .. '</a>' .. badge ..
+        '<span class="fg-desc">' .. esc(l.desc) .. '</span></li>')
+    end
+    table.insert(out, '</ol></details>')
+  end
+  table.insert(out, '</div>')
+  return pandoc.RawBlock("html", table.concat(out, "\n"))
+end
+
+-- ---------- course weeks ----------
+local function link(href, text, cls)
+  return '<a href="' .. esc(href) .. '"' .. (cls and (' class="' .. cls .. '"') or "") .. '>' .. esc(text) .. '</a>'
+end
+
+local function course_weeks()
+  local out = { '<div class="fg-rows fg-weeks fg-style-' .. style .. '">' }
+  for _, w in ipairs(doc_meta.weeks or {}) do
+    local num = str(w.week)
+    local lecture = w.lecture or {}
+    local lab = w.lab
+    local quick = {}
+    if lecture.slides then table.insert(quick, link(str(lecture.slides), "Slides")) end
+    if lecture.notebook then table.insert(quick, link(str(lecture.notebook), "Notebook")) end
+    if lab then table.insert(quick, link(str(lab.href), "Lab")) end
+    if w.project then table.insert(quick, link(str(w.project.href), "Project brief")) end
+
+    table.insert(out, '<details class="fg-row' .. (w.project and " fg-project" or "") .. '">')
+    table.insert(out, '<summary><span class="fg-num fg-week">Week ' .. esc(num) .. '</span><span class="fg-head">' ..
+      '<span class="fg-title">' .. esc(str(w.title)) .. '</span>' ..
+      '<span class="fg-intent">' .. esc(str(w.intent)) .. '</span></span>' ..
+      '<span class="fg-quick">' .. table.concat(quick, "") .. '</span>' .. CHEV .. '</summary>')
+    table.insert(out, '<div class="fg-week-body">')
+
+    if w.project then
+      table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
+      table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+    else
+      if w.objectives then
+        table.insert(out, '<p class="fg-label">By the end of the week you will be able to</p><ul class="fg-objectives">')
+        for _, o in ipairs(w.objectives) do table.insert(out, '<li>' .. esc(str(o)) .. '</li>') end
+        table.insert(out, '</ul>')
+      end
+      table.insert(out, '<div class="fg-cols">')
+      -- Read
+      table.insert(out, '<section><p class="fg-label">Read</p><ul class="fg-links">')
+      for _, href in ipairs(w.lessons or {}) do
+        local h = str(href)
+        local m = read_front_matter(pandoc.path.normalize(pandoc.path.join({ docdir, h }))) or {}
+        local nb = m.notebook and (' ' .. link(str(m.notebook), "Colab", "fg-sub")) or ""
+        table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. nb .. '</li>')
+      end
+      table.insert(out, '</ul></section>')
+      -- Tuesday lecture
+      table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
+      if lecture.slides then table.insert(out, '<li>' .. link(str(lecture.slides), "Week " .. num .. " slides") .. '</li>') end
+      if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Your Turn notebook") .. ' <span class="fg-sub">Colab</span></li>') end
+      table.insert(out, '</ul></section>')
+      -- Lab + reference
+      table.insert(out, '<section><p class="fg-label">Lab</p><ul class="fg-links">')
+      if lab then table.insert(out, '<li>' .. link(str(lab.href), str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
+      if w.cheatsheet then table.insert(out, '<li>' .. link(str(w.cheatsheet.href), str(w.cheatsheet.title)) .. '</li>') end
+      table.insert(out, '</ul></section>')
+      table.insert(out, '</div>')
+    end
+    table.insert(out, '</div></details>')
+  end
+  table.insert(out, '</div>')
+  return pandoc.RawBlock("html", table.concat(out, "\n"))
+end
+
+local SCRIPT = [[
+<script>
+{
+  document.querySelectorAll('.fg-reveal').forEach(function (r) {
+    var cards = Array.prototype.slice.call(r.querySelectorAll('.fg-card'));
+    cards.forEach(function (c) {
+      c.querySelector('.fg-card-head').addEventListener('click', function () {
+        var open = !c.classList.contains('is-open');
+        cards.forEach(function (o) {
+          o.classList.remove('is-open');
+          o.querySelector('.fg-card-head').setAttribute('aria-expanded', 'false');
+          o.querySelector('.fg-card-body').hidden = true;
+        });
+        if (open) {
+          c.classList.add('is-open');
+          c.querySelector('.fg-card-head').setAttribute('aria-expanded', 'true');
+          c.querySelector('.fg-card-body').hidden = false;
+        }
+        r.classList.toggle('has-open', open);
+      });
+    });
+  });
+}
+</script>
+]]
+
+function Pandoc(doc)
+  doc_meta = doc.meta
+  local cfg = doc.meta["field-guide"] or {}
+  style = str(cfg.views) or "panels"
+  if quarto and quarto.doc and quarto.doc.input_file then
+    docdir = pandoc.path.directory(quarto.doc.input_file)
+  end
+
+  doc.blocks = doc.blocks:walk({
+    Div = function(el)
+      if el.classes:includes("fg-reveal") then return reveal(el) end
+      if el.classes:includes("path-stages") then return path_stages() end
+      if el.classes:includes("course-weeks") then return course_weeks() end
+    end,
+  })
+  if needs_script then doc.blocks:insert(pandoc.RawBlock("html", SCRIPT)) end
+  return doc
+end
