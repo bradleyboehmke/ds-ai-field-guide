@@ -2,6 +2,12 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: Wrangling stage 5 migrated (Phase 2)
+
+- **Lessons:** 4080 chapters 13–15 are now `data-viz-pandas`, `advanced-data-viz` and `exploratory-data-analysis` in stage 5 (Visualization and EDA). Prose and code are unchanged. Only the front matter and the Colab and GitHub links changed.
+- **Companion notebooks:** `data-viz-pandas.ipynb`, `advanced-data-viz.ipynb` and `exploratory-data-analysis.ipynb`. Only the Colab badge changed.
+- **Cheat sheet:** the module 5 cheat sheet is now `resources/cheatsheets/visualization-eda.qmd`, linked from the Resources page.
+
 ## 2026-11-29: Wrangling stage 4 migrated (Phase 2)
 
 - **Lessons:** 4080 chapters 10–12 are now `manipulating-data` (replacing its placeholder), `aggregating-data` and `joining-data` in stage 4 (Manipulating data). Prose and code are unchanged. Only these changed:
