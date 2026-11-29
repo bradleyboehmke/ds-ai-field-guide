@@ -196,7 +196,9 @@ local function resource_groups()
     table.insert(out, '<ul class="fg-cards">')
     for _, it in ipairs(items) do
       local tag = it.tag and ('<span class="fg-tag">' .. esc(str(it.tag)) .. '</span>') or ""
-      table.insert(out, '<li>' .. link(to_html(str(it.href) or "#"), str(it.title)) .. tag ..
+      -- Items without an href aren't published yet: show the name, not a dead link.
+      local name = it.href and link(to_html(str(it.href)), str(it.title)) or ('<span class="fg-soon-item">' .. esc(str(it.title)) .. '</span>')
+      table.insert(out, '<li>' .. name .. tag ..
         '<span class="fg-desc">' .. esc(str(it.desc)) .. '</span></li>')
     end
     table.insert(out, '</ul></details>')

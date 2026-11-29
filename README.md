@@ -20,6 +20,13 @@ cd ds-ai-field-guide
 quarto preview
 ```
 
+Lesson code runs in each path's own environment. To re-run it after editing a lesson:
+
+```bash
+make wrangling   # or: make ml (runs that path's code, updates _freeze/)
+make site        # renders the whole site from the stored results
+```
+
 Each path has its own Python environment, `paths/<path>/pyproject.toml`, managed with uv (`cd paths/wrangling && uv sync`). The wrangling and ml environments are pinned to BANA 4080's working versions.
 
 ## Repository layout
