@@ -9,388 +9,619 @@ prerequisites:
     href: jupyter-notebooks.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-structures.ipynb"
+resources:
+  - widgets/list-playground.js
+  - widgets/list-playground.css
 ---
 
-In the real world, we rarely work with individual pieces of data. Whether we’re analyzing a dataset, building a model, or writing a simulation, we typically work with collections of data. Python provides several built-in ways to store and organize these collections. These tools are called **data structures**.
-
-In this chapter, you will learn how to:
-
-- Store and manipulate groups of values using lists
-- Work with tuples, which are similar to lists but immutable
-- Use dictionaries to associate keys with values
-- Understand why data structures matter in real-world data science
-- Get a preview of NumPy arrays, an advanced data structure used in numerical computing
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-structures.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Data Structures Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-structures.ipynb).
+::: {.callout-tip title="In short"}
+A data structure holds many values under one name, so you don't need a separate variable for every exam score or every house. Python has three you'll use constantly. A list keeps items in order and lets you change them. A tuple keeps items in order and never changes. A dictionary looks each value up by a label, called a key, instead of by position. The catch is that positions start at 0, not 1, and many list methods change the list itself instead of giving you a new one.
 :::
 
-## Why Data Structures?
+## Lists
 
-Imagine you want to store the test scores of a student across multiple exams. Instead of creating separate variables for each score, it makes more sense to group them together:
+Say you want to store a student's four exam scores. You could make four variables, but then every calculation has to name all four. A **list** puts them under one name, in order:
 
 ```{python}
-# instead of this
+#| label: why-lists
 grade_1 = 85
 grade_2 = 90
 grade_3 = 88
 grade_4 = 92
 
-# more convenient to group them together like this
-grades = [85, 90, 88, 92]
+grades = [85, 90, 88, 92]   # the same four values, under one name
+print(grades)
 ```
 
-This approach allows you to access, modify, and analyze data more efficiently. That’s the power of data structures: they help us organize and operate on collections of data.
+To make a list, put the items in square brackets, separated by commas. A list can hold any type, and even a mix of types. Its order is the order you typed:
 
-Python includes different types of data structures that allow us to organize data with specific characteristics suited to the task at hand. For example, some data structures preserve the order of elements, while others do not. Some allow us to modify their contents (mutable), and others do not (immutable). Still others let us associate labels or keys with each item, such as names linked to phone numbers. Choosing the right data structure depends on how we need to access and manage the data.
+```{python}
+#| label: list-create
+temps = [79, 83, 81, 89, 78]          # five days of high temperatures
+names = ["Jordan", "Taylor", "Sam"]
+mixed = ["blue", 42, True, 3.14]
+print(mixed)
+```
+
+Prefer video? This short walkthrough introduces all three structures in this lesson.
 
 {{< video https://youtu.be/Tce-cR8afkY?si=ao5rmdhbp4Wpu7X9 >}}
 
-Building on this, each structure in Python has tradeoffs that make it more suitable for specific situations. If you need to keep track of items in a particular order and expect the data to change, a list might be ideal. If you want to store a fixed grouping of values like GPS coordinates, a tuple ensures the data remains unchanged. And when you need to link one piece of information to another—like a person’s name to their phone number—a dictionary’s key-value format is the perfect tool. Understanding these attributes helps you pick the right structure for the task and write more efficient, readable code.
+Each item has a position, called its **index**, and you get an item by putting its index in square brackets. Python counts from 0, so the first item is at index 0. Negative indexes count back from the end, so `-1` is always the last item:
 
-::: {.callout-note}
-Think about a recent experience filling out an online form. 
-
-* What types of data did you need to input? 
-* Do you think this data should be stored in a structure that allows for changes (mutability)? 
-* Does the order of the data matter for how it's used or displayed? Were there any key-value pairs—like a name linked to an email address—that need to be stored and accessed together?
-:::
-
-## Lists: Ordered and Mutable
-
-### What is a List?
-
-A list is an ordered, changeable collection of items. You can add, remove, or modify elements in a list. Lists are among the most commonly used data structures in Python due to their flexibility and ease of use. When you need to keep items in a specific order—like daily stock prices, game scores, or survey responses—a list is often the right choice.
-
-Lists are mutable, meaning you can change their contents after they’re created. This makes them ideal for scenarios where your data updates frequently, such as tracking website visits or logging sensor readings.
-
-### Creating Lists
-
-To create a list, use square brackets `[]` and separate items with commas. Lists can hold values of any type: numbers, strings, Booleans, or even other lists. Here are three simple examples:
+![](images/data-structures-index.svg){fig-alt="The list temps holds 79, 83, 81, 89 and 78. Their positions are 0 to 4 counting from the front, and -5 to -1 counting from the back. temps[0] is 79 and temps[-1] is 78."}
 
 ```{python}
-fruits = ['apple', 'banana', 'cherry']
-scores = [85, 90, 88, 92]
-mixed = ['blue', 42, True, 3.14]
+#| label: list-index
+print(temps[0])    # the first day
+print(temps[1])    # the second day, not the first
+print(temps[-1])   # the last day
 ```
 
-The order in which you define the elements is preserved. We can see this when we evaluate a list - the output will always be in the same order as it was input:
+This is the same rule you used for characters in a string in [Python Basics](python-basics.qmd#values-and-types). Ask for a position that doesn't exist and Python stops with an error. A five-item list has indexes 0 to 4, so `5` is one past the end:
 
 ```{python}
-mixed
-```
-
-This makes lists especially helpful for keeping track of sequences where position matters, such as chronological data or ranked preferences. Because lists are mutable, you can also build them incrementally as your data grows or changes during the course of a program.
-
-### Accessing List Items
-
-To access a specific item in a list, you use **indexing** - which uses brackets (`[]`) along with the specified location. So, say we want to get the first item from a list:
-
-```{python}
-fruits[1]
-```
-
-Wait a minute! Shouldn’t `fruits[1]` give the first item in the list? It seems to give the second. This is because indexing in Python starts at zero.
-
-::: {.callout-important}
-## Zero-based Indexing
-
-Python uses zero-based indexing, which means that the first element in a list has an index of 0, the second has an index of 1, and so on. You can also use negative indexing to count from the end of the list, where -1 is the last item, -2 is the second-to-last, etc.
-
-```{python}
-print(fruits[0])   # first item
-print(fruits[1])   # second item
-print(fruits[-1])  # last item
-```
-
-**Fun reading:** [Why Python uses 0-based indexing](https://python-history.blogspot.com/2013/10/why-python-uses-0-based-indexing.html)
-:::
-
-Understanding indexing is essential because it affects how you loop through lists, retrieve elements, and manipulate values. For example, if you mistakenly assume that indexing starts at 1, you might accidentally skip or mislabel elements in your data, or you may specify an invalid location which will raise an error like the following:
-
-```{python}
+#| label: list-index-error
 #| error: true
-
-fruits[4]
+temps[5]
 ```
 
-### Modifying Lists
+::: {.notebook-only}
+**Try it:** change `5` to `4`, then to `-5`. Which day does each one give?
 
-Once a list is created, you can change its contents easily. This mutability makes lists incredibly useful for situations where your data evolves over time. You can add new items using methods like `.append()` or change existing elements by assigning new values using their index.
-
-```{python}
-fruits.append('orange')
-fruits[1] = 'blueberry'
-
-fruits
-```
-
-These operations reflect how dynamic lists can be—whether you're updating a list of customer names, recording daily measurements, or tracking items in a to-do list, lists let you adjust your data in place without rebuilding the structure from scratch.
-
-### Common List Operations
-
-Lists come with many built-in functions and methods that make it easy to analyze and manipulate data. These operations can help you answer questions like: How many elements are in the list? Does it contain a specific item? Can I sort or remove items from it?
-
-```{python}
-#| eval: false
-#| 
-len(fruits)            # 4 (returns the number of elements in the list)
-'apple' in fruits      # True (checks if 'apple' is in the list)
-fruits.remove('apple') # removes the first occurrence of 'apple'
-fruits.sort()          # sorts the list in place (alphabetically or numerically)
-fruits.pop()           # removes and returns the last item
-```
-
-These methods are especially useful in data wrangling tasks, such as filtering survey responses, cleaning up logs, or ranking scores.
-
-::: {.callout-tip}
-You can find many other list operations here: <https://docs.python.org/3/tutorial/datastructures.html#data-structures>
-:::
-
-### Use Cases
-
-* Time series data
-* Collections of records (e.g., names, prices, grades)
-* Maintaining a dynamic list of inputs that might grow or shrink over time
-* Storing results from computations or simulations
-* Collecting user inputs or responses in interactive programs
-* And others!
-
-### Knowledge Check
-
-::: {.callout}
-## Try It!
-
-Say the last 5 days had daily high temperatures of 79, 83, 81, 89, 78. 
-
-1. Store these values in a list. 
-2. Now add a new item to this list that represents today's high temp of 85. 
-3. Next, suppose the first day's reading was inaccurate and the actual high temp was 76 — update that value in the list. 
-4. Finally, sort the list to see the temperatures in ascending order.
-:::
-
-## Tuples: Ordered and Immutable
-
-### What is a Tuple?
-
-A tuple is similar to a list in that it is an ordered collection of items. However, unlike lists, tuples are **immutable**, meaning their contents cannot be changed after creation. This immutability makes tuples useful for representing fixed sets of data that should not be altered during a program's execution.
-
-::: {.callout-tip}
-Think of tuples as a read-only list. This may be contentious, as described in this [blog post](https://www.asmeurer.com/blog/posts/tuples/). Tuples do have many other capabilities beyond what you would expect from just being “a read-only list,” but for us just beginning now, we can think of it that way.
-:::
-
-Tuples are typically used when you want to ensure data integrity, such as storing constant values or configuration settings. They are also commonly used to return multiple values from a function, or to represent simple groupings like coordinates, RGB color values, or database records.
-
-Because of their immutability, tuples can be used as keys in dictionaries (we'll learn what these are shortly), unlike lists. Additionally, they offer slightly better performance than lists when it comes to iteration.
-
-### Creating Tuples
-
-To create a tuple, use parentheses `()` and separate values with commas. Like lists, tuples can hold values of different data types. However, because tuples are immutable, they are particularly well-suited for storing data that should remain constant throughout your program.
-
-For example, if you're working with geographic coordinates, a tuple ensures the latitude and longitude values stay paired and unchanged:
-
-```{python}
-coordinates = (39.76, -84.19)
-```
-
-Or you might use a tuple to store a birthdate, where the structure will never need to be modified:
-
-```{python}
-birthday = (7, 14, 1998)
-```
-
-Tuples are also frequently used when functions need to return multiple values, making them both practical and efficient in everyday programming. We'll see this in action in later sections.
-
-### Accessing Tuple Items
-
-Indexing tuples works exactly the same way as indexing lists in Python. You use square brackets `[]` with a zero-based index to access elements. For example:
-
-```{python}
-coordinates[0]
-```
-
-Just like lists, you can use negative indices to access elements from the end:
-
-```{python}
-birthday[-1]
-```
-
-::: {.callout-important}
-While both lists and tuples support indexing, remember that tuples are immutable. This means you can read elements by index, but you cannot change them:
-
-```{python}
-#| error: true
-
-coordinates[0] = 41.62
-```
-:::  
-
-### Tuple Unpacking
-
-Tuple unpacking allows you to assign each item in a tuple to its own variable in a single line. This is especially useful when a function returns multiple values or when you're working with grouped data like coordinates, dimensions, or ranges. It improves readability and simplifies your code when working with known-length tuples.
-
-```{python}
-x, y = coordinates
-```
-
-```{python}
-print(x)
-```
-```{python}
-print(y)
-```
-
-Here, the value of `x` will be the first element of the coordinates tuple and `y` will be the second element, corresponding to their positions respectively. If you try to unpack a tuple into a different number of variables than it has elements, Python will raise an `error`.
-
-### Why Use Tuples?
-
-Tuples are ideal when you want to group together related values that should not be changed once set. Their immutability provides a built-in safeguard against accidental modifications, which is especially helpful when the data must remain consistent throughout the execution of a program. Because they are more lightweight than lists, tuples also offer faster performance in scenarios that involve iteration or large numbers of data groupings. Furthermore, since tuples can be used as keys in dictionaries (unlike lists), they provide a reliable way to map compound keys to values in advanced data structures.
-
-### Knowledge Check
-
-::: {.callout}
-## Try It!
-
-Given the following tuple `schooling = ('UC', 'BANA', '4080')`
-
-* Use indexing to grab the word “BANA”.
-* Change the value of “BANA” to “Business Analytics”. What happens?
-* Unpack the schooling tuple into three variables: `university`, `program`, `class_id`.
-:::
-
-## Dictionaries: Key-Value Pairs
-
-A **dictionary** is a collection of key-value pairs, where each unique key maps to a specific value. This structure allows you to organize and retrieve data using meaningful identifiers rather than relying on position, as with lists or tuples. Dictionaries are especially helpful when you need to store data that has a clear label or attribute—such as a student's name, ID, or grade—making it easy to access or update values using their corresponding keys. This makes dictionaries one of the most powerful and flexible tools for working with structured data in Python.
-
-### Creating Dictionaries
-
-To create a dictionary, use curly braces `{}` with key-value pairs separated by colons. Each key must be unique and is typically a string, though it can also be a number or other immutable type. Dictionaries are ideal when you want to store data that has meaningful labels. For instance, instead of remembering that index 0 in a list corresponds to a name and index 1 corresponds to a score, a dictionary lets you associate `'name'` directly with a value.
-
-```{python}
-student = {
-    'name': 'Jordan',
-    'score': 95,
-    'major': 'Data Science'
-}
-```
-
-### Accessing and Modifying Dictionaries
-
-To access a value in a dictionary, you reference its key in square brackets. This allows you to retrieve values without knowing their position, unlike lists or tuples. 
-
-```{python}
-# access the value associated with the 'score' key
-student['score']
-```
-You can also update the value of an existing key or add a completely new key-value pair to the dictionary. This mutability makes dictionaries ideal for dynamic data, such as user profiles, configuration settings, or database records.
-
-```{python}
-student['score'] = 98  # update the score
-student['grad_year'] = 2025  # add a new key-value pair
-
-student
-```
-
-### Dictionary Methods
-
-Dictionaries come with several built-in methods that allow you to efficiently access and interact with their contents. These methods help you retrieve just the keys, just the values, or both together. They are particularly useful when you're iterating over a dictionary to analyze or transform its contents.
-
-Try the following operations and see what their outputs are:
+**Your turn:** `names = ["Jordan", "Taylor", "Sam"]`. Print the last name two ways: once with a positive index, once with a negative one.
 
 ```python
-student.keys()         # dict_keys(['name', 'score', 'major', 'grad_year'])
-student.values()       # dict_values(['Jordan', 98, 'Data Science', 2025])
-student.items()        # dict_items([('name', 'Jordan'), ('score', 98), ...])
-'name' in student      # True (checks if a key exists in the dictionary)
-del student['major']   # removes the 'major' key and its associated value
+# Your code here
 ```
 
-Using these methods allows you to build flexible programs that can dynamically explore or modify structured data—especially when working with JSON data from APIs, reading metadata from files, or updating attributes of users or records.
-
-### Use Cases
-
-Dictionaries are incredibly versatile and can be found in many practical programming and data science scenarios:
-
-* **Lookup tables**: Use dictionaries to map inputs to outputs, such as converting state abbreviations to full names or translating category codes to descriptions.
-* **Structured data**: Store rows of data as dictionaries where keys represent column names—this mirrors how data is stored in JSON format and is common when working with web APIs or data from files.
-* **Feature storage in machine learning models**: Organize features (like 'age', 'income', or 'region') with their corresponding values for each individual observation, allowing for dynamic construction and retrieval of input data for models.
-* **Configuration settings**: Store user preferences or system parameters that can be easily accessed or updated using descriptive keys.
-* **Data merging and deduplication**: Use keys to uniquely identify records, making it easier to combine and clean data from different sources.
-
-### Knowledge Check
-
-::: {.callout}
-## Try It!
-
-1. Create a dictionary that stores a classmate's nickname, phone number, and age.
-   
-    ```python
-    john_doe = {
-        'nickname': _______,
-        'phone_number': __,
-        'age': __
-    }
-    ```
-2. Create another dictionary called `classmate2` with similar information for a different classmate.
-3. Combine these two dictionaries into a new dictionary called `contacts`, where each key is the classmate's name and the value is their corresponding dictionary.
-4. Add a new entry to the `contacts` dictionary for a third classmate, including their name, phone number, and age.
+::: {.answer}
+```python
+names = ["Jordan", "Taylor", "Sam"]
+print(names[2])    # Sam: three items, so the last index is 2
+print(names[-1])   # Sam: -1 is always the last item
+```
+:::
 :::
 
-## Summary
+### Changing a list
 
-In this chapter, we focused on three of Python’s most commonly used data structures: lists, tuples, and dictionaries. These structures provide the foundation for how data is organized and accessed in most Python programs, especially in data science workflows.
+Lists are **mutable**, which means you can change them after you make them. Assign to an index to replace an item, and use `.append()` to add one to the end. A function attached to a value like this, written after a dot, is called a **method**.
 
-* Lists are ordered and mutable, making them ideal when you need to maintain and modify a sequence of items.
-* Tuples are ordered but immutable, which is helpful for fixed sets of values where data integrity is important.
-* Dictionaries store labeled data as key-value pairs, offering a flexible way to organize and retrieve data by meaningful identifiers.
+```{python}
+#| label: list-modify
+temps[0] = 76         # the first reading was wrong
+temps.append(85)      # today's high
+print(temps)
+```
 
-| Data Structure | Type (via `type()`) | Description & When to Use                                                                       | Example                                     |
-| -------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| List           | `list`              | Ordered, mutable collection. Use when you need to keep items in sequence and change them later. | `scores = [85, 90, 88, 92]`                 |
-| Tuple          | `tuple`             | Ordered, immutable collection. Ideal for fixed groupings like coordinates or dates.             | `coordinates = (39.76, -84.19)`             |
-| Dictionary     | `dict`              | Unordered, mutable key-value pairs. Great for labeled data or fast lookups.                     | `student = {'name': 'Jordan', 'score': 95}` |
+Notice that neither line printed anything. Both changed `temps` itself, which is called changing it **in place**. Most list methods work this way. `.sort()` puts the items in order in place and gives back `None`, Python's value for "nothing". So if you write `temps = temps.sort()`, you lose your list:
 
+```{python}
+#| label: list-sort
+temps.sort()
+print(temps)
 
-As we move forward in this book, we’ll explore more advanced data structures that build on these basics and help you perform data mining tasks more efficiently. For now, having a solid understanding of these core structures will serve as a crucial building block for your continued work in Python and data science.
+result = temps.sort()
+print(result)   # .sort() gives back None, not the sorted list
+```
 
-## Exercise: Student Records Management
+When you want a sorted copy and the original left as it was, use `sorted(temps)` instead. It's a function, not a method, and it returns a new list.
 
-You’ve been asked to build a simple data tracking system for a small classroom.
-
-::: {.callout collapse="true"}
-## Create a List
-
-* Make a list called `student_names` that includes the names of 5 students.
-* Add a new student to the list.
-* Remove the second student in the list.
-* Sort the list alphabetically and print the final list.
+::: {.notebook-only}
+**Try it:** replace `temps.sort()` with `print(sorted([3, 1, 2]))`. What does `sorted()` give back that `.sort()` doesn't?
 :::
 
-::: {.callout collapse="true"}
-## Use a Tuple
+A few functions and operators answer questions about a list without changing it:
 
-* Create a tuple named `classroom_location` that stores the building name and room number, such as (`"Lindner Hall"`, `315`).
-* Unpack the tuple into two variables: building and room, and print each one with a label.
+::: {.op-tiles}
+- `len(temps)` `6` how many items
+- `sum(temps)` `492` add them up
+- `max(temps)` `89` largest
+- `min(temps)` `76` smallest
+- `89 in temps` `True` is it there?
+- `100 in temps` `False` is it there?
 :::
 
-::: {.callout collapse="true"}
-## Build a Dictionary
+```{python}
+#| label: list-functions
+print(len(temps), sum(temps), max(temps), min(temps))
+print(round(sum(temps) / len(temps), 1))   # the average high
+```
 
-* Create a dictionary named `student_info` for one of the students, including their name, major, and graduation year.
-* Add a new key for GPA with a value of your choice.
-* Print out all the keys, all the values, and the full dictionary.
+Notice the commas inside `print()`. They print several values on one line with spaces between them, so you don't have to turn each number into text with `str()`.
+
+Now try the methods yourself. Pick an operation, fill in its numbers, and run it. The playground shows the line of Python, what it gives back, and the list afterwards. Your changes stay until you press Reset, the way they would in a notebook. Before each run, predict two things: what it returns, and whether `temps` changes.
+
+```{=html}
+<link rel="stylesheet" href="widgets/list-playground.css">
+<div class="list-playground" data-name="temps" data-list="79, 83, 81, 89, 78"></div>
+<script src="widgets/list-playground.js"></script>
+```
+
+Two to try on purpose: `temps.pop()` both removes the last item *and* returns it, and `temps.remove(100)` fails because 100 isn't in the list.
+
+::: {.notebook-only}
+**Your turn:** start from `scores = [72, 95, 88]`. Add a score of 91, change the first score to 75, then print the scores from lowest to highest and the number of scores.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+scores = [72, 95, 88]
+scores.append(91)
+scores[0] = 75
+scores.sort()
+print(scores)        # [75, 88, 91, 95]
+print(len(scores))   # 4
+```
+:::
 :::
 
-::: {.callout collapse="true"}
-## Reflection
-
-Think through what you just did:
-
-* What makes a list a good choice for `student_names`? Is there an alternative approach you could've taken?
-* Why would we use a tuple for `classroom_location`?
-* What makes a dictionary a good choice for `student_info`?
+::: {.callout-ai title="Asking AI to change a list"}
+When you ask an assistant to sort, filter or clean a list, say whether you still need the original. Assistants often reach for `.sort()`, `.pop()` or `.remove()`, which change the list in place, so a later line that uses the list gets the changed version. If your code uses a list again further down, print it after the assistant's code runs and check it's still what you expect.
 :::
+
+## Tuples
+
+A **tuple** is like a list, but **immutable**: once you make it, you can't change it. You make one with parentheses instead of square brackets. Use a tuple for a small, fixed group of values that belong together, such as a latitude and longitude, or a month, day and year:
+
+```{python}
+#| label: tuple-create
+coordinates = (39.10, -84.51)   # Cincinnati
+birthday = (7, 14, 1998)
+print(coordinates[0])
+print(birthday[-1])
+```
+
+Indexing works exactly as it does for lists. Changing an item doesn't:
+
+```{python}
+#| label: tuple-immutable
+#| error: true
+coordinates[0] = 41.62
+```
+
+Read the last line of the error: `'tuple' object does not support item assignment`. That refusal is the point. A latitude shouldn't drift away from its longitude halfway through your code, and a tuple guarantees it won't.
+
+The most useful thing about tuples is **unpacking**: assigning each item to its own variable in one line. Put as many names on the left as there are items on the right:
+
+```{python}
+#| label: tuple-unpack
+lat, lon = coordinates
+month, day, year = birthday
+print(lat)
+print(year)
+```
+
+If the counts don't match, Python raises a `ValueError` that says how many values it expected. You'll see unpacking again whenever a function hands back more than one value.
+
+::: {.notebook-only}
+**Try it:** change the first line to `lat, lon, alt = coordinates`. Read the error's last line.
+
+**Your turn:** `schooling = ("UC", "BANA", "4080")`. Unpack it into `university`, `program` and `class_id`, then print `program`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+schooling = ("UC", "BANA", "4080")
+university, program, class_id = schooling
+print(program)   # BANA
+```
+:::
+:::
+
+## Dictionaries
+
+Lists and tuples find things by position. That works when the order means something, like days in a row. It doesn't work well for a record like a student's name, score and major, where you'd have to remember that index 1 happens to be the score. A **dictionary** stores each value with a label, called its **key**, and you look values up by key:
+
+![](images/data-structures-dict.svg){fig-alt="The dictionary student has three keys, each pointing to its value: 'name' to 'Jordan', 'score' to 95, and 'major' to 'Data Science'. student['score'] looks up the key 'score' and gives 95, with no position involved."}
+
+You make a dictionary with curly braces, and write each pair as `key: value`, separated by commas. Keys are usually strings, and each key appears only once:
+
+```{python}
+#| label: dict-create
+student = {
+    "name": "Jordan",
+    "score": 95,
+    "major": "Data Science",
+}
+print(student["score"])
+```
+
+Dictionaries are mutable. Assigning to a key that exists replaces its value, and assigning to a new key adds a pair:
+
+```{python}
+#| label: dict-modify
+student["score"] = 98         # replace
+student["grad_year"] = 2027   # add
+print(student)
+```
+
+Ask for a key that isn't there and Python raises a `KeyError`, naming the missing key. Keys are exact, so `"Score"` with a capital S is a different key from `"score"`:
+
+```{python}
+#| label: dict-key-error
+#| error: true
+student["gpa"]
+```
+
+When a key might be missing, check first with `in`, or use `.get()`, which gives back a default instead of an error:
+
+```{python}
+#| label: dict-safe
+print("gpa" in student)          # in checks the keys
+print(student.get("gpa", 0))     # 0 when the key is missing
+print(student.get("score", 0))   # the real value when it's there
+```
+
+Three more methods let you see what's inside. `.keys()` gives the keys, `.values()` the values, and `.items()` each key and value together as a tuple:
+
+```{python}
+#| label: dict-methods
+print(student.keys())
+print(student.values())
+print(student.items())
+```
+
+Notice that the output keeps the order you added the keys in. Dictionaries have kept insertion order since Python 3.7, so older tutorials that call them "unordered" are out of date.
+
+::: {.notebook-only}
+**Try it:** run `del student["major"]`, then print `student`. What's gone?
+
+**Your turn:** make a dictionary `house` with the keys `"neighborhood"` (`"NAmes"`), `"price"` (`215000`) and `"year_built"` (`1960`). Then raise the price by 5,000 and print the dictionary.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+house = {"neighborhood": "NAmes", "price": 215000, "year_built": 1960}
+house["price"] = house["price"] + 5000
+print(house)   # {'neighborhood': 'NAmes', 'price': 220000, 'year_built': 1960}
+```
+:::
+:::
+
+## Choosing a structure
+
+Each structure answers a different question about your data:
+
+::: {.type-cards}
+- `list` Ordered, and can change. For a sequence that grows or shrinks. `[85, 90, 88]` `["Jordan", "Sam"]`
+- `tuple` Ordered, and can't change. For a small fixed group of values. `(39.10, -84.51)` `(7, 14, 1998)`
+- `dict` Looked up by key, and can change. For values with labels. `{"name": "Jordan"}` `{"score": 95}`
+:::
+
+Two questions settle most choices. Do you find things by position or by label? If by label, use a dictionary. If by position, will the values change? If they will, use a list, and if they shouldn't, a tuple.
+
+The structures also nest: a dictionary's value can be a list, and a list can hold dictionaries. A list of dictionaries, one per row, all with the same keys, is how a table looks in plain Python. The pandas DataFrames you'll meet in the next stage are built for exactly that shape.
+
+::: {.notebook-only}
+**Your turn:** make a list called `houses` holding two dictionaries, each with the keys `"neighborhood"` and `"price"`. Use `("NAmes", 215000)` and `("Gilbert", 189900)`. Then print the second house's price.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+houses = [
+    {"neighborhood": "NAmes", "price": 215000},
+    {"neighborhood": "Gilbert", "price": 189900},
+]
+print(houses[1]["price"])   # 189900: index the list for the row, then the key for the column
+```
+:::
+:::
+
+## Putting it together
+
+Let's use all three structures to keep one student's record. The scores change over the term, so they're a list. The term is fixed, so it's a tuple. The whole record has labeled parts, so it's a dictionary:
+
+```{python}
+#| label: putting-it-together
+record = {
+    "name": "Jordan",
+    "scores": [85, 90, 88, 92],
+    "term": ("Spring", 2027),
+}
+
+record["scores"].append(95)   # a new exam score
+average = sum(record["scores"]) / len(record["scores"])
+season, year = record["term"]
+
+print(record["name"], "has", len(record["scores"]), "scores in", season, year)
+print("Average:", round(average, 1))
+```
+
+Read `record["scores"].append(95)` from left to right. `record["scores"]` looks up the list, and `.append(95)` changes that list in place, inside the dictionary. One line of Python, two structures.
+
+::: {.notebook-only}
+**Try it:** add a `"major"` key to `record` and print it. Then try `record["term"][0] = "Fall"`. Which structure refuses, and why?
+:::
+
+To keep a whole class, put one record per student in a list. Each item is a dictionary, so you index the list for a row and use a key for a column:
+
+```{python}
+#| label: gradebook
+gradebook = [
+    {"name": "Jordan", "average": 90.0},
+    {"name": "Taylor", "average": 84.5},
+    {"name": "Sam", "average": 88.0},
+]
+print(gradebook[1]["name"], gradebook[1]["average"])
+```
+
+When code gets a value out of nested structures, read it one bracket at a time. Each step should give a structure you can name.
+
+## AI in practice
+
+Let's ask an AI assistant to work with a list of real prices, then check its answer. The numbers are the sale prices of the first five houses in the [Ames Housing data](../../resources/datasets.qmd#ames-housing), and the IDs are each house's `PID` column. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+**The task.** Here's the prompt, written the way a beginner might write it:
+
+> I'm learning Python and just learned about lists. The first five houses in the Ames housing data sold for \$215,000, \$105,000, \$172,000, \$244,000, and \$189,900. Store the prices in a list, then print the highest price, the lowest price, and which house (1st, 2nd, 3rd, and so on) sold for the most.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
+prices = [215000, 105000, 172000, 244000, 189900]
+
+highest = max(prices)
+lowest = min(prices)
+house_number = prices.index(highest) + 1  # +1 because Python counts from 0
+
+print(f"Highest price: ${highest:,}")
+print(f"Lowest price: ${lowest:,}")
+print(f"House that sold for the most: #{house_number}")
+```
+
+It predicted \$244,000, \$105,000 and house #4. It explained that `.index()` gives the position of a value, that the `+ 1` turns index 3 into "the 4th house", and that if two houses tied for the top price, `.index()` would only find the first. The `f"..."` lines are f-strings, a way to put values inside text that [Python Basics](python-basics.qmd#ai-in-practice) also ran into.
+
+The `+ 1` is the line to look at. It's exactly where an off-by-one mistake would hide, so it's worth checking rather than trusting.
+
+**The check.** First, run it:
+
+```{python}
+#| label: ai-check-run
+prices = [215000, 105000, 172000, 244000, 189900]
+
+highest = max(prices)
+lowest = min(prices)
+house_number = prices.index(highest) + 1
+
+print(f"Highest price: ${highest:,}")
+print(f"Lowest price: ${lowest:,}")
+print(f"House that sold for the most: #{house_number}")
+```
+
+That only shows the code does what the assistant said. A second, independent check uses different tools: sort a copy to confirm the highest and lowest, and index the list directly to confirm which house it is. The 4th house is at index 3:
+
+```{python}
+#| label: ai-check-independent
+print(sorted(prices))        # lowest first, highest last
+print(prices[3] == highest)  # the 4th house is at index 3
+print(prices)                # sorted() left the original alone
+```
+
+Both agree, and the original list is unchanged. The answer is right.
+
+**The fix.** The answer is right, but "house #4" is fragile. It only means something while the list stays in this order, and one `.sort()` would silently change which house is #4. Each house in the data has its own ID, so the follow-up asks for a dictionary keyed by it:
+
+> A position like #4 only works if the list never changes order. Each house in the data has an ID called PID: 526301100, 526350040, 526351010, 526353030, and 527105010, in the same order as the prices. Store the prices in a dictionary keyed by PID instead, and print the PID of the most expensive house. I haven't learned f-strings or loops yet, so please don't use them.
+
+The code from the reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+prices = {
+    526301100: 215000,
+    526350040: 105000,
+    526351010: 172000,
+    526353030: 244000,
+    527105010: 189900,
+}
+
+most_expensive_pid = max(prices, key=prices.get)
+
+print("PID of the most expensive house:", most_expensive_pid)
+print("Its sale price:", prices[most_expensive_pid])
+```
+
+`max(prices, key=prices.get)` is new. The reply explained it: `key=prices.get` tells `max()` to compare each key's *value*, and without it, `max(prices)` would compare the PIDs themselves. That warning is worth testing, because it's a mistake that runs without an error:
+
+```{python}
+#| label: ai-fix-check
+print(max(prices))                         # the largest PID, not the priciest house
+print(prices[max(prices)])                 # that house's price
+print(max(prices.values()))                # the highest price, found another way
+print(prices[most_expensive_pid] == max(prices.values()))
+```
+
+Notice the first two lines. Without `key=`, `max()` picks PID 527105010, the Gilbert house that sold for \$189,900. That's a real house with a real price, so nothing looks wrong. The last line checks the assistant's answer against the highest value found a different way, and they agree.
+
+::: {.callout-note title="My take"}
+The first answer was correct, and I'd still keep the second. Positions are fine while you're the only one touching a list. As soon as data gets sorted, filtered or merged, an ID that travels with each row is the only label you can trust.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. `temps = [79, 83, 81, 89, 78]`. What does `temps[1]` give?
+
+   - [x] `83`
+   - [ ] `79`
+   - [ ] `78`
+   - [ ] `IndexError`
+
+   Positions start at 0, so `temps[1]` is the second item. The first is `temps[0]`.
+
+2. What does `temps.sort()` give back?
+
+   - [x] `None`, after sorting `temps`
+   - [ ] A sorted copy of `temps`
+   - [ ] `True` if the sort worked
+   - [ ] The smallest value in `temps`
+
+   `.sort()` changes the list in place and returns `None`. `sorted(temps)` is the one that returns a new list.
+
+3. `coordinates = (39.10, -84.51)`. What happens when you run `coordinates[0] = 41.62`?
+
+   - [x] Python raises a `TypeError`
+   - [ ] The latitude becomes 41.62
+   - [ ] Python adds 41.62 to the end
+   - [ ] Python makes a new list
+
+   Tuples are immutable. Make a new tuple if you need different values.
+
+4. `student` has the keys `"name"`, `"score"` and `"major"`. What does `student["gpa"]` do?
+
+   - [x] Raises a `KeyError`
+   - [ ] Gives back `None`
+   - [ ] Gives back `0`
+   - [ ] Adds an empty `"gpa"` key
+
+   Square brackets need the key to exist. `student.get("gpa", 0)` gives a default instead of an error.
+
+5. You're storing one house's neighborhood, sale price and year built. Which structure fits best?
+
+   - [x] A dictionary, keyed by field name
+   - [ ] A list, in a fixed order
+   - [ ] A tuple, so nothing changes
+   - [ ] Three separate lists of values
+
+   The values have labels, so you want to look them up by label, not remember which position holds the price.
+
+6. `prices` is a dictionary from house IDs to sale prices. What does `max(prices)` give?
+
+   - [x] The largest house ID
+   - [ ] The highest sale price
+   - [ ] The ID of the priciest house
+   - [ ] A `TypeError`
+
+   `max()` on a dictionary compares its keys. In AI in practice, it picked a \$189,900 house. Use `max(prices.values())` for the highest price.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **A week of highs.** The last five daily highs were 79, 83, 81, 89 and 78. Store them in a list. Add today's high of 85. The first reading was wrong, and the real high was 76, so fix it. Then print the list from lowest to highest, and the average high rounded to one decimal place.
+2. **Read-only.** `schooling = ("UC", "BANA", "4080")`. Use an index to print `"BANA"`. Try to change it to `"Business Analytics"` and read the error. Then make a new tuple with the change instead.
+3. **A contact list.** Make a dictionary for each of two classmates, with the keys `"nickname"`, `"phone"` and `"age"`. Put both into one dictionary called `contacts`, keyed by each classmate's name. Add a third classmate, then print the second classmate's phone number using only `contacts`.
+4. **Pick the structure.** For each of these, say whether you'd use a list, a tuple or a dictionary, and why: the names of students who sign up for a club, a classroom's building and room number, and one student's name, major and graduation year.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+temps = [79, 83, 81, 89, 78]
+temps.append(85)
+temps[0] = 76
+temps.sort()
+print(temps)                                # [76, 78, 81, 83, 85, 89]
+print(round(sum(temps) / len(temps), 1))    # 82.0
+```
+:::
+
+::: {.answer}
+```python
+schooling = ("UC", "BANA", "4080")
+print(schooling[1])    # BANA
+# schooling[1] = "Business Analytics" raises TypeError: tuples can't change
+schooling = ("UC", "Business Analytics", "4080")
+print(schooling)
+```
+:::
+
+::: {.answer}
+```python
+jordan = {"nickname": "JJ", "phone": "513-555-0101", "age": 20}
+taylor = {"nickname": "Tay", "phone": "513-555-0102", "age": 21}
+
+contacts = {"Jordan": jordan, "Taylor": taylor}
+contacts["Sam"] = {"nickname": "Sammy", "phone": "513-555-0103", "age": 19}
+
+print(contacts["Taylor"]["phone"])   # 513-555-0102
+```
+
+Store phone numbers as strings: they aren't numbers you'd add up, and some start with a zero.
+:::
+
+::: {.answer .no-code}
+- **Club sign-ups: a list.** The names come in order and the list grows as people join.
+- **Building and room: a tuple.** It's a small fixed pair that belongs together, like `("Lindner Hall", 315)`.
+- **One student's details: a dictionary.** Each value has a label, so you'd look up `"major"` rather than remember it's second.
+:::
+:::
+
+Once your `contacts` dictionary works, hand a dictionary problem to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: cheapest and over the line"}
+Give your AI assistant the `prices` dictionary from AI in practice (five PIDs and their sale prices). Ask it for code that prints the PID and price of the cheapest house, and how many houses sold for more than \$200,000. It will probably use a loop or `min(..., key=...)`, which is fine. Run what it gives you, then check it:
+
+- [ ] The cheapest house is PID 526350040, at \$105,000.
+- [ ] It counts 2 houses over \$200,000 (\$215,000 and \$244,000).
+- [ ] Add a made-up house, `prices[999999999] = 200000`, and run it again. The count is still 2, because \$200,000 isn't *more than* \$200,000.
+- [ ] After it runs, `print(prices)` still shows every house you put in.
+
+The third check is the one most likely to fail: code that uses `>=` counts the made-up house. Also check that it compares prices, not PIDs. A version that calls `min(prices)` without `key=` prints PID 526301100, the smallest ID, which sold for \$215,000.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+prices = {
+    526301100: 215000,
+    526350040: 105000,
+    526351010: 172000,
+    526353030: 244000,
+    527105010: 189900,
+}
+
+cheapest_pid = min(prices, key=prices.get)
+print("Cheapest:", cheapest_pid, prices[cheapest_pid])   # 526350040 105000
+
+over_200k = 0
+for price in prices.values():
+    if price > 200000:
+        over_200k = over_200k + 1
+print("Over $200,000:", over_200k)   # 2
+
+prices[999999999] = 200000
+print(len([p for p in prices.values() if p > 200000]))   # still 2
+```
+
+The loop and `if` come later in the path, in [Iteration Statements](iteration-statements.qmd) and [Control Statements](control-statements.qmd).
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The first item is at position 1."* It's at position 0. `temps[1]` gave the second day, and `temps[5]` on a five-item list raised an `IndexError`.
+- *"`temps = temps.sort()` saves the sorted list."* `.sort()` sorts in place and gives back `None`, so that line replaces your list with `None`. Call `temps.sort()` on its own line, or use `sorted(temps)` for a new list.
+- *"`max()` on a dictionary finds the biggest value."* It compares the keys. Above, `max(prices)` picked the largest PID, a house that wasn't the priciest. Use `max(prices.values())`, or `max(prices, key=prices.get)` for the key that goes with it.
+
+## Going deeper
+
+- **[Packages, Libraries, and Modules](libraries.qmd)**: the next lesson, on bringing in code other people wrote, such as NumPy and pandas.
+- **[Importing Data and Exploring Pandas DataFrames](importing-data.qmd)**: a DataFrame is a table built for the list-of-records shape from Choosing a structure.
+- **[Iteration Statements](iteration-statements.qmd)**: `for` loops, which visit every item in a list or every key in a dictionary.
+- **[Python Basics](python-basics.qmd)**: the types that go inside these structures, and indexing for strings.
+- **[Notebooks and data structures cheat sheet](../../resources/cheatsheets/notebooks-data-structures.qmd)**: every list, tuple and dictionary operation from this lesson on one page.
+- **Sets**: a fourth built-in structure, for unique values with no order, covered in the [Python tutorial](https://docs.python.org/3/tutorial/datastructures.html#sets).
+
+## Sources
+
+- [Python tutorial: Data Structures](https://docs.python.org/3/tutorial/datastructures.html): list methods, tuple unpacking, and dictionaries keeping insertion order, read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

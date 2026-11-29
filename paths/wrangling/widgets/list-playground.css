@@ -1,0 +1,37 @@
+/* List playground (widgets/list-playground.js). Follows the theme's light and dark modes. */
+.list-playground { border: 1px solid var(--bs-border-color); border-radius: 10px; padding: 1rem 1.2rem; margin: 1.2rem 0; font-size: .95rem; }
+.list-playground .lp-strip { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.list-playground .lp-name, .list-playground .lp-empty { font-family: var(--bs-font-monospace, monospace); font-weight: 600; color: var(--bs-secondary-color); margin-right: .4rem; }
+.list-playground .lp-cell { display: flex; flex-direction: column; align-items: center; min-width: 3rem; }
+.list-playground .lp-pos, .list-playground .lp-neg { font-family: var(--bs-font-monospace, monospace); font-size: .72rem; color: var(--bs-secondary-color); }
+.list-playground .lp-val {
+  width: 100%; text-align: center; padding: .4rem .3rem; margin: .15rem 0; border-radius: 6px;
+  font-family: var(--bs-font-monospace, monospace); font-size: 1.05rem; font-weight: 600; color: #fff; background: #1c7ed6;
+}
+.list-playground .lp-cell.changed .lp-val { animation: lp-flash .6s ease-out; }
+@keyframes lp-flash { from { background: #e8590c; } to { background: #1c7ed6; } }
+.list-playground .lp-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 .4rem; font-family: var(--bs-font-monospace, monospace); }
+.list-playground select, .list-playground input {
+  font: inherit; color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .2rem .4rem;
+}
+.list-playground input { width: 3.6rem; text-align: center; }
+.list-playground .lp-arg[hidden] { display: none; }
+.list-playground button {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .8rem;
+}
+.list-playground button.lp-run { background: #1c7ed6; border-color: #1c7ed6; color: #fff; }
+.list-playground button:hover, .list-playground button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.list-playground .lp-presets { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .5rem 0 .8rem; }
+.list-playground .lp-presets span { font-size: .8rem; color: var(--bs-secondary-color); }
+.list-playground .lp-presets button { font-family: var(--bs-font-monospace, monospace); font-size: .78rem; }
+.list-playground .lp-entry { padding: .5rem .8rem; border-radius: 6px; margin-top: .4rem; background: rgba(28, 126, 214, .1); }
+.list-playground .lp-entry.bad { background: rgba(220, 53, 69, .1); }
+.list-playground .lp-entry + .lp-entry { opacity: .6; }
+.list-playground .lp-code { font-weight: 600; background: transparent; padding: 0; }
+.list-playground .lp-entry code { background: transparent; padding: 0; }
+.list-playground .lp-err { font-family: var(--bs-font-monospace, monospace); color: #e03131; }
+.list-playground .lp-label { font-weight: 600; }
+.list-playground .lp-note { color: var(--bs-secondary-color); font-size: .85rem; }
+body.quarto-dark .list-playground .lp-err { color: #f1949d; }

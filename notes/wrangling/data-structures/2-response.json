@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nprices = {\n    526301100: 215000,\n    526350040: 105000,\n    526351010: 172000,\n    526353030: 244000,\n    527105010: 189900,\n}\n\nmost_expensive_pid = max(prices, key=prices.get)\n\nprint(\"PID of the most expensive house:\", most_expensive_pid)\nprint(\"Its sale price:\", prices[most_expensive_pid])\n```\n\nOutput:\n\n```\nPID of the most expensive house: 526353030\nIts sale price: 244000\n```\n\n- Each PID is a key, and its sale price is the value. You can look up a price with `prices[526353030]`, no matter what order the houses are in.\n- `max(prices, key=prices.get)` looks at every key in the dictionary and returns the one whose value is largest. `key=prices.get` tells `max()` to compare the prices instead of the PIDs. Without it, `max(prices)` would return the largest PID, which isn't what you want.\n- `print()` accepts several items separated by commas and puts a space between them, so you don't need an f-string.\n\nIf two houses tie for the highest price, `max()` returns the one that appears first in the dictionary."
+}
