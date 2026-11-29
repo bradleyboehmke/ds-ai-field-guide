@@ -1,0 +1,360 @@
+---
+title: "Working with an AI Assistant"
+description: "Use an AI assistant to learn and to write code, keep private data out of it, and check its code before you trust it."
+tier: "core"
+stage: 1
+order: 4
+prerequisites:
+  - text: "Python Basics"
+    href: python-basics.qmd
+courses: [bana-7025, bana-4080]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/working-with-ai.ipynb"
+---
+
+::: {.callout-tip title="In short"}
+An AI assistant writes text and code by predicting what's likely to come next, based on patterns in what it has seen. That makes it fast at explaining errors, drafting code and teaching new syntax, and it means it doesn't know your data, your question or whether its answer is right. Two habits make it safe to use: keep private data out of public tools, and check every piece of code it writes against an answer you reached another way. You'll use an assistant throughout this path. It can only speed up work you're able to check, so the checking skills come first.
+:::
+
+## What an assistant is good at
+
+You may already have asked a tool like ChatGPT, Claude or Copilot to "write Python that reads a CSV and finds the average", and had working code in seconds. So why learn to code at all?
+
+Because of how these tools work. An **AI assistant** is a program built on a language model, which writes by predicting the next small piece of text, again and again, from patterns in the huge amount of text and code it was trained on. If you've ever had your phone's autocorrect turn "on my way" into something strange, you've seen the same idea at a smaller scale.
+
+![](images/working-with-ai-prediction.svg){fig-alt="An assistant writes by predicting what comes next. After the text pd.read_, it ranks likely continuations: csv is most likely, excel next, json less likely. It picks one and predicts again. A likely continuation is not the same as a correct one for your data."}
+
+Prediction is very good at some things and blind to others:
+
+- **Good at explaining.** Paste an error message or a line you don't understand, and it'll explain it in plain words, as many times as you ask.
+- **Good at drafting.** It writes the routine parts of code quickly, such as loading a file or formatting a number, and it knows syntax you haven't learned yet.
+- **Blind to your data.** It hasn't seen your file. It guesses what a column means from its name, and the guess can be wrong.
+- **Blind to your question.** It doesn't know what your manager meant by "repeat purchases", or which number the business cares about.
+- **No guarantee.** A likely answer isn't a checked one. It can be confidently wrong, and sometimes it makes things up, such as a function that doesn't exist.
+
+That's why the skills still matter. Without them you can't tell when an assistant is wrong, or worse, *subtly* wrong: code that runs, prints a number, and answers a slightly different question from yours.
+
+You can use any assistant on this path. Colab has one built in: click the Gemini spark icon in the notebook footer (Google requires an account age of 18 or older for it). [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) and [Copilot](https://copilot.microsoft.com) all work well for code too. Your university or employer may also provide one with stronger data protections, so check before you use a public tool for anything beyond course work.
+
+While you're learning, use it as a tutor, not an answer key. Ask it to explain an error before you ask it to fix one. Write your own attempt first, then compare it with the assistant's and work out the difference. Ask it to stay within what you know, as [Python Basics](python-basics.qmd#ai-in-practice) did. Code you can't read is code you can't check.
+
+## Keeping data private
+
+Anything you type into a public AI tool leaves your computer. Google's FAQ for Colab's AI, for example, says it collects your prompts, related code and the generated output, that human reviewers may read them, and that it keeps them for up to 18 months. It asks you not to include sensitive or personal information. Other public tools have their own policies, and they change, so assume what you paste could be seen by someone else.
+
+That splits data into two groups:
+
+![](images/working-with-ai-privacy.svg){fig-alt="Two columns. Fine to paste into a public AI tool: public data such as the course datasets, column names and their types, a few made-up rows in the same shape, your own code and its error message. Keep out: customer or employee records, student records and health or money details, passwords and API keys, anything your employer calls confidential."}
+
+The datasets on this path are public, so they're fine to paste. At an internship, the file your manager hands you almost certainly isn't. You can still get help with it, because an assistant rarely needs the rows themselves. It needs the **shape** of the data: the column names and what kind of value each one holds.
+
+Here's how to get that shape without sharing a single row. The code uses pandas, which you'll learn in stage 3, so for now just read what it prints:
+
+```{python}
+#| label: data-shape
+import pandas as pd
+
+url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv"
+transactions = pd.read_csv(url)
+print(transactions.dtypes)
+```
+
+Each line is a column name and its type: `int64` is a whole number, `float64` a decimal, and `object` here is text. That list is safe to paste, and it's usually enough for an assistant to write working code. If it needs examples, make up two or three rows in the same shape, with fake IDs and fake values.
+
+::: {.notebook-only}
+**Try it:** change `transactions.dtypes` to `transactions.columns` and run it again. Which one would help an assistant more?
+:::
+
+When you're unsure whether something is private, treat it as private. Ask your manager or instructor what's allowed before you paste, not after.
+
+## Checking AI-written code
+
+Every piece of code from an assistant gets checked before you use its answer. Four checks, in order, catch most problems:
+
+![](images/working-with-ai-checks.svg){fig-alt="Four checks for AI-written code, in order. Run it: the output the assistant shows may be a guess. Know the answer: compare with a number you found another way. Try the edge: test the case a small mistake gets wrong. Read every line: ask about anything you can't explain."}
+
+- **Run it.** An assistant's "expected output" is often a prediction it worked out without running anything. Only running the code tells you what it does.
+- **Know the answer.** Compare the result with a number you reached another way: by hand, from a different method, or from a source you trust. Matching the assistant's own prediction isn't a check.
+- **Try the edge.** Test the case a small mistake would get wrong, like an amount that lands exactly on a goal.
+- **Read every line.** Ask about anything you can't explain. If you can't say what a line does, you can't tell whether it's right.
+
+Python gives you a tool for the second and third checks. `assert` takes a comparison: if it's `True`, nothing happens, and if it's `False`, Python stops with an error. Here it checks the club revenue from Python Basics against an answer worked out by hand:
+
+```{python}
+#| label: assert-passes
+attendees = 48
+ticket_price = 12.50
+total_revenue = attendees * ticket_price
+
+assert total_revenue == 600   # 48 tickets at $12.50 is $600, worked out by hand
+print("Check passed")
+```
+
+Now suppose an assistant wrote the goal check with `>` instead of `>=`. An `assert` on the edge case catches it. The text after the comma is the message Python shows when the check fails:
+
+```{python}
+#| label: assert-fails
+#| error: true
+goal_met = total_revenue > 600
+assert goal_met == True, "revenue of exactly 600 should meet the goal"
+```
+
+Read the last line of the error: it's your own message, telling you which check failed. Changing `>` to `>=` makes it pass.
+
+::: {.notebook-only}
+**Your turn:** 37 coffees sold at \$4.25 each. Work out the total by hand first, then write the code and an `assert` that checks it.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+coffees = 37
+coffee_price = 4.25
+coffee_revenue = coffees * coffee_price
+
+assert coffee_revenue == 157.25   # 37 * 4 = 148, plus 37 * 0.25 = 9.25
+print("Check passed")
+```
+:::
+:::
+
+Once you're working with tables of data, from stage 3 on, two more checks join these:
+
+- **Count the rows.** Know how many rows went in and how many should come out. A filter should shrink a table. Combining two tables shouldn't add rows unless you expected it to.
+- **Check the keys.** A **key** is a column that should identify each thing once, like a customer ID. If an ID appears twice where it should appear once, counts and joins built on it go wrong.
+
+You'll see both in the next section, on real data.
+
+## AI in practice
+
+Let's ask an assistant a real question about Taylor's kind of data, then check its answer. The file is [`transactions.csv`](../../data/transactions.csv), 100,000 rows from the [Complete Journey](../../resources/datasets.qmd#complete-journey) grocery data. This is public data, so it's fine to paste into an AI tool. Notice that the prompt gives the column names, not the rows: that's the habit you'd use with private data.
+
+You can follow along with any assistant: Colab's built-in chat, or Claude, ChatGPT or Copilot. Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+
+**The task.** Here's the prompt, the way a student at the end of their first week might write it:
+
+> I'm learning Python and just finished my first week. I have a CSV of grocery store transactions at https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv. Its columns are household_id, store_id, basket_id, product_id, quantity, sales_value, retail_disc, coupon_disc, coupon_match_disc, week, and transaction_timestamp. Write Python code that tells me how many transactions are in the file and how many different households made them.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
+import pandas as pd
+
+url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv"
+transactions = pd.read_csv(url)
+
+num_transactions = len(transactions)                      # number of rows
+num_households = transactions["household_id"].nunique()  # distinct households
+
+print(f"Number of transactions: {num_transactions:,}")
+print(f"Number of unique households: {num_households:,}")
+```
+
+The response explained each line, then said: "I haven't run this, so I can't tell you the actual counts." Then it raised a question of its own. "Transaction" can mean two things. Each row looks like one product bought, because it has a `product_id` and a `quantity`, so one shopping trip (a **basket**) probably spans several rows. It suggested counting distinct baskets if you want shopping trips:
+
+```python
+num_baskets = transactions["basket_id"].nunique()
+print(f"Number of unique baskets: {num_baskets:,}")
+```
+
+That's the most useful part of the reply. The assistant can't see the file, so it can't know what one row means. It guessed from the column names, and it said it was guessing.
+
+**The check.** Running the code gives three counts:
+
+```{python}
+#| label: ai-check-run
+num_transactions = len(transactions)
+num_households = transactions["household_id"].nunique()
+num_baskets = transactions["basket_id"].nunique()
+
+print(f"Number of transactions: {num_transactions:,}")
+print(f"Number of unique households: {num_households:,}")
+print(f"Number of unique baskets: {num_baskets:,}")
+```
+
+The row count is easy to confirm another way: open the file in a spreadsheet and the last row is 100,001, one line of column names plus 100,000 rows. The guess about what a row means needs a look at the data itself. Here are all the rows for the first basket in the file:
+
+```{python}
+#| label: ai-check-basket
+first_basket = transactions["basket_id"][0]
+print(transactions[transactions["basket_id"] == first_basket][["household_id", "basket_id", "product_id", "quantity", "sales_value"]])
+```
+
+Seven rows, one household, one basket, seven different products. The guess was right: a row is one product in a shopping trip, so the 100,000 "transactions" are really about 56,600 trips. Which count you report depends on the question. "How often do customers come back?" is about trips.
+
+**The fix.** Counting baskets only works if each basket belongs to one household. That's a key check, so the follow-up asks for it:
+
+> I meant shopping trips, so I'll count baskets. Before I trust that number, how can I check that each basket_id belongs to only one household? Keep it short. I'm a beginner.
+
+The code from the reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+households_per_basket = transactions.groupby("basket_id")["household_id"].nunique()
+
+print(households_per_basket.max())          # should be 1
+print((households_per_basket > 1).sum())    # number of problem baskets
+```
+
+The reply explained that `groupby("basket_id")` gathers the rows of each basket, and `nunique()` counts the households in each one. The largest count is 1 and no basket fails, so 56,591 is a count of shopping trips you can trust. The reply also named a cause to look for if the check had failed: an ID that's only unique within one store. That's the kind of thing you can't know without looking.
+
+::: {.callout-note title="My take"}
+The best assistant replies say what they assumed and what they didn't check, the way this one did. When yours doesn't, ask it: "What did you assume about my data, and how could I check it?" That one question turns a confident answer into a checkable one.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. How does an AI assistant write code?
+
+   - [x] It predicts likely text from patterns
+   - [ ] It runs the code to find the answer
+   - [ ] It looks the answer up in your data
+   - [ ] It copies code from your earlier files
+
+   It predicts what's likely to come next. It hadn't seen the transactions file, which is why it had to guess what one row meant.
+
+2. Your manager gives you a file of customer purchases. What can you safely paste into a public AI tool?
+
+   - [x] The column names and their types
+   - [ ] The first ten rows of the file
+   - [ ] The whole file, if it's small enough
+   - [ ] Rows with the names removed but IDs kept
+
+   Column names and types show the shape without any real records. If the assistant needs examples, make up rows in the same shape.
+
+3. An assistant says its code prints `600`. You run it and get `600`. What have you shown?
+
+   - [x] The code does what it predicted
+   - [ ] The answer is correct for your task
+   - [ ] The code has no mistakes in it
+   - [ ] The assistant tested its code first
+
+   Matching its own prediction isn't a check. Reaching the answer another way, such as working it out by hand, is.
+
+4. What does `assert total_revenue == 600` do when the revenue is \$588?
+
+   - [x] Stops with an `AssertionError`
+   - [ ] Prints `False` and keeps going
+   - [ ] Changes the revenue to 600
+   - [ ] Does nothing, since it's a comment
+
+   `assert` stays silent when the comparison is `True` and stops the code when it's `False`.
+
+5. In the transactions file, what does one row stand for?
+
+   - [x] One product in one shopping trip
+   - [ ] One complete shopping trip
+   - [ ] One household's full history
+   - [ ] One store's sales for a week
+
+   The first basket had seven rows, one per product. That's why 100,000 rows are only about 56,600 trips.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **Check before you trust.** A bookstore sells 125 books at \$18 each. Work out the revenue by hand, then write code that calculates it and an `assert` that checks your answer.
+2. **Catch the edge.** A shop gives free shipping on orders of \$50 or more. An assistant wrote this:
+
+   ```python
+   order_total = 50
+   free_shipping = order_total > 50
+   ```
+
+   Write an `assert` that fails on this code because of the edge case. Then fix the comparison so your `assert` passes.
+3. **Paste or not?** Which of these are fine to paste into a public AI tool: (a) the Ames Housing data, (b) your employer's customer email list, (c) the column names of a sales table, (d) an error message from your own code, (e) a classmate's grades?
+4. **Get oriented.** Taylor's manager handed over three files. You have two of them on this path: the [transactions](../../data/transactions.csv) you saw above and [household demographics](../../data/demographics.csv). Load the demographics file the same way as the transactions file, using `"https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv"`, and print its column types. Then look at `transactions["quantity"].max()` and `(transactions["quantity"] == 0).sum()`. What looks messy, and what would you ask your manager about?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+books = 125
+book_price = 18
+book_revenue = books * book_price
+
+assert book_revenue == 2250   # 125 * 18 = 100 * 18 + 25 * 18 = 1800 + 450
+print("Check passed")
+```
+:::
+
+::: {.answer}
+```python
+order_total = 50
+free_shipping = order_total >= 50   # was > 50, which leaves out exactly $50
+
+assert free_shipping == True, "an order of exactly $50 should ship free"
+print("Check passed")
+```
+
+With `>`, the `assert` stops with an `AssertionError`. With `>=`, it passes.
+:::
+
+::: {.answer}
+(a), (c) and (d) are fine. (b) and (e) are records about real people, so keep them out.
+:::
+
+::: {.answer}
+```python
+demographics = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv")
+print(demographics.dtypes)
+print(transactions["quantity"].max())          # 35999
+print((transactions["quantity"] == 0).sum())   # 611
+```
+
+A quantity of 35,999 can't be 35,999 items of one product, and 611 rows sold a quantity of 0. Both are worth asking about before you add anything up. In demographics, `age` and `income` are text ranges like `"35-49K"`, not numbers, so you can't average them directly.
+:::
+:::
+
+Now take Taylor's question one step further with your assistant.
+
+::: {.callout-ai-challenge title="AI challenge: can you help Taylor?"}
+Taylor's manager wants to know what drives repeat purchases, and the first step is knowing which households you can describe. Ask your AI assistant to write code that loads both files and reports: the rows in each, the distinct households in each, how many transaction households have a demographics row, and the number of rows after joining the two tables on `household_id`. Give it the URLs and column names, not the rows. Run what it gives you, then check it:
+
+- [ ] Transactions has 100,000 rows from 2,396 households.
+- [ ] Demographics has 801 rows, one per household: 801 distinct households.
+- [ ] All 801 demographics households appear in transactions, so 1,595 households have no demographics.
+- [ ] The join gives 56,372 rows if it keeps only matching households, or 100,000 if it keeps every transaction. Any other number means the join went wrong.
+
+The last check is the one most likely to fail. A join can quietly drop rows or, if a key appears twice, duplicate them, and the code still runs. Ask the assistant which kind of join it used and why. Then write two or three sentences for yourself: what did it get right, what did you have to check or correct, and what's your role when an assistant writes the code?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+transactions = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv")
+demographics = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv")
+
+print(len(transactions), transactions["household_id"].nunique())   # 100000 2396
+print(len(demographics), demographics["household_id"].nunique())   # 801 801
+print(demographics["household_id"].isin(transactions["household_id"]).sum())   # 801
+
+joined = transactions.merge(demographics, on="household_id")   # an inner join keeps matching rows only
+print(len(joined))   # 56372
+```
+
+[Joining Data](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/joining-data.html) covers joins properly, including how to keep every transaction.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"If the code runs, the answer is right."* The transactions code ran and printed 100,000 "transactions". The data showed most of those were products within the same trips.
+- *"Removing names makes data safe to paste."* IDs, purchases and addresses can still point to a real person. Paste the shape of the data, not the rows.
+- *"The assistant knows what my columns mean."* It guesses from their names. Look at the data, or read its documentation, before you trust the guess.
+
+## Going deeper
+
+- **[Python Basics](python-basics.qmd)**: the AI in practice there asks an assistant to rewrite its code using only what you know.
+- **[Jupyter Notebooks](jupyter-notebooks.qmd)**: the next stage starts with the notebooks you've been running this code in.
+- **[Importing Data](importing-data.qmd)**: loading files like `transactions.csv` with pandas, properly this time.
+- **[Joining Data](joining-data.qmd)**: combining tables, and the row-count checks that keep joins honest.
+- **[Datasets](../../resources/datasets.qmd)**: every dataset on this path, all public and safe to share with an assistant.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, the 18+ age requirement, and what Google collects, reviews and keeps from AI prompts, read 2026-11-29.
