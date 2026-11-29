@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: Wrangling stage 6 migrated (Phase 2)
+
+- **Lessons:** 4080 chapters 16–18 are now `control-statements`, `iteration-statements` and `functions` in stage 6 (Writing efficient code). Prose and code are unchanged. Only the front matter and the Colab, GitHub and data links changed.
+- **Companion notebooks:** `control-statements.ipynb`, `iteration-statements.ipynb` and `functions.ipynb`. Only the links in them changed, including their links back to the chapter, which now point at the lesson on this site.
+- **Cheat sheet:** the module 6 cheat sheet is now `resources/cheatsheets/control-flow-functions.qmd`, linked from the Resources page.
+- **Wrangling is fully migrated.** All 18 chapters, their notebooks and the six cheat sheets are on the site. Next is a sample Phase 2b rewrite of one lesson.
+
 ## 2026-11-29: Wrangling stage 5 migrated (Phase 2)
 
 - **Lessons:** 4080 chapters 13–15 are now `data-viz-pandas`, `advanced-data-viz` and `exploratory-data-analysis` in stage 5 (Visualization and EDA). Prose and code are unchanged. Only the front matter and the Colab and GitHub links changed.
