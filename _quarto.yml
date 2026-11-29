@@ -1,12 +1,15 @@
 project:
   type: website
   output-dir: _site
+  # Code runs from the project root, so lessons read data as data/<file>.
+  execute-dir: project
   # Render only site content; repo docs (README, CHANGELOG, GLOSSARY, docs/) stay out of the site.
   render:
     - index.qmd
     - "paths/**/*.qmd"
     - "courses/**/*.qmd"
     - "resources/**/*.qmd"
+    - "about/*.qmd"
 
 execute:
   freeze: auto
@@ -18,6 +21,9 @@ website:
   page-navigation: true
   page-footer:
     left: "Data Science & AI Field Guide · University of Cincinnati"
+    right:
+      - text: About
+        href: about/index.qmd
   navbar:
     left:
       - text: Start Here
@@ -48,28 +54,27 @@ website:
         aria-label: GitHub
 
   # One sidebar per path, listing lessons only (path index pages stay full width).
-  # Stage sections must match the stages in each path's _metadata.yml.
+  # Section titles must match the stages in each path's _metadata.yml.
+  # Only stages that have lessons are listed; add a section when its first lesson lands.
   sidebar:
     - id: wrangling
       title: "Data Wrangling with Python"
       style: floating
       contents:
-        - section: "Stage 1: Working with DataFrames"
+        - section: "Stage 3: DataFrames and importing data"
           contents:
             - paths/wrangling/importing-data.qmd
             - paths/wrangling/dataframes.qmd
-        - section: "Stage 2: Transforming data"
-          contents:
             - paths/wrangling/subsetting-data.qmd
-            - paths/wrangling/manipulating-data.qmd
-        - section: "Extensions"
+        - section: "Stage 4: Manipulating data"
           contents:
+            - paths/wrangling/manipulating-data.qmd
             - paths/wrangling/method-chaining.qmd
     - id: ml
       title: "Machine Learning with Python"
       style: floating
       contents:
-        - section: "Stage 1: Tree-based models"
+        - section: "Stage 4: Tree-based models"
           contents:
             - paths/ml/decision-trees.qmd
             - paths/ml/random-forests.qmd

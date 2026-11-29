@@ -20,7 +20,7 @@ cd ds-ai-field-guide
 quarto preview
 ```
 
-Each path will have its own Python environment (`paths/<path>/pyproject.toml`); setup details will be added as paths are built.
+Each path has its own Python environment, `paths/<path>/pyproject.toml`, managed with uv (`cd paths/wrangling && uv sync`). The wrangling and ml environments are pinned to BANA 4080's working versions.
 
 ## Repository layout
 
@@ -29,6 +29,9 @@ index.qmd            landing page (reveal cards)
 paths/<path>/        a path: index.qmd, _metadata.yml (stages), one .qmd per lesson
 courses/<course>/    a course page: `weeks:` front matter links into the paths
 resources/           cheat sheets, setup guides, datasets, AI guidance
+about/               About page
+data/                datasets shared by every path (lessons read data/<file>)
+instructor/          quizzes and discussion prompts: local only, gitignored, never published
 filters/             Lua filters: lesson header, AI callouts, generated views
 styles/              site CSS
 _templates/          starting point for new lessons (not rendered)

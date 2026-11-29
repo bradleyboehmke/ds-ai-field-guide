@@ -104,7 +104,13 @@ body.quarto-dark .fg-title { color: #fff; }
 .fg-week-body { padding: 0 1.15rem 1.1rem 6.75rem; animation: fg-in .2s ease; }
 .fg-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); margin: .25rem 0 .4rem; }
 .fg-objectives { margin-bottom: 1rem; padding-left: 1.1rem; }
-.fg-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.fg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1.25rem; }
+/* Weeks with a project checkpoint have four sections: lay them out 2 x 2 */
+.fg-cols:has(> section:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Placeholder stages and weeks */
+.fg-soon { margin: 0; padding: 0 1.15rem 1rem 4.5rem; color: var(--bs-secondary-color); }
+.fg-week-body .fg-soon { padding: 0; }
+.fg-empty .fg-title { color: var(--bs-secondary-color); }
 .fg-cols section { border-top: 2px solid rgba(var(--bs-primary-rgb), .25); padding-top: .5rem; }
 .fg-links { list-style: none; padding: 0; margin: 0; }
 .fg-links li { padding: .2rem 0; }
@@ -156,7 +162,7 @@ body.quarto-dark .fg-style-timeline.fg-stages .fg-row[open] .fg-num { background
   .fg-card-head .fg-chev { top: 50%; bottom: auto; transform: translateY(-50%); }
   .fg-cols { grid-template-columns: 1fr; }
   .fg-count { display: none; }
-  .fg-items, .fg-week-body { padding-left: 1.15rem; }
+  .fg-items, .fg-week-body, .fg-soon { padding-left: 1.15rem; }
   .fg-style-timeline.fg-stages .fg-items { padding-left: 3.25rem; }
   .fg-row > summary { flex-wrap: wrap; }
   .fg-style-timeline.fg-weeks .fg-quick { order: 3; width: 100%; justify-content: flex-start; padding-left: 5.6rem; }
@@ -168,3 +174,4 @@ body.quarto-dark .fg-style-timeline.fg-stages .fg-row[open] .fg-num { background
 
 /* ---- Wide tables and code scroll, never widen the page ---- */
 .table-wrap { overflow-x: auto; }
+.fg-style-timeline.fg-stages .fg-soon { padding: 0 0 1rem 3.25rem; }

@@ -90,11 +90,13 @@ local function path_stages()
     local lessons = groups[i] or {}
     table.sort(lessons, function(a, b) return a.order < b.order end)
     local n = #lessons
-    table.insert(out, '<details class="fg-row">')
+    local count = n == 0 and "Coming soon" or (n .. (n == 1 and " lesson" or " lessons"))
+    table.insert(out, '<details class="fg-row' .. (n == 0 and " fg-empty" or "") .. '" id="stage-' .. i .. '">')
     table.insert(out, '<summary><span class="fg-num">' .. i .. '</span><span class="fg-head">' ..
       '<span class="fg-title">' .. esc(str(st.title)) .. '</span>' ..
-      '<span class="fg-intent">' .. esc(str(st.intent)) .. '</span></span>' ..
-      '<span class="fg-count">' .. n .. (n == 1 and " lesson" or " lessons") .. '</span>' .. CHEV .. '</summary>')
+      '<span class="fg-intent">' .. esc(str(st.intent) or "") .. '</span></span>' ..
+      '<span class="fg-count">' .. count .. '</span>' .. CHEV .. '</summary>')
+    if n == 0 then table.insert(out, '<p class="fg-soon">Lessons for this stage are on their way.</p>') end
     table.insert(out, '<ol class="fg-items">')
     for _, l in ipairs(lessons) do
       local badge = l.tier == "extension" and ' <span class="badge-tier badge-extension">extension</span>' or ""
@@ -118,20 +120,26 @@ local function course_weeks()
     local num = str(w.week)
     local lecture = w.lecture or {}
     local lab = w.lab
+    local checkpoint = w.checkpoint
     local quick = {}
     if lecture.slides then table.insert(quick, link(str(lecture.slides), "Slides")) end
     if lecture.notebook then table.insert(quick, link(str(lecture.notebook), "Notebook")) end
     if lab then table.insert(quick, link(str(lab.href), "Lab")) end
+    if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
     if w.project then table.insert(quick, link(str(w.project.href), "Project brief")) end
 
-    table.insert(out, '<details class="fg-row' .. (w.project and " fg-project" or "") .. '">')
+    local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
+    local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
+    table.insert(out, '<details class="fg-row' .. cls .. '" id="week-' .. esc(num) .. '">')
     table.insert(out, '<summary><span class="fg-num fg-week">Week ' .. esc(num) .. '</span><span class="fg-head">' ..
       '<span class="fg-title">' .. esc(str(w.title)) .. '</span>' ..
-      '<span class="fg-intent">' .. esc(str(w.intent)) .. '</span></span>' ..
-      '<span class="fg-quick">' .. table.concat(quick, "") .. '</span>' .. CHEV .. '</summary>')
+      '<span class="fg-intent">' .. esc(str(w.intent) or "") .. '</span></span>' ..
+      '<span class="fg-quick">' .. (empty and '<span class="fg-count">Coming soon</span>' or table.concat(quick, "")) .. '</span>' .. CHEV .. '</summary>')
     table.insert(out, '<div class="fg-week-body">')
 
-    if w.project then
+    if empty then
+      table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
+    elseif w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
       table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
     else
@@ -160,6 +168,12 @@ local function course_weeks()
       if lab then table.insert(out, '<li>' .. link(str(lab.href), str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
       if w.cheatsheet then table.insert(out, '<li>' .. link(str(w.cheatsheet.href), str(w.cheatsheet.title)) .. '</li>') end
       table.insert(out, '</ul></section>')
+      -- Project checkpoint (course-specific, separate from the lab)
+      if checkpoint then
+        table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
+        table.insert(out, '<li>' .. link(str(checkpoint.href), str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '</ul></section>')
+      end
       table.insert(out, '</div>')
     end
     table.insert(out, '</div></details>')
