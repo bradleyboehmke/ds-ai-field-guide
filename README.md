@@ -1,18 +1,60 @@
 # Data Science & AI Field Guide
 
-A single Quarto website for Brad Boehmke's data science and AI learning material, organized into learning paths. It holds his University of Cincinnati course materials and topics he explores beyond them, such as AI engineering.
+[![Publish site](https://github.com/bradleyboehmke/ds-ai-field-guide/actions/workflows/publish.yml/badge.svg)](https://github.com/bradleyboehmke/ds-ai-field-guide/actions/workflows/publish.yml)
+[![Test notebooks](https://github.com/bradleyboehmke/ds-ai-field-guide/actions/workflows/notebooks.yml/badge.svg)](https://github.com/bradleyboehmke/ds-ai-field-guide/actions/workflows/notebooks.yml)
+![Status: in progress](https://img.shields.io/badge/status-in%20progress-orange)
 
-![Status: Prototype](https://img.shields.io/badge/status-prototype-orange)
+**Read it at <https://bradleyboehmke.github.io/ds-ai-field-guide/>.**
 
-## Description
+The Data Science & AI Field Guide is where Brad Boehmke keeps his learning material on data science and AI. It serves two purposes:
 
-Three UC courses (BANA 7025: Data Wrangling, BANA 4080: Data Mining, and BANA 7075: ML Design in Business) are currently published as separate Quarto books, and much of their content is duplicated between them. This site keeps each piece of content in one place, organized into **paths** (`wrangling`, `ml`, `ml-systems`, `ai-engineering`). **Course pages** stay thin: each one is a week-by-week list of links into the paths, plus that course's projects, labs, and slides. Grades, policies, and deadlines stay in Canvas.
+- **Course material.** It holds the material for the courses Brad teaches at the University of Cincinnati, BANA 7025, BANA 4080, and BANA 7075, and replaces their separate course books.
+- **Broader learning.** It also holds material on topics Brad is exploring beyond the classroom, such as AI engineering, whether or not a UC course teaches them.
 
-The site is published to GitHub Pages at <https://bradleyboehmke.github.io/ds-ai-field-guide/> (published by GitHub Actions on every push to `main`).
+## How it's organized
 
-## Installation
+Content lives in **paths**. A path is an ordered sequence of **stages** on one subject, and each stage holds a few **lessons**. **Course pages** hold no content of their own: each one lists, week by week, which lessons to read, plus that course's slides, labs and projects. A lesson two courses share exists once, so both always see the same version.
 
-Requires [Quarto](https://quarto.org/docs/get-started/) and [uv](https://docs.astral.sh/uv/).
+```mermaid
+flowchart LR
+  subgraph Paths
+    W[Data Wrangling<br/>with Python]
+    M[Machine Learning<br/>with Python]
+    S[Designing<br/>ML Systems]
+    A[AI Engineering]
+  end
+  C1([BANA 7025]) --> W
+  C2([BANA 4080]) --> W
+  C2 --> M
+  C3([BANA 7075]) --> S
+```
+
+| Path | What you learn |
+|---|---|
+| [Data Wrangling with Python](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/) | Load, clean and reshape real business data in pandas |
+| [Machine Learning with Python](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/ml/) | Build and honestly evaluate supervised models |
+| [Designing ML Systems](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/ml-systems/) | Take a model from notebook to production |
+| [AI Engineering](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/ai-engineering/) | Build, evaluate and run applications on large language models |
+
+Grades, policies and deadlines stay in Canvas.
+
+## What a lesson looks like
+
+Every lesson teaches the skill first, then shows how an AI assistant can speed it up, then asks you to check the AI's work. [Python Basics](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/python-basics.html) is the reference lesson.
+
+- **Open in Colab.** A banner at the top opens the lesson's companion notebook in Google Colab. Nothing to install.
+- **In short.** The whole lesson in a few sentences, ending on the caveat that matters most.
+- **One section per idea.** Each idea is explained once, next to its illustration, its code and its real output.
+- **Interactive widgets.** Small calculators and playgrounds that show the Python updating as you change the inputs.
+- **AI in practice.** One worked example with a recorded AI response, checked a second way and fixed where it went wrong.
+- **Check yourself.** A short quiz answered from memory, with instant feedback.
+- **Practice.** Skill exercises, then an AI challenge with a checklist for testing what the assistant gives you.
+
+**Companion notebooks are built from the lesson.** `scripts/build_notebook.py` turns a lesson into its Colab notebook: each section's code with its intro sentence, "Try it" notes, "Your turn" tasks, and answers hidden under **Show answer**.
+
+## Working on the site
+
+You need [Quarto](https://quarto.org/docs/get-started/) and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/bradleyboehmke/ds-ai-field-guide.git
@@ -20,50 +62,53 @@ cd ds-ai-field-guide
 quarto preview
 ```
 
-Lesson code runs in each path's own environment. To re-run it after editing a lesson:
+**Each path has its own Python environment** (`paths/<path>/pyproject.toml`, managed with uv). Lesson code runs once, locally, and Quarto stores the results in `_freeze/`, which is committed.
 
 ```bash
-make wrangling   # or: make ml (runs that path's code, updates _freeze/)
-make site        # renders the whole site from the stored results
-make test-notebooks   # runs every companion notebook top to bottom
+make wrangling        # run a path's lesson code and update _freeze/ (or: make ml)
+make site             # render the whole site from the stored results
+make notebook LESSON=paths/wrangling/python-basics.qmd   # rebuild a companion notebook
+make test-notebooks   # run every companion notebook top to bottom
 ```
 
-Pushing to `main` publishes the site (`.github/workflows/publish.yml`). That build doesn't run code: it renders from `_freeze/`, so render an edited lesson locally first and commit its `_freeze/` changes. A second workflow (`.github/workflows/notebooks.yml`) runs every companion notebook each Monday and whenever a notebook or environment changes.
+**Two GitHub Actions workflows keep it running:**
 
-Each path has its own Python environment, `paths/<path>/pyproject.toml`, managed with uv (`cd paths/wrangling && uv sync`). The wrangling and ml environments are pinned to BANA 4080's working versions.
+- **Publish site** ([`publish.yml`](.github/workflows/publish.yml)) renders the site and deploys it to GitHub Pages on every push to `main`. It runs no code: it renders from `_freeze/`. Render an edited lesson locally and commit its `_freeze/` changes, or the build fails.
+- **Test notebooks** ([`notebooks.yml`](.github/workflows/notebooks.yml)) runs every companion notebook each Monday, and whenever a notebook, environment or data file changes. It catches what breaks with no change here, like a moved data link or a package that stopped installing.
+
+**To add a lesson,** copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its path folder, add it to that path's sidebar in `_quarto.yml`, and follow [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
 
 ## Repository layout
 
 ```
-index.qmd            landing page (reveal cards)
-paths/<path>/        a path: index.qmd, _metadata.yml (stages), one .qmd per lesson
-courses/<course>/    a course page: `weeks:` front matter links into the paths
-resources/           cheat sheets, setup guides, datasets, AI guidance
-about/               About page
-data/                datasets shared by every path (lessons read data/<file>)
-instructor/          quizzes and discussion prompts: local only, gitignored, never published
-filters/             Lua filters: lesson header, AI callouts, generated views
-styles/              site CSS
-_templates/          starting point for new lessons (not rendered)
+index.qmd               landing page
+paths/<path>/           a path: index.qmd, _metadata.yml (stages), one .qmd per lesson
+  notebooks/            companion notebooks, built from the lessons
+  widgets/              interactive widgets (JavaScript and CSS)
+  images/               lesson illustrations (SVG)
+courses/<course>/       a course page: `weeks:` front matter links into the paths
+resources/              cheat sheets, setup guides, datasets
+about/                  About page
+data/                   datasets shared by every path
+filters/                Lua filters: lesson header, Colab banner, callouts, quizzes, tiles
+scripts/                build_notebook.py
+styles/                 site CSS
+_templates/             starting point for new lessons (not rendered)
+_freeze/                stored code results (committed)
+.github/workflows/      publish and notebook-test workflows
 ```
-
-To add a lesson, copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its path folder and add it to that path's sidebar in `_quarto.yml`.
 
 ## Documentation
 
-- Vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
-- Migration plan and style guides: [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md), [`STYLE_GUIDE.md`](STYLE_GUIDE.md), [`SLIDE_STYLE_GUIDE.md`](SLIDE_STYLE_GUIDE.md)
-- Structural decisions: [`CHANGELOG.md`](CHANGELOG.md) and [`docs/adr/`](docs/adr/)
-- Agent workflow configuration: [`docs/agents/`](docs/agents/)
+- **Writing:** [`STYLE_GUIDE.md`](STYLE_GUIDE.md) for lessons, [`SLIDE_STYLE_GUIDE.md`](SLIDE_STYLE_GUIDE.md) for slides
+- **Vocabulary:** [`GLOSSARY.md`](GLOSSARY.md)
+- **Decisions:** [`CHANGELOG.md`](CHANGELOG.md), [`docs/adr/`](docs/adr/) and [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md)
+- **Agent workflow:** [`docs/agents/`](docs/agents/)
 
 ## Contributing
 
-This is a personal teaching project. Suggestions and corrections are welcome through issues.
+This is a personal teaching project. Corrections and suggestions are welcome as [issues](https://github.com/bradleyboehmke/ds-ai-field-guide/issues).
 
 ## License
 
 [MIT](LICENSE).
-
-## Bugs & Enhancements
-
-Report issues via [GitHub Issues](https://github.com/bradleyboehmke/ds-ai-field-guide/issues).
