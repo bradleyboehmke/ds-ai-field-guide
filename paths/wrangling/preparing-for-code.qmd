@@ -11,227 +11,265 @@ courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/preparing-for-code.ipynb"
 ---
 
-Before we dive deep into the world of data science, we need to get you set up with the tools of the trade. Just like a carpenter needs a good workbench and set of tools, a data scientist needs a place to write and run code. The good news? There are several ways to do this—and even better, there’s no one-size-fits-all answer. You’ll get to choose the approach that works best for you.
+::: {.callout-tip title="In short"}
+To write Python, you need somewhere to run it, called a development environment. Google Colab runs Python in your browser with nothing to install, so it's where you'll start, and every lesson's companion notebook opens there. Anaconda and VS Code run Python on your own computer and give you more control, and they're closer to what you'll use at work. There's no single best choice, only the right one for now. Colab is the fastest start, but it isn't where most workplace code runs, so plan to set up a local environment as the course goes on.
+:::
 
-In this chapter, we’ll introduce three common ways to set up a Python environment: **Google Colab**, the **Anaconda distribution**, and **Visual Studio Code**. We’ll start with the path of least resistance (Colab), then explore more powerful and flexible setups as we go.
+## Running Python in Google Colab
 
-We’ll kick things off by writing your very first Python program—a classic:
+Let's skip the theory and run some code. Google Colab is a free tool from Google that runs Python in your browser. It needs a Google account and nothing else.
 
-```python
+1. **Open Colab.** Go to [colab.research.google.com](https://colab.research.google.com/) and sign in with your Google account.
+2. **Start a notebook.** Click **New notebook**. A **notebook** is a document made of cells, and each cell holds either code or text.
+3. **Type one line.** In the first cell, type `print("Hello World")`.
+4. **Run it.** Press **Shift + Enter**, or click the play button at the left of the cell.
+
+Here's that line and what it prints:
+
+```{python}
+#| label: hello-world
 print("Hello World")
 ```
 
-::: {.callout-tip collapse="true"}
-## Why "Hello World"?
+You just ran your first line of Python. `print()` displays whatever you put inside its parentheses, and the quotes mark `Hello World` as text. It's a tradition for a first program because it tests one thing only: that your environment works. If you see the words, it does.
 
-You might be wondering—why does everyone always start with `print("Hello World")`? It’s a tradition in programming that goes back decades. This simple line of code is often the first one beginners write because it’s the easiest way to confirm that everything is working correctly. It doesn’t require any complex logic or setup—just a basic command that tells the computer to display a message on the screen. Think of it as the programmer’s equivalent of saying *“Testing, 1, 2, 3…”* into a microphone. If you see “Hello World,” it means your environment is set up and ready to go!
-:::
+::: {.notebook-only}
+**Try it:** change the text inside the quotes to anything you like and run the cell again.
 
+**Your turn:** print a greeting to yourself, such as `Hello, Taylor!`, using your own name.
 
-By the end of this chapter, you’ll not only have a working Python environment, but you’ll also understand the pros and cons of each approach and know how to get started coding in any of them. Let’s get your hands on the keyboard.
-
-
-## Hello World
-
-Welcome to your first moment of writing real Python code. We’re not going to lecture you about the perfect setup right away. Instead, let’s just do something. This short activity gives you a quick win and shows you how easy it can be to get started with Python—no installations or configurations required.
-
-### Running Python in Google Colab
-
-Google Colab is a free, cloud-based tool that lets you run Python code in your browser. It requires no setup and is perfect for getting started.
-
-1. **Go to**: [https://colab.research.google.com/](https://colab.research.google.com/)
-2. **Sign in** with your Google account (you’ll need one).
-3. Click on **“New Notebook.”**
-4. In the cell that appears, type:
-
-    ```python
-    print("Hello World")
-    ```
-
-5. Press **Shift + Enter** to run the cell.
-
-You should see:
-
-```
-Hello World
+```python
+# Your code here
 ```
 
-You just wrote and ran your first line of Python code! 🎉🎉🎉
+::: {.answer}
+```python
+print("Hello, Taylor!")
+```
 
-### Knowledge Check
-
-::: {.callout}
-## Example Notebook
-
-Let’s put your new skills to the test by working through a simple example notebook.
-
-📓 We’ve created a [sample notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/preparing-for-code.ipynb) that introduces:
-
-* The `print()` function
-* How to format and write some basic text with Markdown
-* How to combine code and notes in one place
-
-👉 Click the **"Open in Colab"** link at the top of the notebook to launch it in Google Colab and run through the notebook.
+Any text works, as long as it's inside the quotes and the parentheses.
 :::
 
-### Try This: Generate Python Code with AI
-
-After you run your `print("Hello World")`, take a moment to explore the built-in AI assistant in Google Colab. You might notice a prompt that says:
-
-> *“Start coding or generate with AI”*
-
-This is your chance to see how AI tools can help you write Python code. Try typing in a prompt or click on the suggestion box to let Colab help generate code for you. You can run the code to see what it does—and even tweak it to make it your own.
-
-Feel free to come up with your own prompt, or try one of these to get started:
-
-* *"Write Python code to compute the area of a 12-inch pizza."*
-* *"Write Python code to find all prime numbers between 2 and 100."*
-* *"Write a Python program that asks for a user's name and prints a greeting."*
-
-::: {.callout collapse="true"}
-## Reflect: Your First Python Experience
-
-Take a few minutes to reflect on your first hands-on experience writing Python code and using an AI assistant. You can jot your answers in a notebook, a note-taking app, or even directly in your Colab notebook using a text cell (don't know how to do this, that's ok, ask Colab's AI to help 😉).
-
-Consider the following questions:
-
-1. Was writing and running your first lines of Python code easier or harder than you expected?
-2. How did it feel to use the AI assistant to generate code? Do you think tools like this can make you more productive? How confident are you that the code was actually correct?
-3. Google Colab makes it easy to get started, but do you think this is the kind of environment you would use at work? Why or why not?
-
-You don’t need to write a long answer—just a few thoughtful sentences to capture your perspective at this early stage in your learning journey.
+**Your turn:** notebooks also hold text. Click **+ Text** at the top of the notebook to add a text cell. Type `# My first notebook` on the first line, then a sentence about what you're doing on the next. Press **Shift + Enter**. The `#` turns the first line into a heading. This kind of text is called Markdown, and [Jupyter Notebooks](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/jupyter-notebooks.html) covers it properly.
 :::
 
+Every lesson on this path has a companion notebook that opens in Colab from the banner at the top of the page. It holds the lesson's code, ready to run, plus short exercises. This lesson's notebook has the line above, and a first text cell to write.
 
-Next, we’ll step back and look at what just happened. Then, we’ll dive into the different ways you can set up your Python environment, from easy to advanced.
+## Where your code runs
 
+The place where you write and run code is your **development environment**: the program you type into, plus the Python behind it that runs your code. This path uses three, from least setup to most control:
 
-## Development Environments
+![](images/preparing-for-code-environments.svg){fig-alt="Three places to run Python, from least setup to most control. Google Colab runs in your browser with nothing to install. Anaconda installs Python, Jupyter and the data libraries on your computer. VS Code is an editor with Git and extensions, which takes the most setup."}
 
-Now that you’ve written and run your first line of Python code, it’s time to step back and understand ***where*** that code actually runs—and what your options are going forward.
+- **Google Colab** is what you just used. It runs in the browser, saves notebooks to your Google Drive, and makes sharing easy. It has an AI assistant built in. It needs an internet connection, it can't easily reach files on your computer, and it isn't where most workplace code runs.
+- **[Anaconda](https://www.anaconda.com/)** installs Python on your computer, with most data science libraries and JupyterLab, a notebook app much like Colab. It works offline and gives you more control. It's a large download, about 3 GB, and you'll learn to manage packages yourself.
+- **VS Code** (Visual Studio Code) is a code editor used by professional developers and data scientists. With its Python and Jupyter extensions it runs notebooks too, and it has Git, a tool for tracking changes, built in. It takes the most setup, since you install Python and the extensions separately.
 
-In programming, the place where you write and run your code is called your **development environment**. Think of it like your digital workspace: it includes the tools, interface, and underlying systems that allow you to code, debug, and manage projects.
+All three run the same Python and open the same notebook files, which end in `.ipynb`. A notebook you write in Colab opens in Anaconda's JupyterLab or VS Code, and the other way around.
 
-There’s no single “best” environment—just the one that’s best for your current needs. In this course, you’ll be exposed to three common Python environments used by data scientists, ranging from beginner-friendly to professional-grade. Each has its own strengths and trade-offs, and over time you may find yourself using all three depending on the situation.
-
-
-Below is a quick overview of the three environments we’ll focus on in this course.
-
-### Google Colab
-
-You’ve already used this! Colab is a cloud-based environment that lets you run Python in your browser, no installation required. It’s perfect for beginners or anyone who wants to start quickly and painlessly.
-
-**Pros:**
-
-* No installation needed—works in your browser.
-* Built-in support for Jupyter notebooks.
-* Easy to share and collaborate via Google Drive.
-* Includes access to an AI assistant to help generate code.
-
-**Cons:**
-
-* Requires an internet connection.
-* Limited access to your local files or custom setups.
-* Not commonly used in professional, production-level environments.
-
-::: {.callout-warning}
-While Colab is excellent for learning, prototyping, and sharing code, it isn’t typically used in workplace settings—especially for production code, version-controlled projects, or large-scale data workflows. Because of this, ***we encourage you to use Colab to get started quickly, but strive to set up one of the other environments (Anaconda or VS Code) as you progress through the course***. These tools will better reflect the development environments you’re likely to use in internships, co-ops, or full-time roles
+::: {.callout-note title="My take"}
+VS Code is the environment I use for my own work, so most of the code you'll see in lectures and demos is in VS Code. It's also the one you're most likely to meet in internships and full-time roles. But don't let that rush you: Colab is the right place to start.
 :::
 
-### Anaconda Distribution
+## Choosing your path
 
-[Anaconda](https://www.anaconda.com/) is a local setup that installs Python along with most of the libraries and tools used in data science, including Jupyter Notebook and JupyterLab. It’s an excellent next step for learners who want more control while still keeping things simple.
+For now, stay in Colab if it's helping you get comfortable. Writing Python is the hard part, and Colab lets you focus on it without worrying about installs.
 
-::: {#fig-anaconda}
-![Anaconda](images/Anaconda-about.jpg){width="70%"}
+By the end of the course, though, you'll be expected to have a local environment on your computer, either Anaconda or VS Code. It's closer to the setups you'll use in internships, co-ops and full-time roles, and it gives you more room as your projects grow. The guides walk through each install:
 
-Anaconda is one of the most widely used platforms for data science, offering an all-in-one distribution of Python, Jupyter, and essential packages for analysis and machine learning.
+- **[Installing Python with Anaconda](../../resources/setup/anaconda.qmd)**: Python, Jupyter and the data libraries, for Windows and macOS.
+- **[Setting up VS Code](../../resources/setup/vscode.qmd)**: the editor, the Python extension, and running notebooks locally.
+
+You don't have to switch right away. But the sooner you're comfortable working locally, the better prepared you'll be for the work data scientists do every day.
+
+## AI in practice
+
+Let's ask an AI assistant to write a small piece of code, then check it before trusting it. This prompt holds no data at all, so there's nothing private to worry about.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+
+**The task.** Here's the prompt, the way someone on their first day of Python might write it:
+
+> Write Python code to compute the area of a 12-inch pizza.
+
+**What came back.** This is the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
+import math
+
+def circle_area(radius):
+    return math.pi * radius ** 2
+
+diameter = 12  # inches (pizza sizes are quoted by diameter)
+radius = diameter / 2
+
+area = circle_area(radius)
+print(f"Area of a {diameter}-inch pizza: {area:.2f} square inches")
+```
+
+It showed this as the output: `Area of a 12-inch pizza: 113.10 square inches`. It also explained that pizza sizes are quoted by diameter, so it halved 12 to get a 6-inch radius.
+
+Two things stand out. The output it showed is a prediction: the assistant had no way to run code, so it worked the answer out. And it made a choice for you: it decided "12-inch" means the distance across the pizza, not from the center to the edge. That's the usual meaning, and the reply said so. If it had used 12 as the radius, the answer would be 452 square inches, four times too big, and the code would still run without an error.
+
+**The check.** Running the code in Colab gives the predicted line:
+
+```{python}
+#| label: ai-check-run
+import math
+
+def circle_area(radius):
+    return math.pi * radius ** 2
+
+diameter = 12  # inches (pizza sizes are quoted by diameter)
+radius = diameter / 2
+
+area = circle_area(radius)
+print(f"Area of a {diameter}-inch pizza: {area:.2f} square inches")
+```
+
+That only shows the code does what the assistant said. A real check reaches the answer another way. The area of a circle is $\pi r^2$. With $\pi$ as about 3.14159 and a radius of 6, that's 3.14159 × 6 × 6, which Python can multiply for you:
+
+```{python}
+#| label: ai-check-by-hand
+print(3.14159 * 6 * 6)
+```
+
+About 113.1 square inches. The assistant's answer is right.
+
+**The fix.** The answer is right, but most of the code is new: `import`, `def`, `return`, and the `f"..."` in the last line. Code you can't read is code you can't check or change. So the follow-up asks for something simpler, with an explanation:
+
+> I've never written code before. Can you make it simpler, without the def part, and explain each line in one sentence?
+
+The code from the reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+import math
+
+diameter = 12
+radius = diameter / 2
+area = math.pi * radius ** 2
+print(area)
+```
+
+The reply explained each line. `import math` loads Python's math tools, which include pi. The next two lines store the diameter and halve it. The fourth uses the formula, where `**` means "to the power of". The last one shows the result. It also suggested `print(round(area, 2))` to show two decimal places. Every line is now one you could explain to someone else, and [Python Basics](python-basics.qmd) covers the rest.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What is a development environment?
+
+   - [x] Where you write and run your code
+   - [ ] A library for analyzing your data
+   - [ ] The folder where datasets are kept
+   - [ ] A Python version made for beginners
+
+   It's the program you type into plus the Python that runs your code. Colab, Anaconda and VS Code are all development environments.
+
+2. Why does this path start in Google Colab?
+
+   - [x] It runs in a browser with no installs
+   - [ ] It's the setup most workplaces use
+   - [ ] It runs a different, simpler Python
+   - [ ] It works without an internet connection
+
+   Colab needs only a Google account. It runs the same Python as the others, needs the internet, and isn't where most workplace code runs.
+
+3. Which environment is a code editor with Git built in?
+
+   - [x] VS Code
+   - [ ] Google Colab
+   - [ ] Anaconda
+   - [ ] JupyterLab
+
+   VS Code is the editor. Anaconda installs Python and JupyterLab, a notebook app, on your computer.
+
+4. An assistant's reply shows the output its code "gives". What should you do?
+
+   - [x] Run it, then check the answer another way
+   - [ ] Trust it, since the output is shown
+   - [ ] Copy the output into your own notes
+   - [ ] Ask the assistant if it's sure
+
+   The assistant above couldn't run code, so its output was a prediction. Running it, then working out 3.14159 × 6 × 6, is the check.
 :::
 
-**Pros:**
+## Practice
 
-* All-in-one installation of Python + essential libraries.
-* User-friendly interface via Anaconda Navigator.
-* Includes JupyterLab for notebook-based development.
-* Works locally without internet access.
+Work these in the companion notebook. Type the code yourself rather than copying it from above.
 
-**Cons:**
+1. **Hello, you.** In a new code cell, print a sentence that introduces you, such as `My name is Taylor and I study marketing.`
+2. **A text cell.** Add a text cell with a heading (a line starting with `#`), a sentence about what you learned today, and a bulleted list of two things you'd like to learn (lines starting with `- `).
+3. **A bigger pizza.** Using `3.14159` for $\pi$, print the area of a 16-inch pizza. Remember that 16 inches is the diameter.
+4. **One step toward a local setup.** Follow the [Anaconda guide](../../resources/setup/anaconda.qmd) or the [VS Code guide](../../resources/setup/vscode.qmd), open a new notebook there, and run `print("Hello from my own computer!")`. If you're staying in Colab for now, read one guide so you know what's involved.
 
-* Large download and install size (\~3 GB).
-* You’ll need to learn how to manage packages and environments with Conda.
-* Slightly more complex than Colab, but still beginner-friendly.
-
-### Visual Studio Code (VS Code)
-
-VS Code is a lightweight but powerful code editor used by professional developers and data scientists. With the right extensions, it supports Python and Jupyter notebooks and is ideal for building larger or more complex projects.
-
-::: {.callout-note}
-VS Code is my preferred environment for writing code, so throughout this course, most of the code you’ll see during lectures and demos will be displayed using VS Code. This will give you exposure to an industry-standard tool that’s commonly used across the kinds of organizations you’re likely to intern or work at.
+::: {.notebook-only}
+::: {.answer}
+```python
+print("My name is Taylor and I study marketing.")
+```
 :::
 
-::: {#fig-vscode}
-![VS Code](https://code.visualstudio.com/assets/docs/datascience/data-science-tutorial/notebook-editor.png){width="70%"}
-
-Visual Studio Code (VS Code) is one of the leading code editors used by data scientists and software developers. It’s widely adopted across industry and is likely the primary development environment you’ll encounter in internships or full-time roles.
+::: {.answer}
+One text cell that works: a first line `# Day one`, a second line `Today I ran my first Python code in Colab.`, then two lines `- how to load a data file` and `- how to make a chart`. Press Shift + Enter, and the first line becomes a heading and the last two become bullets.
 :::
 
-**Pros:**
-
-* Highly customizable and fast.
-* Great for real-world development workflows.
-* Integrated support for version control (Git), debugging, and extensions.
-
-**Cons:**
-
-* Steeper learning curve—more setup required.
-* Requires separate installations of Python, extensions, and Jupyter support.
-* Best suited for students who want to grow into more advanced tools.
-
-
-## Choosing Your Path Forward
-
-How you decide to move forward from here is up to you. For now, you’re welcome to continue using Google Colab, especially if it’s helping you build confidence and get comfortable writing Python code without worrying about software setup.
-
-That said, by the **end of this course**, you’ll be expected to have a local Python development environment set up on your computer—either using Anaconda or Visual Studio Code. These environments are more reflective of what you’ll use in real-world internships, co-ops, or full-time roles, and they’ll give you greater flexibility and power as your projects grow in complexity.
-
-When you’re ready to make the leap, use the resources below to guide you:
-
-* Anaconda Installation: [Anaconda installation guide](../../resources/setup/anaconda.qmd)
-* VS Code Installation: [VS Code installation guide](../../resources/setup/vscode.qmd)
-
-You don’t need to switch immediately, but the sooner you get comfortable working locally, the better prepared you’ll be for the kinds of tasks data scientists regularly tackle in the field.
-
-## Exercise: Pick Your Environment and Make It Yours
-
-Choose one of the following paths based on your current comfort level and curiosity. Your goal is to take one step toward becoming confident in your development environment.
-
-::: {.callout collapse="true"}
-## Option 1: Stay with Colab (for now)
-
-* Open a new Colab notebook.
-* Use the AI assistant to generate and run a short piece of Python code.
-* Try modifying the code and run it again to see how it changes.
-* Add a **Markdown cell** where you reflect on:
-  * What the code does.
-  * What you changed.
-  * What you’re still unsure about.
-
-***Note:*** Not sure what a Markdown cell is?  Great opportunity to Google or ask ChatGPT!  But don't worry, we'll discuss this more next week.
+::: {.answer}
+```python
+print(3.14159 * 8 * 8)   # radius is 16 / 2 = 8, so about 201.06 square inches
+```
 :::
 
-::: {.callout collapse="true"}
-## Option 2: Install Anaconda
-
-* Follow the instructions in the [Anaconda installation guide](../../resources/setup/anaconda.qmd) to install Anaconda and launch JupyterLab.
-* Create a new notebook and run `print("Hello from Anaconda!")`.
-* Take a screenshot of your working notebook or write a short note on how it went.
+::: {.answer}
+If it worked, the cell prints `Hello from my own computer!` under it. If you get stuck, ask on your course's discussion board: someone has likely hit the same problem.
+:::
 :::
 
-::: {.callout collapse="true"}
-## Option 3: Set Up VS Code
+Once you've run your first lines, try asking an assistant for something a little harder.
 
-* Follow the instructions in the [VS Code installation guide](../../resources/setup/vscode.qmd) to install VS Code and set up Python and Jupyter support.
-* Open a Jupyter notebook and run `print("Hello from VS Code!")`.
-* Explore the editor: try renaming a file, changing themes, or opening the terminal.
-* Write a brief reflection on what you liked or didn’t like about this environment.
+::: {.callout-ai-challenge title="AI challenge: prime numbers"}
+Ask your AI assistant to write Python code that prints all the prime numbers between 2 and 100. A **prime** is a whole number above 1 that divides evenly only by 1 and itself. You won't be able to read all of the code yet, and that's fine: you can still check what it prints. Run it, then check it:
+
+- [ ] It prints exactly 25 numbers.
+- [ ] The first is 2 and the last is 97.
+- [ ] It includes 2, the only even prime.
+- [ ] It leaves out 1 and 91. (91 is 7 × 13.)
+
+The third check is the one most likely to fail. Code that only tests odd numbers, or starts counting at 3, misses 2 and prints 24 numbers. If yours fails a check, tell the assistant which check failed and ask it to explain the mistake, not just fix it.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+for number in range(2, 101):
+    is_prime = True
+    for divisor in range(2, number):
+        if number % divisor == 0:
+            is_prime = False
+    if is_prime:
+        print(number)
+```
+
+This tries every divisor, which is slow for big numbers but fine up to 100. Loops and `if` statements come in [stage 6](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/control-statements.html).
 :::
+:::
+:::
+
+## What to avoid
+
+- *"I have to pick the perfect setup before I start."* There isn't one. Start in Colab, write code, and move to a local setup when you're ready.
+- *"Colab runs a simpler version of Python."* It's the same Python. A notebook you write in Colab opens in JupyterLab or VS Code.
+- *"If an assistant shows the output, the code has been run."* The assistant above showed output it had predicted. Run the code yourself, then check the answer another way.
+
+## Going deeper
+
+- **[Installing Python with Anaconda](../../resources/setup/anaconda.qmd)**: a full local install of Python and Jupyter, step by step.
+- **[Setting up VS Code](../../resources/setup/vscode.qmd)**: the editor, the Python extension, and running notebooks on your computer.
+- **[Python Basics](python-basics.qmd)**: the next lesson, on values, variables and comparisons.
+- **[Jupyter Notebooks](jupyter-notebooks.qmd)**: how notebooks work, including text cells and running cells out of order.
+- **[Working with an AI Assistant](working-with-ai.qmd)**: what to keep private and how to check AI-written code.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: Wrangling stage 1 rewritten, with a new AI lesson
+
+- **Stage 1 is four lessons,** all to `STYLE_GUIDE.md`: Introduction, Setting up, Python Basics, and the new **Working with an AI Assistant** (`working-with-ai`, order 4, core, both courses). It's in the wrangling sidebar and in week 1 of BANA 7025 and 4080, after Python Basics.
+- **Introduction:** In short, three topic sections (from the classroom to real data, why Python, what learning to code feels like), Check yourself, three no-code Practice tasks, What to avoid and Going deeper. The objectives list, Wrap-up and collapsed callouts are gone. Its AI material and the "Can you help Taylor?" exercise moved to the new lesson, so it has no AI in practice or AI challenge. A workflow SVG replaces the autocorrect meme. The Python usage figure now cites the 2025 Stack Overflow survey (57.9%, fourth).
+- **Setting up:** Colab first, then the three environments as one SVG instead of pros and cons lists and screenshots, then choosing a path. AI in practice asks for a 12-inch pizza's area (recorded from Claude Sonnet 5.5) and checks it by hand. The AI challenge asks for the primes up to 100, with 2 as the edge case. The companion notebook is now built from the lesson.
+- **Working with an AI Assistant:** what assistants are good at (prediction, with an SVG), keeping data private (fine to paste versus keep out, with what Colab's FAQ says Google collects), and checking AI-written code (four checks, `assert`, row counts and keys). AI in practice counts transactions in `data/transactions.csv` (recorded from Claude Sonnet 5.5), finds that a row is a product rather than a trip, and checks the basket key. The Taylor exercise became the Practice tasks and the AI challenge, using this repo's `transactions.csv` and `demographics.csv`. The original's product table was dropped: `data/products.xlsx` matches only about 3% of the transactions' products.
+- **Links:** Python Basics' Going deeper and the three Resources "Working with AI" items now link to the new lesson's sections. The Python basics cheat sheet's section links point to the new headings.
+- **Removed images:** the autocorrect meme and the Anaconda screenshot, no longer used.
+
 ## 2026-11-29: GitHub Actions publish the site and test the notebooks
 
 - **Publishing:** every push to `main` renders the site and deploys it to GitHub Pages (`.github/workflows/publish.yml`). The build runs no code; it renders from the committed `_freeze/` results, so it needs no Python. A lesson edited without re-rendering it locally fails the build.
