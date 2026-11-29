@@ -1,6 +1,6 @@
 # Data Science & AI Field Guide
 
-A single Quarto website that brings together Brad Boehmke's University of Cincinnati data science and AI course materials into learning paths.
+A single Quarto website for Brad Boehmke's data science and AI learning material, organized into learning paths. It holds his University of Cincinnati course materials and topics he explores beyond them, such as AI engineering.
 
 ![Status: Prototype](https://img.shields.io/badge/status-prototype-orange)
 

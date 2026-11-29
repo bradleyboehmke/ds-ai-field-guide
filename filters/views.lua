@@ -196,10 +196,28 @@ local function resource_groups()
     table.insert(out, '<ul class="fg-cards">')
     for _, it in ipairs(items) do
       local tag = it.tag and ('<span class="fg-tag">' .. esc(str(it.tag)) .. '</span>') or ""
-      -- Items without an href aren't published yet: show the name, not a dead link.
-      local name = it.href and link(to_html(str(it.href)), str(it.title)) or ('<span class="fg-soon-item">' .. esc(str(it.title)) .. '</span>')
+      -- An item has one href, or a list of links (such as View and Download) shown under its description.
+      -- Items with neither aren't published yet: show the name, not a dead link.
+      local name
+      if it.href then
+        name = link(to_html(str(it.href)), str(it.title))
+      elseif it.links then
+        name = '<span class="fg-item-title">' .. esc(str(it.title)) .. '</span>'
+      else
+        name = '<span class="fg-soon-item">' .. esc(str(it.title)) .. '</span>'
+      end
+      local actions = ""
+      if it.links then
+        local parts = {}
+        for _, l in ipairs(it.links) do
+          local href = to_html(str(l.href))
+          local dl = l.download and (' download="' .. esc(href:match("[^/]+$")) .. '"') or ""
+          table.insert(parts, '<a href="' .. esc(href) .. '"' .. dl .. '>' .. esc(str(l.text)) .. '</a>')
+        end
+        actions = '<span class="fg-links">' .. table.concat(parts, "") .. '</span>'
+      end
       table.insert(out, '<li>' .. name .. tag ..
-        '<span class="fg-desc">' .. esc(str(it.desc)) .. '</span></li>')
+        '<span class="fg-desc">' .. esc(str(it.desc)) .. '</span>' .. actions .. '</li>')
     end
     table.insert(out, '</ul></details>')
   end

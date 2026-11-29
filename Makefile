@@ -4,12 +4,16 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets $(PATHS_WITH_CODE)
 
-all: $(PATHS_WITH_CODE) site
+all: $(PATHS_WITH_CODE) datasets site
 
 $(PATHS_WITH_CODE):
 	uv run --project paths/$@ quarto render paths/$@
+
+# The Resources datasets page previews the data with pandas, so it uses the wrangling environment.
+datasets:
+	uv run --project paths/wrangling quarto render resources/datasets.qmd
 
 site:
 	quarto render

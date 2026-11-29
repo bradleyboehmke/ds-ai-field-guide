@@ -1,0 +1,78 @@
+---
+title: "Datasets"
+description: "A preview of each dataset used in the lessons, with its size, its first rows, and how to load it."
+---
+
+```{python}
+#| include: false
+import pandas as pd
+from IPython.display import Markdown, display
+
+RAW = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/"
+
+def preview(file):
+    """Show a file's size, its first rows, and the line that loads it in Colab."""
+    df = pd.read_csv(f"data/{file}")
+    display(Markdown(f"**`{file}`**: {len(df):,} rows, {df.shape[1]} columns. "
+                     f"[Download](../data/{file}){{download=\"{file}\"}}"))
+    display(df.head())
+    display(Markdown(f'Load it in Colab or a notebook:\n\n```python\nimport pandas as pd\n\n'
+                     f'df = pd.read_csv("{RAW}{file}")\n```'))
+```
+
+Each dataset below shows its first five rows. Use the download link to save a copy, or load it straight from GitHub with the line under each preview.
+
+## Ames Housing {#ames-housing}
+
+Home sales in Ames, Iowa, with detailed features of each property. The raw version is used in the wrangling lessons. The clean version is a smaller, already-cleaned sample with fewer sales, used in the machine learning lessons.
+
+```{python}
+#| echo: false
+preview("ames_raw.csv")
+```
+
+```{python}
+#| echo: false
+preview("ames_clean.csv")
+```
+
+## NYC flights {#nyc-flights}
+
+Airlines, airports, and planes from flights departing New York City in 2013. Used to practice importing, indexing, and subsetting.
+
+```{python}
+#| echo: false
+preview("airlines.csv")
+```
+
+```{python}
+#| echo: false
+preview("airports.csv")
+```
+
+```{python}
+#| echo: false
+preview("planes.csv")
+```
+
+## Advertising {#advertising}
+
+Product sales against TV, radio, and newspaper advertising budgets. Used in the regression lessons.
+
+```{python}
+#| echo: false
+preview("Advertising.csv")
+```
+
+## Heart disease {#heart-disease}
+
+Patient measurements and whether each patient has heart disease. Used in the classification lessons.
+
+```{python}
+#| echo: false
+preview("heart.csv")
+```
+
+## Complete Journey {#complete-journey}
+
+Two years of grocery transactions, households, products, and promotions. The lessons load it with the `completejourney_py` package. Its [documentation](https://cunningjames.github.io/completejourney_py/) describes every table and column.
