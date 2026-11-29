@@ -8,7 +8,7 @@ A single Quarto website for Brad Boehmke's data science and AI learning material
 
 Three UC courses (BANA 7025: Data Wrangling, BANA 4080: Data Mining, and BANA 7075: ML Design in Business) are currently published as separate Quarto books, and much of their content is duplicated between them. This site keeps each piece of content in one place, organized into **paths** (`wrangling`, `ml`, `ml-systems`, `ai-engineering`). **Course pages** stay thin: each one is a week-by-week list of links into the paths, plus that course's projects, labs, and slides. Grades, policies, and deadlines stay in Canvas.
 
-The site is published to GitHub Pages at <https://bradleyboehmke.github.io/ds-ai-field-guide/> (not yet live).
+The site is published to GitHub Pages at <https://bradleyboehmke.github.io/ds-ai-field-guide/> (published by GitHub Actions on every push to `main`).
 
 ## Installation
 
@@ -25,7 +25,10 @@ Lesson code runs in each path's own environment. To re-run it after editing a le
 ```bash
 make wrangling   # or: make ml (runs that path's code, updates _freeze/)
 make site        # renders the whole site from the stored results
+make test-notebooks   # runs every companion notebook top to bottom
 ```
+
+Pushing to `main` publishes the site (`.github/workflows/publish.yml`). That build doesn't run code: it renders from `_freeze/`, so render an edited lesson locally first and commit its `_freeze/` changes. A second workflow (`.github/workflows/notebooks.yml`) runs every companion notebook each Monday and whenever a notebook or environment changes.
 
 Each path has its own Python environment, `paths/<path>/pyproject.toml`, managed with uv (`cd paths/wrangling && uv sync`). The wrangling and ml environments are pinned to BANA 4080's working versions.
 

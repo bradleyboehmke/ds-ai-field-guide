@@ -158,8 +158,10 @@ class Builder:
     def md(self, text):
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
-    def code(self, text):
-        self.cells.append({"cell_type": "code", "execution_count": None, "metadata": {},
+    def code(self, text, raises=False):
+        # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
+        meta = {"tags": ["raises-exception"]} if raises else {}
+        self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
                            "outputs": [], "source": text.strip("\n")})
 
     def answer(self, blocks, label="Show answer"):
@@ -179,7 +181,10 @@ class Builder:
             if b[0] == "para":
                 self.md(self.md_text(b[1]))
             elif b[0] == "fence":
-                self.code(b[2])
+                # A starter that errors on purpose ("fix this line") marks itself with #| error: true.
+                lines = b[2].split("\n")
+                raises = lines[0].strip() == "#| error: true"
+                self.code("\n".join(lines[1:]) if raises else b[2], raises=raises)
             elif b[0] == "list":
                 self.md(self.md_text("\n".join("\n".join(it) for it in b[1])))
             elif b[0] == "div" and "answer" in b[1]:
@@ -243,7 +248,7 @@ class Builder:
                 code = b[1]
                 if "error: true" in b[2]:
                     code = "# This cell raises an error on purpose. Read the last line of the error.\n" + code
-                self.code(code)
+                self.code(code, raises="error: true" in b[2])
                 prev_para = None
             elif kind == "raw":
                 m = re.search(r'class="([\w-]+)"', b[1])

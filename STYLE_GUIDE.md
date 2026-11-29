@@ -65,6 +65,8 @@ Answers are hidden by default, under a click-to-open **Show answer** (HTML `<det
 
 Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. For the AI challenge, put the notebook-only block inside the challenge callout.
 
+A starter cell that raises an error on purpose ("fix this line") starts with `#| error: true`, as a lesson code chunk would. The builder drops that line and tags the cell `raises-exception`, so the weekly notebook test runs past it. The lesson's own `#| error: true` chunks get the same tag. In a hand-written notebook, tag such cells yourself, and tag Colab-only cells (file uploads) `skip-execution`.
+
 ````markdown
 ::: {.notebook-only}
 **Try it:** change `17` to `23` in both lines. Predict both answers before you run the cell.

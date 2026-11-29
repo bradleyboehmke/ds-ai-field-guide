@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets notebook $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -22,6 +22,12 @@ site:
 #   make notebook LESSON=paths/wrangling/python-basics.qmd
 notebook:
 	python3 scripts/build_notebook.py $(LESSON)
+
+# Run every companion notebook top to bottom, as the weekly GitHub Actions check does.
+test-notebooks:
+	@for p in $$(ls -d paths/*/notebooks | cut -d/ -f2); do \
+	  uv run --locked --project paths/$$p --group test pytest --nbmake paths/$$p/notebooks || exit 1; \
+	done
 
 preview:
 	quarto preview

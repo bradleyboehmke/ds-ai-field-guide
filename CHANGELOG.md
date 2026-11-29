@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: GitHub Actions publish the site and test the notebooks
+
+- **Publishing:** every push to `main` renders the site and deploys it to GitHub Pages (`.github/workflows/publish.yml`). The build runs no code; it renders from the committed `_freeze/` results, so it needs no Python. A lesson edited without re-rendering it locally fails the build.
+- **Weekly notebook test:** `.github/workflows/notebooks.yml` runs every companion notebook top to bottom with nbmake, in its path's locked environment. It runs Mondays at 11:00 UTC, on any change to a notebook, environment or data file, and by hand. This replaces 4080's weekly full render as the dependency check. `make test-notebooks` runs the same test locally.
+- **Errors on purpose are tagged.** Cells that raise an error to teach it carry `raises-exception`; Colab-only cells (file uploads) carry `skip-execution`. `scripts/build_notebook.py` adds the tag for `#| error: true` chunks and for notebook-only starters that begin with `#| error: true`.
+- **Notebook fixes found by the first run:** two exercise cells in iteration-statements began with a stray `python` line (a migration leftover), and importing-data read `products.xlsx` from a relative path that doesn't exist in Colab; it now reads it from the repo.
+
 ## 2026-11-29: Companion notebooks built from the lesson
 
 - **`scripts/build_notebook.py`** (`make notebook LESSON=...`) builds a lesson's Colab notebook from the lesson file. It adds:
