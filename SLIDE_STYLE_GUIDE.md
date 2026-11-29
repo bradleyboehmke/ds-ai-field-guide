@@ -123,7 +123,7 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 | Neutral | gray `#95a5a6` |
 | Section dividers | `#43464B` |
 
-**Title slide:** a full-bleed background image per topic (`data-background-image`, `cover`), with near-white title text when an image is present.
+**Title slide:** a full-bleed background image per topic (`data-background-image`, `cover`), with near-white title text when an image is present. In the Field Guide, the title slide is plain by default (decision 3).
 
 **Front matter settings:** `slide-number: true`, `preview-links: auto`, the `appearance` and `highlight-text` plugins, the `timer` filter, `mermaid: theme: neutral`.
 
@@ -150,10 +150,12 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 - [ ] Every content slide's notes open with **Timing** and end with a **Transition**.
 - [ ] Key Takeaways, More in Your Readings, the lab preview, and Final Questions close the deck.
 - [ ] Terms match the lessons. No numbered chapter references ("Chapters 31-32" becomes the lesson names).
-- [ ] AI appears the way it does in the lessons: one AI slide per section at most, showing the prompt, the output, and the check, matching the lesson's AI challenge. The 4080 decks have no AI slides yet, so this rule is new (question 1).
+- [ ] AI appears the way it does in the lessons: one AI slide per section at most, showing the prompt, the output, and the check, matching the lesson's AI challenge. The 4080 decks have no AI slides yet, so this rule is new (decision 1).
 
-## Open questions
+## Decisions
 
-1. **AI on slides.** The week 11–14 decks have no AI content. Should each deck add one "Try it with your AI assistant" slide per section, mirroring the lesson's AI challenge? Or keep AI to the lessons and the lecture notebook?
-2. **Emoji in card titles.** The writing guide drops emoji from lessons, but the decks use them as card icons. Keep them on slides? I'd keep them: they work as icons there.
-3. **Background images.** Keep a new full-bleed photo per stage? These are most of the 38 MB in `slides/images/`, so check their licenses before they're published from a new repo.
+Recorded 2026-11-28 from the review page.
+
+1. **AI on slides.** Accepted: at most one AI slide per section, showing the prompt, the output and the check, mirroring the lesson's AI challenge.
+2. **Emoji in card titles.** Accepted: kept on slides, where they work as icons.
+3. **Title slide images.** Changed: a plain title slide is the default. A stage may have one background photo if it earns its place, after its license is checked. The old per-week photos don't carry over by default.

@@ -1,6 +1,6 @@
 # Migration plan
 
-Phase 0b audit of BANA 4080, BANA 7025, BANA 7075, and ai-engineering-notes, with a proposed destination for everything and the decisions I need from you before Phase 2. Terms follow [GLOSSARY.md](GLOSSARY.md). The writing and slide style guides are separate files: [STYLE_GUIDE.md](STYLE_GUIDE.md) and [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md).
+Phase 0b audit of BANA 4080, BANA 7025, BANA 7075, and ai-engineering-notes, with a destination for everything. Your answers to the open questions (2026-11-28) are recorded in [Decisions](#decisions) and applied throughout. Terms follow [GLOSSARY.md](GLOSSARY.md). The writing and slide style guides are separate files: [STYLE_GUIDE.md](STYLE_GUIDE.md) and [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md).
 
 **Audited (2026-11-28)**, from fresh read-only clones. They match your local copies.
 
@@ -15,14 +15,9 @@ Phase 0b audit of BANA 4080, BANA 7025, BANA 7075, and ai-engineering-notes, wit
 
 1. **The shared wrangling content is one copy in two places.** After normalizing course names, repo URLs, notebook numbers, and "midterm" vs "semester" project, the 7025 and 4080 chapters, cheat sheets, overviews, and Tuesday notebooks for weeks 1–6 are identical, except for three small edits. 4080's labs are slightly newer. 4080 as the source of truth holds. Details in [7025 vs 4080](#7025-vs-4080).
 2. **The plan fits the content.** Each old module becomes one stage, so a stage's lessons, deck, lecture notebook, and lab move together, and both courses' week numbers stay as they are. See [Proposed stages](#proposed-stages).
-3. **Four things need a decision before migration:**
-   - **pandas 2 vs 3:** 4080 pins pandas 2.3.0 and 7025's `uv.lock` resolves pandas 3.x. See [Dependencies](#dependencies-per-path).
-   - **How 7075 joins:** its redesign runs on its own schedule. See [BANA 7075](#bana-7075).
-   - **Redirect timing:** see the [redirect plan](#redirect-plan).
-   - **Quizzes and discussion prompts:** whether they come over at all.
-
-   Everything is collected in [Open questions](#open-questions).
-4. **The Spring 2027 deadline looks realistic for a faithful migration (Phase 2).** It's 34 chapters, 13 cheat sheets, 14 decks, and about 60 notebooks, and most of the work is mechanical: links, paths, and front matter. The rewrite (Phase 2b) is what takes time, and it can continue during the semester as planned.
+3. **7075 is now part of Spring.** Its redesign is written into the ml-systems path for its first class on 2027-03-01, so there are two deadlines: wrangling and ml by early January, ml-systems by March 1. See [BANA 7075](#bana-7075).
+4. **The early-January deadline looks realistic for a faithful migration (Phase 2).** It's 34 chapters, 13 cheat sheets, 14 decks, and about 60 notebooks, and most of the work is mechanical: links, paths, and front matter. The rewrite (Phase 2b) is what takes time, and it can continue during the semester as planned.
+5. **Still to settle:** three new questions that came out of your answers, in [Remaining questions](#remaining-questions), plus the redirect plan, which waits for your approval.
 
 ## Inventory
 
@@ -107,7 +102,7 @@ Every chapter is assigned reading in at least one course, so all of them start a
 | `module-NN-overview` (14) | `weeks:` entries on the course pages | Tables become front-matter data; prose intros become each week's `intent` and `objectives`. |
 | `module-07-overview` | 4080 course page, week 7 (project row) | It links the midterm project template. |
 | `module-NN-cheatsheet` (13) | `resources/cheatsheets/<topic>.qmd` | Named by topic, not number (see below). |
-| `99-anaconda-install`, `99-vscode-install` | `resources/setup/anaconda.qmd`, `resources/setup/vscode.qmd` | They keep Anaconda as the setup path until you approve a change (kickoff item). |
+| `99-anaconda-install`, `99-vscode-install` | `resources/setup/anaconda.qmd`, `resources/setup/vscode.qmd` | Colab is how lessons share code; these guides cover the local setup you also recommend (decision 10). |
 | `index.qmd` | Course page intros | The 4080 and 7025 welcome pages become the top of each course page. |
 | `references.qmd` + `references.bib` | `resources/references.qmd`, with the bib at the repo root | Only 4080 uses citations; check how many. |
 | `summary.qmd` | Drop | Three lines, not in `_quarto.yml`. |
@@ -136,8 +131,8 @@ Every chapter is assigned reading in at least one course, so all of them start a
 **Companion notebooks** (`notebooks/examples/`, 36 files) go to `paths/<path>/notebooks/<slug>.ipynb`, one per lesson, matching the template's `notebook:` link. Six other files there need a decision:
 
 - `example_notebook` and `example_homework_notebook` are used by the week 2 deck and lab, and `my_first_script.py` by `04-jupyter`. They move with stage 2 of the wrangling path.
-- `tutorial_deep_learning_basics` is linked from `33-modern-ml-algorithms` and the module 14 overview. It moves with that lesson (question 9).
-- `wk03_data_detective` and `wk04_data_detective` aren't referenced anywhere (question 3).
+- `tutorial_deep_learning_basics` is linked from `33-modern-ml-algorithms` and the module 14 overview. It becomes an extension lesson in ml stage 7, marked `slow` (decision 9).
+- `wk03_data_detective` and `wk04_data_detective` aren't referenced anywhere, so they stay behind (decision 3).
 
 Each old week's material, and where it goes:
 
@@ -185,9 +180,9 @@ Each old week's material, and where it goes:
 | Homework notebooks | weeks 2, 4, and 5 (proposal) | the same, with small wording changes | `courses/<course>/assignments/` |
 | Midterm project template | `assignments/midterm-project/midterm-project.ipynb` | `.qmd` version | `courses/bana-4080/assignments/` |
 | Semester project | n/a | `project/semester-project-overview.qmd` (6 checkpoints) | `courses/bana-7025/project.qmd` |
-| Project checkpoint notebooks | n/a | `notebooks/project-checkpoints/` has only a README | Nothing to move yet (question 2) |
-| Quizzes (Canvas source) | weeks 1, 2, 4, 5, 6 | identical | Not migrated by default (question 4) |
-| Discussion prompts | README only | 5 prompts | Not migrated by default (question 4) |
+| Project checkpoint notebooks | n/a | `notebooks/project-checkpoints/` has only a README | New work for both courses, separate from the labs (decision 2) |
+| Quizzes (Canvas source) | weeks 1, 2, 4, 5, 6 | identical | `instructor/<course>/quizzes/`, kept local and out of git (decision 4) |
+| Discussion prompts | README only | 5 prompts | `instructor/bana-7025/discussions/`, kept local and out of git (decision 4) |
 | `planning/` (templates, Canvas docs, midterm rubric) | yes | n/a | Stays in 4080. It's instructor-facing. The templates feed the style guides. |
 | `instructor/`, answer keys | gitignored | gitignored | Never migrated. |
 
@@ -221,10 +216,10 @@ Each old week's material, and where it goes:
 - **Front matter:**
   - `theme` + `stage` map to the path's stages, per [ADR 0001](docs/adr/0001-ai-engineering-themes-become-stages.md).
   - `lens: practitioner` pages become core lessons.
-  - Leader content becomes extension lessons or is dropped (question 12).
+  - Leader content carries over: the Leader lens belongs to the ai-engineering and ml-systems paths (decision 12).
 - **Experiments:** need the LLM record-and-replay setup from Phase 4 before they can run in CI.
 
-**One rule must come with it.** ai-engineering-notes' CLAUDE.md says you write the first draft of every topic and dictionary page, and an agent never does. When that content moves here, the rule has to move with it, and it conflicts with this kickoff's "you draft all of this" for the AI content in the course paths. I suggest the rule applies to the ai-engineering path only (question 11).
+**One rule must come with it.** ai-engineering-notes' CLAUDE.md says you write the first draft of every topic and dictionary page, and an agent never does. When that content moves here, the rule has to move with it, and it conflicts with this kickoff's "you draft all of this" for the AI content in the course paths. Decided: the rule applies to the ai-engineering path only (decision 11).
 
 ### BANA 7075
 
@@ -243,17 +238,16 @@ Each old week's material, and where it goes:
 - **Content impact:** the hands-on sections of chapters 04 and 06–09 will be rewritten against the new reference system.
 - **Weekly structure:** each week follows Learn It / See It / Try It / Apply It / Build It.
 
-**Recommendation: wait. Don't migrate 7075 as-is.**
+**Decision: revise and migrate 7075 for Spring 2027** (decision 8). My recommendation to wait was overruled. Phase 5 moves up and runs alongside the 4080/7025 launch.
 
-- **It would be thrown away.** Anything migrated now would be the version the redesign is replacing, and the chapters most tied to code are exactly the ones being rewritten.
-- **The schedules overlap.** Its roadmap is busiest in January and February, which is also when 4080 and 7025 go live on this site. Two migrations in the same window is the main risk to both deadlines.
-- **Proposal:**
-  - For Spring 2027, the 7075 course page links to the redesigned 7075 site, and the ml-systems path stays a stub.
-  - After the 7075 term (spring), migrate the redesigned chapters as the ml-systems path, organized by its seven weeks.
-  - Learn It becomes the lesson prose. See It and Try It become hands-on sections. Build It becomes extension lessons.
-  - That's Phase 5, unchanged, just scheduled after 7075's first run.
-
-**One structural note for later:** 7075's per-week Learn/See/Try/Apply/Build framework maps onto the lesson template's sections better than a new set of headings would. I'll check it against STYLE_GUIDE.md when Phase 5 starts.
+- **What changes:** the redesign's content is written into `paths/ml-systems/` instead of the 7075 book. The 7075 course page becomes a real week-by-week page for its first class on 2027-03-01.
+- **What stays:** the reference system stays its own repo (`uc-bana-7075-reference-system`), and lessons link into it. The 7075 roadmap and backlog stay the plan for *what* gets written. Only *where* it's written changes.
+- **The schedule risk is real.** The 7075 roadmap's pilot module (Week 2, DataOps) is planned for Jan 4–15, the same weeks 4080 and 7025 go live. My suggested order:
+  1. **December:** wrangling and ml migration (Phase 2) first, because their deadline is earlier. In parallel, the reference system work continues in its own repo, as the 7075 roadmap already plans.
+  2. **Late December:** migrate the current 7075 chapters faithfully into ml-systems, marked draft. It's 13 chapters and mostly mechanical, and it gives the redesign a baseline to diff against, like the other paths (question A).
+  3. **January–February:** the redesign rewrites ml-systems lessons week by week, following the 7075 roadmap, while 4080 and 7025 are running.
+- **Leader content belongs here** (decision 12). 7075 serves MBA and AI certificate students who will manage ML systems, so its lessons can carry "Leading this" sections, as ai-engineering-notes does.
+- **Structure:** 7075's seven redesigned weeks become seven ml-systems stages. Its per-week Learn It / See It / Try It / Apply It / Build It framework maps onto the lesson sections: Learn It becomes the Concept, See It and Try It become Hands-on, and Build It becomes extension lessons. I'll check that against STYLE_GUIDE.md before the pilot.
 
 ## 7025 vs 4080
 
@@ -311,7 +305,7 @@ For weeks 1–6, 7025 and 4080 differ only in the places listed below.
 - **Metadata:** each chunk tagged by path, stage, and lesson slug instead of module.
 - **Build step:** the missing index builder, plus wherever it's hosted.
 
-Because it doesn't appear to be live, I'd leave it out of the Spring migration. I'd keep `tutor/` as a config folder under `courses/bana-7025/` so the guardrails aren't lost (question 5).
+**Decision: don't migrate it** (decision 5). It was never implemented, so the configuration stays in the 7025 repo and nothing comes over.
 
 ## Breakage risks
 
@@ -361,7 +355,7 @@ Because it doesn't appear to be live, I'd leave it out of the Spring migration. 
 - **Recommendation:**
   - Start the wrangling and ml environments on 4080's working versions (pandas 2.3.x and friends), with Python 3.12.
   - Get every lesson green.
-  - Then make the pandas 3 upgrade one tested Dependabot PR in Phase 4, not part of the migration (question 1).
+  - Then make the pandas 3 upgrade one tested Dependabot PR in Phase 4, not part of the migration (decision 1, accepted).
 
 ## Redirect plan
 
@@ -412,30 +406,46 @@ Proposed only. Nothing will be done until you approve it.
 - **Linked from:** the course page's `lecture:` slot (already built) and a "Slides" link on each stage row of the path index (Phase 3).
 - **Per-course footer text:** decks currently say "BANA 4080 | Week 12". Shared decks would say the path and stage instead, for example "Machine Learning with Python · Stage 5".
 
-## Open questions
+## Decisions
 
-1. **pandas version.** Start both paths on 4080's pins (pandas 2.3.x, Python 3.12) and upgrade to pandas 3 later as one tested PR? (Recommended.) Or move to pandas 3 during the migration?
-2. **7025 project checkpoints.** `project/semester-project-overview.qmd` describes 6 checkpoints, but there are no checkpoint notebooks yet. Is 7025's Thursday slot project checkpoints rather than labs? The prototype course page assumed the lab slot. Should checkpoint notebooks be built for Spring?
-3. **Unused 4080 files.** `lab-05-visualization`, `masters_extra_credit`, `wk03_data_detective`, and `wk04_data_detective` aren't linked from any week. Migrate (as extension material or course assignments) or leave behind?
-4. **Quizzes and discussion prompts.** These are Canvas source text, and the quiz questions are in a public repo today. Bring them into `courses/<course>/assignments/`, or leave them in the old repos (or somewhere private)? (I'd leave them out.)
-5. **AI Tutor.** Is it live anywhere for students? If not, keep its config under `courses/bana-7025/tutor/` and leave it out of Spring? (Recommended.)
-6. **Stages = modules.** OK to make each old module one stage (6 wrangling, 7 ml), with the titles above?
-7. **Lesson slugs.** OK with the slugs in the chapter table? Two are renamed for clarity: `21-correlation-regression` → `linear-regression`, and `20-before-we-build` → `before-you-build` (its title already says "Before You Build").
-8. **7075.** Wait for the redesign, and migrate after its spring term as Phase 5? (Recommended.) The Spring course page would link to the 7075 site.
-9. **`tutorial_deep_learning_basics.ipynb`** is the only reason torch is in the environment. If it stays, it's marked `slow` and becomes an extension lesson in the ml path's stage 7.
-10. **Setup guidance.** Keep Anaconda and VS Code as the setup path for Spring 2027? Or move to Colab-first with uv for local installs? The kickoff says uv only with your approval. 7025's `pyproject.toml` suggests you've started down that road.
-11. **Who drafts AI content.** In the wrangling and ml paths, I draft the AI callouts, challenges, and AI-in-practice examples, and you edit them (kickoff). For the ai-engineering path, ai-engineering-notes' rule stays: you draft first. Right?
-12. **The Leader lens.** When ai-engineering-notes migrates, "Leading this" sections either become extension lessons or are dropped. For the student paths, I'm proposing no Leader content at all (see STYLE_GUIDE.md). Agree?
-13. **Week 14 in 4080.** Its deck is wrap-up and final project launch, so it's course-specific. But chapters 33–34 (modern ML, roadmap) are ml stage 7. Is the final project launch also in week 14, or a separate week?
+Your answers from the review page, 2026-11-28. "Accepted" means my recommendation stands.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | pandas version | **Accepted.** Start on 4080's pins (pandas 2.3.x, Python 3.12). Upgrade to pandas 3 later as one tested PR. |
+| 2 | Project checkpoints | **Changed.** Checkpoints were meant for *both* 7025 and 4080 and were never built. Add them to both courses, separate from the weekly labs, as their own slot on each course page. |
+| 3 | Unused 4080 files | **Accepted.** `lab-05-visualization`, `masters_extra_credit`, `wk03_data_detective` and `wk04_data_detective` stay behind. |
+| 4 | Quizzes and discussion prompts | **Changed.** Migrate them, kept private or local, organized so they can be updated with Claude Code later. They go in `instructor/<course>/` (quizzes, discussions), which is gitignored. |
+| 5 | AI Tutor | **Changed.** Don't migrate it. It was never implemented. |
+| 6 | Stages = modules | **Accepted.** 6 wrangling stages, 7 ml stages, with the module titles. |
+| 7 | Lesson slugs | **Accepted**, as in the chapter table. |
+| 8 | BANA 7075 | **Changed.** Revise and migrate 7075 this spring, into the ml-systems path. See [BANA 7075](#bana-7075). |
+| 9 | Deep learning tutorial | **Accepted.** Extension lesson in ml stage 7, marked `slow`. |
+| 10 | Setup guidance | **Changed.** Colab is the main way code is shared in the courses. The Anaconda and VS Code guides stay in Resources, because you also recommend them (and use VS Code yourself). No move to uv for students. |
+| 11 | Who drafts AI content | **Accepted.** I draft in wrangling and ml; you draft first in ai-engineering. |
+| 12 | The Leader lens | **Changed.** Leader content is a focus of the ml-systems and ai-engineering paths. It stays out of wrangling and ml. |
+| 13 | 4080 week 14 | **Accepted.** Week 14 lists the ml stage 7 lessons plus a course-specific wrap-up and launch deck. |
+
+The style guide decisions (four) and slide guide decisions (three) are recorded in those files.
+
+## Remaining questions
+
+These came out of your answers.
+
+A. **7075 baseline.** Migrate the current 7075 chapters faithfully into ml-systems first (late December, marked draft), so the redesign shows up as reviewable diffs like the other paths? Or write the redesigned lessons straight into ml-systems and skip the baseline? I'd do the baseline: it's mostly mechanical and keeps one way of working across paths.
+
+B. **Checkpoints for Spring.** Should project checkpoints for both courses be ready for Spring 2027, or added during the semester? And what shape? My starting point: 7025's semester project already describes six weekly checkpoints on Complete Journey (weeks 2–7); 4080 would get checkpoints for the midterm project (weeks 2–6) and the final project (weeks 8–13). Each checkpoint is a short Colab notebook in `courses/<course>/checkpoints/`.
+
+C. **Backing up the private files.** `instructor/` is gitignored, so quizzes and discussion prompts would exist only on your Mac. Is that enough, or should I set up a private repo for them (for example `ds-ai-field-guide-instructor`)? I'd want your go-ahead before creating a repo.
 
 ## Next
 
-**After you approve (or adjust) this plan:**
-
 - **Phase 1 leftovers:**
-  - the stage titles above
-  - stable week anchors
+  - the wrangling and ml stage titles
+  - stable week anchors (`#week-N`)
+  - a project checkpoint slot on course pages
   - per-path `pyproject.toml`
-  - `data/`
+  - `data/` and the gitignored `instructor/`
   - an About page
-- **Phase 2:** migrate the wrangling path, then ml, faithfully: reorganize, don't rewrite.
+- **Phase 2 (December):** migrate the wrangling path, then ml, faithfully: reorganize, don't rewrite. Then the 7075 baseline, if you agree to question A.
+- **Phase 5, moved up (January–February):** the 7075 redesign, written into ml-systems.

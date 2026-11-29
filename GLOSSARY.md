@@ -26,6 +26,10 @@ _Avoid_: Required, main
 An optional lesson, linked from the core lesson it extends.
 _Avoid_: Optional, bonus, appendix
 
+**Leader lens**:
+Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
+_Avoid_: Leadership track, manager content
+
 ### Courses
 
 **Course page**:
@@ -35,6 +39,14 @@ _Avoid_: Syllabus, course site
 **Week**:
 A slot in a course page's schedule. Weeks belong to courses, never to paths.
 _Avoid_: Module, session
+
+**Lab**:
+The hands-on session tied to a stage, shared by every course that teaches that stage.
+_Avoid_: Assignment, homework
+
+**Project checkpoint**:
+A step of one course's project, due in a given week. It belongs to the course, not the path, and is separate from that week's lab.
+_Avoid_: Milestone, lab
 
 ### Legacy
 

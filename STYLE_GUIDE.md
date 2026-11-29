@@ -178,7 +178,7 @@ Most wrangling lessons won't need this section. Some ML lessons will.
 
 From ai-engineering-notes:
 
-- **The Leader lens.** Drop the "Leading this" sections, the `lens:` front matter, and Leader pages. Students are learning to do the work, not to review a team's.
+- **The Leader lens, in wrangling and ml.** Those paths leave out "Leading this" sections, the `lens:` front matter, and Leader pages: students there are learning to do the work. Leader content is a focus of the **ml-systems** and **ai-engineering** paths, where it carries over in the model pages' form: a `## Leading this` section of bold-lead-in bullets, placed before What to avoid.
 - **Learning-in-public framing.** Leave out learning records, "maturity: draft", and the `date:` stamp on every page. The meta strip and git history cover them.
 - **Live API requirements in core lessons.** The model pages ask readers for their own Anthropic API key. Core lessons can't require a paid key. Use recorded output, and make live calls optional.
 - **Vendor model tables.** They go out of date in weeks. Lessons that need them link to the vendor page instead.
@@ -194,9 +194,13 @@ From the 4080 and 7025 chapters:
 - numbered references ("Chapter 23", "Module 8"), replaced by links
 - "midterm" vs "semester" project wording inside lessons (it goes on the course page)
 
-## Open questions
+## Decisions
 
-1. **Objectives list.** OK to drop "By the end of this chapter, you will be able to" from lessons, and keep objectives only on the course page's week row?
-2. **Exercises.** Today's chapters have "Knowledge check" and "Your Turn" exercises in the flow. Keep them in Hands-on alongside the AI challenges? Or should they become the AI challenges? I'd keep both: the skill exercise first, then the AI challenge.
-3. **What to avoid for beginners.** In the wrangling path's first stages, quoted misconceptions might be too abstract. Keep the section from stage 1, or start it at stage 3 (DataFrames)?
-4. **"My take" in student lessons.** Keep it? It's your voice, and it's one of the most distinctive things in the model pages.
+Recorded 2026-11-28 from the review page. All four recommendations were accepted.
+
+1. **Objectives list.** Dropped from lessons. Objectives live on the course page's week row.
+2. **Exercises.** Keep both: the skill exercise ("Knowledge check", "Try it yourself") first, then the AI challenge.
+3. **What to avoid for beginners.** Used from wrangling stage 1, kept to three concrete bullets in the early stages.
+4. **"My take".** Kept, at most once per lesson.
+
+**Code in lessons is shared through Colab.** Every lesson's companion notebook opens in Colab, which is how students run code in the courses. Anaconda and VS Code setup guides live in Resources for students who want a local setup.
