@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-28: Site structure adopted (start of Phase 1)
+
+- **Promoted to the site:** the chosen layout moved from `layout-prototypes/` (profile `c`) to the repo root as the site. It is now one `_quarto.yml` with no profiles, plus `freeze: auto`. The prototype variants (A, B, C1, C2) were removed and remain in git history.
+- **Resources page:** groups (wrangling and ML cheat sheets named by topic, setup, datasets, working with AI) shown as expandable rows of item cards. It was added after the layout was chosen and uses the same look as course pages.
+- **Lesson template:** added `_templates/lesson.qmd`. Front matter fields: `tier`, `stage`, `order`, `prerequisites`, `extends`, `courses`, `notebook`.
+- **Views ADR:** the front-matter views and why they don't use Quarto listings are recorded in [ADR 0002](docs/adr/0002-front-matter-views-built-by-lua-filter.md).
+- **Placeholder content:** lessons, course weeks, and resource items are still placeholders modeled on 4080 and 7025. They will be replaced in Phase 2.
+- **Next:** Phase 0b audit (inventory, 7025 vs 4080 diff, style guides).
+
 ## 2026-11-28: Layout chosen (end of Phase 0a)
 
 - **Lesson pages:** variant C. A meta strip under the title (path, stage, tier, prerequisites, courses), plus a per-path sidebar and prev/next links on lesson pages only.
@@ -9,7 +18,7 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **Path index:** stages shown as numbered circles on a vertical timeline. Each stage expands to list its lessons; extension lessons carry a badge ("timeline" look, from option C2).
 - **Course pages:** weeks in one compact table, each row showing the week's title, its intent, and quick Slides / Notebook / Lab links. Expanding a week shows objectives, then three columns: lessons with Colab notebooks, the Tuesday lecture slides and notebook, and the lab and cheat sheet. Project weeks are highlighted ("timeline" look, from option C2).
 - **Data lives in front matter:** stage intents go in each path's `_metadata.yml`, the `weeks:` list on each course page, and a `notebook:` field on each lesson. A Lua filter builds the views, reading each lesson's title and Colab link from the lesson itself.
-- **Next:** promote `layout-prototypes/` with profile `c` into the Phase 1 scaffold, then start the Phase 0b audit.
+- **Next:** promote the chosen layout to the site (done; see above).
 
 ## 2026-11-28: Planning session
 

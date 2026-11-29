@@ -1,0 +1,94 @@
+project:
+  type: website
+  output-dir: _site
+  # Render only site content; repo docs (README, CHANGELOG, GLOSSARY, docs/) stay out of the site.
+  render:
+    - index.qmd
+    - "paths/**/*.qmd"
+    - "courses/**/*.qmd"
+    - "resources/**/*.qmd"
+
+execute:
+  freeze: auto
+
+website:
+  title: "Data Science & AI Field Guide"
+  site-url: https://bradleyboehmke.github.io/ds-ai-field-guide/
+  repo-url: https://github.com/bradleyboehmke/ds-ai-field-guide
+  page-navigation: true
+  page-footer:
+    left: "Data Science & AI Field Guide · University of Cincinnati"
+  navbar:
+    left:
+      - text: Start Here
+        href: index.qmd
+      - text: Paths
+        menu:
+          - text: "Data Wrangling with AI"
+            href: paths/wrangling/index.qmd
+          - text: "Machine Learning with AI"
+            href: paths/ml/index.qmd
+          - text: "Designing ML Systems with AI"
+            href: paths/ml-systems/index.qmd
+      - text: Courses
+        menu:
+          - text: "BANA 7025: Data Wrangling"
+            href: courses/bana-7025/index.qmd
+          - text: "BANA 4080: Data Mining"
+            href: courses/bana-4080/index.qmd
+          - text: "BANA 7075: ML Design in Business"
+            href: courses/bana-7075/index.qmd
+      - text: Resources
+        href: resources/index.qmd
+    right:
+      - icon: github
+        href: https://github.com/bradleyboehmke/ds-ai-field-guide
+        aria-label: GitHub
+
+  # One sidebar per path, listing lessons only (path index pages stay full width).
+  # Stage sections must match the stages in each path's _metadata.yml.
+  sidebar:
+    - id: wrangling
+      title: "Data Wrangling with AI"
+      style: floating
+      contents:
+        - section: "Stage 1: Working with DataFrames"
+          contents:
+            - paths/wrangling/importing-data.qmd
+            - paths/wrangling/dataframes.qmd
+        - section: "Stage 2: Transforming data"
+          contents:
+            - paths/wrangling/subsetting-data.qmd
+            - paths/wrangling/manipulating-data.qmd
+        - section: "Extensions"
+          contents:
+            - paths/wrangling/method-chaining.qmd
+    - id: ml
+      title: "Machine Learning with AI"
+      style: floating
+      contents:
+        - section: "Stage 1: Tree-based models"
+          contents:
+            - paths/ml/decision-trees.qmd
+            - paths/ml/random-forests.qmd
+
+# Site conventions read by filters/: see docs/adr/0002 for the views.
+field-guide:
+  meta-style: strip        # lesson header: strip | box
+  views:
+    landing: panels        # landing reveal cards: panels | timeline
+    paths: timeline        # path index stages
+    courses: timeline      # course week rows
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    respect-user-color-scheme: true
+    css: styles/field-guide.css
+    toc: true
+    filters:
+      - filters/ai-callouts.lua
+      - filters/page-meta.lua
+      - filters/views.lua

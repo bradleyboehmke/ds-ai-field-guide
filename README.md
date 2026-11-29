@@ -22,8 +22,24 @@ quarto preview
 
 Each path will have its own Python environment (`paths/<path>/pyproject.toml`); setup details will be added as paths are built.
 
+## Repository layout
+
+```
+index.qmd            landing page (reveal cards)
+paths/<path>/        a path: index.qmd, _metadata.yml (stages), one .qmd per lesson
+courses/<course>/    a course page: `weeks:` front matter links into the paths
+resources/           cheat sheets, setup guides, datasets, AI guidance
+filters/             Lua filters: lesson header, AI callouts, generated views
+styles/              site CSS
+_templates/          starting point for new lessons (not rendered)
+```
+
+To add a lesson, copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its path folder and add it to that path's sidebar in `_quarto.yml`.
+
 ## Documentation
 
+- Vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
+- Structural decisions: [`CHANGELOG.md`](CHANGELOG.md) and [`docs/adr/`](docs/adr/)
 - Agent workflow configuration: [`docs/agents/`](docs/agents/)
 
 ## Contributing
