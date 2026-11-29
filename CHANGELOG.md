@@ -2,6 +2,11 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-28: Paths renamed; AI Engineering path added
+
+- **Renamed:** "Data Wrangling with AI" is now **Data Wrangling with Python**, "Machine Learning with AI" is now **Machine Learning with Python**, and "Designing ML Systems with AI" is now **Designing ML Systems**. Slugs (`wrangling`, `ml`, `ml-systems`) are unchanged.
+- **New path:** **AI Engineering** (`paths/ai-engineering/`), a stub for now. Its six stages are the staged themes of ai-engineering-notes (see [ADR 0001](docs/adr/0001-ai-engineering-themes-become-stages.md)); content migrates later.
+
 ## 2026-11-28: Site structure adopted (start of Phase 1)
 
 - **Promoted to the site:** the chosen layout moved from `layout-prototypes/` (profile `c`) to the repo root as the site. It is now one `_quarto.yml` with no profiles, plus `freeze: auto`. The prototype variants (A, B, C1, C2) were removed and remain in git history.
