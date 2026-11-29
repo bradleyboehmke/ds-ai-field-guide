@@ -1,6 +1,6 @@
 # Writing style guide
 
-How lessons in the Field Guide are written. This guide is drawn from the seven published dictionary entries in ai-engineering-notes, which are its model. It also lists where the 4080 and 7025 chapters differ, because those differences are what Phase 2b rewrites change. Slides have their own guide: [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md).
+How lessons in the Field Guide are written. This guide is drawn from the seven published dictionary entries in ai-engineering-notes, which are its model. It also lists where the 4080 and 7025 chapters differ, because those differences are what Phase 2b rewrites change. The rewritten [Python Basics](paths/wrangling/python-basics.qmd) lesson is the reference for student lessons. Slides have their own guide: [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md).
 
 The model pages are `token`, `tokenizer`, `next-token-prediction`, `context-window`, `base-model`, `reasoning-model`, and `model-tier`. Quotes below come from them unless marked.
 
@@ -22,23 +22,32 @@ The model pages are `token`, `tokenizer`, `next-token-prediction`, `context-wind
 
 ## Page structure
 
-Every core lesson uses this order. The template is [`_templates/lesson.qmd`](_templates/lesson.qmd), which Phase 2b updates to match.
+Every core lesson uses this order. The template is [`_templates/lesson.qmd`](_templates/lesson.qmd). [Python Basics](paths/wrangling/python-basics.qmd) is the reference lesson: when this guide and that page disagree, the page shows the intent.
 
 ```
-front matter (title, description, tier, stage, order, prerequisites, courses, notebook)
+front matter (title, description, tier, stage, order, prerequisites, courses, notebook, resources)
 
+[Companion notebook banner]   added automatically from `notebook:`; never written by hand
 [In short callout]            the lesson in 3–5 sentences
-[Follow along in Colab]       one line plus the link
 
-## Concept                    the idea, taught without AI
-## Hands-on                   code and output, step by step, with AI callouts and challenges in the flow
+## <Topic>                    one section per idea: explanation, visual, code, widget, AI tip
+## <Topic>                    usually two to four topic sections
+## Putting it together        optional: one realistic task that combines the topics
 ## AI in practice             one worked example with an AI assistant, end to end
+## Check yourself             a short interactive quiz, answered from memory
+## Practice                   skill exercises, then the AI challenge
 ## What to avoid              common wrong beliefs, each corrected
 ## Going deeper               extension lessons and related lessons, one line each
 ## Sources                    only when the lesson cites facts that can change
 ```
 
-This is the kickoff template plus two sections from the model pages: **What to avoid** and **Sources**. The kickoff's prerequisites box is handled by the meta strip under the title, so it doesn't need a section.
+**Why topic sections, not Concept then Hands-on.** The first draft of the Python Basics rewrite explained each idea in a Concept section, then explained it again next to its code in Hands-on. It read as choppy and repetitive. One section per idea explains it once, with its picture, code and widget together.
+
+**Keep headings few.** A topic is a `##`. Use a `###` only when a topic has a genuinely separate part (Python Basics has one: "When types collide"). Inside AI in practice, use bold lead-ins ("**The task.**"), not subheadings. Python Basics has ten `##` headings and one `###`.
+
+### The companion notebook banner
+
+Every lesson with a `notebook:` URL in its front matter gets an "Open in Colab" banner directly under the header, with a notebook icon. `filters/page-meta.lua` builds it, so the lesson body never mentions the notebook again. The notebook mirrors the lesson: one heading per topic section, every code block as a cell, and an empty cell after each Practice exercise.
 
 ### The opening
 
@@ -52,49 +61,72 @@ For lessons this becomes an **In short** callout (`::: {.callout-tip title="In s
 - **End on a limit:** the last sentence is the caveat that matters most.
 - **No new terms:** don't use a term the lesson hasn't defined yet, unless it's linked to its prerequisite lesson.
 
-**What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list. Learning objectives move to the course page's week `objectives:`, where students already see them. See open question 1.
+**What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list. Learning objectives live on the course page's week `objectives:`.
 
-### Concept
+### Topic sections
 
-Teach the idea before any AI. Break it into `###` subsections, and phrase a heading as a question when the section answers one:
+Each topic section teaches one idea, before any AI. Open with a sentence that frames it, explain, and close with what it means for the reader ("When a result lands exactly on a boundary, check which operator you used.").
 
-- "What counts toward the window?"
-- "How big is it?"
-- "Bigger isn't the goal" (a claim, when the section argues one)
-- "Simple example: one piece of text, one token" → "Complex example: one word, several tokens" (easy case first, then the case that breaks it)
+Within a section, put things in this order, leaving out what the idea doesn't need:
 
-Each subsection follows the same pattern:
+1. **The idea in a few sentences.** Define each new term in the same sentence it first appears.
+2. **A visual** in place of a table or a paragraph of description: cards, tiles or an illustration (see [Visuals and interactives](#visuals-and-interactives)).
+3. **Code and its real output.** One sentence before it says what it does. Lessons execute, so output is always real. After it, point at the line or number that matters ("Notice the middle line…").
+4. **A widget**, when the idea is easier to see than to describe.
+5. **An AI tip** (`callout-ai`), when there's a specific way AI goes wrong on this idea.
 
-- **Open:** start with a sentence that frames it ("Let's start with a question: when you hit send, what actually lands in the window? More than your message.").
-- **Body:** then the explanation.
-- **Close:** end with what it means for the reader ("This is the trick that lets a fixed vocabulary represent words it has never seen before, including jargon, names and even typos.").
+**Keep each code block short enough to explain in a sentence or two.** Every code block runs and shows its output, including errors (`#| error: true`).
 
-### Hands-on
+**AI tips are short and specific.** One short paragraph or 2–4 bullets: what to ask for, what context to give, and how it goes wrong *for this topic*. Skip generic advice ("always check AI output"). Call it "your AI assistant" unless the step depends on a specific tool.
 
-Code comes after the idea it demonstrates, never before. For each block:
+### Putting it together
 
-1. **One sentence before:** what the code does and why ("Counting tokens takes only a few lines of Python: load a tokenizer, encode the text, and take the length of the result.").
-2. **The code and its real output.** Lessons execute, so output is always real. The model pages label recorded output explicitly ("recorded output, not reconstructed"). Do the same whenever output is pasted rather than run, such as AI responses.
-3. **What to notice.** Point at the specific line or number that matters ("Notice anything? In the second run, `max_tokens` was 1,024 and the reply was 425. The setting is a ceiling, not a target length.").
-
-**Keep each block short enough to explain in a sentence or two.** The 4080 chapters already do this well. Keep it in the rewrite.
-
-**AI callouts and challenges** go in this section, next to the step they apply to. The kickoff spells out their contents. Style rules:
-
-- **Keep them short.** An AI callout is 2–5 bullets or one short paragraph. Name what to ask for, the context to give, and the specific way it goes wrong *for this topic*. Skip generic advice ("always check AI output").
-- **The verification checklist is runnable.** Each checklist item should be an assertion, a row count, or a comparison against a known answer. "Make sure it looks right" doesn't count.
-- **Use the same name every time:** "your AI assistant". Name a tool only when the step depends on it.
+Optional, but most lessons have one. A small realistic task that uses every topic in the lesson, ideally with a widget that lets the reader change the inputs and watch the code's results change.
 
 ### AI in practice
 
-One worked example per lesson. It follows the shape of the model pages' **Usage example**:
+One worked example per lesson, with four parts, each started by a bold lead-in:
 
-1. **The task:** what you asked for, with the prompt shown.
-2. **What came back:** recorded and labeled as recorded.
-3. **The check:** how you checked it, with the code.
-4. **The fix:** what was wrong and what you changed.
+1. **The task.** What you asked for, with the prompt shown as a quote, written the way a student would write it.
+2. **What came back.** A real response, recorded, and labeled with the model and date ("recorded from Claude Sonnet on 2026-11-29"). Never write a response and present it as recorded. Show the code; summarize the prose around it.
+3. **The check.** Run the code, then reach the answer a second, independent way. Matching the assistant's own prediction isn't a check.
+4. **The fix.** What was wrong or unhelpful, the follow-up prompt, and the recorded reply.
 
-It uses the course datasets (Ames, Complete Journey, and so on). Add a data-privacy line where it applies naturally ("this is public data; don't paste customer data into a public tool").
+Start the section with the data and a privacy line ("This is public data, so it's fine to paste into an AI tool."), then one paragraph on how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. Say that their reply won't match word for word, and that they should check it the same way. Cite the Colab FAQ in Sources.
+
+To record a response, run the prompt with no tools through a chat assistant or `claude -p`, and keep the raw output with the lesson's working notes.
+
+### Check yourself
+
+A short interactive quiz, answered from memory ("Answer from memory, without scrolling up."), adapted from the teach skill and ai-engineering-notes. Retrieval is what makes a lesson stick.
+
+- **4–6 questions**, covering every topic section and the AI in practice lesson.
+- **Wrong options are real misconceptions,** the same beliefs What to avoid corrects.
+- **Options are the same length and shape,** so the right one doesn't stand out. Order doesn't matter: the browser shuffles them.
+- **Every question has an explanation,** shown after answering. Point it back at the lesson where you can.
+
+Write it as a numbered list, with the options as a task list and the right one ticked. `filters/check-yourself.lua` turns it into the quiz:
+
+```markdown
+::: {.check-yourself}
+1. What does `x = 5` do?
+
+   - [x] Stores 5 as x
+   - [ ] Checks x equals 5
+   - [ ] Prints x and 5
+   - [ ] Makes x a string
+
+   `=` assigns: it puts the name on the left onto the value on the right. `==` is the one that compares.
+:::
+```
+
+### Practice
+
+Skill exercises first, as one numbered list with a bold lead-in per exercise, not one callout per exercise. Students write the code themselves in the notebook. Then one AI challenge (`callout-ai-challenge`):
+
+- **The task:** what to ask their AI assistant to do, usually extending one of the exercises.
+- **A runnable checklist:** each item a specific input and the output it should give, a row count, or a comparison against a known answer. Include the boundary case that a plausible mistake would get wrong. "Make sure it looks right" doesn't count.
+- **What to watch for:** a closing paragraph inside the same callout. Never a callout nested inside it.
 
 ### What to avoid
 
@@ -103,7 +135,7 @@ Taken directly from the model pages. Each bullet is a wrong belief in quotes and
 > - *"`max_tokens` is how long the reply will be."* It's a cap. The run above asked for up to 1,024 and got 425.
 > - *"Cached tokens don't count toward the window."* They still occupy it. Caching affects cost, not capacity.
 
-**Aim for 3–6 bullets.** Where possible, point the correction back at something the lesson showed ("The run above…"). For students, this section absorbs the scattered "Common mistake" tips in today's chapters.
+**Aim for 3–6 bullets,** three in the early wrangling stages. Where possible, point the correction back at something the lesson showed ("The run above…").
 
 ### Going deeper
 
@@ -116,11 +148,9 @@ Extension lessons come first, then related lessons on other paths. Items that ar
 
 ### Sources
 
-Only when the lesson cites facts that change, such as library behavior that differs by version, documentation, or published results. Each source says what it was used for, and if it can change, when it was read:
+Only when the lesson cites facts that change, such as library behavior that differs by version, documentation, product UI, or published results. Each source says what it was used for, and if it can change, when it was read:
 
-> [Claude Platform Docs, "Models overview"](https://platform.claude.com/docs/en/models/overview): window sizes and max output, read 2026-11-18.
-
-Most wrangling lessons won't need this section. Some ML lessons will.
+> [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, fix suggestions for errors, and the 18+ age requirement, read 2026-11-29.
 
 ## Voice
 
@@ -150,27 +180,67 @@ Most wrangling lessons won't need this section. Some ML lessons will.
 
 ## Length and splitting
 
-- **Target 2,000–3,500 words.** This keeps a lesson at roughly one sitting.
+- **Target 2,000–3,000 words of prose.** This keeps a lesson at roughly one sitting. Code, quizzes and widgets don't count toward it, but they add time, so a lesson with three widgets should sit at the low end.
 - **Above about 4,500 words, consider splitting** into a core lesson and an extension lesson. Candidates in 4080: `25-decision-trees` (5,900 words), `31-clustering` (2,215 lines), `26-random-forests`, `30-feature-engineering`.
 - **Splits happen in Phase 2b, not during migration,** and each split is flagged in its commit because it changes what students read.
 
 ## Callouts
 
+**Use few, and never nest them.** Python Basics has four: In short, one AI tip, the AI challenge, and My take. A box inside a box, or two boxes in a row, means one of them belongs in the text.
+
 | Callout | Use for | Title |
 |---|---|---|
 | `callout-tip` | The **In short** opener | "In short" |
-| `callout-note` | Follow along in Colab; "Simplified"; side notes that would break the flow | Sentence case, no emoji |
-| `callout-ai` | How to use AI for this step | Short and specific ("Using AI to rename columns") |
-| `callout-ai-challenge` | Do it with AI, then verify | "AI challenge: …" |
-| `callout-note` + `collapse="true"` | "What to watch for" inside a challenge; long optional detail | As appropriate |
-| `callout-warning` | Something that will silently give a wrong answer | Rare |
-| "My take" (`callout-note`) | One opinion | "My take" |
+| `callout-ai` | An AI tip for one step | Short and specific ("Using AI to read an error message") |
+| `callout-ai-challenge` | The AI challenge in Practice | "AI challenge: …" |
+| "My take" (`callout-note`) | One opinion, at most once per lesson | "My take" |
+| `callout-note` | "Simplified", or a side note that would break the flow | Sentence case, no emoji |
+| `callout-warning` | Something that will silently give a wrong answer, when prose won't do | Rare |
 
-**At most one callout in a row.** Two callouts back to back usually means one of them belongs in the text.
+The companion notebook is a banner, not a callout. Exercises are a list, not callouts. A surprise like floating-point rounding is usually a short paragraph, not a warning box.
+
+## Visuals and interactives
+
+### Visuals instead of tables
+
+Python Basics replaced all three of its tables with visuals. Prefer these whenever a table lists a small set of things to learn:
+
+- **Type cards** (`::: {.type-cards}`): one card per kind of thing, with a name, a short description and example values. Each item is the name in backticks, the description, then the examples in backticks.
+- **Operator tiles** (`::: {.op-tiles}`): one tile per operator, showing an expression, its result and a label. A result of `True` or `False` is colored green or red automatically.
+
+```markdown
+::: {.op-tiles}
+- `17 // 5` `3` whole groups
+- `3 >= 3` `True` greater than or equal to
+:::
+```
+
+`filters/tiles.lua` builds both. Keep real tables for data and for reference material that's read, not learned.
+
+### Illustrations
+
+Add an SVG illustration for each idea that's easier to show than to describe: what an operator does, how a value moves, where a boundary falls. Python Basics has four: `+` with each type, variables as labels, `//` and `%` as full groups and a remainder, and `>` versus `>=` on a number line.
+
+- **One idea per illustration,** with a short caption line inside it.
+- **They work in light and dark mode.** Use filled shapes with white text, and mid-gray (`#868e96`) for captions and lines. Don't use black text on a transparent background.
+- **Use the shared palette:** `int` blue `#1c7ed6`, `float` violet `#7048e8`, `str` teal `#0c8599`, `bool` amber `#f08c00`, a variable label orange `#e8590c`, `True` green `#198754`, errors and `False` red `#e03131`.
+- **Every figure has `fig-alt`** stating what it shows, and the SVG has a matching `<title>`.
+- Files go in `paths/<path>/images/`, named `<lesson>-<idea>.svg`.
+
+### Widgets
+
+A widget is a small interactive calculator or explorer. Add one when the idea has an input worth changing and the answer is easier to see than to describe. Python Basics has three: a string slicer, a comparison playground, and a revenue-goal calculator.
+
+- **One widget per idea, about three per lesson at most.** Each sits where students practice that idea.
+- **Show the Python.** A widget displays the code and the output Python would print, including its real error messages, so it teaches the code, not only the concept.
+- **Follow Python's rules exactly,** edge cases included, and test those cases against real Python.
+- **Presets that teach.** Offer example buttons, and make some of them the cases that surprise people (`"10" < "9"`, landing exactly on the goal).
+- **Introduce it in the prose,** and ask the reader to predict before they click.
+- **Build it on the theme.** Use Bootstrap variables (`--bs-border-color`, `--bs-secondary-color`) and check it in light and dark mode.
+- Files go in `paths/<path>/widgets/<name>.js` and `.css`, are listed under `resources:` in the lesson's front matter, and are embedded with a raw HTML block (see the template). Start each file with a comment giving its markup and what it does.
 
 ## Figures, tables, and code
 
-- **Figures:** diagrams are SVG where possible. Each figure has `fig-alt` that states what the figure shows, not "diagram of X". From the model pages: "cat becomes one token with ID 8837, and ! becomes one token with ID 0."
 - **Tables:** a table that holds facts which change gets a caption naming its source and date.
 - **Code style:** follows each path's conventions (pandas method chains where readable, `random_state` set everywhere). Variable names describe the data (`ames`, `transactions`), not `df` when there's more than one table in play.
 
@@ -204,3 +274,11 @@ Recorded 2026-11-28 from the review page. All four recommendations were accepted
 4. **"My take".** Kept, at most once per lesson.
 
 **Code in lessons is shared through Colab.** Every lesson's companion notebook opens in Colab, which is how students run code in the courses. Anaconda and VS Code setup guides live in Resources for students who want a local setup.
+
+Recorded 2026-11-29 from the review of the Python Basics sample rewrite:
+
+5. **Topic sections replace Concept and Hands-on.** Each idea is explained once, next to its code.
+6. **Fewer headings and callouts, never nested.** Exercises are a list, and the notebook is a banner.
+7. **Every lesson has a Check yourself quiz,** in the format of the teach skill.
+8. **Visuals instead of tables, illustrations for key ideas, and widgets** where an idea is easier to see than to describe.
+9. **AI in practice uses recorded responses** labeled with the model and date, and tells readers how to follow along in Colab or with their own assistant.

@@ -2,6 +2,26 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: Python Basics rewritten (Phase 2b sample)
+
+- **Stage 1 becomes four lessons.** Introduction, Setting up, and Python Basics stay. A new lesson, Working with an AI assistant, will come last in the stage and become the one place for AI guidance: what assistants are good at, data privacy, and checking AI-written code. The Resources "Working with AI" items will link to it. It isn't written yet.
+- **Python Basics** is the sample rewrite to `STYLE_GUIDE.md`, for review before the other lessons are rewritten. It's about 2,500 words of prose, down from about 3,800.
+  - **Sections:** In short, then Values and types, Variables, Comparisons, Putting it together, AI in practice, Check yourself, Practice, What to avoid and Going deeper. Concept and Hands-on are merged into topic sections, so each idea is explained once, next to its code. The objectives list, the "What's next" preview and emoji are gone.
+  - **Fewer boxes:** four callouts (In short, one AI tip, the AI challenge, My take), none nested. The Colab link is a plain sentence. Exercises are one numbered list under Practice. AI in practice uses bold lead-ins instead of subheadings.
+  - **Illustrations:** two SVGs, one of what `+` does with each type and one of variables as labels on values. Both read in light and dark mode.
+  - **Interactive:** a revenue goal calculator (`paths/wrangling/widgets/goal-checker.js`) shows the lesson's Python updating as you change attendees, price, goal and `>=` versus `>`. A six-question Check yourself quiz gives instant feedback.
+  - Every code block runs and shows its output, including the `TypeError` from joining text and a number.
+  - AI in practice compares two Ames houses using a real response, recorded from Claude Sonnet on 2026-11-29, then checks it independently and asks for a version that uses only this lesson's Python.
+- **Check yourself quizzes** for any page: `filters/check-yourself.lua` turns a `::: {.check-yourself}` numbered list into a quiz. Each question lists options as a task list with the right one ticked, then the explanation. Options are shuffled in the browser. Adapted from the ai-engineering-notes quiz component.
+- **Companion notebook** rebuilt to match the lesson's sections and code, with a code cell after each Practice exercise.
+- **Companion-notebook banner:** every lesson with a `notebook:` in its front matter now shows an "Open in Colab" banner, with a notebook icon, directly under the header. `filters/page-meta.lua` adds it, so authors don't write it by hand.
+- **Tables became visuals.** `filters/tiles.lua` turns a short list into type cards (`::: {.type-cards}`) or operator tiles (`::: {.op-tiles}`, with True and False colored). Python Basics uses them for data types, math operators and comparison operators, plus two new SVGs: `//` and `%` as full groups and a remainder, and `>` versus `>=` as open and filled circles on a number line.
+- **String slicer:** a second Python Basics widget (`paths/wrangling/widgets/string-slicer.js`) shows which characters a slice picks, with positive and negative positions and the excluded stop position. It follows Python's slice rules, including negative steps.
+- **Comparison playground:** a third Python Basics widget (`paths/wrangling/widgets/compare-playground.js`), at the end of Comparisons. The learner types two values and picks an operator. It shows the line of Python, what it prints, each value's type, and why. It follows Python's rules, including `"10" < "9"`, `"5" == 5`, the `TypeError` from `"5" < 3`, and the `NameError` from text without quotes.
+- **AI in practice** now says how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. A new Sources section cites the Colab FAQ.
+- **Style guide and template** updated to match, with Python Basics as the reference lesson: topic sections instead of Concept and Hands-on, few callouts and never nested, the Colab banner, Check yourself, Practice as a list, visuals instead of tables, illustration and widget rules, and recorded AI responses. Decisions 5–9 record the review.
+- **AI callouts fixed.** `callout-ai` and `callout-ai-challenge` were rendering as plain text without a box or title, because Quarto builds callouts before user filters run. `filters/ai-callouts.lua` now builds them with `quarto.Callout`. This also fixes Decision Trees and Method Chaining.
+
 ## 2026-11-29: Course pages list the wrangling weeks
 
 - **BANA 7025 and 4080, weeks 1–6:** each week's title and intent come from its wrangling stage. It lists the stage's core lessons and its cheat sheet. Learning objectives are copied word for word from the 4080 module overviews.

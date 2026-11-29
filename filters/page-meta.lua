@@ -53,6 +53,23 @@ local function course_links(list)
   return items
 end
 
+-- The companion-notebook banner, shown under the header of every lesson whose
+-- front matter has `notebook:` (a Colab URL). Authors don't write it by hand.
+function colab_banner(m)
+  local url = str(m.notebook)
+  if not url or url == "" then return nil end
+  local html = string.format([[
+<div class="colab-launch">
+  <i class="bi bi-journal-code colab-icon" aria-hidden="true"></i>
+  <div class="colab-text">
+    <strong>Companion notebook</strong>
+    <span>Run every example in this lesson yourself, in Google Colab. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="%s" target="_blank" rel="noopener">Open in Colab <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+</div>]], url:gsub("&", "&amp;"):gsub('"', "&quot;"))
+  return pandoc.RawBlock("html", html)
+end
+
 function Pandoc(doc)
   local m = doc.meta
   local tier = str(m.tier)
@@ -110,5 +127,7 @@ function Pandoc(doc)
   end
   local strip = pandoc.Div({ pandoc.Plain(join(spans, { pandoc.Space() })) }, { class = "page-meta" })
   table.insert(doc.blocks, 1, strip)
+  local launch = colab_banner(m)
+  if launch then table.insert(doc.blocks, 2, launch) end
   return doc
 end

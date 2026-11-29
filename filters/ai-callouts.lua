@@ -1,20 +1,28 @@
 -- ai-callouts.lua: lets authors write ::: {.callout-ai} and ::: {.callout-ai-challenge}.
 --
--- Quarto drops extra classes when it builds a callout, so this turns each one
--- into a standard callout (tip / important) wrapped in a div that keeps the
--- class, for styling and for finding all AI content later.
+-- Quarto only builds callouts from its own five class names, and it does that
+-- before user filters run. So this filter builds each one itself with
+-- quarto.Callout (a tip or an important callout), wrapped in a div that keeps
+-- the original class, for styling and for finding all AI content later.
 
 local KINDS = {
-  ["callout-ai"] = "callout-tip",
-  ["callout-ai-challenge"] = "callout-important",
+  ["callout-ai"] = "tip",
+  ["callout-ai-challenge"] = "important",
 }
 
 function Div(el)
-  for cls, base in pairs(KINDS) do
+  for cls, kind in pairs(KINDS) do
     if el.classes:includes(cls) then
-      el.classes = el.classes:filter(function(c) return c ~= cls end)
-      el.classes:insert(base)
-      return pandoc.Div({ el }, { class = cls })
+      local attr = el.attributes
+      local collapse = attr["collapse"]
+      local callout = quarto.Callout({
+        type = kind,
+        title = attr["title"] and pandoc.Inlines(pandoc.read(attr["title"], "markdown").blocks[1].content) or nil,
+        content = el.content,
+        collapse = collapse == "true" or nil,
+        appearance = attr["appearance"],
+      })
+      return pandoc.Div({ callout }, { class = cls })
     end
   end
 end

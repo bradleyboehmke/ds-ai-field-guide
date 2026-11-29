@@ -1,6 +1,6 @@
 ---
-title: "Python Basics \u2013 Working with Data and Variables"
-description: "Use Python's basic data types, store values in variables, and compare them with logical operators."
+title: "Python Basics"
+description: "Use Python's basic data types, store values in variables, and compare them with comparison operators."
 tier: "core"
 stage: 1
 order: 3
@@ -9,655 +9,414 @@ prerequisites:
     href: preparing-for-code.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/python-basics.ipynb"
+resources:
+  - widgets/goal-checker.js
+  - widgets/goal-checker.css
+  - widgets/string-slicer.js
+  - widgets/string-slicer.css
+  - widgets/compare-playground.js
+  - widgets/compare-playground.css
 ---
 
-If you're new to Python or programming in general, welcome—you’re in the right place. This chapter is where we start turning ideas into code. Just like learning a new language starts with learning a few key words and phrases, learning Python begins with understanding how to work with basic building blocks: numbers, text, and data containers.
-
-Why is this important? Because whether you’re analyzing customer data, building a machine learning model, or automating a task at work, you’ll rely on these foundational concepts every single time you write code. Think of this chapter as your toolbox—it may seem simple now, but you’ll keep coming back to these tools throughout your data science journey.
-
-And don’t worry if it doesn’t all click right away. Everyone struggles with syntax or logic at first. Learning to code is more like learning to solve puzzles than memorizing rules. Take your time, experiment, and remember: errors are part of the process (even experienced coders Google stuff constantly).
-
-By the end of this chapter, you’ll be able to:
-
-* Identify and use Python's basic data types (numbers, strings, booleans)
-* Store and retrieve values using variables
-* Use comparison operators to make logical expressions
-* Write basic code that performs operations on individual values and collections of data
-
-Let’s dive in.
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/python-basics.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run the exact same code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Python Basics Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/python-basics.ipynb).
+::: {.callout-tip title="In short"}
+Every piece of data in Python is a value, and every value has a type: a number, a piece of text, or `True`/`False`. You store values in variables so you can name them and reuse them. You compare values with operators like `>` and `==`, and each comparison gives back `True` or `False`. Every lesson after this one builds on these three ideas. The type matters more than it looks: Python won't join text and a number unless you convert one of them, and decimal math isn't always exact.
 :::
 
-## Try It Before We Start!
+## Values and types
 
-Let’s write a few lines of Python code. Run the following in a Python environment (like Google Colab, Jupyter Notebook, or VS Code) and see what happens:
+When you type `42` into Python, it's a whole number. When you type `"42"` with quotes, it's text. Python treats those as different kinds of things, and that kind is called the value's **type**. Four types cover almost everything in this stage:
+
+::: {.type-cards}
+- `int` Whole numbers `5` `42` `-100`
+- `float` Numbers with a decimal point `3.14` `0.5` `-2.718`
+- `str` Text in quotes, called a string `"Taylor"` `'hello'`
+- `bool` Yes or no, called a boolean `True` `False`
+:::
+
+The type decides what you can do with a value. Numbers do math with seven operators. The first four work the way they do on a calculator, except that `/` always gives a float, even for `10 / 2`:
+
+::: {.op-tiles}
+- `10 + 3` `13` add
+- `10 - 3` `7` subtract
+- `10 * 3` `30` multiply
+- `10 / 2` `5.0` divide
+- `2 ** 3` `8` power
+- `17 // 5` `3` whole groups
+- `17 % 5` `2` remainder
+:::
+
+The last two are new to most people. They split a division into two answers: how many full groups fit, and what's left over.
+
+![](images/python-basics-floor-mod.svg){fig-alt="17 items split into groups of 5: three full groups, so 17 // 5 is 3, and 2 items left over, so 17 % 5 is 2."}
 
 ```{python}
-#| label: basics-try-it
-
-# Store your name as a string
-name = "Taylor"
-
-# Store your age as a number
-age = 22
-
-# Print a personalized message
-print("Hi " + name + "! You are " + str(age) + " years old.")
-
-# Calculate how many years until you turn 30
-years_to_30 = 30 - age
-print("You'll turn 30 in " + str(years_to_30) + " years.")
+#| label: numeric-operators
+print(17 // 5)   # full groups of 5 in 17
+print(17 % 5)    # what's left over
+print(10 / 2)    # / always returns a float
 ```
 
- What just happened?
+One surprise is worth mentioning early. Computers store most decimals as close approximations, so `0.1 + 0.1 + 0.1` isn't quite `0.3`. Every programming language does this. `round()` cleans up what you display:
 
-* You stored information using **variables**
-* You worked with different **data types** (a string and a number)
-* You used **basic math** and printed a personalized message
+```{python}
+#| label: float-imprecision
+print(0.1 + 0.1 + 0.1)
+print(round(0.1 + 0.1 + 0.1, 2))
+```
 
-Don’t worry if this isn’t totally clear yet—that’s what this chapter is for. We'll break it all down step by step.
+Strings are text in quotes, single or double. The `+` operator joins them and `*` repeats them. Square brackets pull out characters by position, starting at 0, and a colon takes a range, called a **slice**:
 
-## Python Data Types
+```{python}
+#| label: string-operators
+print("Hello" + " " + "Taylor!")
+print("ha" * 3)
+print("Taylor"[0])    # the first character
+print("Taylor"[:3])   # up to, but not including, position 3
+```
 
-Everything in Python is an *object*, and every object has a **type**. A data type tells Python what kind of value you're working with—whether it’s a number, a piece of text, or a simple `True`/`False` flag. Understanding Python's core data types is a fundamental step toward writing useful programs.
+Slicing takes a start, a stop, and a step, as `text[start:stop:step]`, and any of them can be left blank. The stop position is never included, and negative numbers count from the end. It's easier to see than to describe, so try it: change the numbers, or pick an example.
 
-Let’s walk through a quick introduction to the most common data types you’ll encounter early on. As we progress through this class and book, you’ll explore many more ways to work with and manipulate these data types.
+```{=html}
+<link rel="stylesheet" href="widgets/string-slicer.css">
+<div class="string-slicer" data-text="banana" data-start="1" data-stop="4"></div>
+<script src="widgets/string-slicer.js"></script>
+```
+
+Booleans are just `True` and `False`, always capitalized. You'll rarely type them yourself: they mostly come from comparisons, later in this lesson.
+
+When you're unsure of a value's type, ask with `type()`. To change it, use the function named after the type you want:
+
+```{python}
+#| label: type-check
+print(type(3.5))
+print(type("hello"))
+print(int("5") + 5)   # the text "5" becomes the number 5
+print(str(5) + "5")   # the number 5 becomes the text "5"
+```
+
+Notice the `print()` on every line. A notebook cell only displays its last line on its own, and `print()` displays each line you wrap in it.
+
+Prefer video? This short walkthrough covers the same types.
 
 {{< video https://youtu.be/XED48JR9Zhk?si=OyPi1gyF31amns8r >}}
 
-### Numeric Types
+### When types collide
 
-Python has two main types of numbers:
+The same `+` does different things depending on the types on either side. Two numbers add. Two strings join. A string and a number have no single right answer, so Python refuses:
 
-* `int` (integers): whole numbers like `5`, `42`, or `-100`
-* `float` (floating-point): numbers with decimals like `3.14`, `0.5`, or `-2.718`
+![](images/python-basics-types.svg){fig-alt="42 plus 42, two ints, gives 84. The strings \"42\" plus \"42\" give the joined string \"4242\". The string \"42\" plus the int 42 gives a TypeError, because Python won't guess which you meant."}
 
-You can do all kinds of math with numbers in Python using simple operators:
-
-```{python}
-#| label: simple-addition
-10 + 3.5   # Addition
-```
+Here's what that refusal looks like:
 
 ```{python}
-#| label: simple-multiplication
-10 * 3.5   # Multiplication
+#| label: type-error
+#| error: true
+"You are " + 22 + " years old."
 ```
 
-Go ahead and run these lines of code in your notebook:
+Read the last line of an error first. It names the problem: `can only concatenate str (not "int") to str`. Wrapping the number in `str(22)` tells Python you meant to join text, and the line works.
 
-```python
-# Basic operations
-10 - 3.5   # Subtraction
-10 * 3.5   # Multiplication
-10 / 3.5   # Division (always returns a float)
-
-# More math
-10 ** 3.5  # Exponentiation (10^2 = 100)
-10 // 3.5  # Integer division (result is an int)
-10 % 3.5   # Modulus (remainder)
-```
-
-::: {.callout-warning}
-## Heads Up: Python Math Isn’t Always Perfect
-
-Sometimes, Python (like all programming languages) can give results that look a little... off. This usually happens because computers represent decimal numbers using floating-point approximation, which isn’t always exact.
-
-For example, you'd expect the following to equal `0.3` but instead...
-
-```{python}
-0.1 + 0.1 + 0.1
-```
-
-This tiny difference is due to how numbers like 0.1 are stored in computer memory. It’s a common issue when doing calculations with decimal values, especially in financial or scientific applications.  As we progress, you'll learn best practices to handle imperfections like this.  For now, you could just `round` it.
-
-```{python}
-round(0.1 + 0.1 + 0.1, ndigits=2)
-```
-
+::: {.callout-ai title="Using AI to read an error message"}
+Paste the code and the *full* error, and ask "explain this error and why my code caused it", not just "fix this". An explanation teaches you the rule. Colab's assistant may offer a fix right under the error; read what it changed before you accept it. Then check the fix keeps your meaning: for this error, an assistant might turn the text into a number instead of the number into text, and both versions run.
 :::
 
+## Variables
 
+A **variable** is a name that refers to a value. Think of it as a label you stick on the value. Writing `x = 5` puts the label `x` on `5`, and from then on you can write `x` wherever you'd write `5`.
 
-### Strings
+![](images/python-basics-variables.svg){fig-alt="Left: x = 5 puts the label x on the value 5. Right: x = x + 1 works out 5 + 1 = 6 first, then moves the label x from 5 to the new value 6."}
 
-A **string** is a sequence of characters, enclosed in single or double quotes - whichever you use is personal preference but the output in the Python environment will contain single quotes:
-
-```{python}
-#| label: simple-dbl-quote-string
-"Hello Taylor!"
-```
-
-Strings can be combined and manipulated in many ways:
+The `=` sign is the **assignment operator**. It doesn't mean "equals" the way it does in math. It's an instruction: work out the right side, then put the name on the left onto the result. That's why `x = x + 1` makes sense in Python even though it's false in algebra:
 
 ```{python}
-#| label: combining-strings
-
-# Concatenation
-"Hello" + " " + "Taylor!"   # Hello Taylor!
-```
-
-Go ahead and run these lines of code in your notebook:
-
-```python
-# String repetition
-"ha" * 3   # 'hahaha'
-
-# Get first letter (starts at 0)
-"Taylor"[0] # 'T'
-
-# Get first three letters
-"Taylor"[:3]   # 'Tay'
-```
-
-Strings are extremely common—you’ll use them to label, format, and present data in readable ways. 
-
-::: {.callout-important}
-In fact, as organizations increasingly rely on data-driven decision-making, a significant portion of their data comes in the form of text. Examples include product descriptions, customer feedback, social media posts, and even log files. Understanding how to work with strings is essential for extracting insights and making sense of this unstructured data.
-:::
-
-### Booleans
-
-A **Boolean** is a special data type with only two values: `True` and `False`. 
-
-```python
-is_raining = True
-has_umbrella = False
-```
-
-::: {.callout-important}
-In Python, `True` and `False` are capitalized. Writing `true` or `false` (lowercase) will result in a `NameError`. Always ensure proper capitalization when working with booleans.
-:::
-
-You’ll mostly use booleans when you write logical conditions, such as comparing values or checking if something is true. Don't worry, we'll discuss comparison operators (i.e. `>`, `==`) in a moment.
-
-```{python}
-#| label: simple-boolean-true
-5 > 3      # True - 5 is greater than 3
-```
-
-```{python}
-#| label: simple-boolean-false
-5 == 3   # False - 5 does not equal 3
-```
-
-Go ahead and run these lines of code in your notebook:
-
-```python
-10 < 9
-10 > 9
-10 <= 9
-10 >= 9
-10 == 10
-```
-
-### Type Checking and Conversion
-
-You can check the type of any object using the `type()` function:
-
-```{python}
-#| label: simple-type-check
-print(type(10))        # <class 'int'>
-print(type("hello"))   # <class 'str'>
-```
-
-::: {.callout-tip collapse="true"}
-## A Quick Note on `print()`
-
-When working in a Jupyter notebook, Python will automatically display the result of the last line in a cell if it’s a value (like a string or number). For example:
-
-```{python}
-#| label: simple-type-check-without-print
-type(10)        
-type("hello")   # will only show the output of this last line
-```
-
-But in most real Python programs—like scripts, functions, or when running multiple lines—you need to use `print()` to explicitly display something to the user:
-
-```{python}
-#| label: simple-type-check-with-print
-print(type(10))        # will print print out this output...
-print(type("hello"))   # and this output
-```
-
-Using `print(`)` is a way to say, *“Hey Python, show this to me in the output.”* You’ll use it all the time for debugging, building interfaces, or just (as in this case) just to tell Python to display the output of each line of code.
-:::
-
-You can also **convert** between types using built-in functions. For example, the following converts the integer value of `5` to a string `'5'`.
-
-```{python}
-#| label: simple-conversion
-str(5) # '5' (string to int)
-```
-
-And the following converts a string `'5'` to an integer `5`:
-
-```{python}
-#| label: simple-conversion2
-int('5') # 5 (int to string)
-```
-
-Go ahead and run these lines of code in your notebook:
-
-```python
-print(type(3.5))     # <class 'float'>
-print(type(True))    # <class 'bool'>
-print(str(3.14))     # '3.14' (convert decimal to string)
-print(bool(0))       # False (0 is treated as False)
-print(float(2))      # 2.0 (convert integer to decimal)
-```
-
-These conversions come in handy when working with user input or cleaning messy data.
-
-### Knowledge check
-
-Work through the following tasks in your notebook. 
-
-::: {.callout collapse="true"}
-## 🍕 What’s the best deal?
-
-A 12-inch pizza costs \$8. Use the formula for the area of a circle ($A = \pi × r^2$) to calculate the **cost per square inch** of the pizza.
-
-Hints:
-
-* Radius ($r$) is half the diameter
-* Use `3.14159` as your approximation for $\pi$
-* Divide the price by the area to get cost per square inch
-
-Now repeate for a 15-inch pizza that costs \$12. Which is a better deal?
-:::
-
-::: {.callout collapse="true"}
-## Play with 'strings'
-
-First, guess what each line of code will result in.  Then run them in your notebook. Were the results what you expected?
-
-```python
-print("Python" + "Rocks")
-print("ha" * 5)
-print("banana"[1])
-print("banana"[::-1])   # Can you guess what this does?
-```
-
-Extra challenge: Can you use slicing to print just the word `"ana"` from `"banana"`?
-:::
-
-::: {.callout collapse="true"}
-## **🕵🏻‍♂️ Data type detective**
-
-Before you run the following, what do you think the data types are for each line?  Then, run the code in your notebook to check your answers. Were your predictions correct?
-
-```python
-print(type("True"))
-print(type(True))
-```
-:::
-
-## Variables and the Assignment Operator
-
-In the last section, we did a lot of math using the same numbers — `10` and `3.5` — over and over again:
-
-```python
-# Basic operations
-10 - 3.5
-10 * 3.5
-10 / 3.5
-```
-
-That works fine for short examples, but imagine writing a program that needs to use the same values in dozens of different places. What if you want to change one of those values later? You’d have to find and update every instance in your code.
-
-That’s where **variables** come in.
-
-### What Is a Variable?
-
-A variable is a **name** that refers to a **value**. You can think of it like labeling a container that holds something useful—like a number, a word, or even a list of things.
-
-Here’s how we could rewrite the examples above using variables:
-
-```python
-x = 10
-y = 3.5
-
-print(x - y)
-print(x * y)
-print(x / y)
-```
-
-Much cleaner, right?
-
-::: {.callout-important}
-## Why Use Variables?
-
-Variables help you:
-
-* Avoid repeating values
-* Make your code easier to read and maintain
-* Update values in one place instead of many
-
-And when your programs get more complex, variables become essential for storing user input, results from calculations, or intermediate steps in a data analysis.
-:::
-
-### The Assignment Operator: `=`
-
-To create a variable, we use the **assignment operator** (`=`). This tells Python to take the value on the right and assign it to the name on the left:
-
-```{python}
-greeting = "Hello, world!"
-```
-
-This means - store the string `"Hello, world!"` in a variable called `greeting`
-
-You can then reuse that variable:
-
-```{python}
-print(greeting)
-```
-
-::: {.callout-important}
-In Python, `=` does **not** mean “equal to” like in math. It’s an instruction: *assign the value*.
-:::
-
-### Naming Variables
-
-Here are basic rules for naming variables in Python:
-
-- ✅ Must start with a letter (or an underscore `_` as in `_name`, though that’s typically reserved for special cases—so avoid starting with `_` unless you know what you're doing)
-- ✅ Can include letters, numbers, and underscores
-- 🚫 Cannot start with a number
-- 🚫 Cannot use built-in Python keywords (like `if`, `True`, `print`, etc.)
-
-Some good examples:
-
-```python
-age = 25
-student_name = "Taylor"
-is_logged_in = True
-```
-
-Use **descriptive names** when possible—it makes your code easier for others (and future-you) to understand.
-
-### Reassigning Variables
-
-Variables can change! When you assign a new value to an existing variable, it overwrites the old one:
-
-```{python}
+#| label: reassignment
 x = 5
-x = x + 1  # Now x is 6
-
+x = x + 1
 print(x)
 ```
 
-Python always uses the most recent value.
+A label can move to a value of any type. This is called **dynamic typing**, and it's convenient, but it can surprise you. Here two values look alike and have different types:
 
-### You Can Store Any Type of Value
-
-You can assign **any data type** to a variable—numbers, strings, booleans, and more:
-
-```python
-name = "Taylor"           # string
-gpa = 3.85                # float
-is_honors_student = True  # boolean
+```{python}
+#| label: dynamic-typing
+gpa = 3.85
+print(type(gpa))
+gpa = "3.85"
+print(type(gpa))
 ```
 
-And Python is flexible — you can even change what type a variable holds:
+Variables earn their keep when a value appears more than once. Change a ticket price in one place and every calculation that uses it updates. Names also make code readable: `ticket_price * attendees` says what it computes, and `12.5 * 48` doesn't. A good name follows four rules:
 
-```python
-gpa = "3.85"  # Now it's a string!
-```
+- **Start with a letter.** Names can't start with a number. A leading underscore is legal but signals something special, so skip it for now.
+- **Use letters, numbers, and underscores.** No spaces or dashes: `ticket_price`, not `ticket price`.
+- **Avoid Python's own words.** `if`, `True`, and `print` already mean something.
+- **Describe the value.** `student_name` tells the next reader (often you, a week later) what's inside. `x2` doesn't.
 
-This is called **dynamic typing**, and it's part of what makes Python beginner-friendly.
+## Comparisons
 
-### Knowledge check
+A comparison asks a yes-or-no question about two values, and Python answers with a boolean. This is how code makes decisions. "Did we hit the revenue goal?" is a comparison, and so is "Is this house cheaper per square foot?"
 
-::: {.callout collapse="true"}
-## Try It!
-
-Let’s return to our earlier example from the start of the chapter:
-
-```python
-# Store your name and age
-name = "Taylor"
-age = 22
-
-# Print a custom message
-print("Hi " + name + "! You are " + str(age) + " years old.")
-
-# Do a little math
-print("You'll turn 30 in " + str(30 - age) + " years.")
-```
-
-Try updating the values of `name` and `age` to reflect *your* info. Then tweak the message to include your graduation year or your major. Play around; don't worry you won’t break anything!
+::: {.op-tiles}
+- `5 == 5` `True` equal to
+- `5 != 3` `True` not equal to
+- `10 > 7` `True` greater than
+- `4 < 2` `False` less than
+- `3 >= 3` `True` greater than or equal to
+- `8 <= 6` `False` less than or equal to
 :::
 
-## Comparison Operators
+The pair that trips people up is `>` and `>=`. They agree everywhere except the boundary itself: `>` leaves it out, and `>=` includes it.
 
-In the previous section on booleans, we saw that comparison expressions—like `5 > 3` — evaluate to either `True` or `False`. These expressions are powered by **comparison operators**, which are used to compare values in Python.
+![](images/python-basics-boundary.svg){fig-alt="Two number lines from 580 to 620. For revenue > 600, the shading starts just after 600 with an open circle: 600 is not included, so the answer there is False. For revenue >= 600, the shading starts at 600 with a filled circle: 600 is included, so the answer is True."}
 
-You'll use comparison operators all the time when writing conditions, checking data, filtering results, or writing logic into your programs.
-
-Here’s a quick cheat sheet of the most common ones:
-
-| Operator | Description              | Example  | Result  |
-| -------- | ------------------------ | -------- | ------- |
-| `==`     | Equal to                 | `5 == 5` | `True`  |
-| `!=`     | Not equal to             | `5 != 3` | `True`  |
-| `>`      | Greater than             | `10 > 7` | `True`  |
-| `<`      | Less than                | `4 < 2`  | `False` |
-| `>=`     | Greater than or equal to | `3 >= 3` | `True`  |
-| `<=`     | Less than or equal to    | `8 <= 6` | `False` |
-
-All of these expressions return a boolean value: `True` or `False`. Try running the following lines of code in your notebook:
-
-```python
-print(10 > 3)      # True
-print(2 < 1)       # False
-print(4 == 4.0)    # True (int and float are treated as equal in value)
-print(4 != 5)      # True
-print(6 >= 7)      # False
-print(5 <= 5)      # True
+```{python}
+#| label: comparisons
+print(4 == 4.0)            # an int and a float with the same value
+print("Apple" == "apple")  # capitalization counts
+print("cat" < "dog")       # strings compare alphabetically
 ```
 
-You can also compare strings:
+Don't mix up `=` and `==`. One `=` assigns a value. Two compare.
 
-```python
-print("apple" == "apple")    # True
-print("Apple" == "apple")    # False (case matters!)
-print("cat" < "dog")         # True (compares alphabetically)
+Now try your own. Type any two values, putting text in quotes, and pick a comparison. You'll see the line of Python, what it prints, and why. The examples include a few that surprise most people, so predict each answer before you click.
+
+```{=html}
+<link rel="stylesheet" href="widgets/compare-playground.css">
+<div class="compare-playground" data-left="10" data-op=">" data-right="7"></div>
+<script src="widgets/compare-playground.js"></script>
 ```
 
-::: {.callout-warning}
-## Common Pitfalls
+## Putting it together
 
-Don’t confuse `=` and `==`:
-
-* `=` is the assignment operator (used to assign a value to a variable)
-* `==` is the comparison operator (used to check if two values are equal)
-
-```python
-x = 5           # assignment
-print(x == 5)   # comparison → True
-```
-:::
-
-### Knowledge check
-
-::: {.callout collapse="true"}
-## Which Pizza is the Better Deal?
-
-Let’s build on a problem you saw earlier. This time, we’ll:
-
-- use variables to store the cost per square inch of two pizzas and 
-- then use a comparison operator to see which one is the better deal.
-
-**The Setup**
-
-* A 12-inch pizza costs **\$8**
-* A 15-inch pizza costs **\$12**
-* Use the formula for the area of a circle:
-  - $A = \pi \times r^2$
-  - Use `3.14159` for π
-
-**Your Task**
-
-1. Compute the **cost per square inch** for each pizza
-2. Store the results in two variables: `small_pizza` and `large_pizza`
-3. Use a comparison operator to check if the smaller pizza is a better or equal deal
-
-Here’s a starting point:
-
-```python
-# Calculate cost per square inch for each pizza
-small_pizza = 8 / (3.14159 * (12 / 2) ** 2)
-large_pizza = 12 / (3.14159 * (15 / 2) ** 2)
-
-# Compare them (insert proper comparison operator in the blanks)
-print(small_pizza __ large_pizza)
-```
-
-What does the output of the comparison tell you? Try printing both values first to see how they compare. Which pizza gives you more for your money?
-
-```python
-print(small_pizza)
-print(large_pizza)
-```
-:::
-
-
-## Putting It All Together: Basic Python in Action
-
-Now that you've learned about Python's core data types, how to assign values to variables, and how to make comparisons, let's put it all together into a small real-world example.
-
-Imagine you're helping manage event registration for a student club. You want to:
-
-* Store the number of attendees and the cost per ticket
-* Calculate total revenue from the event
-* Set a goal for how much you *wanted* to make
-* Print a basic summary report
-* Use comparison logic to see if you met your goal
-
-Here’s how you might write that in Python:
+Let's use all three ideas on a small, realistic task. You're running registration for a student club event, and you want the total revenue and whether it met the goal.
 
 ```{python}
 #| label: putting-it-together
-
-# Number of attendees and ticket price
 attendees = 48
 ticket_price = 12.50
-
-# Calculate total revenue
 total_revenue = attendees * ticket_price
-
-# Set a revenue goal
 revenue_goal = 600
 
-# Print a summary message
-print("You sold " + str(attendees) + " tickets at $" + str(ticket_price) + " each.")
 print("Total revenue: $" + str(total_revenue))
-
-# Compare to revenue goal
 goal_met = total_revenue >= revenue_goal
-print("Did we meet our revenue goal: " + str(goal_met))
+print("Did we meet our revenue goal? " + str(goal_met))
 ```
 
-### What's going on here?
+Variables hold the inputs, arithmetic turns them into revenue, `str()` makes the numbers joinable with text, and a comparison answers the question.
 
-In these 8 lines of code we've combined everything we learned across this chapter:
+Notice that revenue is exactly \$600, the same as the goal. The code uses `>=`, so hitting the goal exactly counts. With `>`, the same numbers give `False`. Try it below: change the numbers, switch the comparison, and watch which answer you get. The code updates as you go, with each result shown the way Python prints it.
 
-* We used **variables** to store numbers and reused them in calculations
-* We performed basic **math operations** using multiplication
-* We used **`print()`** to display helpful messages, combining strings and numeric values
-* We used **`str()`** to convert numeric and boolean data types to strings
-* We used a **comparison operator (`>=`)** to return `True` or `False` based on whether our total revenue met the goal
+```{=html}
+<link rel="stylesheet" href="widgets/goal-checker.css">
+<div class="goal-checker" data-attendees="48" data-price="12.50" data-goal="600"></div>
+<script src="widgets/goal-checker.js"></script>
+```
 
-### Try it Yourself!
+When a result lands exactly on a boundary, check which operator you used. That's the case most likely to be wrong, and the one most worth testing.
 
-1. Change the number of attendees or the ticket price. What happens to total revenue?
-2. Try changing the revenue goal and see if the result of the comparison changes.
-3. **Stretch:** Use a GenAI tool like ChatGPT, Claude, or Copilot and ask it to expand upon your code so that it prints 'Yaaah!' if we met the revenue goal, or 'Booo!' if we didn’t. Then copy the AI’s suggestion into your notebook and test it out. Can you understand what it did? Does the code work the way you expected? If not—can you fix it?
+## AI in practice
 
-::: {.callout-important}
-Remember: GenAI tools are great helpers, but not always correct. Always try to understand the code they give you!
+Let's ask an AI assistant to write code for a real comparison, then check it before trusting it. The numbers come from the [Ames Housing data](../../resources/datasets.qmd#ames-housing), which you'll load properly in a later stage. The first two houses in the file are both in the North Ames neighborhood. House A sold for \$215,000 with 1,656 square feet of living area. House B sold for \$105,000 with 896 square feet. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+
+**The task.** Here's the prompt, written the way a beginner might write it:
+
+> I'm learning Python. I have two houses from the Ames housing data. House A sold for \$215,000 and has 1,656 square feet of living area. House B sold for \$105,000 and has 896 square feet. Write Python code that calculates the price per square foot for each house and tells me which one is cheaper per square foot.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet on 2026-11-29:
+
+```python
+# House data
+house_a_price = 215_000
+house_a_sqft = 1_656
+
+house_b_price = 105_000
+house_b_sqft = 896
+
+# Price per square foot
+house_a_ppsf = house_a_price / house_a_sqft
+house_b_ppsf = house_b_price / house_b_sqft
+
+print(f"House A: ${house_a_ppsf:,.2f} per sq ft")
+print(f"House B: ${house_b_ppsf:,.2f} per sq ft")
+
+# Compare
+if house_a_ppsf < house_b_ppsf:
+    print("House A is cheaper per square foot.")
+elif house_b_ppsf < house_a_ppsf:
+    print("House B is cheaper per square foot.")
+else:
+    print("Both houses cost the same per square foot.")
+```
+
+The response then said: "I worked out the results by hand and didn't run the code." It predicted \$129.83 and \$117.19 per square foot, with House B cheaper.
+
+Two things stand out. The assistant hasn't run its own code, so its "expected output" is a prediction, not a result. And it uses three things this lesson hasn't covered: underscores inside numbers (`215_000`), f-strings (`f"..."`), and `if`/`elif`/`else`. None of them is wrong. But code you can't read is code you can't check.
+
+**The check.** Running the code gives the predicted numbers:
+
+```{python}
+#| label: ai-check-run
+house_a_price = 215_000
+house_a_sqft = 1_656
+house_b_price = 105_000
+house_b_sqft = 896
+
+house_a_ppsf = house_a_price / house_a_sqft
+house_b_ppsf = house_b_price / house_b_sqft
+print(f"House A: ${house_a_ppsf:,.2f} per sq ft")
+print(f"House B: ${house_b_ppsf:,.2f} per sq ft")
+```
+
+That only shows the code does what the assistant thinks it does. A real check reaches the answer another way. House B costs less than half of House A's price but has more than half of its space, so it must be cheaper per square foot. Each half of that claim is a comparison you already know:
+
+```{python}
+#| label: ai-check-independent
+print(house_b_price / house_a_price)   # B's price as a share of A's
+print(house_b_sqft / house_a_sqft)     # B's space as a share of A's
+print(house_b_price / house_a_price < house_b_sqft / house_a_sqft)
+```
+
+House B costs about 49% of A's price for about 54% of its space. The assistant's answer is right.
+
+**The fix.** The code is correct, but it isn't yet *yours*: you couldn't change it confidently. So the follow-up asks for code that uses only what you know:
+
+> I haven't learned f-strings or if statements yet. Rewrite it using only variables, arithmetic, print() with + and str(), round(), and comparison operators like <.
+
+The code from the reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+# House data
+house_a_price = 215000
+house_a_sqft = 1656
+
+house_b_price = 105000
+house_b_sqft = 896
+
+# Price per square foot (rounded to 2 decimal places)
+house_a_ppsf = round(house_a_price / house_a_sqft, 2)
+house_b_ppsf = round(house_b_price / house_b_sqft, 2)
+
+print("House A price per sq ft: $" + str(house_a_ppsf))
+print("House B price per sq ft: $" + str(house_b_ppsf))
+
+# Comparisons (each one gives True or False)
+print("Is House A cheaper per sq ft? " + str(house_a_ppsf < house_b_ppsf))
+print("Is House B cheaper per sq ft? " + str(house_b_ppsf < house_a_ppsf))
+```
+
+Every line now uses something from this lesson, and the answer hasn't changed. One detail is worth noticing: this version rounds *before* comparing. That's harmless here, because the prices are about \$12 apart. But if two houses differed by less than half a cent per square foot, rounding first could make them look equal. Compare the unrounded numbers, and round only what you print.
+
+::: {.callout-note title="My take"}
+The first answer was correct, but the second is the one I'd want you to keep, because you can read every line of it. While you're learning, asking an assistant to stay within what you know is one of the most useful prompts there is.
 :::
 
-This is your first step toward building programs that do real work. It may not seem fancy now—but you've already written a script that stores, processes, and evaluates real-world data.
+## Check yourself
 
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-## Summary and What’s Next
+::: {.check-yourself}
+1. What does `x = 5` do?
 
-In this chapter, you learned how to:
+   - [x] Stores 5 as x
+   - [ ] Checks x equals 5
+   - [ ] Prints x and 5
+   - [ ] Makes x a string
 
-- Identify and use Python’s most common **data types**—numbers, strings, and booleans
-- Use the **assignment operator** (`=`) to store and reuse values with **variables**
-- Write and evaluate **comparison expressions** that return `True` or `False`
-- Use **print statements** to combine and display information
-- Start thinking like a programmer by working through simple real-world examples
+   `=` assigns: it puts the name on the left onto the value on the right. `==` is the one that compares.
 
-These are the essential tools that will support everything you do moving forward—whether you’re analyzing a spreadsheet, building a model, or writing a script to automate a task.
+2. What happens when you run `"7" + 7`?
 
-### What’s Next: From Basics to Real Data
+   - [x] Python raises a TypeError
+   - [ ] Python returns int 14
+   - [ ] Python returns text "77"
+   - [ ] Python returns float 14.0
 
-Now that you’ve learned how to work with individual values and variables, it’s time to start thinking *bigger*—about how we structure and analyze real-world data. In the next module, we’ll go deeper into three key topics:
+   One side is text and one is a number, so Python won't guess. `str(7)` or `int("7")` says which you meant.
 
-* **Jupyter Notebooks**: You’ve already seen Jupyter Notebooks in action, but now we’ll explore just how powerful they are. Mastering Jupyter is about more than writing code—it’s about communicating insights clearly. You’ll learn how to:
-  * Combine text and code in the same document using Markdown
-  * Format your notebook with headers, bullets, and even equations to make your work easier to understand
-  * Structure your notebooks as professional, reproducible reports, just like a real data scientist would
-* **Python Data Structures**: So far, you’ve worked with *individual values* like one number or one string. But in data science, we almost never work with just *one* thing—we work with *collections* of data. Understanding data structures is essential as we start to clean, transform, and analyze datasets so we'll cover:
-  * Storing and accessing data using **lists** (ordered sequences of items)
-  * Organizing key-value pairs using **dictionaries** (think of them like labeled data bins)
-  * Looping through and manipulate these collections efficiently
-* **Importing Real-World Datasets with Pandas**: You’ll also take your first step into real data science work—bringing in external datasets and exploring them with the **Pandas** library. Pandas is one of the most important tools in any data scientist’s toolbox. It makes it easy to:
-  * Read data from CSV files, Excel, databases, and more
-  * View, clean, and filter your data
-  * Begin asking real questions and discovering patterns
+3. Revenue is exactly `600.0` and the goal is `600`. What does `total_revenue > revenue_goal` give?
 
-You’ve built a strong foundation. Next, we’ll build on it and start working with data the way real analysts and scientists do. Let’s keep going!
+   - [x] `False`
+   - [ ] `True`
+   - [ ] `600.0`
+   - [ ] `TypeError`
 
+   600.0 isn't greater than 600. With `>=` the answer would be `True`. Comparing an int with a float is fine.
 
-## Exercise: Build a Simple Event Summary
+4. Which of these is a valid variable name?
 
-::: {.callout collapse="true"}
-## The Scenario
+   - [x] `ticket_price`
+   - [ ] `ticket price`
+   - [ ] `2nd_price`
+   - [ ] `True`
 
-Your student club is hosting an event and you're in charge of summarizing registration data. Use what you’ve learned in this chapter to answer the following questions using Python.
+   Names can't contain spaces or start with a number, and `True` already means something in Python.
 
-Write all your code **from scratch**—no copy-pasting. Try to reason through the logic before typing.
+5. What type is `"3.85"`?
 
-* **Tickets sold:** 56
-* **Ticket price:** \$10.50
-* **Revenue goal:** \$600
-* **Event name:** "Python for Everyone"
+   - [x] `str`
+   - [ ] `float`
+   - [ ] `int`
+   - [ ] `bool`
+
+   The quotes make it text, even though it looks like a number. `float("3.85")` converts it.
+
+6. An AI assistant gives you code and the output it "expects". What does that output tell you?
+
+   - [x] What it predicts the code prints
+   - [ ] What the code printed when run
+   - [ ] That the code has been tested
+   - [ ] That the answer is definitely correct
+
+   In the example above, the assistant said it hadn't run its code. Run it yourself, then check the answer another way.
 :::
 
-::: {.callout collapse="true"}
-## Your Tasks
+## Practice
 
-1. **Create Variables**: Assign appropriate values to variables for:
-   * Event name
-   * Tickets sold
-   * Ticket price
-   * Revenue goal
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
 
-2. **Calculate Total Revenue**: Use math operations to calculate the total revenue earned from ticket sales.
-
-3. **Print a Summary Report**: Use `print()` and string concatenation to display a message like:
+1. **Pizza math.** A 12-inch pizza costs \$8 and a 15-inch pizza costs \$12. Using the area of a circle, $A = \pi r^2$, with `3.14159` for $\pi$, store each pizza's cost per square inch in a variable. Then write one comparison that answers "Is the small pizza an equal or better deal?"
+2. **Guess, then run.** Predict what `"Python" + "Rocks"`, `"ha" * 5`, `"banana"[1]`, and `"banana"[::-1]` give. Run them to check. Then use a slice to get just `"ana"` from `"banana"`.
+3. **Type detective.** What types are `"True"` and `True`? Check with `type()`.
+4. **An event summary.** Your club's next event, "Python for Everyone", sold 56 tickets at \$10.50, with a \$600 goal. Store each value in a well-named variable, calculate total revenue, and print a summary like this:
 
    ```
-   The event "Python for Everyone" sold 56 tickets at $10.50 each.
+   The event "Python for Everyone" sold 56 tickets at $10.5 each.
    Total revenue: $588.0
    Met or exceeded goal: False
    ```
 
-4. **Stretch Task** (Optional): Add a comparison that checks whether your total revenue met or exceeded the revenue goal and prints:
+   To put double quotes inside a string, wrap the string in single quotes.
 
-   * `"Yaaah! We met our goal!"` if the goal was met
-   * `"Booo! We missed our goal."` if it was not
+Once your summary prints correctly, hand it to your AI assistant for one more step.
 
-   *Hint: Ask a GenAI tool to help you construct the logic! If you can't get it, don't worry as we will talk about this later in the course.*
+::: {.callout-ai-challenge title="AI challenge: cheer or boo"}
+Ask your AI assistant to extend your event summary so it prints `"Yaaah! We met our goal!"` when revenue meets or beats the goal, and `"Booo! We missed our goal."` when it doesn't. It will use an `if` statement, which [Control Statements](control-statements.qmd) covers properly. Run what it gives you, then check it:
+
+- [ ] With 56 tickets at \$10.50 (revenue \$588), it prints the "Booo" line.
+- [ ] With 58 tickets (revenue \$609), it prints the "Yaaah" line.
+- [ ] With 48 tickets at \$12.50 (exactly \$600), it prints the "Yaaah" line.
+- [ ] Every run prints exactly one of the two messages.
+
+The third check is the one most likely to fail: code that uses `>` instead of `>=` gets every case right except the exact goal. Also make sure the comparison uses your variables, not typed-in numbers like `588 >= 600`, and that your summary lines still print as before.
 :::
+
+## What to avoid
+
+- *"`=` checks whether two things are equal."* It assigns a value to a name. To compare, use `==`. `x = 5` stores 5, and `x == 5` asks whether `x` is 5.
+- *"`"5"` and `5` are the same thing."* One is text and one is a number. The `TypeError` above came from mixing them. When you're unsure, check with `type()`.
+- *"If Python prints it, it's exact."* `0.1 + 0.1 + 0.1` printed `0.30000000000000004`. Round what you display, and be careful comparing decimals with `==`.
+
+## Going deeper
+
+- **[Jupyter Notebooks](jupyter-notebooks.qmd)**: the next stage starts with the notebooks you've been running this code in, and how to write text alongside it.
+- **[Data Structures](data-structures.qmd)**: lists and dictionaries hold many values at once, instead of one variable per value.
+- **[Control Statements](control-statements.qmd)**: `if`, `elif`, and `else`, which the assistant used above to choose what to print.
+- **Working with an AI assistant**: the stage 1 lesson on what assistants are good at, what to keep private, and how to check their code.
+- **[Python basics cheat sheet](../../resources/cheatsheets/python-basics.qmd)**: every operator and conversion from this lesson on one page.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, fix suggestions for errors, and the 18+ age requirement, read 2026-11-29.

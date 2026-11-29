@@ -1,0 +1,34 @@
+/* Revenue goal checker (widgets/goal-checker.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. */
+.goal-checker {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.goal-checker .gc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+@media (max-width: 640px) { .goal-checker .gc-grid { grid-template-columns: 1fr 1fr; } }
+.goal-checker .gc-field { display: flex; flex-direction: column; font-size: .8rem; color: var(--bs-secondary-color); margin: 0; }
+.goal-checker input, .goal-checker select {
+  font: inherit; font-size: .9rem; color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .3rem .5rem; margin-top: .2rem; width: 100%;
+}
+.goal-checker .gc-presets { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0; }
+.goal-checker .gc-presets span { font-size: .8rem; color: var(--bs-secondary-color); }
+.goal-checker .gc-presets button {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .7rem;
+}
+.goal-checker .gc-presets button:hover, .goal-checker .gc-presets button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.goal-checker .gc-code { margin: 0; font-size: .85rem; line-height: 1.6; }
+.goal-checker .gc-result { color: var(--bs-secondary-color); }
+.goal-checker .gc-bar-wrap { position: relative; margin: 1.6rem 0 .4rem; }
+.goal-checker .gc-bar { height: 16px; border-radius: 4px; background: rgba(134, 142, 150, .18); overflow: hidden; }
+.goal-checker .gc-fill { height: 100%; background: #dc3545; transition: width .15s; }
+.goal-checker .gc-fill.met { background: #198754; }
+.goal-checker .gc-mark { position: absolute; top: -6px; bottom: -6px; width: 2px; background: currentColor; transform: translateX(-1px); }
+.goal-checker .gc-mark::after { content: "goal"; position: absolute; top: -16px; left: 5px; font-size: .7rem; color: var(--bs-secondary-color); }
+.goal-checker .gc-verdict { margin: .8rem 0 0; padding: .55rem .8rem; border-radius: 6px; }
+.goal-checker .gc-verdict.ok { background: rgba(25, 135, 84, .12); }
+.goal-checker .gc-verdict.bad { background: rgba(220, 53, 69, .10); }
