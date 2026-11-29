@@ -37,6 +37,7 @@ WIDGET_NAMES = {
     "string-slicer": "string slicer",
     "compare-playground": "comparison playground",
     "goal-checker": "revenue goal calculator",
+    "run-order": "run-order explorer",
 }
 
 
