@@ -110,6 +110,12 @@ local function path_stages()
 end
 
 -- ---------- course weeks ----------
+-- Render a metadata value's inline markdown (such as `code`) as HTML.
+local function inline_html(x)
+  if type(x) == "string" then return esc(x) end
+  return (pandoc.write(pandoc.Pandoc({ pandoc.Plain(x) }), "html"):gsub("\n$", ""))
+end
+
 local function link(href, text, cls)
   return '<a href="' .. esc(href) .. '"' .. (cls and (' class="' .. cls .. '"') or "") .. '>' .. esc(text) .. '</a>'
 end
@@ -126,7 +132,7 @@ local function course_weeks()
     if lecture.notebook then table.insert(quick, link(str(lecture.notebook), "Notebook")) end
     if lab then table.insert(quick, link(str(lab.href), "Lab")) end
     if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
-    if w.project then table.insert(quick, link(str(w.project.href), "Project brief")) end
+    if w.project and w.project.href then table.insert(quick, link(str(w.project.href), "Project brief")) end
 
     local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
     local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
@@ -141,11 +147,13 @@ local function course_weeks()
       table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
     elseif w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
-      table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+      if w.project.href then
+        table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+      end
     else
       if w.objectives then
         table.insert(out, '<p class="fg-label">By the end of the week you will be able to</p><ul class="fg-objectives">')
-        for _, o in ipairs(w.objectives) do table.insert(out, '<li>' .. esc(str(o)) .. '</li>') end
+        for _, o in ipairs(w.objectives) do table.insert(out, '<li>' .. inline_html(o) .. '</li>') end
         table.insert(out, '</ul>')
       end
       table.insert(out, '<div class="fg-cols">')
@@ -158,16 +166,20 @@ local function course_weeks()
         table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. nb .. '</li>')
       end
       table.insert(out, '</ul></section>')
-      -- Tuesday lecture
-      table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
-      if lecture.slides then table.insert(out, '<li>' .. link(str(lecture.slides), "Week " .. num .. " slides") .. '</li>') end
-      if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Your Turn notebook") .. ' <span class="fg-sub">Colab</span></li>') end
-      table.insert(out, '</ul></section>')
-      -- Lab + reference
-      table.insert(out, '<section><p class="fg-label">Lab</p><ul class="fg-links">')
-      if lab then table.insert(out, '<li>' .. link(str(lab.href), str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
-      if w.cheatsheet then table.insert(out, '<li>' .. link(str(w.cheatsheet.href), str(w.cheatsheet.title)) .. '</li>') end
-      table.insert(out, '</ul></section>')
+      -- Tuesday lecture (only once the week has slides or a notebook)
+      if lecture.slides or lecture.notebook then
+        table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
+        if lecture.slides then table.insert(out, '<li>' .. link(str(lecture.slides), "Week " .. num .. " slides") .. '</li>') end
+        if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Your Turn notebook") .. ' <span class="fg-sub">Colab</span></li>') end
+        table.insert(out, '</ul></section>')
+      end
+      -- Lab and the week's cheat sheet; labelled "Reference" until the week has a lab
+      if lab or w.cheatsheet then
+        table.insert(out, '<section><p class="fg-label">' .. (lab and "Lab" or "Reference") .. '</p><ul class="fg-links">')
+        if lab then table.insert(out, '<li>' .. link(str(lab.href), str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
+        if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
+        table.insert(out, '</ul></section>')
+      end
       -- Project checkpoint (course-specific, separate from the lab)
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
