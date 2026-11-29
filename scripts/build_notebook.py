@@ -38,6 +38,7 @@ WIDGET_NAMES = {
     "compare-playground": "comparison playground",
     "goal-checker": "revenue goal calculator",
     "list-playground": "list playground",
+    "run-order": "run-order explorer",
 }
 
 

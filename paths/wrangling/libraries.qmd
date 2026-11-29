@@ -11,477 +11,464 @@ courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb"
 ---
 
-As a data scientist, you won’t be writing every piece of code from scratch. Python's true power comes from its **ecosystem of packages, libraries, and modules** that extend its core functionality. These tools allow you to analyze data, build machine learning models, visualize patterns, and automate complex tasks with just a few lines of code.
-
-In this chapter, we’ll explore what packages, libraries, and modules are, how to use them, and get hands-on with both built-in and third-party tools that will support you throughout this course.
-
-By the end of this chapter, you will be able to:
-
-* Understand the concepts of modules, libraries, and packages.
-* Use modules from the standard library (e.g., `math`, `os`, `random`).
-* Install and import third-party libraries.
-* Describe the Python packaging ecosystem for data science.
-* Start working with key libraries like `numpy`, `pandas`, `matplotlib`, and `seaborn`.
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Libraries Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb).
+::: {.callout-tip title="In short"}
+You don't write every piece of code yourself. A module is a file of code someone else wrote, and you load it with `import`, then use what's inside with a dot, as in `math.sqrt(9)`. Some modules come with Python (the standard library), and thousands more, such as NumPy and pandas, are packages you install once with `pip`. This is what makes Python a data science language: a few lines of imported code do what would take you hours to write. The catch is that each library has its own rules, so check what a function does before you trust its answer.
 :::
 
-## Why Do We Care?
+## Where code comes from
 
-You’ve probably heard that Python is one of the most popular languages in data science—but what makes it so powerful? One big reason is that Python gives you access to an enormous number of **libraries** that other people have written and shared.
+So far you've used Python's **built-in** functions, like `print()`, `len()` and `type()`, which are always there. Everything else you'll use on this path lives in other people's code, which you load when you need it. That code comes in three nested sizes:
 
-A **library** is a reusable collection of code—functions, tools, or entire frameworks—that someone else has written to make your life easier. Think of libraries as toolkits: instead of building a hammer every time you need to drive a nail, you just grab the hammer from your toolbox.
+- **Module.** One file of Python code, holding functions and values you can reuse. `math` is a module.
+- **Package.** A folder that bundles related modules together. NumPy is a package with dozens of modules inside.
+- **Library.** The everyday word for either one. People say "the pandas library" and "the pandas package" and mean the same thing.
 
-Python libraries can help you:
+Don't worry about the difference between a package and a library. What matters is where the code comes from, because that decides what you do before you can use it:
 
-* Do complex math with a single function call.
-* Read and clean messy data files.
-* Visualize data with beautiful plots.
-* Train machine learning models.
+![](images/libraries-sources.svg){fig-alt="Python code comes from three places. Built-in functions like print, len and type are always there. The standard library, with modules like math, random and os, comes with Python: you write import math before you use it. Third-party packages like numpy and pandas come from PyPI: you install them once with pip, then import them."}
 
-By using the right library, you can accomplish in just a few lines of code what might otherwise take hours of work.
+The **standard library** is the set of modules that comes with every Python installation. The **third-party** packages are written by the Python community and shared online, and they're where most data science tools live. Both need an `import` before you use them. Third-party packages also need installing first.
 
-Libraries are organized into **modules**, which are just files that group related code together. And when a collection of modules is bundled up and made shareable, we call that a **package**.
-
-Throughout this course, you'll learn how to use some of the most powerful and popular Python libraries for data science. But first, let's get familiar with the different types of libraries available and how to start using them.
-
-::: {.callout-note collapse="true"}
-## Terminology: Modules, Libraries, and Packages
-
-These three terms often get used interchangeably, but they have specific meanings in Python:
-* **Module**: A single `.py` file that contains Python code—functions, variables, classes—that you can reuse. For example, the `math` module lets you do mathematical calculations.
-
-* **Module**: A single `.py` file that contains Python code—functions, variables, classes—that you can reuse. For example, the `math` module lets you do mathematical calculations.
-* **Library**: A collection of related modules bundled together. For example, `pandas` is a library that includes several modules for data manipulation.
-* **Package**: A directory containing one or more modules or libraries, with an `__init__.py` file that tells Python it's a package. You can think of a package as the container that holds libraries and modules.
-
-In practice, you’ll often hear “library” and “package” used to refer to the same thing: something you install with `pip` and then import to use in your code. That’s okay! At this point in your learning, understanding the subtle differences between these terms is not critical. What’s more important is knowing that Python’s modular structure allows you to mix and match tools depending on your needs and that these tools make your work much more efficient.
+Prefer video? This short walkthrough covers the same three terms.
 
 {{< video https://youtu.be/V9nns19WwPE?si=c-1--PYxwrFB1YnN >}}
+
+## Importing a module
+
+To use a module, import it, then reach inside it with a dot. The dot means "the thing called `sqrt` inside `math`":
+
+```{python}
+#| label: import-math
+import math
+
+print(math.sqrt(9))
+print(math.pi)
+```
+
+::: {.notebook-only}
+**Try it:** add `print(math.sqrt(2))`. Then try `print(sqrt(2))` without the `math.` in front, and read the error.
 :::
 
+`import` lasts for the session. You import a module once, near the top of a notebook, and every cell after it can use it. If you forget, Python doesn't know the name:
 
-## Standard Library vs Third-Party Libraries
+```{python}
+#| label: import-forgotten
+#| error: true
+statistics.mean([2, 4, 9])
+```
 
-One of Python’s greatest strengths is its large collection of prebuilt tools. These tools fall into two broad categories: **the standard library**, which comes bundled with every Python installation, and **third-party libraries**, which you can download and install as needed.
+The last line says `name 'statistics' is not defined`. The module exists, but this session hasn't loaded it yet. Import it and the same line works:
 
-### The Standard Library
+```{python}
+#| label: import-statistics
+import statistics
 
-The standard library is like Python’s starter toolbox. It includes modules for doing math, generating random numbers, managing dates and times, reading and writing files, and even accessing the internet. Because it's included with Python, you can use these modules right away—no installation required.
+statistics.mean([2, 4, 9])
+```
 
-For example:
+There are two other ways to write an import, and you'll see both constantly:
 
-* Want to calculate square roots? Use the `math` module.
-* Need to simulate randomness? Try `random`.
-* Curious where your code is running? The `os` module has answers.
+- **`import numpy as np`** gives the module a short nickname, called an **alias**. You then write `np.mean()` instead of `numpy.mean()`. Most data science packages have an alias everyone uses, so code from any source looks the same.
+- **`from statistics import median`** pulls one function out, so you can write `median()` with no dot. It's handy for one or two functions, but it hides where a name came from, so this path mostly uses the dot.
 
-These are great building blocks and perfect for learning foundational programming skills.
+```{python}
+#| label: import-forms
+from statistics import median
 
-::: {.callout-tip}
-## 📚 **Want to Learn More?**
+print(median([3, 1, 4, 1, 5]))
+```
 
-You can explore the full list of available modules in Python’s standard library by visiting the official documentation here: [https://docs.python.org/3/library/index.html](https://docs.python.org/3/library/index.html)
+::: {.notebook-only}
+**Your turn:** import `math` with the alias `m`, then use it to round `9.2` up to the next whole number with `ceil`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+import math as m
+
+print(m.ceil(9.2))   # 10
+```
+:::
 :::
 
-### Third-Party Libraries
+A misspelled module gives a different error: `ModuleNotFoundError`. That one means Python looked for the module and couldn't find it. Either the name is wrong, or it's a third-party package that isn't installed yet.
 
-As powerful as the standard library is, it doesn’t cover everything. That’s where third-party libraries come in. These are tools developed and maintained by the Python community to solve specific problems more efficiently. To use them, you’ll typically install them using a package manager called `pip`.
+```{python}
+#| label: import-typo
+#| error: true
+import pandsa
+```
 
-For example:
-
-* Need to work with large datasets? Use `pandas`.
-* Want to make beautiful visualizations? Try `matplotlib` and `seaborn`.
-* Want fast numerical computation? You’ll love `numpy`.
-
-These libraries aren’t included by default, but they’re easy to install—and essential for doing real-world data science.
-
-| Standard Library                             | Third-Party Library                                  |
-| -------------------------------------------- | ---------------------------------------------------- |
-| Already installed with Python                | Installed manually (via `pip`)                       |
-| Examples: `math`, `os`, `random`, `datetime` | Examples: `pandas`, `numpy`, `matplotlib`, `seaborn` |
-| No internet needed to use                    | Requires internet to install                         |
-
-Understanding the difference between these two categories will help you know when to reach for built-in tools versus when to seek out more powerful external solutions.
-
-### Knowledge Check
-
-::: {.callout}
-## Exploring Python Libraries
-
-Visit the following two documentation pages:
-
-* [Python `math` module (Standard Library)](https://docs.python.org/3/library/math.html)
-* [Pandas library (Third-Party)](https://pandas.pydata.org/docs/)
-
-Then answer the following questions:
-
-1. What is one function provided by the `math` module that you could use in one of your other classes? Briefly describe what it does.
-2. What is one feature or function of the `pandas` library that stands out to you? How might it help in data analysis?
-3. Based on your experience browsing both pages, what are some differences you notice between standard library documentation and third-party library documentation?
-
-**Tip**: This exercise is not about memorizing everything. It's about familiarizing yourself with how to explore documentation and recognizing the types of functionality different libraries provide.
-:::
-
-## Working with the Standard Library
-
-The standard library is like Python’s built-in Swiss Army knife. It includes dozens of modules for common programming tasks—and because it's part of every Python installation, you can start using it immediately without needing to install anything.
+Prefer video? This one walks through importing modules.
 
 {{< video https://youtu.be/VcGC2MCxtuQ?si=TL8znXeTO9sJoy57 >}}
 
-To use a module from the standard library, you simply use the `import` statement. Once imported, you can access its functions and tools using dot notation.
+::: {.callout-ai title="Using AI to pick a package"}
+Ask "is this in the standard library, and if not, what's the exact name to install?" Assistants sometimes import packages that don't exist, or use an import name that differs from the install name. Before you install a name you don't recognize, look it up on [pypi.org](https://pypi.org): a made-up name can match a real package that someone else uploaded, and it may not do what the assistant thinks.
+:::
 
-For example, to use the `math` library to calculate the square root of a number we need to first `import` the `math` library and then we can access the square root function like below:
+## The standard library
+
+The standard library has about two hundred modules, and you'll only ever use a handful. These cover most of what this path needs:
+
+::: {.type-cards}
+- `math` Square roots, rounding, logs, π `math.sqrt(16)` `math.pi`
+- `random` Random numbers and choices `random.randint(1, 6)`
+- `datetime` Dates, times and the days between them `datetime.date(2026, 12, 25)`
+- `statistics` Means, medians and spread `statistics.median(scores)`
+- `os` Files and folders on your computer `os.path.exists("data.csv")`
+:::
+
+`math` goes well beyond the operators from [Python Basics](python-basics.qmd):
+
+::: {.op-tiles}
+- `math.sqrt(121)` `11.0` square root
+- `math.ceil(9.2)` `10` round up
+- `math.floor(9.8)` `9` round down
+- `math.factorial(6)` `720` 6 × 5 × 4 × 3 × 2 × 1
+- `math.log10(1000)` `3.0` log base 10
+:::
+
+`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**, so if you set the seed, you get the same "random" numbers every time. That matters whenever someone else, or you next week, needs to rerun your work and get the same answer:
 
 ```{python}
-import math
+#| label: random-seed
+import random
 
-math.sqrt(9)
+random.seed(42)
+print(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))
 ```
 
+`random.randint(1, 6)` rolls a die: both 1 and 6 are possible. Run this cell again and you'll get `6 1 1` again, because the seed restarts the sequence.
 
-{{< video https://youtu.be/TC7xw7s1LlQ?si=9bnJyl9N2D1n4rb8 >}}
+::: {.notebook-only}
+**Try it:** delete the `random.seed(42)` line and run the cell a few times. Then put it back.
+:::
 
-There are ***many*** useful standard libraries - here is an extremely incomplete list of some of the modules you might wish to explore and learn about:
-
-* `os` and `sys`: Tools for interfacing with the operating system, including navigating file directory structures and executing shell commands
-* `math` and `cmath`: Mathematical functions and operations on real and complex numbers
-* `itertools`: Tools for constructing and interacting with iterators and generators
-* `functools`: Tools that assist with functional programming
-* `random`: Tools for generating pseudorandom numbers
-* `pickle`: Tools for object persistence: saving objects to and loading objects from disk
-* `json` and `csv`: Tools for reading JSON-formatted and CSV-formatted files.
-* `urllib`: Tools for doing HTTP and other web requests.
-* `datetime`: Tools for working with dates, times, and time intervals
-
-Let's see a few of these in action.
-
-### 🧮 `math`: Mathematical Functions
-
-The `math` module gives you access to a wide variety of mathematical operations beyond basic arithmetic. These include square roots, exponentials, logarithms, trigonometric functions, and more.
-
-Here’s a simple example:
+`datetime` handles dates, which are surprisingly hard to do by hand: months have different lengths, and leap years add a day. Subtracting two dates gives the gap between them, and `.days` gives it as a whole number:
 
 ```{python}
-import math
-
-print(math.ceil(9.2))        # Returns the smallest integer greater than or equal to 9.2 (i.e., 10)
-print(math.factorial(6))     # Returns the factorial of 6 (i.e., 720)
-print(math.sqrt(121))        # Returns the square root of 121 (i.e., 11.0)
-```
-
-### 📁 `os`: Interacting with the Operating System
-
-The `os` module allows you to interact with your computer’s operating system. It’s helpful for navigating file paths, checking directories, and automating file-related tasks.
-
-Example:
-
-```{python}
-import os
-
-# Get the current working directory
-print("Current working directory:", os.getcwd())
-
-# List the files and folders in that directory
-print("Contents of the directory:", os.listdir())
-```
-
-### 📅 `datetime`: Working with Dates and Times
-
-The `datetime` module is essential for handling and manipulating dates and times. You can get the current date, format it in a specific way, or calculate time differences.
-
-Example:
-
-```{python}
+#| label: datetime-days
 import datetime
 
-# Get today's date
-today = datetime.date.today()
-print("Today's date is:", today)
-
-# Create a specific date
-birthday = datetime.date(1980, 8, 24)
-print("Birth date:", birthday)
-
-# How many days have I been on earth
-days_alive = (today-birthday).days
-print("Days on earth:", days_alive)
-
+new_year = datetime.date(2026, 1, 1)
+christmas = datetime.date(2026, 12, 25)
+print((christmas - new_year).days)
+print(christmas.strftime("%A"))   # the day of the week
 ```
 
+::: {.notebook-only}
+**Try it:** `datetime.date.today()` gives today's date. Use it to count the days until Christmas.
 
-### Knowledge Check
-
-::: {.callout}
-## Using the Standard Library
-
-Start a Jupyter notebook and write code that does the following using only the standard library:
-
-1. Uses the `datetime` module to print today’s date.
-2. Uses the `math` module to calculate the square root of 625.
-3. Uses the `random` module to simulate rolling a 6-sided die five times.
-4. Uses the `os` module to print your current working directory.
-
-**Tip:** Try running each part separately and look up the documentation if you're unsure how to use a module. This is great practice for solving problems using tools that are already built into Python! If you encounter any difficulties or have questions, don't hesitate to ask ChatGPT or Copilot for assistance!
-:::
-
-
-## Python’s Data Science Ecosystem & Third-party Modules
-
-The standard library is powerful, but when you begin working on real-world data science tasks, you'll quickly find yourself needing more specialized tools. This is where third-party libraries come in. One of the things that makes Python useful, especially within the world of data science, is its ecosystem of third-party modules. These are external packages developed by the Python community and are not included with Python by default.
-
-These packages are typically hosted on a package manager and [Python Package Index](https://pypi.org/) (PyPI for short) and [Anaconda](https://anaconda.org/anaconda/repo) are the two primary public package managers for Python.  As of June 2025 there was about 645,000 packages available through the Python Package Index (PyPI)! Usually, you can ask Google or ChatGPT about what you are trying to do, and there is often a third party module to help you do it. 
-
-To install packages from PyPI we can either type the following in our terminal:
-
-```bash
-# install from PyPI
-pip install pkg_name
-```
-
-Alternatively, you can install Python packages directly from a code cell in Jupyter notebooks by prefixing the pip install command with an exclamation mark (`!`). For example: 
+**Your turn:** how many days are there from 2026-11-29 to 2027-01-01?
 
 ```python
-# install within Jupyter notebook cell
-!pip install pkg_name
+# Your code here
 ```
 
-This allows you to manage dependencies without leaving your notebook environment.
+::: {.answer}
+```python
+import datetime
 
-::: {.callout-note}
-## Try It!
-
-Go ahead and see if you can pip install the [`pandas`](https://pypi.org/project/pandas/) library.
+print((datetime.date(2027, 1, 1) - datetime.date(2026, 11, 29)).days)   # 33
+```
+:::
 :::
 
-Once a package is installed, you can import the library using the import statement and optionally assign it an alias (a short nickname), which is a common convention:
-
-```python
-# install within Jupyter notebook cell
-!pip install pandas
-```
-
-```python
-# import package using the `pd` alias
-import pandas as pd
-```
-
-Throughout this course we'll use several third party libraries focused on data science -- for example Numpy, SciPy, Pandas, Scikit-learn, among others. Let's look at some examples of these third party packages to give you a flavor of what they do. Don't worry, we'll go into some of these more thoroughly in later lessons!
-
-### NumPy
-
-[NumPy](https://numpy.org/) provides an efficient way to store and manipulate multi-dimensional dense arrays in Python. The important features of NumPy are:
-
-* It provides an ndarray structure, which allows efficient storage and manipulation of vectors, matrices, and higher-dimensional datasets.
-* It provides a readable and efficient syntax for operating on this data, from simple element-wise arithmetic to more complicated linear algebraic operations.
-
-::: {.callout-note}
-Although the package is officially spelled "NumPy" you will commonly see it referred to as Numpy and numpy across the Python ecosystem (and even within this course).
-:::
-
-In the simplest case, NumPy arrays look a lot like Python lists. For example, here is an array containing the range of numbers 1 to 9:
+`os` talks to your computer's operating system. `os.getcwd()` prints the folder your code is running in, which is the first thing to check when Python can't find a file. In Colab, that folder is `/content`. `os.path` builds and checks file paths:
 
 ```{python}
+#| label: os-path
+import os
+
+print(os.path.join("data", "ames_clean.csv"))   # builds a path with the right separator
+print(os.path.exists("no_such_file.csv"))       # is there a file by that name here?
+```
+
+::: {.notebook-only}
+**Try it:** run `print(os.getcwd())` and `print(os.listdir())` to see where you are and what's there.
+:::
+
+The [standard library documentation](https://docs.python.org/3/library/index.html) lists every module. You don't need to read it, but it's where to look when you wonder whether Python can already do something.
+
+## Installing third-party packages
+
+The standard library doesn't do data tables, charts or machine learning. For those, you install packages from the **Python Package Index**, or **PyPI**, a public site where anyone can share a Python package. On 2026-11-29 it listed 954,760 projects.
+
+You install a package with `pip`, Python's package installer. In a notebook cell, put `%pip` in front:
+
+```python
+%pip install pandas
+```
+
+On your own computer's terminal, it's the same command without the `%`. You may also see `!pip install pandas` in older notebooks. It works too.
+
+Installing and importing are two different steps. **Installing** downloads the package onto the computer, once. **Importing** loads it into your session, every time you start one. Colab already has most of the packages this path uses, including pandas, NumPy and matplotlib, so in Colab you'll mostly just import. For a package Colab doesn't have, install it at the top of the notebook. Each new Colab session starts clean, so that install runs again every time.
+
+One trap: the name you install isn't always the name you import. The machine learning package is installed as `scikit-learn` and imported as `sklearn`. When an import fails, check the package's PyPI page for both names.
+
+Packages change between versions, and code written for one version can break on another. Every package records its version in `__version__`:
+
+```{python}
+#| label: versions
+import pandas as pd
 import numpy as np
 
-x = np.arange(1, 10)
-x
+print(pd.__version__)
+print(np.__version__)
 ```
 
-::: {.callout-tip}
-Standard convention is to import numpy as the **np** alias.
+These are the versions this site was built with. Yours, in Colab, may be newer, which is why a line of code from an old tutorial sometimes fails for you.
+
+## The data science stack
+
+A handful of third-party packages do most of the work in data science. Each has an alias that almost everyone uses:
+
+::: {.type-cards}
+- `numpy` Fast arrays of numbers, and the math on them `import numpy as np`
+- `pandas` Tables of data, called DataFrames `import pandas as pd`
+- `matplotlib` Charts, with control over every detail `import matplotlib.pyplot as plt`
+- `seaborn` Statistical charts with less code `import seaborn as sns`
+- `scikit-learn` Machine learning models `import sklearn`
 :::
 
-NumPy’s arrays offer both efficient storage of data, as well as efficient element-wise operations on the data. For example, to square each element of the array, we can apply the `**` operator to the array directly:
+They build on each other: pandas is built on NumPy, and seaborn on matplotlib. You'll learn pandas and the charting packages properly in later stages. Here's a first look at the two that matter most.
+
+**NumPy** gives you the **array**, a list-like container built for math. A list from [Data Structures](data-structures.qmd) can hold numbers, but it can't do math on them all at once. An array can:
+
+![](images/libraries-vectorize.svg){fig-alt="Top: a Python list [1, 2, 3] raised to the power 2 gives a TypeError, because a list doesn't do math. Bottom: a NumPy array [1, 2, 3] raised to the power 2 squares every element at once, giving [1, 4, 9]."}
+
+Here's the list version failing:
 
 ```{python}
-x ** 2
-```
-
-This element-wise operation capability (commonly referred to as __vectorization__) is extremely useful but is not available in base Python. In base Python, if you had a list of these same numbers you would have to loop through each element in the list and compute the square of each number:
-
-```{python}
+#| label: list-power
 #| error: true
-x_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-
-# not supported
-x_list ** 2
+prices = [12.5, 8, 20, 15]
+prices ** 2
 ```
 
-We would need to use a non-vectorized approach that iterates through each element and computes the square. The below illustrates the much more verbose non-vectorized approach that produces the same result:
+And here's the array version working. Doing math on every element at once is called **vectorization**:
 
-::: {.callout-note}
-Don't worry about the syntax, you will learn about this in a later lesson. Just note how the above approach with Numpy is far more convenient!
+```{python}
+#| label: array-math
+prices = np.array([12.5, 8, 20, 15])
+
+print(prices * 0.9)       # 10% off every price
+print(np.mean(prices))    # the average price
+```
+
+Notice that `prices * 0.9` didn't need a loop. That's most of why NumPy exists, and it's why pandas, built on it, can work on a whole column at once.
+
+::: {.notebook-only}
+**Your turn:** make an array of the temperatures `[68, 75, 81, 59]` in Fahrenheit and convert them all to Celsius with `(f - 32) * 5 / 9`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+temps_f = np.array([68, 75, 81, 59])
+print((temps_f - 32) * 5 / 9)   # 20.0, about 23.9, about 27.2, 15.0
+```
+:::
 :::
 
+**pandas** gives you the **DataFrame**, a table with named columns, like a spreadsheet you control with code. One line can group the rows and add them up:
+
 ```{python}
-x_squared = [val ** 2 for val in x_list]
-x_squared
+#| label: pandas-groupby
+sales = pd.DataFrame({
+    "store": ["A", "B", "A", "B", "A"],
+    "amount": [20, 35, 15, 10, 25],
+})
+print(sales.groupby("store")["amount"].sum())
 ```
 
-Numpy also provides a host of other vectorized arithmetic capabilities. For example, we can compute the mean of a list with the following:
+Store A's three sales add up to 60, and store B's two to 45. You'll do this on real data in [Aggregating Data](aggregating-data.qmd).
+
+And **matplotlib** draws the chart. Here's a sine curve from 50 evenly spaced points:
 
 ```{python}
-np.mean([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-```
-
-Unlike Python lists (which are limited to one dimension), NumPy arrays can be multi-dimensional. For example, here we will reshape our `x` array into a 3x3 matrix:
-
-```{python}
-m = x.reshape((3, 3))
-m
-```
-
-A two-dimensional array is one representation of a matrix, and NumPy knows how to efficiently do typical matrix operations. For example, you can compute the transpose using `.T`:
-
-```{python}
-m.T
-```
-
-or a matrix-vector product using `np.dot`:
-
-```{python}
-np.dot(m, [5, 6, 7])
-```
-
-and even more sophisticated operations like eigenvalue decomposition:
-
-```{python}
-np.linalg.eigvals(m)
-```
-
-Such linear algebraic manipulation underpins much of modern data analysis, particularly when it comes to the fields of machine learning and data mining.
-
-### Pandas
-
-[Pandas](https://pandas.pydata.org/) is a much newer package than Numpy, and is in fact built on top of it. What Pandas provides is a labeled interface to multi-dimensional data, in the form of a DataFrame object that will feel very familiar to users of R and related languages. DataFrames in Pandas look something like the following.
-
-::: {.callout-tip}
-It is a common convention to import Pandas with the **pd** alias.
-:::
-
-```{python}
-import pandas as pd
-
-df = pd.DataFrame({'label': ['A', 'B', 'C', 'A', 'B', 'C'],
-                   'value': [1, 2, 3, 4, 5, 6]})
-```
-
-The Pandas interface allows you to do things like select columns by name:
-
-```{python}
-df['label']
-```
-
-Apply string operations across string entries:
-
-```{python}
-df['label'].str.lower()
-```
-
-Compute statistical aggregations for numerical columns:
-
-```{python}
-df['value'].sum()
-```
-
-And, perhaps most importantly, do efficient database-style joins and groupings:
-
-```{python}
-df.groupby('label').sum()
-```
-
-Here in one line we have computed the sum of all objects sharing the same label, something that is much more verbose (and much less efficient) using tools provided in Numpy and core Python. 
-
-::: {.callout-note}
-In future lessons we will go much deeper into Pandas and you'll also see a large dependency on using Pandas as we start exploring other parts of the statistical computing ecosystem (i.e. visualization, machine learning).
-:::
-
-### Matplotlib
-
-Matplotlib is currently the most popular scientific visualization packages in Python. Even proponents admit that its interface is sometimes overly verbose, but it is a powerful library for creating a large range of plots.
-
-::: {.callout-tip}
-It is a common convention to import Matplotlib with the **plt** alias.
-:::
-
-```{python}
+#| label: matplotlib-line
 import matplotlib.pyplot as plt
 
-plt.style.use('ggplot')  # make graphs in the style of R's ggplot
+x = np.linspace(0, 10, 50)
+plt.plot(x, np.sin(x))
+plt.show()
 ```
 
-Now let’s create some data and plot the results:
+You don't need to remember any of this code yet. What to take away is the pattern: import the package with its usual alias, then call what's inside with a dot.
+
+## AI in practice
+
+Let's ask an assistant to write a short simulation, then check its answer against one you can work out by hand. The task uses no data at all, so there's nothing private to worry about.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning Python and just learned how to import modules. Write Python code that simulates rolling two six-sided dice 10,000 times and tells me what fraction of the rolls add up to 7.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
+import random
+
+NUM_ROLLS = 10_000
+
+sevens = 0
+for _ in range(NUM_ROLLS):
+    die1 = random.randint(1, 6)
+    die2 = random.randint(1, 6)
+    if die1 + die2 == 7:
+        sevens += 1
+
+fraction = sevens / NUM_ROLLS
+print(f"Rolled a 7 in {sevens} of {NUM_ROLLS:,} rolls")
+print(f"Fraction that added up to 7: {fraction:.4f}")
+```
+
+It chose `random` from the standard library, a sensible pick for one small simulation. The response explained each line and said it hadn't run the code. It predicted a result near 6/36, "usually between about 0.16 and 0.17", that "changes slightly on each run", and suggested `random.seed(42)` to make it repeatable. It also uses a `for` loop and an `if`, which you'll meet in [Control Statements](control-statements.qmd) and [Iteration Statements](iteration-statements.qmd).
+
+**The check.** Running it with the suggested seed gives one result you can reproduce:
 
 ```{python}
-x = np.linspace(0, 10)  # range of values from 0 to 10
-y = np.sin(x)           # sine of these values
-plt.plot(x, y);         # plot as a line
+#| label: ai-check-run
+random.seed(42)
+
+NUM_ROLLS = 10_000
+sevens = 0
+for _ in range(NUM_ROLLS):
+    die1 = random.randint(1, 6)
+    die2 = random.randint(1, 6)
+    if die1 + die2 == 7:
+        sevens += 1
+
+fraction = sevens / NUM_ROLLS
+print(f"Fraction that added up to 7: {fraction:.4f}")
 ```
 
-This is the simplest example of a Matplotlib plot; for ideas on the wide range of plot types available, see [Matplotlib’s online gallery](https://matplotlib.org/gallery.html). 
+That's 0.1704, slightly above the assistant's own "usually" range. Is something wrong? A simulation only estimates. To know what it should be estimating, work the answer out another way. Two dice have 6 × 6 = 36 equally likely outcomes, and six of them add to 7: 1 and 6, 2 and 5, 3 and 4, 4 and 3, 5 and 2, 6 and 1.
 
-::: {.callout-note}
-Although you'll be exposed to some Matplotlib throughout this course, we will tend to focus on other third-party visualization packages that are simpler to use.
+```{python}
+#| label: ai-check-exact
+print(6 / 36)
+```
+
+The simulation lands 0.004 above the exact 0.1667, which is about what 10,000 rolls should give: a typical run lands within about 0.004 of the true answer either way. Rerunning the code with 2,000 different seeds puts about 78% of results inside 0.16 to 0.17. So the code is right, and the assistant's range was a bit too confident.
+
+**The fix.** The code works, but it uses a loop and an `if` you haven't learned, and without a seed it gives a different answer each run. NumPy can do the same thing with arrays, so the follow-up asks for that:
+
+> I haven't learned loops or if statements yet. Can you rewrite it without them, using NumPy, and make it give the same answer every time I run it?
+
+The code from the reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+import numpy as np
+
+NUM_ROLLS = 10_000
+
+rng = np.random.default_rng(42)  # the seed makes results repeatable
+
+die1 = rng.integers(1, 7, size=NUM_ROLLS)
+die2 = rng.integers(1, 7, size=NUM_ROLLS)
+
+total = die1 + die2
+fraction = np.mean(total == 7)
+
+print(f"Fraction that added up to 7: {fraction:.4f}")
+```
+
+That's 0.1656, also within 0.004 of the exact answer. A different seed and a different library gave a different estimate of the same thing, which is what you'd expect.
+
+Notice `rng.integers(1, 7)`. The reply explained that NumPy's upper bound is left out, so this rolls 1 to 6. That's the opposite of `random.randint(1, 6)`, which includes 6. It's an easy line to get wrong, so check it directly. A die should never show 0 or 7:
+
+```{python}
+#| label: ai-fix-check
+print(die1.min(), die1.max())
+print(total.min(), total.max())
+```
+
+One die runs from 1 to 6 and two dice from 2 to 12, so the bounds are right. Had the code said `rng.integers(1, 6)`, it would still run and still print a believable fraction, but no die would ever show a 6.
+
+::: {.callout-note title="My take"}
+Whenever an assistant's code uses randomness, I ask it to set a seed. An answer that changes every time you run it can't be checked, and you can't show it to someone else and have them see the same thing.
 :::
 
-### SciPy
+## Check yourself
 
-**[SciPy](https://scipy.org/)** is a collection of scientific functionality that is built on Numpy. The package began as a set of Python wrappers to well-known Fortran libraries for numerical computing, and has grown from there. The package is arranged as a set of submodules, each implementing some class of numerical algorithms. Here is an incomplete sample of some of the more important ones for data science:
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-- scipy.fftpack: Fast Fourier transforms
-- scipy.integrate: Numerical integration
-- scipy.interpolate: Numerical interpolation
-- scipy.linalg: Linear algebra routines
-- scipy.optimize: Numerical optimization of functions
-- scipy.sparse: Sparse matrix storage and linear algebra
-- scipy.stats: Statistical analysis routines
+::: {.check-yourself}
+1. On a fresh Python install, which of these needs `pip install` before you can import it?
 
-For example, let’s take a look at interpolating a smooth curve between some data
+   - [x] `pandas`
+   - [ ] `math`
+   - [ ] `random`
+   - [ ] `datetime`
 
-```{python}
-from scipy import interpolate
+   `math`, `random` and `datetime` are in the standard library, which comes with Python. pandas is a third-party package from PyPI.
 
-# choose eight points between 0 and 10
-x = np.linspace(0, 10, 8)
-y = np.sin(x)
+2. After `import numpy as np`, how do you call NumPy's `mean`?
 
-# create a cubic interpolation function
-func = interpolate.interp1d(x, y, kind='cubic')
+   - [x] `np.mean(prices)`
+   - [ ] `numpy.mean(prices)`
+   - [ ] `mean(prices)`
+   - [ ] `np(mean, prices)`
 
-# interpolate on a grid of 1,000 points
-x_interp = np.linspace(0, 10, 1000)
-y_interp = func(x_interp)
+   The alias is the only name this import creates, so `numpy.mean` gives a `NameError`. Plain `mean` would need `from numpy import mean`.
 
-# plot the results
-plt.figure()  # new figure
-plt.plot(x, y, 'o')
-plt.plot(x_interp, y_interp);
-```
+3. What does `[1, 2, 3] ** 2` give?
 
-What we see is a smooth interpolation between the points.
+   - [x] A `TypeError`
+   - [ ] `[1, 4, 9]`
+   - [ ] `[1, 2, 3, 1, 2, 3]`
+   - [ ] `14`
 
-### Other Data Science Packages
+   Lists don't do math. A NumPy array does: `np.array([1, 2, 3]) ** 2` gives `[1 4 9]`.
 
-Built on top of these tools are a host of other data science packages, including general tools like [Scikit-Learn](http://scikit-learn.org/) for machine learning, [Scikit-Image](http://scikit-image.org/) for image analysis, [Seaborn](https://seaborn.pydata.org/) for statistical visualization, and [Statsmodels](http://statsmodels.sourceforge.net/) for statistical modeling; as well as more domain-specific packages like [AstroPy](http://astropy.org/) for astronomy and astrophysics, [NiPy](http://nipy.org/) for neuro-imaging, and many, many more.
+4. Which values can `rng.integers(1, 7)` return?
 
-No matter what type of scientific, numerical, or statistical problem you are facing, it’s likely there is a Python package out there that can help you solve it.
+   - [x] 1 through 6
+   - [ ] 1 through 7
+   - [ ] 0 through 7
+   - [ ] 2 through 7
 
-### Knowledge Check
+   NumPy leaves out the upper bound. `random.randint(1, 6)` includes it, so the two spell the same die differently.
 
-::: {.callout}
-## Installing and Using Third-Party Libraries
+5. Why set a seed before a simulation?
 
-1. Use `pip` (or `!pip` in a Jupyter notebook) to install the following third-party libraries:
+   - [x] To get the same numbers on every run
+   - [ ] To make the numbers more random
+   - [ ] To make the simulation run faster
+   - [ ] To get the exact probability
 
-   * `numpy`
-   * `bokeh`
+   The seed fixes the sequence of "random" numbers. The estimate is still an estimate: the seeded dice run gave 0.1704, not the exact 0.1667.
 
-2. Once installed, copy and run the following code in a Jupyter notebook:
+6. An assistant's code starts with `import fastdice`, a package you've never heard of. What should you do first?
+
+   - [x] Look it up on PyPI before installing it
+   - [ ] Install it right away with `%pip`
+   - [ ] Run it and see whether it errors
+   - [ ] Rename it to `numpy` and rerun
+
+   Assistants sometimes name packages that don't exist, and a made-up name can match a real package someone else uploaded. Check what it is before you install anything.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **Math practice.** Use the `math` module to find the square root of 625, the factorial of 6, and the log base 10 of 1,000.
+2. **Coin flips.** Set `random.seed(1)`, then flip a coin 20 times with `random.choices(["heads", "tails"], k=20)`. Count the heads and the tails with the list's `.count()` method.
+3. **Days on earth.** Use `datetime` to make your birthday a date, then work out how many days old you are today.
+4. **A sale.** Put the prices `12.50`, `8`, `20` and `15` in a NumPy array. Take 10% off every price in one line, then find the average sale price.
+5. **Someone else's code.** Run this code, which uses NumPy and a charting package called Bokeh. If the import fails, install Bokeh first with `%pip install bokeh`. Then answer: what shape does it draw, which line adds the label, and what does NumPy do here?
 
    ```python
    import numpy as np
@@ -490,94 +477,111 @@ No matter what type of scientific, numerical, or statistical problem you are fac
 
    bokeh.io.output_notebook()
 
-   # Generate plotting values
-   t = np.linspace(0, 2*np.pi, 200)
-   x = 16 * np.sin(t)**3
-   y = 13 * np.cos(t) - 5 * np.cos(2*t) - 2 * np.cos(3*t) - np.cos(4*t)
+   t = np.linspace(0, 2 * np.pi, 200)
+   x = 16 * np.sin(t) ** 3
+   y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
 
    p = bokeh.plotting.figure(height=250, width=275)
-   p.line(x, y, color='red', line_width=3)
-   text = bokeh.models.Label(x=0, y=0, text='BANA 4080', text_align='center')
-   p.add_layout(text)
+   p.line(x, y, color="red", line_width=3)
+   label = bokeh.models.Label(x=0, y=0, text="Python", text_align="center")
+   p.add_layout(label)
 
    bokeh.io.show(p)
    ```
 
-3. After executing the code:
+::: {.notebook-only}
+::: {.answer}
+```python
+import math
 
-   * What shape is created by this visualization?
-   * What part of the code controls the label “BANA 4080”?
-   * How does `numpy` assist in preparing the data for visualization?
-
+print(math.sqrt(625))      # 25.0
+print(math.factorial(6))   # 720
+print(math.log10(1000))    # 3.0
+```
 :::
 
-## Summary
+::: {.answer}
+```python
+import random
 
-In this chapter, you learned that one of Python’s greatest strengths is its rich ecosystem of reusable code—organized into modules, libraries, and packages. These tools allow you to write less code, solve complex problems more efficiently, and leverage the collective efforts of the Python community.
+random.seed(1)
+flips = random.choices(["heads", "tails"], k=20)
+print(flips.count("heads"))   # 11
+print(flips.count("tails"))   # 9
+```
 
-We began by discussing the difference between Python’s standard library and third-party libraries. You learned how to use built-in tools like `math`, `os`, and `datetime` for essential tasks, and how to install and import third-party packages using `pip`.
-
-We then explored Python’s thriving data science ecosystem—highlighting libraries like NumPy, Pandas, Matplotlib, Seaborn, and SciPy. These libraries will be your go-to tools for data wrangling, statistical modeling, and visualization throughout this course and beyond.
-
-You don’t need to memorize every function from every package right now. Instead, focus on building awareness of what kinds of tools exist and how to access them. The more you practice, the more fluent you’ll become in navigating and using Python’s expansive ecosystem.
-
-
-
-## End-of-Chapter Exercise: Putting Python Libraries to Work
-
-Create a new Jupyter notebook titled **`chapter-6-libraries-practice.ipynb`**. This notebook should include markdown cells to describe each section of your work and code cells to perform the tasks below. Be sure to run your code and document your findings or observations.
-
-::: {.callout collapse="true"}
-## Part 1: Standard Library Practice
-
-Use the following standard libraries: `math`, `os`, `datetime`, and `random`.
-
-1. **Math Practice**: Compute the square root, factorial, and log (base 10) of any number you choose using the `math` module.
-2. **Working with Files**: Use the `os` module to print your current working directory and list all files in it.
-3. **Random Simulation**: Use the `random` module to simulate flipping a coin 20 times. Count how many times you get heads vs. tails.
-4. **Date Math**: Use the `datetime` module to:
-     * Print today’s date.
-     * Create your birthday as a date object.
-     * Calculate how many days old you are.
+With a different seed, or none, you'll get different counts, but they always add up to 20.
 :::
 
-::: {.callout collapse="true"}
-## Part 2: Installing and Using Third-Party Libraries
+::: {.answer}
+```python
+import datetime
 
-1. Use `!pip install` to install the following:
-   * `numpy`
-   * `bokeh`
-2. Copy and run the following code to generate a heart-shaped plot:
-   ```python
-   import numpy as np
-   import bokeh.plotting
-   import bokeh.io
-
-   bokeh.io.output_notebook()
-
-   t = np.linspace(0, 2*np.pi, 200)
-   x = 16 * np.sin(t)**3
-   y = 13 * np.cos(t) - 5 * np.cos(2*t) - 2 * np.cos(3*t) - np.cos(4*t)
-
-   p = bokeh.plotting.figure(height=250, width=275)
-   p.line(x, y, color='red', line_width=3)
-   text = bokeh.models.Label(x=0, y=0, text='BANA 4080', text_align='center')
-   p.add_layout(text)
-
-   bokeh.io.show(p)
-   ```
-3. Add a markdown cell answering the following:
-   * What shape is drawn?
-   * How does `numpy` help in generating the plot data?
-   * What part of the code adds the label “BANA 4080”?
+birthday = datetime.date(2005, 8, 24)   # use your own
+print((datetime.date.today() - birthday).days)
+```
 :::
 
-::: {.callout collapse="true"}
-## Part 3: Summary Reflection
+::: {.answer}
+```python
+import numpy as np
 
-In a markdown cell, write 3–5 sentences reflecting on what you learned in this chapter. Consider:
-
-* What surprised you about Python's library ecosystem?
-* Which module or package do you think you'll use the most in this course?
-* Does knowing about these tools change the way you think about programming?
+prices = np.array([12.50, 8, 20, 15])
+sale_prices = prices * 0.9
+print(sale_prices)            # [11.25  7.2  18.   13.5 ]
+print(np.mean(sale_prices))   # 12.4875
+```
 :::
+
+::: {.answer}
+It draws a heart. The `bokeh.models.Label(...)` line makes the label and `p.add_layout(label)` puts it on the chart. NumPy makes 200 evenly spaced angles with `np.linspace`, then works out every point's `x` and `y` at once, with no loop, using `np.sin` and `np.cos` on the whole array.
+:::
+:::
+
+Once your date code works, hand a harder date problem to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: a countdown"}
+Ask your AI assistant to write code that takes two dates and prints how many days apart they are, using only Python's standard library. Run what it gives you with each pair of dates below, then check it:
+
+- [ ] From 2026-01-01 to 2026-12-25, it gives 358.
+- [ ] From 2024-02-28 to 2024-03-01, it gives 2, because 2024 is a leap year.
+- [ ] From 2026-02-28 to 2026-03-01, it gives 1.
+- [ ] From a date to the same date, it gives 0.
+
+The leap-year pair is the one most likely to fail. Code that counts the days by hand, with 28 days for February or 30 for every month, gets most dates right and this one wrong. `datetime` already knows the calendar, so it doesn't need to. Also check the import: if the assistant reaches for a third-party package like `dateutil`, ask why the standard library isn't enough.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import datetime
+
+start = datetime.date(2024, 2, 28)
+end = datetime.date(2024, 3, 1)
+print((end - start).days)   # 2
+```
+
+Change `start` and `end` to try each pair. Subtracting two dates lets `datetime` handle month lengths and leap years.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"`pip install` and `import` do the same thing."* Installing downloads a package once. Importing loads it into this session, every session. A `ModuleNotFoundError` means it isn't installed (or the name is misspelled), and a `NameError` means you haven't imported it.
+- *"The name you install is the name you import."* Often, but not always: you install `scikit-learn` and import `sklearn`. Check the package's PyPI page when an import fails.
+- *"Every library counts the same way."* `random.randint(1, 6)` includes the 6, and NumPy's `rng.integers(1, 7)` leaves out the 7. Read what a function does with its bounds, then check the smallest and largest results, as the dice check above did.
+
+## Going deeper
+
+- **[Importing Data](importing-data.qmd)**: the next stage starts by loading real data files with pandas.
+- **[Data Structures](data-structures.qmd)**: the lists and dictionaries that arrays and DataFrames build on.
+- **[Iteration Statements](iteration-statements.qmd)**: the `for` loop the assistant used before you asked it to switch to NumPy.
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: matplotlib, seaborn and Bokeh, and when to reach for each.
+- **[Installing Python with Anaconda](../../resources/setup/anaconda.qmd)**: a local setup that comes with most data science packages, and conda for managing them.
+
+## Sources
+
+- [Python standard library documentation](https://docs.python.org/3/library/index.html): the modules that come with Python, read 2026-11-29.
+- [PyPI](https://pypi.org/): the number of projects listed (954,760), read 2026-11-29.
+- [NumPy `Generator.integers`](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.integers.html): the upper bound is left out by default, read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

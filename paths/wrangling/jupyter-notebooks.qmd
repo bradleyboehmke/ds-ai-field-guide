@@ -9,315 +9,444 @@ prerequisites:
     href: python-basics.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/jupyter-notebooks.ipynb"
+resources:
+  - widgets/run-order.js
+  - widgets/run-order.css
 ---
 
-In data science, we don’t just write code — we tell stories with data. Jupyter notebooks are an essential tool because they allow us to blend code, explanatory text, and visualizations in a single document. This makes it easier to understand, share, and reflect on your work.
-
-![Example notebook with text, code, and visualization](https://docs.jupyter.org/en/latest/_images/jupyterlab.png)
-
-::: {.callout-note}
-## Think About It
-
-Have you ever had to write a report, lab summary, or project write-up where you needed to show data, perform calculations, and explain your thinking? How did you do it? How easy was it to share your work or revise it later?
-
-As you learn about Jupyter notebooks, keep that experience in mind. You'll soon see how notebooks can transform that process.
+::: {.callout-tip title="In short"}
+A Jupyter notebook is a document made of cells: code cells that run Python and show the result underneath, and text cells written in Markdown that explain what the code is doing. Together they let you tell the story of an analysis in one file, which is why data scientists use notebooks to explore data, learn, and share results. Behind every notebook is a kernel, the running Python that remembers every variable you've created. The catch is that the kernel remembers what you *ran*, in the order you ran it, not what's on the page. A notebook that works for you can fail for the next person, so restart and run everything from the top before you share it.
 :::
 
-## Benefits:
+## Code cells and text cells
 
-Here are a few key reasons why Jupyter notebooks are so widely used and appreciated in the data science world:
+You've already used a notebook: every companion notebook on this path is one, and so is the first notebook you made in [Setting Up Your Python Environment](preparing-for-code.qmd). The file ends in `.ipynb`, and it opens in Colab, JupyterLab and VS Code. Every notebook is a column of **cells**, and each cell is one of two kinds:
 
-* **Blending code and context**: Jupyter notebooks allow you to seamlessly combine executable Python code with rich text elements using Markdown. This means you can explain your thought process, document your workflow, and display results all in one place—making your analysis easier to follow and reproduce.
-* **Exploratory-friendly**: Notebooks are designed for experimentation. You can write and run code in small, manageable chunks (cells), see immediate feedback, and iteratively refine your approach. This makes it easy to test ideas, debug, and learn as you go.
-* **Sharable and visual**: Notebooks support inline visualizations, tables, and formatted text, making your work more engaging and accessible. You can easily export notebooks as HTML or PDF files to share with others, ensuring your analysis is both readable and reproducible.
-
-::: {.callout-tip}
-Think of a notebook as your digital lab notebook. Instead of jumping between different tools to write your analysis, calculate results, and explain your thinking, a Jupyter notebook lets you do it all in one place—cleanly combining code, commentary, and visuals in a single, easy-to-follow narrative.
+::: {.type-cards}
+- `Code cell` Python you run; the result appears right underneath `x = 5` `print(x)`
+- `Text cell` Formatted writing, called Markdown, that explains the code `# Results` `**bold**`
 :::
 
-## Notebook Anatomy and Core Features
+A code cell runs when you press **Shift + Enter**, which also moves you to the next cell. You can also click the play button at the cell's left. In Colab, add a cell with **+ Code** or **+ Text** at the top of the notebook. In JupyterLab, pick Code or Markdown from the dropdown in the toolbar. In VS Code, use the **+ Code** and **+ Markdown** buttons.
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
+A code cell shows the value of its last line on its own, without `print()`. Here's a cell that works out how many calories a \$7.50 snack combo gives per dollar:
 
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/jupyter-notebooks.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
+```{python}
+#| label: last-line
+price = 7.50
+calories = 500
+calories / price
+```
 
-👉 Open the [Jupyter Basics Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/jupyter-notebooks.ipynb).
+::: {.notebook-only}
+**Try it:** add a fourth line, `price`, at the bottom. Which value shows now?
 :::
 
-### Code vs Markdown Cells
+Notice that only the division shows. The first two lines ran, but only the last line's value is displayed. To show more than one value, wrap each in `print()`.
 
-Jupyter notebooks are made up of **cells**, and there are two main types you'll use regularly: ***code cells*** and ***Markdown cells***.
-
-* **Code cells** are where you write and run Python code. When executed, these cells display output directly beneath the cell—whether it's a simple calculation, a table, or a visualization.
-* **Markdown cells** allow you to format text to explain your work, provide instructions, insert images, or even write mathematical formulas. These cells support formatting tools like headers, bullet points, bold/italic text, and LaTeX for equations.
-
-By combining these two types of cells, you can create a clear, readable narrative that both documents your process and shows your results.
-
-::: {.callout-tip}
-**Watch from 5:20-8:45 in this video** to see simple examples of code cells and Markdown cells.
+Prefer video? This walkthrough shows code and text cells in action, from 5:20 to 8:45.
 
 {{< video https://youtu.be/CeRoQ9DFmZI?si=Ev9bOO90wPElpnZz >}}
+
+## Writing Markdown
+
+Text cells use **Markdown**, a way to format writing with a few plain symbols. You type the symbols, and when you run the cell (Shift + Enter, the same as code), they turn into formatting:
+
+![](images/jupyter-notebooks-markdown.svg){fig-alt="A Markdown cell before and after running it. Left, the text you type: a line starting with #, a sentence with **most** and *dollar*, two lines starting with a dash, and an equation between dollar signs. Right, what it shows after Shift + Enter: a heading, a sentence with most in bold and dollar in italics, two bullet points, and the equation drawn as a fraction."}
+
+Five symbols cover most of what you'll need:
+
+- **Headings.** Start a line with `#` for a title, `##` for a section, `###` for a subsection. Put a space after the `#`.
+- **Bold and italics.** Wrap words in `**two stars**` for bold and `*one star*` for italics.
+- **Lists.** Start each line with `- ` for bullets or `1. ` for numbers.
+- **Code names.** Wrap a variable name in backticks, as in `` `price` ``, so it shows in code font.
+- **Equations.** Put math between dollar signs, as in `$A = \pi r^2$`. The notation inside is called LaTeX.
+
+Leave a blank line between paragraphs. Lines with no blank line between them join into one paragraph, which is why the two lines of the sentence above show as one. To edit a text cell after running it, double-click it.
+
+::: {.notebook-only}
+**Your turn:** add a text cell below this one. Give it a heading, a sentence with one word in bold, and a bulleted list of three things you'd buy at the movies. Run it with Shift + Enter.
+
+::: {.answer}
+One text cell that works: a first line `## Movie night`, then `I always buy **popcorn**.`, a blank line, and three lines `- popcorn`, `- a drink` and `- candy`. The `**` around popcorn makes it bold.
+:::
 :::
 
-To select the type of a cell (Code or Markdown), use the dropdown menu typically found at the top of the notebook interface. In Jupyter Lab or classic Jupyter Notebook, it will say 'Code' or 'Markdown'—click it to change. In VS Code, you can right-click a cell and choose the type, or use shortcuts like `Cmd+M M` (Markdown) and `Cmd+M Y` (Code) on Mac (`Ctrl+M` equivalents on Windows).
+Markdown is what turns a pile of code into an analysis someone can follow. A good notebook reads like a short report: a title and the question at the top, a sentence before each step saying what it does, and the answer in words at the end.
 
-To run a cell: `Shift + Enter`
+## The kernel and run order
 
-#### Knowledge check
+When you run a code cell, the notebook sends it to the **kernel**: the Python program running behind the notebook. The kernel keeps every variable you create in memory, so a later cell can use a variable from an earlier one. That's what lets you work in small steps.
 
-::: {.callout}
-## Try It!
-1. Create and execute a Markdown cell and write the following: "Today I'm learning about Jupyter notebooks!"
-2. Below it, create and execute a Code cell that:
+The kernel only knows what you've run. If a cell uses a name that no cell has created yet, Python stops with a `NameError`:
 
-   * Defines a variable, like `x = 5`
-   * Prints a message that includes the variable (e.g., `print(f'The value of x is {x}')`)
+```{python}
+#| label: name-error
+#| error: true
+print(snack_budget)
+```
+
+Read the last line: `name 'snack_budget' is not defined`. No cell has run `snack_budget = ...`, so the kernel has never heard of it.
+
+Here's the part that surprises people. The kernel runs cells in the order *you* run them, not the order they sit on the page. You can run the third cell, then the first, then the second. Each run gets a number, shown next to the cell as `In [3]` or `[3]`, so you can see the order afterward. Run a cell twice and it gets a new number.
+
+That freedom causes two kinds of trouble. A cell can work only because you ran a later cell first, and break for anyone who runs top to bottom. Or you can change a value further down, rerun a cell above it, and get an answer that doesn't match the code you can see.
+
+Try it below. The notebook has three cells. Run them one at a time, in any order, and watch the kernel's memory and the `In [ ]` numbers. Before you click each preset, predict what cell 2 will print.
+
+```{=html}
+<link rel="stylesheet" href="widgets/run-order.css">
+<div class="run-order"></div>
+<script src="widgets/run-order.js"></script>
+```
+
+Look at the third preset. Cell 2 shows `77.78`, but cell 1 still says `price = 7.50` on the page. The kernel used the `9.00` that cell 3 set. Anyone reading that notebook would believe the wrong numbers.
+
+The cure is to start over. **Restarting** the kernel wipes its memory, as if you'd just opened the notebook. **Restart and run all** then runs every cell from the top, which is exactly what the next person will do. In Colab, it's **Runtime > Restart session and run all**. In JupyterLab, it's **Kernel > Restart Kernel and Run All Cells**. In VS Code, click **Restart**, then **Run All**, in the notebook toolbar. Colab also deletes the machine behind an idle notebook after a while, so a notebook you left open overnight may have lost its memory anyway.
+
+::: {.notebook-only}
+**Try it:** in this notebook, choose **Runtime > Restart session**, then run only the cell below. What error do you get, and why?
+
+```python
+print(calories / price)
+```
+
+::: {.answer}
+`NameError: name 'calories' is not defined`. The restart wiped the kernel's memory, and the cell that sets `calories` and `price` hasn't run since. Run it, then this one again.
+:::
 :::
 
-### Markdown Basics
+If a notebook works only when you run its cells in a special order, it doesn't work yet. Restart and run all before you share it, submit it, or trust its answer.
 
-There’s a lot you can do with Markdown to make your notebooks clearer and more engaging. You can add headings, lists, formatting, and even mathematical expressions to help document your analysis and guide readers through your work.
-
-Here are a few basics to get you started but check out the cheat sheet below to see more:
-
-* **Headers**: Use `#`, `##`, `###` to create headings of different sizes
-* **Bold and Italic**: `**bold**`, `*italic*`
-* **Lists**: `- item` for bullet points or `1. item` for numbered lists
-* **Equations**: Use LaTeX syntax between dollar signs, like `$a^2 + b^2 = c^2$`
-
-![Markdown Cheat Sheet ([Datacamp](https://media.datacamp.com/legacy/image/upload/v1697797990/Marketing/Blog/Markdown_Cheat_Sheet.pdf))](images/markdown-cheatsheet.png)
-
-Want to go deeper? You can explore more Markdown syntax in these helpful guides:
-
-- [Jupyter Docs on Markdown](https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Working%20With%20Markdown%20Cells.html): A quick and easy introduction to get you started with basic Markdown syntax.
-- [Markdown Guide](https://www.markdownguide.org/basic-syntax/): A more detailed reference for adding more structure and polish to your notebook explanations. 
-- [Colab Markdown Guide notebook](https://colab.research.google.com/notebooks/markdown_guide.ipynb): An example Colab notebook that allows you to experiment directly with Markdown syntax - a great playground for practicing different Markdown elements in a live notebook environment. 
-
-#### Knowledge check
-
-::: {.callout}
-## Try It!
-
-Build on the previous activity by enhancing your notebook with more Markdown elements:
-
-1. At the very top of your notebook, add a **title** using a level-1 header (`#`).
-2. Add a **second-level header** (`##`) introducing a new section.
-3. Under that header, create a **bulleted list**—for example, a grocery shopping list.
-4. *(Stretch Goal)* Try writing a simple **equation** in Markdown, such as the formula for the area of a circle: `$A = \pi r^2$`.
-
-This will help you practice using Markdown to better organize and explain your work.
+::: {.callout-ai title="Asking AI about a notebook error"}
+An AI assistant sees only what you paste. It can't see your kernel's memory or the order you ran your cells. When you ask about an error, paste the error and every cell it depends on, and say what order you ran them in. If the error is a `NameError`, ask "which cell should define this name, and is it above this one?" rather than "fix this": an assistant asked only to fix it may define the variable again inside the failing cell, which hides the real problem.
 :::
 
-### Code Execution & State
+## Notebooks and `.py` files
 
-One of the key features of Jupyter notebooks is that they allow you to execute code one cell at a time. This supports experimentation, but also introduces some complexity.
+A notebook isn't the only place Python lives. A **script** is a plain text file of Python code, with a name ending in `.py`, and no cells, outputs or Markdown. As your work grows, you'll keep reusable code in scripts and call it from notebooks.
 
-* **Code is executed in the order you run the cells**, not necessarily from top to bottom. This means you can define a variable in one cell and use it later—even if that later cell is above the original one. While this can be convenient, it can also lead to confusion or bugs if you're not careful.
+You can create a small script right from a notebook. A cell that starts with `%%writefile` saves the rest of the cell to a file instead of running it:
 
-::: {.callout-caution}
-## Example:
+```{python}
+#| label: writefile
+%%writefile movie_snacks.py
+popcorn_price = 6.25
+drink_price = 4.75
+print("Loaded snack prices")
+```
 
-1. In one code cell, type: `x = 42`
-2. Now scroll up and create a new code cell **above** that one.
-3. In that new cell, type: `print(x)` and run it.
-   
-It will work—because the variable `x` was already defined in memory. But if someone runs the notebook from top to bottom, it will break. This illustrates why executing cells out of order can lead to unpredictable behavior.
+It prints `Writing movie_snacks.py`, or `Overwriting` if the file was already there. Lines that start with `%` or `%%` are **magic commands**: notebook shortcuts that aren't Python. They work in a notebook cell, but not inside a `.py` file.
+
+To run a script, use `%run`. It runs every line of the file, and the variables it creates land in the kernel's memory, as if you'd typed them into a cell:
+
+```{python}
+#| label: run-script
+%run movie_snacks.py
+popcorn_price + drink_price
+```
+
+::: {.notebook-only}
+**Try it:** click the folder icon in Colab's left sidebar. You'll see `movie_snacks.py` next to your notebook. Double-click it to open and edit it.
+
+**Your turn:** use `%%writefile` to save a script called `combo.py` that sets `combo_price = 9.00` and `combo_calories = 700`. Then `%run` it and show the calories per dollar.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+%%writefile combo.py
+combo_price = 9.00
+combo_calories = 700
+```
+
+Then, in a new cell:
+
+```python
+%run combo.py
+combo_calories / combo_price   # 77.77777777777777
+```
+
+`%%writefile` must be the very first line of its cell, so the two steps need two cells.
+:::
 :::
 
-* **The notebook maintains a running memory called the kernel.** As long as the kernel is active, all the variables and functions you’ve defined persist in memory. This makes it easy to build on previous work, but if you make a mistake or want a clean slate, you may need to restart the kernel.
+Two other ways to use a script are worth knowing. `%load movie_snacks.py` copies the file's code into a cell so you can read and edit it before running it. And `import movie_snacks` loads the file as a **module**, Python's word for a file of code you can reuse. [Packages, Libraries, and Modules](libraries.qmd) covers `import` properly.
 
-A good habit is to periodically restart the kernel and run all cells in order to ensure your notebook works as expected from top to bottom.
+## When a script is the better tool
 
-{{< video https://youtu.be/qjRfyjNXpKE?si=f9sU2kJFXcQxmB_e >}}
+Notebooks and scripts are good at different jobs:
 
-### Managing Your Notebook
-
-Working in Jupyter notebooks involves managing both your work and the underlying system that runs it. Here are a few key features and best practices to help keep things running smoothly:
-
-* **Save often**: Notebooks autosave regularly, especially when working in a browser-based environment like Jupyter Lab or Colab. However, it's still a good habit to manually save using `Ctrl+S` or `Cmd+S`, especially before running all cells or restarting the kernel.
-
-* **Restarting the Kernel**: If your notebook starts behaving unpredictably—due to memory overload, undefined variables, or bugs—it’s a good idea to restart the kernel. Restarting wipes the slate clean by clearing all variables from memory, allowing you to re-run the notebook from the top.
-
-* **Clear Outputs**: Before sharing your notebook with others or submitting it for review, consider clearing all outputs (cell results, print statements, plots, etc.). This makes your notebook easier to read and ensures the reader sees only the final results when they run it themselves. You can usually do this via the `Kernel` or `Edit` menu.
-
-::: {.callout-tip}
-Again, can't highlight this enough, a good practice is to "Restart and Run All" to make sure your notebook runs cleanly from start to finish without relying on any hidden state or cell order.
+::: {.type-cards}
+- `Notebook (.ipynb)` Code, text and results together, run a piece at a time `exploring data` `class assignments` `reports`
+- `Script (.py)` Plain code, run from start to finish every time `reused functions` `scheduled jobs` `apps and packages`
 :::
 
-## When Not to Use Notebooks
+Notebooks shine when you're exploring a dataset, learning, trying an idea, or explaining results to someone. Seeing each answer right under the code that made it is the whole point.
 
-Notebooks are powerful and flexible, but they aren’t the best fit for every type of task—especially as your work becomes more complex or transitions into production environments.
+They get harder to manage as a project grows:
 
-### Limitations:
+- **Hidden state.** Run order can leave a notebook that only works on your machine, as the widget above showed. A script runs top to bottom every time.
+- **Hard to reuse and test.** Code that several notebooks need ends up copied into each one. A script can be imported once and tested on its own.
+- **Hard to track changes.** A `.ipynb` file stores your code, its outputs and extra settings together in one long file. Tools that track changes line by line, like Git, show a small edit as a wall of changes. A `.py` file is plain text, so they show exactly what changed.
 
-* **Hard to modularize and test**: Notebooks encourage an exploratory, linear style of development. But when you need reusable functions, testable components, or well-structured projects, notebooks can become unwieldy.
-* **Poor version control**: While tools like Git work well with text files, notebooks save code and output together in JSON format. This makes it difficult to track changes or resolve merge conflicts. This is improving but is still less than stellar.
-* **Execution order issues**: Since notebooks allow you to run cells out of order, it’s easy to accidentally create dependencies that break when someone else (or you later) tries to run the notebook top to bottom.
+You don't need to know Git or testing tools yet. The rule of thumb is enough for now: explore and explain in a notebook, and move code you'll reuse into a `.py` file.
 
-### When Notebooks Shine
-
-Jupyter notebooks truly excel in scenarios where exploration, explanation, and communication are key. Here are a few situations where notebooks are particularly well-suited:
-
-* **Learning and teaching**: The ability to mix code, narrative, and output in one place makes notebooks an ideal format for both instruction and self-study.
-* **Exploratory data analysis (EDA)**: Notebooks allow you to quickly test hypotheses, visualize data, and keep track of your insights along the way.
-* **Prototyping and trying out ideas**: Need to test a small function or compare two approaches? Notebooks provide a fast and flexible way to experiment.
-* **Creating interactive reports and visualizations**: With support for charts, tables, and even interactive widgets, notebooks are a powerful medium for communicating data-driven stories.
-
-### When to Use Something Else
-
-While notebooks are fantastic for interactive work, they aren’t ideal when software engineering discipline and scalability are required. Here are scenarios where other tools—like `.py` scripts, IDEs, or structured repositories—are often a better choice:
-
-* **Building and deploying production applications**: Applications that need to be deployed on servers or integrated with other systems require a more modular and structured codebase than notebooks typically provide.
-* **Creating libraries, APIs, or packages**: These projects need reusable components, proper documentation, and automated testing, which are easier to maintain outside of notebooks.
-* **Collaborating with others using complex Git workflows**: Notebooks don’t lend themselves well to detailed version control, especially with branching and merging.
-* **Developing software that requires extensive testing or CI/CD pipelines**: Production-grade software often relies on unit testing, linting, and automated builds, which are best handled in traditional `.py` environments.
-
-::: {.callout-note}
-If you don’t yet know what all the bullet points above mean — like ***Git***, ***APIs***, ***CI/CD***, or ***modular code*** — that’s completely fine. You’ll encounter these concepts as you progress in your data science journey. For now, just understand that as projects get more complex and move closer to production, notebooks often aren’t the best tool for the job.
+::: {.callout-note title="My take"}
+Restart and run all is the most useful habit in this lesson. It takes seconds, and it catches the mistakes that otherwise surface when someone else opens your notebook. Do it before every submission.
 :::
 
-## Using `.py` Files in Notebooks
+## AI in practice
 
-Mixing `.py` scripts with notebooks is common in real-world workflows, especially as your projects grow in complexity or require reusable functions. Instead of writing everything directly in a notebook, you can keep your reusable logic—like data cleaning functions, utility tools, or modeling pipelines—in a `.py` script and then import or run that script from within your notebook.
+Let's ask an AI assistant about a notebook that broke overnight. The numbers are snack combo prices, so there's nothing private here.
 
-This approach offers several benefits: you avoid cluttering your notebook with repeated code, you can test pieces of logic more easily, and your codebase becomes easier to maintain and share.
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
 
-### Methods:
+**The task.** A student's notebook worked yesterday. Today it fails when run from the top. Here's the prompt, with the cells pasted in the order they sit in the notebook:
 
-There are a few different ways to work with `.py` files inside your notebook, each useful in different situations:
+> I'm learning Python in a Jupyter notebook. My notebook worked fine yesterday, but today I opened it, ran all the cells from the top, and got this error:
+>
+> `NameError: name 'combo_2_calories' is not defined`
+>
+> Here are my cells, in order:
+>
+> Cell 1: `combo_1_price = 7.50` and `combo_1_calories = 500`
+>
+> Cell 2: `combo_1_value = combo_1_calories / combo_1_price`, `combo_2_value = combo_2_calories / combo_2_price`, `print(combo_1_value)`, `print(combo_2_value)`
+>
+> Cell 3: `combo_2_price = 9.00` and `combo_2_calories = 700`
+>
+> Why did it work yesterday, and how do I fix it?
 
-* `%run your_script.py` – This runs the entire Python script as if you had pasted the code into the notebook. Any variables, functions, or classes defined in that script will be available in your notebook's environment after execution.
+(The real prompt had each cell's code on its own lines.)
 
-* `%load your_script.py` – This loads the contents of the script into a new notebook cell so you can review or edit it before running. It’s a nice way to examine the code without opening another file.
+**What came back.** Recorded from Claude Sonnet 5.5 on 2026-11-29. The reply said that Jupyter runs cells "in the order you run them, not the order they appear on the page," and that yesterday the student "probably ran Cell 3 first," which put the combo 2 variables in the kernel's memory. Today's run started with a fresh kernel, so cell 2 ran before cell 3. It also explained why the error names `combo_2_calories` rather than `combo_2_price`: it's the first undefined name Python reaches in that line. Its fix was to move cell 3 above cell 2:
 
-* `import your_script` – This is the standard Python approach for using modules. If your script is in the same directory as your notebook, you can import functions or variables from it using this command. For example, if your script has a function called `clean_data()`, you could use it in your notebook with `your_script.clean_data()`. Don’t worry if this is new—we’ll cover imports and module structure later in the class.
+```python
+# Cell 1
+combo_1_price = 7.50
+combo_1_calories = 500
 
-::: {.callout collapse="false"}
-## Example
+# Cell 2 (formerly Cell 3)
+combo_2_price = 9.00
+combo_2_calories = 700
 
-See an example of running a .py script with `%run your_script.py` in this video:
+# Cell 3 (formerly Cell 2)
+combo_1_value = combo_1_calories / combo_1_price
+combo_2_value = combo_2_calories / combo_2_price
+print(combo_1_value)
+print(combo_2_value)
+```
 
-{{< video https://youtu.be/Ob2fR5gO7pc?si=bHrIYcEVqyT3odSI >}}
+Then it said to use "**Kernel → Restart & Run All**" to confirm the notebook works from scratch, and to make that a habit before saving or sharing.
+
+**The check.** First, reproduce the problem the way a fresh run would: cell 1, then cell 2.
+
+```{python}
+#| label: ai-check-cell-1
+combo_1_price = 7.50
+combo_1_calories = 500
+```
+
+```{python}
+#| label: ai-check-cell-2
+#| error: true
+combo_1_value = combo_1_calories / combo_1_price
+combo_2_value = combo_2_calories / combo_2_price
+print(combo_1_value)
+print(combo_2_value)
+```
+
+Same error, same name. The diagnosis holds. Now the fixed order, with every cell run top to bottom:
+
+```{python}
+#| label: ai-check-fixed
+combo_1_price = 7.50
+combo_1_calories = 500
+
+combo_2_price = 9.00
+combo_2_calories = 700
+
+combo_1_value = combo_1_calories / combo_1_price
+combo_2_value = combo_2_calories / combo_2_price
+print(combo_1_value)
+print(combo_2_value)
+```
+
+That only shows the code runs. To check the numbers another way, multiply back: if combo 2 gives about 77.78 calories per dollar, then 9 dollars should buy about 700 calories.
+
+```{python}
+#| label: ai-check-by-hand
+print(round(9.00 * 77.78, 2))
+print(round(7.50 * 66.67, 2))
+```
+
+Both land within a fraction of a calorie of 700 and 500. The fix is right.
+
+**The fix.** The advice to restart and run all is good, but the menu it names doesn't exist in Colab, which has no Kernel menu. That's a common gap: assistants often describe classic Jupyter unless you say where you're working. The follow-up:
+
+> I'm using Google Colab, and I don't see a Kernel menu. How do I do Restart & Run All there?
+
+The reply, recorded from the same conversation, said the menu is called **Runtime** in Colab, and to choose **Runtime > Restart session and run all**. It added that Colab "disconnects idle sessions and clears their memory," which is "another reason a notebook can work one day and fail the next." Both match what you can see in Colab and what [Colab's FAQ](https://research.google.com/colaboratory/faq.html) says about idle machines. Next time, say which tool you're using in the first prompt.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You run a text cell containing `## Results`. What do you see?
+
+   - [x] A section heading that says Results
+   - [ ] The line `## Results` exactly as typed
+   - [ ] A Python comment that says Results
+   - [ ] An error, since it isn't Python code
+
+   A text cell is Markdown, and `##` makes a section heading. In a code cell, `#` would start a comment instead.
+
+2. A code cell holds `price = 7.50`, then `calories = 500`, then `calories / price`. What shows under it?
+
+   - [x] Only the value of `calories / price`
+   - [ ] All three values, one on each line
+   - [ ] Nothing, because there's no `print()`
+   - [ ] Only the value of `price`, the first line
+
+   A cell displays its last line's value on its own. Use `print()` to show anything else.
+
+3. Cell 2 uses `total`, and cell 3 defines it. You run cell 3, then cell 2. What happens?
+
+   - [x] It works, because the kernel already has `total`
+   - [ ] A `NameError`, because cell 3 is below cell 2
+   - [ ] Cell 3 runs again on its own first
+   - [ ] The notebook moves cell 3 above cell 2
+
+   The kernel follows the order you ran cells, not the page. That's why it works for you, and why it breaks for someone who runs top to bottom.
+
+4. Your notebook is finished. What's the best way to be sure it works for someone else?
+
+   - [x] Restart, then run every cell from the top
+   - [ ] Check that every cell shows an output
+   - [ ] Rerun just the cells you changed last
+   - [ ] Save it, close it, and open it again
+
+   Outputs on the page can come from an earlier run. Only a fresh run from the top shows the notebook works on its own.
+
+5. When is a `.py` script a better choice than a notebook?
+
+   - [x] Code you'll reuse in many places
+   - [ ] Exploring a new dataset step by step
+   - [ ] Explaining results with text and charts
+   - [ ] Trying out a quick idea to see if it works
+
+   Scripts run top to bottom every time and can be imported and tested. Notebooks are better for exploring and explaining.
+
+6. An assistant tells you to use the **Kernel** menu, and Colab has none. What went wrong?
+
+   - [x] It described a different notebook tool
+   - [ ] Your Colab notebook is broken
+   - [ ] Colab can't restart the kernel at all
+   - [ ] You need to install the Kernel menu
+
+   The assistant described classic Jupyter. In Colab, the same command is under **Runtime**. Tell the assistant which tool you use.
 :::
 
-### Why use `.py` files?
+## Practice
 
-Organizing your code into `.py` files offers several advantages, especially as your projects grow beyond a single notebook:
+Work these in the companion notebook, or in a new notebook of your own. You're comparing three movie snack combos to find the most calories per dollar: Combo 1 is \$7.50 for 500 calories, Combo 2 is \$9.00 for 700, and Combo 3 is \$10.50 for 900.
 
-* **Reusability**: Functions or logic stored in a `.py` file can be reused across multiple notebooks or scripts without duplication.
-* **Organization**: Separating logic from analysis helps keep your notebooks clean and focused on storytelling, while your `.py` files house the supporting code.
-* **Version control**: Unlike notebooks, `.py` files are plain text and work much better with Git and other version control tools—making it easier to track changes, review code, and collaborate with others.
+1. **Set the scene.** Add a text cell at the top with a level-1 heading, a sentence saying what the analysis is for, and a bulleted list of the three combos.
+2. **Store and compute.** In one code cell, store each combo's price and calories in well-named variables. In the next, compute each combo's calories per dollar and print all three.
+3. **Show the formula.** Add a text cell that shows the formula as an equation: $Value = \frac{Calories}{Price}$.
+4. **Report and restart.** Add a final text cell that names the best combo in a sentence, with its value. Then restart and run all, and make sure every cell still works.
 
-#### Knowledge check
-
-::: {.callout}
-## Try It!
-
-1. Open your editor of choice (such as Colab, JupyterLab, or VS Code).
-2. Create a new `.py` file and type the following line into it:
-   ```python
-   print("Hello .py scripts!")
-   ```
-3. Save this file as `my_first_script.py`.
-4. Now open a new Jupyter notebook.
-5. In a code cell in the notebook, type and run:
-   ```python
-   %run my_first_script.py
-   ```
-
-You should see the message "Hello .py scripts!" printed in the notebook output. 
+::: {.notebook-only}
+::: {.answer .no-code}
+One text cell that works: a first line `# Movie snack value`, a blank line, the sentence `Which snack combo gives the most calories per dollar?`, a blank line, then three lines such as `- Combo 1: 500 calories for 7.50 dollars`. If you type dollar signs and the prices turn into strange math, Jupyter has read a pair of `$` as an equation. Put a backslash before each one: `\$7.50`.
 :::
 
-## Best Practices and Pro Tips
+::: {.answer}
+```python
+combo_1_price = 7.50
+combo_1_calories = 500
+combo_2_price = 9.00
+combo_2_calories = 700
+combo_3_price = 10.50
+combo_3_calories = 900
+```
 
-Following a few best practices can make your Jupyter notebooks more readable, reliable, and professional—both for yourself and others who use your work.
+Then, in the next cell:
 
-* **Name files clearly**: Use descriptive and consistent naming conventions for your notebooks. For example, `eda_customer_data.ipynb` is much more informative than `untitled3.ipynb`.
-* **Use Markdown generously**: Narrate your thought process. Include headers, bullet points, and equations to guide the reader through your analysis. Also, take time to format your writing as you would for any professional report—pay attention to grammar, clarity, and structure to ensure your notebook is polished and easy to follow.
-* **Restart and clear output before sharing**: This ensures the notebook runs top-to-bottom and that readers aren’t confused by leftover output or state.
-* **Export as HTML or PDF**: If you're turning in a notebook or sharing it for review, exporting to a static format can ensure others see exactly what you intended.
-
-::: {.callout-tip}
-## Pro Tip
-
-Structure your notebook like a story—introduce the goal, describe your approach, show the results, and summarize your findings. Your future self will thank you!
-
-Here's a [great article](https://coderpad.io/blog/data-science/mastering-jupyter-notebooks-best-practices-for-data-science/) that walks through best practices to help you make this a reality.
+```python
+combo_1_value = combo_1_calories / combo_1_price
+combo_2_value = combo_2_calories / combo_2_price
+combo_3_value = combo_3_calories / combo_3_price
+print(combo_1_value)   # 66.66666666666667
+print(combo_2_value)   # 77.77777777777777
+print(combo_3_value)   # 85.71428571428571
+```
 :::
 
-
-### Want to Learn More?
-
-Here are a few helpful references that expand on Jupyter notebook best practices:
-
-* [Project Jupyter Guidelines](https://jupyter.org/documentation)
-* [Real Python – Jupyter Notebook Tips, Tricks, and Shortcuts](https://realpython.com/jupyter-notebook-introduction/)
-
-{{< video https://youtu.be/5pf0_bpNbkw?si=g4EzR3T9MohlVg9m >}}
-
-## 6. Summary and What’s Next
-
-Let’s recap what you’ve learned in this chapter:
-
-* Jupyter notebooks are an essential tool for blending code, narrative, and output in one place.
-* You now know how to use different cell types, write Markdown, and execute code.
-* You’ve seen how notebooks maintain memory with the kernel and why it's important to restart and re-run code in order.
-* We covered notebook limitations and when it’s better to switch to `.py` scripts or more robust development tools.
-* You explored how to organize your code using `.py` files and how to run them inside your notebooks.
-* Finally, you picked up several best practices for writing professional and readable notebooks.
-
-### Next Up:
-
-In the next chapter, we’ll dive into Python’s basic data structures—like lists and dictionaries. These tools are essential for organizing and manipulating data efficiently, and they will serve as the foundation for the rest of your data analysis journey.
-
-
-## Exercise: Comparing Movie Theater Snacks
-
-::: {.callout collapse="true"}
-## Scenario
-
-You're deciding between three snack combos at the movie theater. Each combo includes popcorn and a drink. Your task is to figure out which option gives you the most food value for your money, based on calories per dollar.
-
-**Combo Details:**
-
-* Combo 1: $7.50 and 500 calories
-* Combo 2: $9.00 and 700 calories
-* Combo 3: $10.50 and 900 calories
+::: {.answer .no-code}
+A text cell containing `$Value = \frac{Calories}{Price}$`. The `\frac{top}{bottom}` part draws a fraction.
 :::
 
-::: {.callout collapse="true"}
-## Create Notebook
-
-Create a new Jupyter notebook and name it something meaningful and relevant for this analysis.
+::: {.answer .no-code}
+For example: "Combo 3 gives the most food for the money, at about 85.71 calories per dollar." After **Runtime > Restart session and run all**, every cell should run without an error and print the same three values.
+:::
 :::
 
-::: {.callout collapse="true"}
-## Execute Code
+Once your notebook runs cleanly, try moving its numbers into a script with an assistant's help.
 
-1. Use a code cell to define the following variables for each combo:
+::: {.callout-ai-challenge title="AI challenge: snacks in a script"}
+Ask your AI assistant to help you move the snack combo prices and calories into a script called `snacks.py`, create it from your notebook with `%%writefile`, and load it with `%run`. Then compute the three values in a notebook cell. Tell the assistant you're using Colab. Run it, then check it:
 
-   * `combo_1_price = 7.50`
-   * `combo_1_calories = 500`
-   * `combo_2_price = 9.00`
-   * `combo_2_calories = 700`
-   * `combo_3_price = 10.50`
-   * `combo_3_calories = 900`
+- [ ] Combo 1 gives about 66.67 calories per dollar, not about 0.015. (The small number means the division is upside down: dollars per calorie.)
+- [ ] Combo 2 gives about 77.78, and Combo 3 about 85.71, so Combo 3 is the best value.
+- [ ] After **Runtime > Restart session and run all**, every cell still runs without a `NameError`.
+- [ ] Your notebook has no cells that set the prices directly: they all come from `snacks.py`.
 
-2. Use another code cell to calculate the calories per dollar for each combo:
+The third check is the one most likely to fail. If the assistant put `%%writefile` in a cell below the one that uses the numbers, it works when you run cells by hand and breaks on a fresh run. The fourth check matters too: if the prices are still set in the notebook as well, you can't tell whether `%run` worked.
 
-   `combo_1_value = combo_1_calories / combo_1_price`
+::: {.notebook-only}
+::: {.answer}
+```python
+%%writefile snacks.py
+combo_1_price = 7.50
+combo_1_calories = 500
+combo_2_price = 9.00
+combo_2_calories = 700
+combo_3_price = 10.50
+combo_3_calories = 900
+```
 
-3. Use a final code cell to print the results for each combo.
+Then, in the next cell:
+
+```python
+%run snacks.py
+print(combo_1_calories / combo_1_price)   # 66.66666666666667
+print(combo_2_calories / combo_2_price)   # 77.77777777777777
+print(combo_3_calories / combo_3_price)   # 85.71428571428571
+```
+:::
+:::
 :::
 
-::: {.callout collapse="true"}
-## Document Your Notebook
+## What to avoid
 
-Use Markdown cells to:
+- *"If every cell shows an output, the notebook works."* Outputs stay on the page from earlier runs. In the widget above, cell 2 showed `77.78` while cell 1 said `price = 7.50`. Restart and run all to know.
+- *"Cells run from top to bottom."* They run in the order you click them. The `In [ ]` numbers show the real order.
+- *"Notebooks are always the right tool."* They're great for exploring and explaining. Code you'll reuse, test or run on a schedule belongs in a `.py` file.
 
-1. Give your notebook a proper title and write a short introduction explaining the goal of the analysis.
-2. Display the formula used: $Value = \frac{Calories}{Price}$
-3. Report your findings: Which combo offers the best value, and how did you determine this?
-:::
+## Going deeper
 
+- **[Data Structures](data-structures.qmd)**: the next lesson, on lists and dictionaries, which hold all three combos in one variable instead of six.
+- **[Packages, Libraries, and Modules](libraries.qmd)**: `import`, the other way to use a `.py` file from a notebook.
+- **[Working with an AI Assistant](working-with-ai.qmd)**: why "does it run in a fresh session?" is the first check for any AI-written code.
+- **[Notebooks and data structures cheat sheet](../../resources/cheatsheets/notebooks-data-structures.qmd)**: cell types, Markdown, and kernel commands on one page.
+- **[Markdown Guide](https://www.markdownguide.org/basic-syntax/)**: every Markdown symbol, with examples.
+- **[Colab's Markdown guide](https://colab.research.google.com/notebooks/markdown_guide.ipynb)**: a notebook for trying Markdown live.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, the 18+ age requirement, and idle machines being deleted, read 2026-11-29.
