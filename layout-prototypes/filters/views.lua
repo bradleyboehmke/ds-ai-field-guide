@@ -5,6 +5,8 @@
 --   ::: {.path-stages}      path index: one expandable row per stage (stages come
 --   :::                     from the folder's _metadata.yml), lessons read from the
 --                           lesson files' front matter
+--   ::: {.resource-groups}  resources page: one expandable row per entry in the
+--   :::                     page's `groups:` front matter, items shown as cards
 --   ::: {.course-weeks}     course page: one expandable row per entry in the page's
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
 --                           the lesson files themselves
@@ -166,6 +168,29 @@ local function course_weeks()
   return pandoc.RawBlock("html", table.concat(out, "\n"))
 end
 
+-- ---------- resource groups ----------
+local function resource_groups()
+  local out = { '<div class="fg-rows fg-resources">' }
+  for _, g in ipairs(doc_meta.groups or {}) do
+    local items = g.items or {}
+    local unit = str(g.unit) or "items"
+    table.insert(out, '<details class="fg-row">')
+    table.insert(out, '<summary><span class="fg-head">' ..
+      '<span class="fg-title">' .. esc(str(g.title)) .. '</span>' ..
+      '<span class="fg-intent">' .. esc(str(g.intent)) .. '</span></span>' ..
+      '<span class="fg-count">' .. #items .. ' ' .. esc(unit) .. '</span>' .. CHEV .. '</summary>')
+    table.insert(out, '<ul class="fg-cards">')
+    for _, it in ipairs(items) do
+      local tag = it.tag and ('<span class="fg-tag">' .. esc(str(it.tag)) .. '</span>') or ""
+      table.insert(out, '<li>' .. link(to_html(str(it.href) or "#"), str(it.title)) .. tag ..
+        '<span class="fg-desc">' .. esc(str(it.desc)) .. '</span></li>')
+    end
+    table.insert(out, '</ul></details>')
+  end
+  table.insert(out, '</div>')
+  return pandoc.RawBlock("html", table.concat(out, "\n"))
+end
+
 local SCRIPT = [[
 <script>
 {
@@ -210,6 +235,7 @@ function Pandoc(doc)
       if el.classes:includes("fg-reveal") then return reveal(el) end
       if el.classes:includes("path-stages") then return path_stages() end
       if el.classes:includes("course-weeks") then return course_weeks() end
+      if el.classes:includes("resource-groups") then return resource_groups() end
     end,
   })
   if needs_script then doc.blocks:insert(pandoc.RawBlock("html", SCRIPT)) end
