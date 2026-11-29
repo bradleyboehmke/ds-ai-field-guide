@@ -15,7 +15,7 @@ Phase 0b audit of BANA 4080, BANA 7025, BANA 7075, and ai-engineering-notes, wit
 
 1. **The shared wrangling content is one copy in two places.** After normalizing course names, repo URLs, notebook numbers, and "midterm" vs "semester" project, the 7025 and 4080 chapters, cheat sheets, overviews, and Tuesday notebooks for weeks 1–6 are identical, except for three small edits. 4080's labs are slightly newer. 4080 as the source of truth holds. Details in [7025 vs 4080](#7025-vs-4080).
 2. **The plan fits the content.** Each old module becomes one stage, so a stage's lessons, deck, lecture notebook, and lab move together, and both courses' week numbers stay as they are. See [Proposed stages](#proposed-stages).
-3. **7075 is now part of Spring.** Its redesign is written into the ml-systems path for its first class on 2027-03-01, so there are two deadlines: wrangling and ml by early January, ml-systems by March 1. See [BANA 7075](#bana-7075).
+3. **7075 joins the site this spring, as placeholders.** The ml-systems path gets its seven stages and the 7075 course page gets its weeks, all as placeholders. You migrate the redesigned chapters one at a time after that. See [BANA 7075](#bana-7075).
 4. **The early-January deadline looks realistic for a faithful migration (Phase 2).** It's 34 chapters, 13 cheat sheets, 14 decks, and about 60 notebooks, and most of the work is mechanical: links, paths, and front matter. The rewrite (Phase 2b) is what takes time, and it can continue during the semester as planned.
 5. **Still to settle:** three new questions that came out of your answers, in [Remaining questions](#remaining-questions), plus the redirect plan, which waits for your approval.
 
@@ -238,16 +238,13 @@ Each old week's material, and where it goes:
 - **Content impact:** the hands-on sections of chapters 04 and 06–09 will be rewritten against the new reference system.
 - **Weekly structure:** each week follows Learn It / See It / Try It / Apply It / Build It.
 
-**Decision: revise and migrate 7075 for Spring 2027** (decision 8). My recommendation to wait was overruled. Phase 5 moves up and runs alongside the 4080/7025 launch.
+**Decision: placeholders now, chapters one at a time later** (decision 8 and question A).
 
-- **What changes:** the redesign's content is written into `paths/ml-systems/` instead of the 7075 book. The 7075 course page becomes a real week-by-week page for its first class on 2027-03-01.
-- **What stays:** the reference system stays its own repo (`uc-bana-7075-reference-system`), and lessons link into it. The 7075 roadmap and backlog stay the plan for *what* gets written. Only *where* it's written changes.
-- **The schedule risk is real.** The 7075 roadmap's pilot module (Week 2, DataOps) is planned for Jan 4–15, the same weeks 4080 and 7025 go live. My suggested order:
-  1. **December:** wrangling and ml migration (Phase 2) first, because their deadline is earlier. In parallel, the reference system work continues in its own repo, as the 7075 roadmap already plans.
-  2. **Late December:** migrate the current 7075 chapters faithfully into ml-systems, marked draft. It's 13 chapters and mostly mechanical, and it gives the redesign a baseline to diff against, like the other paths (question A).
-  3. **January–February:** the redesign rewrites ml-systems lessons week by week, following the 7075 roadmap, while 4080 and 7025 are running.
+- **What gets built now:** the ml-systems path's seven stages, one per redesigned week, with titles and intents from the 7075 redesign's curriculum (`revamp_spec.md` § 7), and a 7075 course page with seven week rows. Both are marked as placeholders.
+- **What happens later:** you migrate the redesigned chapters into those stages one at a time, on the 7075 roadmap's schedule. There's no faithful-copy baseline of the current 7075 book.
+- **What stays outside:** the reference system stays its own repo (`uc-bana-7075-reference-system`), and lessons link into it. The 7075 roadmap and backlog stay the plan for what gets written.
 - **Leader content belongs here** (decision 12). 7075 serves MBA and AI certificate students who will manage ML systems, so its lessons can carry "Leading this" sections, as ai-engineering-notes does.
-- **Structure:** 7075's seven redesigned weeks become seven ml-systems stages. Its per-week Learn It / See It / Try It / Apply It / Build It framework maps onto the lesson sections: Learn It becomes the Concept, See It and Try It become Hands-on, and Build It becomes extension lessons. I'll check that against STYLE_GUIDE.md before the pilot.
+- **Structure:** 7075's per-week Learn It / See It / Try It / Apply It / Build It framework maps onto the lesson sections: Learn It becomes the Concept, See It and Try It become Hands-on, and Build It becomes extension lessons. Worth checking against STYLE_GUIDE.md when the first chapter moves.
 
 ## 7025 vs 4080
 
@@ -428,24 +425,26 @@ Your answers from the review page, 2026-11-28. "Accepted" means my recommendatio
 
 The style guide decisions (four) and slide guide decisions (three) are recorded in those files.
 
-## Remaining questions
+## Follow-up decisions
 
-These came out of your answers.
+Answered 2026-11-28, after the decisions above.
 
-A. **7075 baseline.** Migrate the current 7075 chapters faithfully into ml-systems first (late December, marked draft), so the redesign shows up as reviewable diffs like the other paths? Or write the redesigned lessons straight into ml-systems and skip the baseline? I'd do the baseline: it's mostly mechanical and keeps one way of working across paths.
-
-B. **Checkpoints for Spring.** Should project checkpoints for both courses be ready for Spring 2027, or added during the semester? And what shape? My starting point: 7025's semester project already describes six weekly checkpoints on Complete Journey (weeks 2–7); 4080 would get checkpoints for the midterm project (weeks 2–6) and the final project (weeks 8–13). Each checkpoint is a short Colab notebook in `courses/<course>/checkpoints/`.
-
-C. **Backing up the private files.** `instructor/` is gitignored, so quizzes and discussion prompts would exist only on your Mac. Is that enough, or should I set up a private repo for them (for example `ds-ai-field-guide-instructor`)? I'd want your go-ahead before creating a repo.
+| | Question | Decision |
+|---|---|---|
+| A | 7075 baseline | No baseline. Placeholders now; you migrate chapters one at a time later. |
+| B | Checkpoints for Spring | Yes: checkpoints for both courses are ready for Spring 2027. 7025 gets its six semester-project checkpoints (weeks 2–7), and 4080 gets midterm project (weeks 2–6) and final project (weeks 8–13) checkpoints. Each is a short Colab notebook in `courses/<course>/checkpoints/`. |
+| C | Backup of private files | Local only for now. `instructor/` stays gitignored, with no private repo. |
 
 ## Next
 
 - **Phase 1 leftovers:**
   - the wrangling and ml stage titles
+  - the ml-systems stages and the 7075 course page, as placeholders
   - stable week anchors (`#week-N`)
   - a project checkpoint slot on course pages
   - per-path `pyproject.toml`
   - `data/` and the gitignored `instructor/`
   - an About page
-- **Phase 2 (December):** migrate the wrangling path, then ml, faithfully: reorganize, don't rewrite. Then the 7075 baseline, if you agree to question A.
-- **Phase 5, moved up (January–February):** the 7075 redesign, written into ml-systems.
+- **Phase 2 (December):** migrate the wrangling path, then ml, faithfully: reorganize, don't rewrite.
+- **Phase 3:** course pages, including the project checkpoints for both courses, ready for Spring.
+- **7075:** chapters move into ml-systems one at a time, when you're ready.
