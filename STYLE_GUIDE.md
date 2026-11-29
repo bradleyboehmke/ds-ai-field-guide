@@ -41,6 +41,8 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 ## Sources                    only when the lesson cites facts that can change
 ```
 
+**One exception: the [Introduction](paths/wrangling/intro-data-mining.qmd).** It has no code, so it leaves out AI in practice and the AI challenge. Its Practice tasks end with a short AI step instead, done in any AI chat. Its other AI material lives in [Working with an AI Assistant](paths/wrangling/working-with-ai.qmd), two lessons later.
+
 **Why topic sections, not Concept then Hands-on.** The first draft of the Python Basics rewrite explained each idea in a Concept section, then explained it again next to its code in Hands-on. It read as choppy and repetitive. One section per idea explains it once, with its picture, code and widget together.
 
 **Keep headings few.** A topic is a `##`. Use a `###` only when a topic has a genuinely separate part (Python Basics has one: "When types collide"). Inside AI in practice, use bold lead-ins ("**The task.**"), not subheadings. Python Basics has ten `##` headings and one `###`.

@@ -12,7 +12,7 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 ---
 
 ::: {.callout-tip title="In short"}
-An AI assistant writes text and code by predicting what's likely to come next, based on patterns in what it has seen. That makes it fast at explaining errors, drafting code and teaching new syntax, and it means it doesn't know your data, your question or whether its answer is right. Two habits make it safe to use: keep private data out of public tools, and check every piece of code it writes against an answer you reached another way. You'll use an assistant throughout this path. It can only speed up work you're able to check, so the checking skills come first.
+An AI assistant writes text and code by predicting what's likely to come next, based on patterns in what it has seen. That makes it fast at explaining errors, drafting code and teaching new syntax, and it means it doesn't know your data, your question or whether its answer is right. Two habits make it safe to use: keep work data in your organization's approved AI tool, never a public one, and check every piece of code it writes: run it start to finish, then compare its answer with one you reached another way. You'll use an assistant throughout this path. It can only speed up work you're able to check, so the checking skills come first.
 :::
 
 ## What an assistant is good at
@@ -33,7 +33,7 @@ Prediction is very good at some things and blind to others:
 
 That's why the skills still matter. Without them you can't tell when an assistant is wrong, or worse, *subtly* wrong: code that runs, prints a number, and answers a slightly different question from yours.
 
-You can use any assistant on this path. Colab has one built in: click the Gemini spark icon in the notebook footer (Google requires an account age of 18 or older for it). [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) and [Copilot](https://copilot.microsoft.com) all work well for code too. Your university or employer may also provide one with stronger data protections, so check before you use a public tool for anything beyond course work.
+You can use any assistant on this path. Colab has one built in: click the Gemini spark icon in the notebook footer (Google requires an account age of 18 or older for it). For this path, Colab's assistant is all you need. [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) and [Copilot](https://copilot.microsoft.com) work well for code too. At work, you'll use the one your organization approves, which the next section explains.
 
 While you're learning, use it as a tutor, not an answer key. Ask it to explain an error before you ask it to fix one. Write your own attempt first, then compare it with the assistant's and work out the difference. Ask it to stay within what you know, as [Python Basics](python-basics.qmd#ai-in-practice) did. Code you can't read is code you can't check.
 
@@ -41,11 +41,15 @@ While you're learning, use it as a tutor, not an answer key. Ask it to explain a
 
 Anything you type into a public AI tool leaves your computer. Google's FAQ for Colab's AI, for example, says it collects your prompts, related code and the generated output, that human reviewers may read them, and that it keeps them for up to 18 months. It asks you not to include sensitive or personal information. Other public tools have their own policies, and they change, so assume what you paste could be seen by someone else.
 
-That splits data into two groups:
+That doesn't mean you can't use AI with work data. Most organizations provide an **approved AI tool**: the same assistants you already know, such as ChatGPT, Claude, Gemini or Microsoft Copilot, set up under a business agreement. These versions usually sit behind your company login, limit who can see your prompts, and don't use them to train models. That's what makes them the place for confidential work, within whatever your organization's policy allows. Universities do the same: UC students and staff have [BearcatGPT](https://ai.uc.edu/ai-tools/bearcatgpt) and [Microsoft 365 Copilot Chat](https://ai.uc.edu/ai-tools/ms-365-copilot-chat), and the [UC AI tools page](https://ai.uc.edu/ai-tools) lists the rest. In your first week at an internship, ask which tool is approved and what's allowed in it.
 
-![](images/working-with-ai-privacy.svg){fig-alt="Two columns. Fine to paste into a public AI tool: public data such as the course datasets, column names and their types, a few made-up rows in the same shape, your own code and its error message. Keep out: customer or employee records, student records and health or money details, passwords and API keys, anything your employer calls confidential."}
+That gives three places data can go:
 
-The datasets on this path are public, so they're fine to paste. At an internship, the file your manager hands you almost certainly isn't. You can still get help with it, because an assistant rarely needs the rows themselves. It needs the **shape** of the data: the column names and what kind of value each one holds.
+![](images/working-with-ai-privacy.svg){fig-alt="Three places data can go. A public AI tool: public data like the course datasets, general how-to questions, made-up rows with generic column names, your own course code and its errors. Only your organization's approved AI tool: customer and sales records, company table and column names, internal code and reports, and only what policy allows. Never, or ask first: passwords and API keys, other people's grades or health records, anything marked restricted, anything you're unsure about."}
+
+The datasets on this path are public, so they're fine to paste anywhere. At an internship, the file your manager hands you almost certainly isn't, and even its column names can say more than you mean to. A table with `loyalty_tier`, `churn_risk` and `credit_score` tells an outsider what your company tracks about its customers. So in a public tool, ask in general terms ("how do I count the distinct values in a column?") or give the columns generic names like `col_a`.
+
+In an approved tool you can describe your real data. Even there, share as little as gets the job done, and an assistant rarely needs the rows themselves. It needs the **shape** of the data: the column names and what kind of value each one holds.
 
 Here's how to get that shape without sharing a single row. The code uses pandas, which you'll learn in [stage 3](importing-data.qmd), so for now just read what it prints:
 
@@ -58,7 +62,7 @@ transactions = pd.read_csv(url)
 print(transactions.dtypes)
 ```
 
-Each line is a column name and its type: `int64` is a whole number, `float64` a decimal, and `object` here is text. That list is safe to paste, and it's usually enough for an assistant to write working code. If it needs examples, make up two or three rows in the same shape, with fake IDs and fake values.
+Each line is a column name and its type: `int64` is a whole number, `float64` a decimal, and `object` here is text. For public data like this, that list is fine to paste anywhere, and it's usually enough for an assistant to write working code. If it needs examples, make up two or three rows in the same shape, with fake IDs and fake values.
 
 ::: {.notebook-only}
 **Try it:** change `transactions.dtypes` to `transactions.columns` and run it again. Which one would help an assistant more?
@@ -68,16 +72,19 @@ When you're unsure whether something is private, treat it as private. Ask your m
 
 ## Checking AI-written code
 
-Every piece of code from an assistant gets checked before you use its answer. Four checks, in order, catch most problems:
+Code from an assistant is a draft until you've checked it. Deciding whether an AI's output is good enough to trust has a name: **evaluation**. The teams that build AI models evaluate them by testing them, over and over, on questions whose answers they already know. You'll do the same thing on a small scale every time an assistant writes code for you, by asking three questions in order:
 
-![](images/working-with-ai-checks.svg){fig-alt="Four checks for AI-written code, in order. Run it: the output the assistant shows may be a guess. Know the answer: compare with a number you found another way. Try the edge: test the case a small mistake gets wrong. Read every line: ask about anything you can't explain."}
+![](images/working-with-ai-checks.svg){fig-alt="Evaluating AI-written code means asking three questions in order. Does it run? Run every line, start to finish, in a fresh session. Is it right? Compare with a known answer, try a tiny test, and test the edge case. Is it right for my question? Read every line, say what it computes in your own words, and sanity-check the result."}
 
-- **Run it.** An assistant's "expected output" is often a prediction it worked out without running anything. Only running the code tells you what it does.
-- **Know the answer.** Compare the result with a number you reached another way: by hand, from a different method, or from a source you trust. Matching the assistant's own prediction isn't a check.
-- **Try the edge.** Test the case a small mistake would get wrong, like an amount that lands exactly on a goal.
-- **Read every line.** Ask about anything you can't explain. If you can't say what a line does, you can't tell whether it's right.
+**Does it run?** Always run the code an assistant gives you, every line, from start to finish, before you use any of it. An assistant's "expected output" is often a prediction it worked out without running anything. Only running the code tells you what it does. Run it in a fresh session, too: in Colab, choose **Runtime > Restart session and run all**. Code that works only because of something you ran earlier, like a variable from another cell, will fail for the next person, or for you next week. If it stops with an error, read the last line of the error first. Then paste the whole error back to the assistant and ask it to explain the cause before it fixes anything.
 
-Python gives you a tool for the second and third checks. `assert` takes a comparison: if it's `True`, nothing happens, and if it's `False`, Python stops with an error. Here it checks the club revenue from Python Basics against an answer worked out by hand:
+**Is it right?** Code that runs can still be wrong. Three ways to find out, from easiest to most thorough:
+
+- **Compare with a known answer.** Reach the same number another way: by hand, with a spreadsheet, or from a report you trust. Matching the assistant's own prediction isn't a check.
+- **Try a tiny test.** Run the code on an input so small you can work out the answer in your head, like three orders instead of three thousand. If it's wrong on three, it's wrong on three thousand.
+- **Test the edge.** Try the case a small mistake gets wrong: an amount that lands exactly on a goal, a zero, or a missing value.
+
+Python gives you a tool for these checks. `assert` takes a comparison: if it's `True`, nothing happens, and if it's `False`, Python stops with an error. Here it checks the club revenue from Python Basics against an answer worked out by hand:
 
 ```{python}
 #| label: assert-passes
@@ -100,6 +107,8 @@ assert goal_met, "revenue of exactly 600 should meet the goal"
 
 Read the last line of the error: it's your own message, telling you which check failed. Changing `>` to `>=` makes it pass.
 
+Leave your `assert` lines in the notebook. Every time you rerun it, every check runs again, so a change that breaks something stops you right away. That's evaluation you can repeat, and it's how professional programmers test their code.
+
 ::: {.notebook-only}
 **Your turn:** 37 coffees sold at \$4.25 each. Work out the total by hand first, then write the code and an `assert` that checks it.
 
@@ -119,7 +128,13 @@ print("Check passed")
 :::
 :::
 
-Once you're working with tables of data, from [stage 3](importing-data.qmd) on, two more checks join these:
+**Is it right for my question?** The hardest mistake to spot is code that runs, gives a believable number, and answers a slightly different question from yours.
+
+- **Read and explain every line.** Ask the assistant to explain any line you can't, then check that its explanation matches what the code does when you run it. If you can't say what a line does, you can't tell whether it's right.
+- **Say what it computes.** Put the result into words, such as "the number of rows in the file", and compare that with the question you were asked, such as "how many shopping trips?". They're often not the same.
+- **Sanity-check the result.** Is it about the size you expected? A negative price, an average above the largest value, or more customers than the company has means something went wrong, even with no error.
+
+Once you're working with tables of data, from [stage 3](importing-data.qmd) on, two more sanity checks join these:
 
 - **Count the rows.** Know how many rows went in and how many should come out. A filter should shrink a table. Combining two tables shouldn't add rows unless you expected it to.
 - **Check the keys.** A **key** is a column that should identify each thing once, like a customer ID. If an ID appears twice where it should appear once, counts and joins built on it go wrong.
@@ -217,14 +232,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    It predicts what's likely to come next. It hadn't seen the transactions file, which is why it had to guess what one row meant.
 
-2. Your manager gives you a file of customer purchases. What can you safely paste into a public AI tool?
+2. At your internship, you want AI help with a confidential file of customer purchases. What should you do?
 
-   - [x] The column names and their types
-   - [ ] The first ten rows of the file
-   - [ ] The whole file, if it's small enough
-   - [ ] Rows with the names removed but IDs kept
+   - [x] Use your company's approved AI tool, within its rules
+   - [ ] Use a public tool, after removing customer names
+   - [ ] Use a public tool, but paste only ten rows
+   - [ ] Skip AI, since it can't be used with work data
 
-   Column names and types show the shape without any real records. If the assistant needs examples, make up rows in the same shape.
+   Approved tools are set up for confidential work. Removing names doesn't make records anonymous, and even a few rows or the column names can reveal what your company tracks.
 
 3. An assistant says its code prints `600`. You run it and get `600`. What have you shown?
 
@@ -244,7 +259,16 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    `assert` stays silent when the comparison is `True` and stops the code when it's `False`.
 
-5. In the transactions file, what does one row stand for?
+5. An assistant's code works in your notebook, but only after you ran an earlier cell by hand. What's the best check?
+
+   - [x] Restart the session and run everything in order
+   - [ ] Run the assistant's cell a second time
+   - [ ] Ask the assistant whether the code works
+   - [ ] Nothing, since it already ran without an error
+
+   A fresh run from start to finish shows whether the code stands on its own, without anything left over from earlier.
+
+6. In the transactions file, what does one row stand for?
 
    - [x] One product in one shopping trip
    - [ ] One complete shopping trip
@@ -267,7 +291,7 @@ Work these in the companion notebook. Write the code yourself rather than copyin
    ```
 
    Write an `assert` that fails on this code because of the edge case. Then fix the comparison so your `assert` passes.
-3. **Paste or not?** Which of these are fine to paste into a public AI tool: (a) the Ames Housing data, (b) your employer's customer email list, (c) the column names of a sales table, (d) an error message from your own code, (e) a classmate's grades?
+3. **Where can it go?** For each, decide: a public AI tool, only your organization's approved tool, or nowhere without asking first. (a) the Ames Housing data, (b) your employer's customer email list, (c) the column names of your employer's sales table, (d) an error message from your own course code, (e) a classmate's grades.
 4. **Get oriented.** Taylor's manager handed over a file of customer purchases, like the [transactions](../../data/transactions.csv) you saw above. To describe the households behind those purchases, you also need [household demographics](../../data/demographics.csv). Load the demographics file the same way as the transactions file, using `"https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv"`, and print its column types. Then look at `transactions["quantity"].max()` and `(transactions["quantity"] == 0).sum()`. What looks messy, and what would you ask your manager about?
 
 ::: {.notebook-only}
@@ -295,7 +319,7 @@ With `>`, the `assert` stops with an `AssertionError`. With `>=`, it passes.
 :::
 
 ::: {.answer .no-code}
-(a), (c) and (d) are fine. (b) and (e) are records about real people, so keep them out.
+(a) and (d) can go in a public tool. (b) and (c) are work data, so only your approved tool, and only if policy allows. (e) is another student's private record: nowhere.
 :::
 
 ::: {.answer}
@@ -344,7 +368,8 @@ print(len(joined))   # 56372
 ## What to avoid
 
 - *"If the code runs, the answer is right."* The transactions code ran and printed 100,000 "transactions". The data showed most of those were products within the same trips.
-- *"Removing names makes data safe to paste."* IDs, purchases and addresses can still point to a real person. Paste the shape of the data, not the rows.
+- *"Removing names makes data safe to paste into a public tool."* IDs, purchases and addresses can still point to a real person, and column names can reveal what your company tracks. Work data goes in your organization's approved tool.
+- *"It ran in my notebook, so it works."* It may depend on something you ran earlier. Restart the session and run everything from the top.
 - *"The assistant knows what my columns mean."* It guesses from their names. Look at the data, or read its documentation, before you trust the guess.
 
 ## Going deeper
@@ -358,3 +383,4 @@ print(len(joined))   # 56372
 ## Sources
 
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, the 18+ age requirement, and what Google collects, reviews and keeps from AI prompts, read 2026-11-29.
+- [UC AI tools](https://ai.uc.edu/ai-tools): the assistants UC provides to students, read 2026-11-29.
