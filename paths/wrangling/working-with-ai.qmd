@@ -47,7 +47,7 @@ That splits data into two groups:
 
 The datasets on this path are public, so they're fine to paste. At an internship, the file your manager hands you almost certainly isn't. You can still get help with it, because an assistant rarely needs the rows themselves. It needs the **shape** of the data: the column names and what kind of value each one holds.
 
-Here's how to get that shape without sharing a single row. The code uses pandas, which you'll learn in stage 3, so for now just read what it prints:
+Here's how to get that shape without sharing a single row. The code uses pandas, which you'll learn in [stage 3](importing-data.qmd), so for now just read what it prints:
 
 ```{python}
 #| label: data-shape
@@ -95,7 +95,7 @@ Now suppose an assistant wrote the goal check with `>` instead of `>=`. An `asse
 #| label: assert-fails
 #| error: true
 goal_met = total_revenue > 600
-assert goal_met == True, "revenue of exactly 600 should meet the goal"
+assert goal_met, "revenue of exactly 600 should meet the goal"
 ```
 
 Read the last line of the error: it's your own message, telling you which check failed. Changing `>` to `>=` makes it pass.
@@ -119,7 +119,7 @@ print("Check passed")
 :::
 :::
 
-Once you're working with tables of data, from stage 3 on, two more checks join these:
+Once you're working with tables of data, from [stage 3](importing-data.qmd) on, two more checks join these:
 
 - **Count the rows.** Know how many rows went in and how many should come out. A filter should shrink a table. Combining two tables shouldn't add rows unless you expected it to.
 - **Check the keys.** A **key** is a column that should identify each thing once, like a customer ID. If an ID appears twice where it should appear once, counts and joins built on it go wrong.
@@ -268,7 +268,7 @@ Work these in the companion notebook. Write the code yourself rather than copyin
 
    Write an `assert` that fails on this code because of the edge case. Then fix the comparison so your `assert` passes.
 3. **Paste or not?** Which of these are fine to paste into a public AI tool: (a) the Ames Housing data, (b) your employer's customer email list, (c) the column names of a sales table, (d) an error message from your own code, (e) a classmate's grades?
-4. **Get oriented.** Taylor's manager handed over three files. You have two of them on this path: the [transactions](../../data/transactions.csv) you saw above and [household demographics](../../data/demographics.csv). Load the demographics file the same way as the transactions file, using `"https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv"`, and print its column types. Then look at `transactions["quantity"].max()` and `(transactions["quantity"] == 0).sum()`. What looks messy, and what would you ask your manager about?
+4. **Get oriented.** Taylor's manager handed over a file of customer purchases, like the [transactions](../../data/transactions.csv) you saw above. To describe the households behind those purchases, you also need [household demographics](../../data/demographics.csv). Load the demographics file the same way as the transactions file, using `"https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv"`, and print its column types. Then look at `transactions["quantity"].max()` and `(transactions["quantity"] == 0).sum()`. What looks messy, and what would you ask your manager about?
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -287,14 +287,14 @@ print("Check passed")
 order_total = 50
 free_shipping = order_total >= 50   # was > 50, which leaves out exactly $50
 
-assert free_shipping == True, "an order of exactly $50 should ship free"
+assert free_shipping, "an order of exactly $50 should ship free"
 print("Check passed")
 ```
 
 With `>`, the `assert` stops with an `AssertionError`. With `>=`, it passes.
 :::
 
-::: {.answer}
+::: {.answer .no-code}
 (a), (c) and (d) are fine. (b) and (e) are records about real people, so keep them out.
 :::
 
@@ -306,7 +306,7 @@ print(transactions["quantity"].max())          # 35999
 print((transactions["quantity"] == 0).sum())   # 611
 ```
 
-A quantity of 35,999 can't be 35,999 items of one product, and 611 rows sold a quantity of 0. Both are worth asking about before you add anything up. In demographics, `age` and `income` are text ranges like `"35-49K"`, not numbers, so you can't average them directly.
+A quantity of 35,999 can't be 35,999 items of one product, and 611 rows sold a quantity of 0. Both are worth asking about before you add anything up. In demographics, `age` and `income` are text ranges, like `"45-54"` for age and `"35-49K"` for income, not numbers, so you can't average them directly.
 :::
 :::
 
@@ -325,7 +325,7 @@ The last check is the one most likely to fail. A join can quietly drop rows or, 
 ::: {.notebook-only}
 ::: {.answer}
 ```python
-transactions = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv")
+# transactions is already loaded at the top of the notebook
 demographics = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/demographics.csv")
 
 print(len(transactions), transactions["household_id"].nunique())   # 100000 2396

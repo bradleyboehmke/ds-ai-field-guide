@@ -10,6 +10,7 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **Working with an AI Assistant:** what assistants are good at (prediction, with an SVG), keeping data private (fine to paste versus keep out, with what Colab's FAQ says Google collects), and checking AI-written code (four checks, `assert`, row counts and keys). AI in practice counts transactions in `data/transactions.csv` (recorded from Claude Sonnet 5.5), finds that a row is a product rather than a trip, and checks the basket key. The Taylor exercise became the Practice tasks and the AI challenge, using this repo's `transactions.csv` and `demographics.csv`. The original's product table was dropped: `data/products.xlsx` matches only about 3% of the transactions' products.
 - **Links:** Python Basics' Going deeper and the three Resources "Working with AI" items now link to the new lesson's sections. The Python basics cheat sheet's section links point to the new headings.
 - **Removed images:** the autocorrect meme and the Anaconda screenshot, no longer used.
+- **Review fixes:** `transactions.csv` and `demographics.csv` are now copied into the site, so the lesson's download links work. Setting up gives Anaconda's documented 5 GB disk requirement (cited) instead of "about 3 GB". Exercises done outside a code cell (`::: {.answer .no-code}`) no longer get a `# Your code here` cell in the notebook. The raw recorded AI responses for both lessons are kept, unpublished, in `notes/wrangling/`.
 
 ## 2026-11-29: GitHub Actions publish the site and test the notebooks
 

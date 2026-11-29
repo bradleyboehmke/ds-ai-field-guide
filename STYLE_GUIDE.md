@@ -63,7 +63,7 @@ The notebook is built from the lesson, never edited by hand: `make notebook LESS
 
 Answers are hidden by default, under a click-to-open **Show answer** (HTML `<details>`, which Colab and Jupyter both render). Every answer is checked by running it.
 
-Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. For the AI challenge, put the notebook-only block inside the challenge callout.
+Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. An exercise done outside a code cell (a text cell, a yes-or-no judgment) uses `::: {.answer .no-code}`, and the builder leaves out its `# Your code here` cell. For the AI challenge, put the notebook-only block inside the challenge callout.
 
 A starter cell that raises an error on purpose ("fix this line") starts with `#| error: true`, as a lesson code chunk would. The builder drops that line and tags the cell `raises-exception`, so the weekly notebook test runs past it. The lesson's own `#| error: true` chunks get the same tag. In a hand-written notebook, tag such cells yourself, and tag Colab-only cells (file uploads) `skip-execution`.
 
@@ -131,7 +131,7 @@ One worked example per lesson, with four parts, each started by a bold lead-in:
 
 Start the section with the data and a privacy line ("This is public data, so it's fine to paste into an AI tool."), then one paragraph on how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. Say that their reply won't match word for word, and that they should check it the same way. Cite the Colab FAQ in Sources.
 
-To record a response, run the prompt with no tools through a chat assistant or `claude -p`, and keep the raw output with the lesson's working notes.
+To record a response, run the prompt with no tools through a chat assistant or `claude -p`, and keep the raw output with the lesson's working notes: `notes/<path>/<lesson>/`, one numbered `N-prompt.txt` and `N-response.json` per exchange. `notes/` is in the repo but not rendered or published.
 
 ### Check yourself
 
