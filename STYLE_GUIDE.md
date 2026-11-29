@@ -47,7 +47,42 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 
 ### The companion notebook banner
 
-Every lesson with a `notebook:` URL in its front matter gets an "Open in Colab" banner directly under the header, with a notebook icon. `filters/page-meta.lua` builds it, so the lesson body never mentions the notebook again. The notebook mirrors the lesson: one heading per topic section, every code block as a cell, and an empty cell after each Practice exercise.
+Every lesson with a `notebook:` URL in its front matter gets an "Open in Colab" banner directly under the header, with a notebook icon. `filters/page-meta.lua` builds it, so the lesson body never mentions the notebook again.
+
+### The companion notebook
+
+The notebook is built from the lesson, never edited by hand: `make notebook LESSON=paths/<path>/<slug>.qmd` runs `scripts/build_notebook.py`. Students see it without the lesson's prose, so it carries just enough to work on its own, without copying the lesson:
+
+- **A header cell:** what the notebook covers, a link to the lesson, a linked list of sections, and how to run cells and recover.
+- **One heading per topic section,** linking to that section of the lesson.
+- **Before each code cell,** the sentence that introduces it in the lesson (which the lesson needs anyway), plus the illustration that goes with it.
+- **"Try it" notes** after key cells: one change to make, and a prompt to predict the result first.
+- **"Your turn" tasks** after most topics: a one-line task, an empty or starter code cell, and a hidden answer.
+- **The Practice exercises,** each with an empty cell and a hidden answer, then the AI challenge with its checklist and a hidden possible answer.
+- **Links to the widgets** in the lesson, since they only run on the site, and a closing link to Check yourself.
+
+Answers are hidden by default, under a click-to-open **Show answer** (HTML `<details>`, which Colab and Jupyter both render). Every answer is checked by running it.
+
+Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. For the AI challenge, put the notebook-only block inside the challenge callout.
+
+````markdown
+::: {.notebook-only}
+**Try it:** change `17` to `23` in both lines. Predict both answers before you run the cell.
+
+**Your turn:** how many full weeks are in 100 days, and how many days are left over?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(100 // 7)   # 14 full weeks
+print(100 % 7)    # 2 days left over
+```
+:::
+:::
+````
 
 ### The opening
 
@@ -282,3 +317,4 @@ Recorded 2026-11-29 from the review of the Python Basics sample rewrite:
 7. **Every lesson has a Check yourself quiz,** in the format of the teach skill.
 8. **Visuals instead of tables, illustrations for key ideas, and widgets** where an idea is easier to see than to describe.
 9. **AI in practice uses recorded responses** labeled with the model and date, and tells readers how to follow along in Colab or with their own assistant.
+10. **Companion notebooks are built from the lesson,** with Try it notes, Your turn tasks, and answers hidden by default.

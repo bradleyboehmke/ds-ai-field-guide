@@ -56,6 +56,23 @@ print(17 % 5)    # what's left over
 print(10 / 2)    # / always returns a float
 ```
 
+::: {.notebook-only}
+**Try it:** change `17` to `23` in both lines. Predict both answers before you run the cell.
+
+**Your turn:** how many full weeks are in 100 days, and how many days are left over? Use `//` and `%`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(100 // 7)   # 14 full weeks
+print(100 % 7)    # 2 days left over
+```
+:::
+:::
+
 One surprise is worth mentioning early. Computers store most decimals as close approximations, so `0.1 + 0.1 + 0.1` isn't quite `0.3`. Every programming language does this. `round()` cleans up what you display:
 
 ```{python}
@@ -63,6 +80,10 @@ One surprise is worth mentioning early. Computers store most decimals as close a
 print(0.1 + 0.1 + 0.1)
 print(round(0.1 + 0.1 + 0.1, 2))
 ```
+
+::: {.notebook-only}
+**Try it:** add a line with `print(0.1 + 0.2)`. Is it exactly `0.3`?
+:::
 
 Strings are text in quotes, single or double. The `+` operator joins them and `*` repeats them. Square brackets pull out characters by position, starting at 0, and a colon takes a range, called a **slice**:
 
@@ -73,6 +94,23 @@ print("ha" * 3)
 print("Taylor"[0])    # the first character
 print("Taylor"[:3])   # up to, but not including, position 3
 ```
+
+::: {.notebook-only}
+**Try it:** swap in your own name, and try `[-1]` to get the last character.
+
+**Your turn:** print the first three letters of `"Cincinnati"`, then the last three.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print("Cincinnati"[:3])    # Cin
+print("Cincinnati"[-3:])   # ati: a negative start counts from the end
+```
+:::
+:::
 
 Slicing takes a start, a stop, and a step, as `text[start:stop:step]`, and any of them can be left blank. The stop position is never included, and negative numbers count from the end. It's easier to see than to describe, so try it: change the numbers, or pick an example.
 
@@ -93,6 +131,10 @@ print(type("hello"))
 print(int("5") + 5)   # the text "5" becomes the number 5
 print(str(5) + "5")   # the number 5 becomes the text "5"
 ```
+
+::: {.notebook-only}
+**Try it:** add `print(int("5.5"))`. What happens, and why? (`float("5.5")` works.)
+:::
 
 Notice the `print()` on every line. A notebook cell only displays its last line on its own, and `print()` displays each line you wrap in it.
 
@@ -116,6 +158,22 @@ Here's what that refusal looks like:
 
 Read the last line of an error first. It names the problem: `can only concatenate str (not "int") to str`. Wrapping the number in `str(22)` tells Python you meant to join text, and the line works.
 
+::: {.notebook-only}
+**Your turn:** fix this line so it prints `Your order total is 42 dollars.`
+
+```python
+print("Your order total is " + 42 + " dollars.")
+```
+
+::: {.answer}
+```python
+print("Your order total is " + str(42) + " dollars.")
+```
+
+`str(42)` turns the number into text, so `+` can join it to the other strings.
+:::
+:::
+
 ::: {.callout-ai title="Using AI to read an error message"}
 Paste the code and the *full* error, and ask "explain this error and why my code caused it", not just "fix this". An explanation teaches you the rule. Colab's assistant may offer a fix right under the error; read what it changed before you accept it. Then check the fix keeps your meaning: for this error, an assistant might turn the text into a number instead of the number into text, and both versions run.
 :::
@@ -135,6 +193,10 @@ x = x + 1
 print(x)
 ```
 
+::: {.notebook-only}
+**Try it:** add `x = x * 2` before the `print`. Predict the result first.
+:::
+
 A label can move to a value of any type. This is called **dynamic typing**, and it's convenient, but it can surprise you. Here two values look alike and have different types:
 
 ```{python}
@@ -144,6 +206,22 @@ print(type(gpa))
 gpa = "3.85"
 print(type(gpa))
 ```
+
+::: {.notebook-only}
+**Your turn:** create a variable `price` set to `20`. Reassign it to apply a 10% discount, then print it.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+price = 20
+price = price * 0.9   # 10% off means paying 90%
+print(price)          # 18.0
+```
+:::
+:::
 
 Variables earn their keep when a value appears more than once. Change a ticket price in one place and every calculation that uses it updates. Names also make code readable: `ticket_price * attendees` says what it computes, and `12.5 * 48` doesn't. A good name follows four rules:
 
@@ -176,6 +254,23 @@ print("Apple" == "apple")  # capitalization counts
 print("cat" < "dog")       # strings compare alphabetically
 ```
 
+::: {.notebook-only}
+**Your turn:** predict each answer, then check: does `"Bengals"` equal `"bengals"`? Does `0.1 + 0.2` equal `0.3`?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print("Bengals" == "bengals")   # False: capitalization counts
+print(0.1 + 0.2 == 0.3)         # False: 0.1 + 0.2 is 0.30000000000000004
+```
+
+The second one is why you should be careful comparing decimals with `==`.
+:::
+:::
+
 Don't mix up `=` and `==`. One `=` assigns a value. Two compare.
 
 Now try your own. Type any two values, putting text in quotes, and pick a comparison. You'll see the line of Python, what it prints, and why. The examples include a few that surprise most people, so predict each answer before you click.
@@ -201,6 +296,10 @@ print("Total revenue: $" + str(total_revenue))
 goal_met = total_revenue >= revenue_goal
 print("Did we meet our revenue goal? " + str(goal_met))
 ```
+
+::: {.notebook-only}
+**Try it:** change `attendees` to `47`, then `49`. At what number does `goal_met` flip? Then change `>=` to `>` with `48` attendees.
+:::
 
 Variables hold the inputs, arithmetic turns them into revenue, `str()` makes the numbers joinable with text, and a comparison answers the question.
 
@@ -390,6 +489,50 @@ Work these in the companion notebook. Write the code yourself rather than copyin
 
    To put double quotes inside a string, wrap the string in single quotes.
 
+::: {.notebook-only}
+::: {.answer}
+```python
+small_pizza = 8 / (3.14159 * (12 / 2) ** 2)
+large_pizza = 12 / (3.14159 * (15 / 2) ** 2)
+print(small_pizza)                  # about 0.0707 dollars per square inch
+print(large_pizza)                  # about 0.0679 dollars per square inch
+print(small_pizza <= large_pizza)   # False: the large pizza is the better deal
+```
+:::
+
+::: {.answer}
+```python
+print("Python" + "Rocks")   # PythonRocks
+print("ha" * 5)             # hahahahaha
+print("banana"[1])          # a
+print("banana"[::-1])       # ananab: a step of -1 reverses
+print("banana"[1:4])        # ana
+```
+:::
+
+::: {.answer}
+```python
+print(type("True"))   # <class 'str'>: the quotes make it text
+print(type(True))     # <class 'bool'>
+```
+:::
+
+::: {.answer}
+```python
+event_name = "Python for Everyone"
+tickets_sold = 56
+ticket_price = 10.50
+revenue_goal = 600
+
+total_revenue = tickets_sold * ticket_price
+
+print('The event "' + event_name + '" sold ' + str(tickets_sold) + ' tickets at $' + str(ticket_price) + ' each.')
+print("Total revenue: $" + str(total_revenue))
+print("Met or exceeded goal: " + str(total_revenue >= revenue_goal))
+```
+:::
+:::
+
 Once your summary prints correctly, hand it to your AI assistant for one more step.
 
 ::: {.callout-ai-challenge title="AI challenge: cheer or boo"}
@@ -401,6 +544,19 @@ Ask your AI assistant to extend your event summary so it prints `"Yaaah! We met 
 - [ ] Every run prints exactly one of the two messages.
 
 The third check is the one most likely to fail: code that uses `>` instead of `>=` gets every case right except the exact goal. Also make sure the comparison uses your variables, not typed-in numbers like `588 >= 600`, and that your summary lines still print as before.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+if total_revenue >= revenue_goal:
+    print("Yaaah! We met our goal!")
+else:
+    print("Booo! We missed our goal.")
+```
+
+This goes after your summary code. Notice `>=`: with `>`, the exact-goal case prints "Booo".
+:::
+:::
 :::
 
 ## What to avoid

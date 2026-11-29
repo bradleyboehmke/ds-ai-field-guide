@@ -2,6 +2,24 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-11-29: Companion notebooks built from the lesson
+
+- **`scripts/build_notebook.py`** (`make notebook LESSON=...`) builds a lesson's Colab notebook from the lesson file. It adds:
+  - a header with how to use the notebook and links to each section
+  - section headings linking back to the lesson
+  - each code cell's intro sentence and illustration
+  - "Try it" notes and "Your turn" tasks
+  - the Practice exercises and AI challenge
+  - links to the lesson's widgets and quiz
+- **Answers are hidden by default** under "Show answer". All answers were checked by running them.
+- **Notebook-only content lives in the lesson** in `::: {.notebook-only}` blocks, which `filters/notebook-only.lua` drops from the site.
+- **The Python Basics notebook** is rebuilt this way (92 cells), with five Your turn tasks, seven Try it notes, and answers for the four exercises and the AI challenge.
+- The style guide and template describe the format.
+
+## 2026-11-29: Path sidebars collapse to stages
+
+- **Sidebars:** the wrangling and ml sidebars show only the stage headings, with the current lesson's stage open (`collapse-level: 1`). Readers can still open any stage. The sidebar generator keeps the setting.
+
 ## 2026-11-29: Python Basics rewritten (Phase 2b sample)
 
 - **Stage 1 becomes four lessons.** Introduction, Setting up, and Python Basics stay. A new lesson, Working with an AI assistant, will come last in the stage and become the one place for AI guidance: what assistants are good at, data privacy, and checking AI-written code. The Resources "Working with AI" items will link to it. It isn't written yet.

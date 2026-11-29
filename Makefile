@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -17,6 +17,11 @@ datasets:
 
 site:
 	quarto render
+
+# Rebuild a lesson's companion notebook from the lesson file:
+#   make notebook LESSON=paths/wrangling/python-basics.qmd
+notebook:
+	python3 scripts/build_notebook.py $(LESSON)
 
 preview:
 	quarto preview
