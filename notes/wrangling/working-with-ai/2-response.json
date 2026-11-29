@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Group by `basket_id` and count how many distinct households appear in each basket:\n\n```python\nhouseholds_per_basket = transactions.groupby(\"basket_id\")[\"household_id\"].nunique()\n\nprint(households_per_basket.max())          # should be 1\nprint((households_per_basket > 1).sum())    # number of problem baskets\n```\n\n**How it works**\n- `groupby(\"basket_id\")` collects all the rows that share a basket.\n- `[\"household_id\"].nunique()` counts the distinct households within each basket.\n- If every basket belongs to one household, the max is `1` and the problem count is `0`. Then your basket count is safe to trust.\n\nIf the problem count isn't 0, look at those baskets:\n\n```python\nbad_baskets = households_per_basket[households_per_basket > 1].index\nprint(transactions[transactions[\"basket_id\"].isin(bad_baskets)].sort_values(\"basket_id\").head(10))\n```\n\nA common cause is that `basket_id` is only unique within a store or a day. In that case, count unique combinations of `store_id` and `basket_id` instead. I haven't run any of this on your file."
+}

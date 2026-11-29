@@ -14,7 +14,7 @@ The lesson is the single source. The notebook gets:
   become click-to-open answers (HTML <details>, hidden by default);
 - the Practice exercises, each with an empty code cell and its answer, taken
   in order from the ::: {.answer} blocks in the notebook-only block after the
-  list;
+  list (an exercise whose answer is ::: {.answer .no-code} gets no code cell);
 - the AI challenge with its checklist and an empty code cell;
 - a closing cell pointing to the lesson's Check yourself quiz.
 
@@ -274,14 +274,15 @@ class Builder:
                 if later[0] == "h2":
                     break
                 if later[0] == "div" and "notebook-only" in later[1]:
-                    answers = [a[3] for a in later[3] if a[0] == "div" and "answer" in a[1]]
+                    answers = [a for a in later[3] if a[0] == "div" and "answer" in a[1]]
                     break
             for k, item in enumerate(b[1]):
                 text = re.sub(r"^\d+\.\s*", "", item[0]) + "\n" + "\n".join(l[3:] if l.startswith("   ") else l for l in item[1:])
                 self.md(f"### Exercise {k + 1}\n\n" + self.md_text(text.strip()))
-                self.code("# Your code here\n")
+                if k >= len(answers) or "no-code" not in answers[k][1]:
+                    self.code("# Your code here\n")
                 if k < len(answers):
-                    self.answer(answers[k])
+                    self.answer(answers[k][3])
         elif kind == "div" and "callout-ai-challenge" in b[1]:
             parts = []
             for x in b[3]:

@@ -41,6 +41,8 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 ## Sources                    only when the lesson cites facts that can change
 ```
 
+**One exception: the [Introduction](paths/wrangling/intro-data-mining.qmd).** It has no code, so it leaves out AI in practice and the AI challenge. Its Practice tasks end with a short AI step instead, done in any AI chat. Its other AI material lives in [Working with an AI Assistant](paths/wrangling/working-with-ai.qmd), two lessons later.
+
 **Why topic sections, not Concept then Hands-on.** The first draft of the Python Basics rewrite explained each idea in a Concept section, then explained it again next to its code in Hands-on. It read as choppy and repetitive. One section per idea explains it once, with its picture, code and widget together.
 
 **Keep headings few.** A topic is a `##`. Use a `###` only when a topic has a genuinely separate part (Python Basics has one: "When types collide"). Inside AI in practice, use bold lead-ins ("**The task.**"), not subheadings. Python Basics has ten `##` headings and one `###`.
@@ -63,7 +65,7 @@ The notebook is built from the lesson, never edited by hand: `make notebook LESS
 
 Answers are hidden by default, under a click-to-open **Show answer** (HTML `<details>`, which Colab and Jupyter both render). Every answer is checked by running it.
 
-Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. For the AI challenge, put the notebook-only block inside the challenge callout.
+Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. An exercise done outside a code cell (a text cell, a yes-or-no judgment) uses `::: {.answer .no-code}`, and the builder leaves out its `# Your code here` cell. For the AI challenge, put the notebook-only block inside the challenge callout.
 
 A starter cell that raises an error on purpose ("fix this line") starts with `#| error: true`, as a lesson code chunk would. The builder drops that line and tags the cell `raises-exception`, so the weekly notebook test runs past it. The lesson's own `#| error: true` chunks get the same tag. In a hand-written notebook, tag such cells yourself, and tag Colab-only cells (file uploads) `skip-execution`.
 
@@ -131,7 +133,7 @@ One worked example per lesson, with four parts, each started by a bold lead-in:
 
 Start the section with the data and a privacy line ("This is public data, so it's fine to paste into an AI tool."), then one paragraph on how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. Say that their reply won't match word for word, and that they should check it the same way. Cite the Colab FAQ in Sources.
 
-To record a response, run the prompt with no tools through a chat assistant or `claude -p`, and keep the raw output with the lesson's working notes.
+To record a response, run the prompt with no tools through a chat assistant or `claude -p`, and keep the raw output with the lesson's working notes: `notes/<path>/<lesson>/`, one numbered `N-prompt.txt` and `N-response.json` per exchange. `notes/` is in the repo but not rendered or published.
 
 ### Check yourself
 
