@@ -50,6 +50,10 @@ To add a lesson, copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its 
 
 This is a personal teaching project. Suggestions and corrections are welcome through issues.
 
+## License
+
+[MIT](LICENSE).
+
 ## Bugs & Enhancements
 
 Report issues via [GitHub Issues](https://github.com/bradleyboehmke/ds-ai-field-guide/issues).

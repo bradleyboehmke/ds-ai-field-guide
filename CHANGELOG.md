@@ -10,10 +10,11 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
   - every week row has a stable `#week-N` anchor, and every stage row a `#stage-N` anchor, for redirects and links
   - a `checkpoint:` slot for project checkpoints, separate from the lab, shown as a fourth section and a "Checkpoint" quick link
   - empty stages and weeks say "Coming soon"
-- **Environments:** `paths/wrangling/pyproject.toml` and `paths/ml/pyproject.toml`, pinned to BANA 4080's versions (pandas 2.3.0, Python 3.12). torch is in an optional `deep-learning` group. Lock files aren't generated yet: uv isn't installed on this machine.
+- **Environments:** `paths/wrangling/pyproject.toml` and `paths/ml/pyproject.toml`, pinned to BANA 4080's versions (pandas 2.3.0, Python 3.12). torch is in an optional `deep-learning` group. Both are locked (`uv.lock`) and install cleanly with uv.
 - **Data:** `data/` holds 4080's datasets (52 MB), minus `masters_data/` and `completejourney/`. Code runs from the project root (`execute-dir: project`).
 - **Private files:** `instructor/` (gitignored) holds the 4080 and 7025 quizzes and the 7025 discussion prompts.
 - **About page:** linked from the footer, so the navbar stays as the kickoff set it.
+- **License:** MIT, matching 4080 and 7025.
 - **Next:** Phase 2, migrating the wrangling path, then ml.
 
 ## 2026-11-28: Plan decisions recorded (Phase 0b approved with changes)
