@@ -12,7 +12,7 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 ---
 
 ::: {.callout-tip title="In short"}
-You don't write every piece of code yourself. A module is a file of code someone else wrote, and you load it with `import`, then use what's inside with a dot, as in `math.sqrt(9)`. Some modules come with Python (the standard library), and thousands more, such as NumPy and pandas, are packages you install once with `pip`. This is what makes Python a data science language: a few lines of imported code do what would take you hours to write. The catch is that each library has its own rules, so check what a function does before you trust its answer.
+You don't write every piece of code yourself. A module is a file of code someone else wrote. You load it with `import`, then use what's inside with a dot, as in `math.sqrt(9)`. Some modules come with Python (the standard library). Thousands more, such as NumPy and pandas, are packages you install once with `pip`. This is what makes Python a data science language: a few lines of imported code do what would take you hours to write. The catch is that each library has its own rules, so check what a function does before you trust its answer.
 :::
 
 ## Where code comes from
@@ -107,7 +107,7 @@ Prefer video? This one walks through importing modules.
 {{< video https://youtu.be/VcGC2MCxtuQ?si=TL8znXeTO9sJoy57 >}}
 
 ::: {.callout-ai title="Using AI to pick a package"}
-Ask "is this in the standard library, and if not, what's the exact name to install?" Assistants sometimes import packages that don't exist, or use an import name that differs from the install name. Before you install a name you don't recognize, look it up on [pypi.org](https://pypi.org): a made-up name can match a real package that someone else uploaded, and it may not do what the assistant thinks.
+Ask "is this in the standard library, and if not, what's the exact name to install?" Assistants sometimes import packages that don't exist, or use an import name that differs from the install name. Before you install a name you don't recognize, look it up on [pypi.org](https://pypi.org). A made-up name can match a real package that someone else uploaded, and it may not do what the assistant thinks.
 :::
 
 ## The standard library
@@ -132,7 +132,7 @@ The standard library has about two hundred modules, and you'll only ever use a h
 - `math.log10(1000)` `3.0` log base 10
 :::
 
-`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**, so if you set the seed, you get the same "random" numbers every time. That matters whenever someone else, or you next week, needs to rerun your work and get the same answer:
+`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**. Set the seed and you get the same "random" numbers every time. That matters whenever someone else, or you next week, needs to rerun your work and get the same answer:
 
 ```{python}
 #| label: random-seed
@@ -352,16 +352,16 @@ fraction = sevens / NUM_ROLLS
 print(f"Fraction that added up to 7: {fraction:.4f}")
 ```
 
-That's 0.1704, slightly above the assistant's own "usually" range. Is something wrong? A simulation only estimates. To know what it should be estimating, work the answer out another way. Two dice have 6 × 6 = 36 equally likely outcomes, and six of them add to 7: 1 and 6, 2 and 5, 3 and 4, 4 and 3, 5 and 2, 6 and 1.
+That's 0.1704, slightly above the assistant's own "usually" range. Is something wrong? A simulation only estimates. To know what it should be estimating, work the answer out another way. Two dice have 6 × 6 = 36 equally likely outcomes. Six of them add to 7: 1 and 6, 2 and 5, 3 and 4, 4 and 3, 5 and 2, 6 and 1.
 
 ```{python}
 #| label: ai-check-exact
 print(6 / 36)
 ```
 
-The simulation lands 0.004 above the exact 0.1667, which is about what 10,000 rolls should give: a typical run lands within about 0.004 of the true answer either way. Rerunning the code with 2,000 different seeds puts about 78% of results inside 0.16 to 0.17. So the code is right, and the assistant's range was a bit too confident.
+The simulation lands 0.004 above the exact 0.1667. That's about what 10,000 rolls should give: a typical run lands within about 0.004 of the true answer either way. Rerunning the code with 2,000 different seeds puts about 78% of results inside 0.16 to 0.17. So the code is right, and the assistant's range was a bit too confident.
 
-**The fix.** The code works, but it uses a loop and an `if` you haven't learned, and without a seed it gives a different answer each run. NumPy can do the same thing with arrays, so the follow-up asks for that:
+**The fix.** The code works, but it uses a loop and an `if` you haven't learned. Without a seed, it also gives a different answer each run. NumPy can do the same thing with arrays, so the follow-up asks for that:
 
 > I haven't learned loops or if statements yet. Can you rewrite it without them, using NumPy, and make it give the same answer every time I run it?
 
@@ -394,10 +394,10 @@ print(die1.min(), die1.max())
 print(total.min(), total.max())
 ```
 
-One die runs from 1 to 6 and two dice from 2 to 12, so the bounds are right. Had the code said `rng.integers(1, 6)`, it would still run and still print a believable fraction, but no die would ever show a 6.
+One die runs from 1 to 6 and two dice from 2 to 12, so the bounds are right. Had the code said `rng.integers(1, 6)`, it would still run and print a believable fraction. But no die would ever show a 6.
 
 ::: {.callout-note title="My take"}
-Whenever an assistant's code uses randomness, I ask it to set a seed. An answer that changes every time you run it can't be checked, and you can't show it to someone else and have them see the same thing.
+Whenever an assistant's code uses randomness, I ask it to set a seed. An answer that changes every time you run it can't be checked. Nor can you show it to someone else and have them see the same thing.
 :::
 
 ## Check yourself
@@ -534,7 +534,7 @@ print(np.mean(sale_prices))   # 12.4875
 :::
 
 ::: {.answer}
-It draws a heart. The `bokeh.models.Label(...)` line makes the label and `p.add_layout(label)` puts it on the chart. NumPy makes 200 evenly spaced angles with `np.linspace`, then works out every point's `x` and `y` at once, with no loop, using `np.sin` and `np.cos` on the whole array.
+It draws a heart. The `bokeh.models.Label(...)` line makes the label and `p.add_layout(label)` puts it on the chart. NumPy makes 200 evenly spaced angles with `np.linspace`. Then `np.sin` and `np.cos` work out every point's `x` and `y` at once, on the whole array, with no loop.
 :::
 :::
 
@@ -548,7 +548,7 @@ Ask your AI assistant to write code that takes two dates and prints how many day
 - [ ] From 2026-02-28 to 2026-03-01, it gives 1.
 - [ ] From a date to the same date, it gives 0.
 
-The leap-year pair is the one most likely to fail. Code that counts the days by hand, with 28 days for February or 30 for every month, gets most dates right and this one wrong. `datetime` already knows the calendar, so it doesn't need to. Also check the import: if the assistant reaches for a third-party package like `dateutil`, ask why the standard library isn't enough.
+The leap-year pair is the one most likely to fail. Code that counts the days by hand gets most dates right and this one wrong. It might use 28 days for February, or 30 for every month. `datetime` already knows the calendar, so it doesn't need to. Also check the import: if the assistant reaches for a third-party package like `dateutil`, ask why the standard library isn't enough.
 
 ::: {.notebook-only}
 ::: {.answer}

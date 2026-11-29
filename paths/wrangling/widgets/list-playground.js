@@ -25,70 +25,85 @@
   // which evaluates to nothing.
   function listOp(items, op, args, name) {
     name = name || "temps";
-    const t = items.slice();
-    const n = t.length;
-    const a = args[0], b = args[1];
-    function norm(i) { return i < 0 ? i + n : i; }
-    function ok(v) { return { items: t, ret: pyRepr(v), error: null }; }
+    const list = items.slice();
+    const size = list.length;
+    const first = args[0], second = args[1];
+    function norm(i) { return i < 0 ? i + size : i; }
+    function ok(v) { return { items: list, ret: pyRepr(v), error: null }; }
     function bad(msg) { return { items: items.slice(), ret: null, error: msg }; }
-    let r;
+    let result;
     switch (op) {
       case "get":
-        r = norm(a) >= 0 && norm(a) < n ? ok(t[norm(a)]) : bad("IndexError: list index out of range"); break;
+        result = norm(first) >= 0 && norm(first) < size ? ok(list[norm(first)]) : bad("IndexError: list index out of range"); break;
       case "set":
-        if (norm(a) >= 0 && norm(a) < n) { t[norm(a)] = b; r = { items: t, ret: null, error: null }; }
-        else r = bad("IndexError: list assignment index out of range");
+        if (norm(first) >= 0 && norm(first) < size) { list[norm(first)] = second; result = { items: list, ret: null, error: null }; }
+        else result = bad("IndexError: list assignment index out of range");
         break;
-      case "append": t.push(a); r = ok(null); break;
+      case "append": list.push(first); result = ok(null); break;
       case "insert": {
-        let i = norm(a);
-        i = Math.max(0, Math.min(i, n));
-        t.splice(i, 0, b); r = ok(null); break;
+        const at = Math.max(0, Math.min(norm(first), size));
+        list.splice(at, 0, second); result = ok(null); break;
       }
       case "remove": {
-        const i = t.indexOf(a);
-        if (i < 0) r = bad("ValueError: list.remove(x): x not in list");
-        else { t.splice(i, 1); r = ok(null); }
+        const at = list.indexOf(first);
+        if (at < 0) result = bad("ValueError: list.remove(x): x not in list");
+        else { list.splice(at, 1); result = ok(null); }
         break;
       }
       case "pop": {
-        if (n === 0) { r = bad("IndexError: pop from empty list"); break; }
-        const i = args.length ? norm(a) : n - 1;
-        if (i < 0 || i >= n) { r = bad("IndexError: pop index out of range"); break; }
-        r = ok(t.splice(i, 1)[0]); r.items = t; break;
+        // pop() takes the last item; pop(i) takes item i.
+        if (size === 0) { result = bad("IndexError: pop from empty list"); break; }
+        const at = args.length ? norm(first) : size - 1;
+        if (at < 0 || at >= size) { result = bad("IndexError: pop index out of range"); break; }
+        result = ok(list.splice(at, 1)[0]); break;
       }
-      case "sort": t.sort(function (x, y) { return x - y; }); r = ok(null); break;
-      case "reverse": t.reverse(); r = ok(null); break;
-      case "len": r = ok(n); break;
-      case "in": r = ok(t.indexOf(a) >= 0); break;
+      case "sort": list.sort(function (x, y) { return x - y; }); result = ok(null); break;
+      case "reverse": list.reverse(); result = ok(null); break;
+      case "len": result = ok(size); break;
+      case "in": result = ok(list.indexOf(first) >= 0); break;
       case "index": {
-        const i = t.indexOf(a);
-        r = i < 0 ? bad("ValueError: " + a + " is not in list") : ok(i); break;
+        const at = list.indexOf(first);
+        result = at < 0 ? bad("ValueError: " + first + " is not in list") : ok(at); break;
       }
-      default: r = bad("Unknown operation");
+      default: result = bad("Unknown operation");
     }
-    r.code = codeFor(op, args, name);
-    return r;
+    result.code = codeFor(op, args, name);
+    return result;
   }
 
-  const OPS = {
-    get:     { label: "name[i]",            args: ["i"],      code: function (n, x) { return n + "[" + x[0] + "]"; } },
-    set:     { label: "name[i] = v",        args: ["i", "v"], code: function (n, x) { return n + "[" + x[0] + "] = " + x[1]; } },
-    append:  { label: "name.append(v)",     args: ["v"],      code: function (n, x) { return n + ".append(" + x[0] + ")"; } },
-    insert:  { label: "name.insert(i, v)",  args: ["i", "v"], code: function (n, x) { return n + ".insert(" + x[0] + ", " + x[1] + ")"; } },
-    remove:  { label: "name.remove(v)",     args: ["v"],      code: function (n, x) { return n + ".remove(" + x[0] + ")"; } },
-    pop:     { label: "name.pop()",         args: [],         code: function (n) { return n + ".pop()"; } },
-    popi:    { label: "name.pop(i)",        args: ["i"],      code: function (n, x) { return n + ".pop(" + x[0] + ")"; } },
-    sort:    { label: "name.sort()",        args: [],         code: function (n) { return n + ".sort()"; } },
-    reverse: { label: "name.reverse()",     args: [],         code: function (n) { return n + ".reverse()"; } },
-    len:     { label: "len(name)",          args: [],         code: function (n) { return "len(" + n + ")"; } },
-    in:      { label: "v in name",          args: ["v"],      code: function (n, x) { return x[0] + " in " + n; } },
-    index:   { label: "name.index(v)",      args: ["v"],      code: function (n, x) { return n + ".index(" + x[0] + ")"; } }
+  // The line of Python for each operation, given the list's name and the arguments.
+  const CODE = {
+    get:     function (n, x) { return n + "[" + x[0] + "]"; },
+    set:     function (n, x) { return n + "[" + x[0] + "] = " + x[1]; },
+    append:  function (n, x) { return n + ".append(" + x[0] + ")"; },
+    insert:  function (n, x) { return n + ".insert(" + x[0] + ", " + x[1] + ")"; },
+    remove:  function (n, x) { return n + ".remove(" + x[0] + ")"; },
+    pop:     function (n, x) { return n + ".pop(" + (x.length ? x[0] : "") + ")"; },
+    sort:    function (n) { return n + ".sort()"; },
+    reverse: function (n) { return n + ".reverse()"; },
+    len:     function (n) { return "len(" + n + ")"; },
+    in:      function (n, x) { return x[0] + " in " + n; },
+    index:   function (n, x) { return n + ".index(" + x[0] + ")"; }
   };
   function codeFor(op, args, name) {
-    if (op === "pop" && args.length) return OPS.popi.code(name, args);
-    return OPS[op] ? OPS[op].code(name, args) : "";
+    return CODE[op] ? CODE[op](name, args) : "";
   }
+
+  // The menu. pop appears twice, without and with an index; both run the same op.
+  const MENU = [
+    { op: "get",     label: "name[i]",           args: ["i"] },
+    { op: "set",     label: "name[i] = v",       args: ["i", "v"] },
+    { op: "append",  label: "name.append(v)",    args: ["v"] },
+    { op: "insert",  label: "name.insert(i, v)", args: ["i", "v"] },
+    { op: "remove",  label: "name.remove(v)",    args: ["v"] },
+    { op: "pop",     label: "name.pop()",        args: [] },
+    { op: "pop",     label: "name.pop(i)",       args: ["i"] },
+    { op: "sort",    label: "name.sort()",       args: [] },
+    { op: "reverse", label: "name.reverse()",    args: [] },
+    { op: "len",     label: "len(name)",         args: [] },
+    { op: "in",      label: "v in name",         args: ["v"] },
+    { op: "index",   label: "name.index(v)",     args: ["v"] }
+  ];
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { listOp: listOp, pyRepr: pyRepr };
@@ -110,14 +125,14 @@
     const strip = el("div", "lp-strip");
     const controls = el("div", "lp-controls");
     const sel = el("select");
-    Object.keys(OPS).forEach(function (k) {
-      const o = el("option", null, OPS[k].label.replace(/name/g, name)); o.value = k; sel.append(o);
+    MENU.forEach(function (entry, at) {
+      const option = el("option", null, entry.label.replace(/name/g, name)); option.value = String(at); sel.append(option);
     });
-    const iBox = el("label", "lp-arg"); const iIn = el("input"); iIn.value = "0";
-    iBox.append("i = ", iIn);
-    const vBox = el("label", "lp-arg"); const vIn = el("input"); vIn.value = "85";
-    vBox.append("v = ", vIn);
-    [iIn, vIn].forEach(function (x) { x.type = "text"; x.inputMode = "numeric"; x.size = 4; });
+    const iBox = el("label", "lp-arg"); const iInput = el("input"); iInput.value = "0";
+    iBox.append("i = ", iInput);
+    const vBox = el("label", "lp-arg"); const vInput = el("input"); vInput.value = "85";
+    vBox.append("v = ", vInput);
+    [iInput, vInput].forEach(function (input) { input.type = "text"; input.inputMode = "numeric"; input.size = 4; });
     const run = el("button", "lp-run", "Run");
     const reset = el("button", "lp-reset", "Reset");
     controls.append(sel, iBox, vBox, run, reset);
@@ -149,9 +164,9 @@
     }
 
     function syncArgs() {
-      const k = sel.value;
-      iBox.hidden = OPS[k].args.indexOf("i") < 0;
-      vBox.hidden = OPS[k].args.indexOf("v") < 0;
+      const need = MENU[Number(sel.value)].args;
+      iBox.hidden = need.indexOf("i") < 0;
+      vBox.hidden = need.indexOf("v") < 0;
     }
 
     function exec(op, args) {
@@ -182,15 +197,13 @@
     }
 
     run.addEventListener("click", function () {
-      const k = sel.value;
-      const need = OPS[k].args;
-      const vals = need.map(function (a) { return a === "i" ? iIn.value : vIn.value; }).map(function (s) { return s.trim(); });
+      const entry = MENU[Number(sel.value)];
+      const vals = entry.args.map(function (arg) { return (arg === "i" ? iInput.value : vInput.value).trim(); });
       if (vals.some(function (s) { return !/^-?\d+$/.test(s); })) {
         log.prepend(el("div", "lp-entry bad", "Use whole numbers for i and v in this playground."));
         return;
       }
-      const nums = vals.map(Number);
-      exec(k === "popi" ? "pop" : k, nums);
+      exec(entry.op, vals.map(Number));
     });
     reset.addEventListener("click", function () { items = start.slice(); log.replaceChildren(); drawStrip(false); });
     sel.addEventListener("change", syncArgs);

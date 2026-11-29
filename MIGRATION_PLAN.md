@@ -130,7 +130,7 @@ Every chapter is assigned reading in at least one course, so all of them start a
 
 **Companion notebooks** (`notebooks/examples/`, 36 files) go to `paths/<path>/notebooks/<slug>.ipynb`, one per lesson, matching the template's `notebook:` link. Six other files there need a decision:
 
-- `example_notebook` and `example_homework_notebook` are used by the week 2 deck and lab, and `my_first_script.py` by `04-jupyter`. They move with stage 2 of the wrangling path.
+- `example_notebook` and `example_homework_notebook` are used by the week 2 deck and lab, and moved to `paths/wrangling/notebooks/`. `my_first_script.py` was used by `04-jupyter`; stage 2 removed it, since the Jupyter Notebooks lesson now writes its own script with `%%writefile`.
 - `tutorial_deep_learning_basics` is linked from `33-modern-ml-algorithms` and the module 14 overview. It becomes an extension lesson in ml stage 7, marked `slow` (decision 9).
 - `wk03_data_detective` and `wk04_data_detective` aren't referenced anywhere, so they stay behind (decision 3).
 

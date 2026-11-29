@@ -255,7 +255,7 @@ class Builder:
             elif kind == "raw":
                 m = re.search(r'class="([\w-]+)"', b[1])
                 if m:
-                    name = WIDGET_NAMES.get(m.group(1), "interactive example")
+                    name = WIDGET_NAMES.get(m.group(1), "example")
                     self.md(f"The lesson has an interactive {name} for this idea. "
                             f"[Open it in the lesson]({self.url}#{slug(section)}) to try it.")
             elif kind == "div" and "notebook-only" in b[1]:
