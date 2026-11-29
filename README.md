@@ -39,6 +39,7 @@ To add a lesson, copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its 
 ## Documentation
 
 - Vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
+- Migration plan and style guides: [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md), [`STYLE_GUIDE.md`](STYLE_GUIDE.md), [`SLIDE_STYLE_GUIDE.md`](SLIDE_STYLE_GUIDE.md)
 - Structural decisions: [`CHANGELOG.md`](CHANGELOG.md) and [`docs/adr/`](docs/adr/)
 - Agent workflow configuration: [`docs/agents/`](docs/agents/)
 
