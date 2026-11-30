@@ -2,8 +2,7 @@
 // real pandas. subset-explorer.cases.json holds the lines to run on planes8;
 // subset-explorer.expected.json holds what pandas 2.3 gave for them (a
 // DataFrame's index and columns, a Series' or value's repr, or the error's last
-// line). After adding cases, re-record the expected output with the command at
-// the top of subset_reference.py.
+// line). After adding cases, re-record the expected output with `make widget-fixtures`.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const W = require("../../paths/wrangling/widgets/subset-explorer.js");

@@ -1,8 +1,7 @@
 """Run the subsetting explorer's test cases in real pandas and print what happened.
 
-Usage (from the repo root):
-  uv run --project paths/wrangling python -I tests/widgets/subset_reference.py \
-    tests/widgets/subset-explorer.cases.json > tests/widgets/subset-explorer.expected.json
+Usage: python tests/widgets/subset_reference.py tests/widgets/subset-explorer.cases.json
+`make widget-fixtures` runs it from the repo root and saves subset-explorer.expected.json.
 
 Builds planes8 the way the Subsetting Data lesson does, then evaluates each case.
 A DataFrame is recorded as its index and columns, a Series or a single value as

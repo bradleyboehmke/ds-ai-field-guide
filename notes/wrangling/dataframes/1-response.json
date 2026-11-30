@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport pandas as pd\n\ncolleges = pd.read_csv('data/colleges.csv')\n\n# Make ipeds_id the index (set_index returns a new DataFrame, so reassign it)\ncolleges = colleges.set_index('ipeds_id')\n\n# The University of Cincinnati's row\nuc = colleges.loc[201885]\nprint(uc)\n\n# Its number of cases\nprint(uc['cases'])\n\n# Or in one step\nprint(colleges.loc[201885, 'cases'])\n```\n\nI haven't run this against your file, so the output is untested.\n\n- `set_index('ipeds_id')` moves `ipeds_id` out of the columns and into the index. Pass `drop=False` if you also want to keep it as a column.\n- `.loc[201885]` looks up a row by its index label. If the ID is unique, you get a Series: one value per remaining column. If the ID appears on several rows, you get a DataFrame.\n- To always get a one-row DataFrame, use double brackets: `colleges.loc[[201885]]`.\n- If `.loc[201885]` raises a `KeyError`, check `colleges.index.dtype`. If the IDs loaded as strings, look up `'201885'` instead. If they loaded as floats because of missing values, `201885` should still match, but `201885.0` is the exact label.\n- You can check that the IDs are unique with `colleges.index.is_unique`."
+}

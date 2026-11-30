@@ -41,6 +41,7 @@ WIDGET_NAMES = {
     "expand-cards": "set of cards with examples",
     "run-order": "run-order explorer",
     "markdown-practice": "Markdown practice box",
+    "dataframe-explorer": "DataFrame explorer",
     "subset-explorer": "subsetting explorer",
 }
 
@@ -165,10 +166,9 @@ class Builder:
     def md(self, text):
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
-    @staticmethod
-    def repo_data(text):
+    def repo_data(self, text):
         # Lessons read 'data/<file>' from the repo root; a notebook in Colab has no repo, so it
-        # reads the same file from GitHub instead. Used for code cells and answer code.
+        # reads the same file from GitHub instead.
         return re.sub(r"""(['"])data/([\w./-]+)\1""",
                       lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
                       if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
@@ -184,7 +184,7 @@ class Builder:
         parts = []
         for b in blocks:
             if b[0] == "fence":
-                parts.append("```python\n" + self.repo_data(b[2]) + "\n```")
+                parts.append("```python\n" + self.repo_data(b[2]) + "\n```")   # answers get pasted into cells
             elif b[0] == "para":
                 parts.append(self.md_text(b[1]))
             elif b[0] == "list":

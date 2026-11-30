@@ -5,365 +5,559 @@ tier: "core"
 stage: 3
 order: 2
 prerequisites:
-  - text: "Importing Data and Exploring Pandas DataFrames"
+  - text: "Importing Data"
     href: importing-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb"
+resources:
+  - widgets/dataframe-explorer.js
+  - widgets/dataframe-explorer.css
 ---
 
-Imagine you’ve just imported a new airline dataset into Python. It includes hundreds of rows listing airline names and their carrier codes. Your manager asks, “Can you quickly pull a list of all airline names? And which carrier code has the longest name?” Before you can answer, you need to understand what’s inside that DataFrame.
-
-In the previous chapter, we focused on how to import datasets into Python using Pandas — a crucial first step in any data analysis workflow. Now that we can get data into Python, we need to understand what we’re actually working with. This chapter takes a closer look at Pandas **DataFrames** and their building blocks, the **Series**.
-
-By deepening your understanding of the DataFrame structure and how to access and manipulate data within it, you’ll build a foundation for future chapters focused on cleaning, transforming, and analyzing real-world data.
-
-By the end of this chapter, you will be able to:
-
-* Explain the difference between DataFrames and Series
-* Access and manipulate data within DataFrames and Series
-* Set and manipulate index values
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Dataframes Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb).
+::: {.callout-tip title="In short"}
+A DataFrame is a table with labels on two edges: column names across the top, and an index down the side. Each column is a Series, a single run of values with one data type that keeps the DataFrame's index, and a row you pull out comes back as a Series too. Knowing which one you have tells you which methods will work, and a good index lets you look rows up by a label you choose, such as an airline's code. The catch is that pandas doesn't check your labels: an index can repeat a label, and `201885` won't find a label stored as the text `'201885'`.
 :::
-
-To illustrate our points throughout this lesson, we'll use the following [airlines data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airlines.csv) which includes the name of the airline carrier and the airline carrier code:
 
 ```{python}
 #| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
+# Show only the last line of each error. pandas' full tracebacks run through its
+# own source files, which would print this machine's install path on the page.
+%xmode Minimal
 ```
 
+## What's inside a DataFrame
+
+In [Importing Data](importing-data.qmd) you loaded files into DataFrames and looked at them with `.head()`, `.shape` and `.info()`. This lesson opens one up. Let's use the [airlines data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airlines.csv), which has 16 airlines, each with its carrier code and full name:
+
 ```{python}
+#| label: load-airlines
 import pandas as pd
 
-df = pd.read_csv('../data/airlines.csv')
-df.head()
+airlines = pd.read_csv('data/airlines.csv')
+airlines.head()
 ```
 
-## Understanding the DataFrame Structure
+A **DataFrame** is a table of rows and columns with labels on two edges. The column names run across the top. The **index** runs down the left: one label for each row, here the numbers 0 to 15. Each column is a **Series**, a single column of values together with the index that labels them:
 
-A DataFrame is a two-dimensional, labeled data structure—similar to a table in Excel or a SQL database—that is used to store and manipulate structured data. You can think of it as a spreadsheet-like object where the data is organized into rows and columns.
+![](images/dataframes-anatomy.svg){fig-alt="The first four rows of the airlines DataFrame: an index of 0 to 3 down the left, and the columns carrier and name. airlines['name'] pulls out the name column as a Series: the same index labels 0 to 3, the four airline names, and Name: name, dtype: object underneath."}
 
-Each column in a DataFrame is actually a special type of object in Pandas called a **Series**. A Series is a one-dimensional array-like object that holds data and a corresponding index for labeling each entry. While the concept of a Series might be new to you, it’s fundamental to how Pandas works under the hood. Understanding how Series operate is essential because much of your interaction with DataFrames involves accessing and manipulating individual Series.
-
-```{python}
-df.info()
-df.shape
-```
-
-### Knowledge Check
-
-::: {.callout}
-## Exploring Airport Data
-
-Download and import the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) into a DataFrame called `airports`.
-
-1. How many rows and columns are in the dataset? Use `.shape` and `.info()` to help.
-2. What are the column names and data types? Are any surprising?
-3. Try printing the first 5 and last 5 rows using `.head()` and `.tail()`. What types of data does this dataset contain?
-
-:::
-
-## Series: The Building Blocks of DataFrames
+Prefer video? This walkthrough covers Series as the building blocks of DataFrames.
 
 {{< video https://www.youtube.com/embed/geuxCNnBl48?si=3v1yhadM-aH9iFFf >}}
 
-Columns (and rows) of a DataFrame are actually Series objects. A **Series** is a one-dimensional labeled array capable of holding any data type — such as integers, strings, or even objects. You can think of it as a single column of data with a label on every entry. When you select a single column from a DataFrame, Pandas returns that column as a Series object.
+Put a column name in square brackets to get that column as a Series:
 
-::: {#fig-series}
-![Example Series](images/series-illustration.png){width="80%"}
+```{python}
+#| label: column-series
+airlines['name']
+```
 
-Source: [Python Programming for Data Science](https://www.tomasbeuzen.com/python-programming-for-data-science)
+Notice the index on the left: it's the DataFrame's index, carried along. The last line says where the Series came from (`Name: name`) and its data type (`dtype: object`), which is what pandas calls text.
+
+`type()` tells you which kind of object you have, and `.shape` gives its size. A DataFrame has two dimensions, rows and columns. A Series has one, so its shape is a tuple with one number:
+
+```{python}
+#| label: type-shape
+print(type(airlines))
+print(type(airlines['name']))
+print(airlines.shape)
+print(airlines['name'].shape)
+```
+
+The comma in `(16,)` is how Python writes a tuple with one item, the same tuples from [Data Structures](data-structures.qmd#tuples).
+
+A row comes out as a Series too. `.loc[]` looks a row up by its index label. [Subsetting Data](subsetting-data.qmd) covers it properly; for now, here's row 7:
+
+```{python}
+#| label: row-series
+airlines.loc[7]
+```
+
+A row holds one value from each column, so this Series's index is the column names, and its Name is the row's label, 7.
+
+::: {.notebook-only}
+**Try it:** change `7` to `15`. Which airline is the last row?
+
+**Your turn:** load the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) into `airports`, with the same `pd.read_csv()` line as the airlines but the file `airports.csv`. Pull out its `alt` column (each airport's altitude in feet), and print the column's type and shape.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+airports = pd.read_csv('data/airports.csv')
+print(type(airports['alt']))   # a Series
+print(airports['alt'].shape)   # (1458,): one value for each airport
+```
+:::
 :::
 
-You can extract a Series using bracket notation with the column name:
+Try it in the explorer below, which holds the same 16 airlines. Before each click, predict the index of what comes back. Click a column name, then a row label. Then click the button to make `carrier` the index ([The index](#the-index), below, explains it), and click the same row and the `name` column again.
 
-```{python}
-carrier_column = df['carrier']
-carrier_column
+```{=html}
+<link rel="stylesheet" href="widgets/dataframe-explorer.css">
+<div class="dataframe-explorer" data-name="airlines" data-index-col="carrier" data-csv="carrier,name&#10;9E,Endeavor Air Inc.&#10;AA,American Airlines Inc.&#10;AS,Alaska Airlines Inc.&#10;B6,JetBlue Airways&#10;DL,Delta Air Lines Inc.&#10;EV,ExpressJet Airlines Inc.&#10;F9,Frontier Airlines Inc.&#10;FL,AirTran Airways Corporation&#10;HA,Hawaiian Airlines Inc.&#10;MQ,Envoy Air&#10;OO,SkyWest Airlines Inc.&#10;UA,United Air Lines Inc.&#10;US,US Airways Inc.&#10;VX,Virgin America&#10;WN,Southwest Airlines Co.&#10;YV,Mesa Airlines Inc."></div>
+<script src="widgets/dataframe-explorer.js"></script>
 ```
 
-This looks very much like a column of data — and it is — but under the hood, it’s a different type of object than the full DataFrame:
+## Working with a Series
 
-```{python}
-type(carrier_column)
-```
-
-This confirms that what you extracted is a `Series`. You can verify its one-dimensional nature with:
-
-```{python}
-carrier_column.shape  # One dimension (just the number of rows)
-```
-
-Compare this with the shape of the full DataFrame, which has both rows and columns:
-
-```{python}
-df.shape  # Two dimensions (rows, columns)
-```
-
-It’s important to be familiar with Series because they are fundamentally the core of DataFrames.
-
-::: {#fig-dataframes}
-![Example DataFrame](images/dataframe-illustration.png){width="80%"}
-
-Source: [Python Programming for Data Science](https://www.tomasbeuzen.com/python-programming-for-data-science)
-:::
-
-Understanding this distinction is important, because many of the functions and behaviors available to Series differ from those of DataFrames. As we continue working with data, we’ll frequently switch between viewing data as Series and viewing it as part of a full DataFrame.
-
-Interestingly, when you extract a single row using `.loc[]`, Pandas also returns a Series. In that case, the index of the Series becomes the column names of the original DataFrame:
-
-::: {.callout-note}
-`.loc[]` is an accessor that allows us to retrieve rows and columns by labels. We'll explore accessors more in the next chapter, but for now, just know we're using it here to get the first row of the DataFrame.
-:::
-
-```{python}
-first_row = df.loc[0]  # Using .loc to access the first row of the DataFrame
-type(first_row)        # pandas.core.series.Series
-```
-
-This reinforces the idea that both columns and rows, when isolated, are treated as Series.
-
-Another difference lies in the methods available to each. Series come with some specialized methods, such as `.to_list()`, which converts the data to a basic Python list. This method is not available on DataFrames:
-
-```{python}
-carrier_column.to_list()  # works
-```
-
-```{python}
-#| error: true
-# This will raise an error
-df.to_list()
-```
-
-::: {.callout-tip}
-As you continue through this book, you'll learn many methods that apply specifically to either Series or DataFrames, and some that work on both. Becoming familiar with the structure of each will help you develop the intuition to choose and apply the right methods in the right context.
-:::
-
-Finally, Series tend to print more compactly and are useful when you're only interested in a single set of values — like a single variable or row. Their lightweight format makes them a convenient choice in many day-to-day data tasks. 
-
-### Knowledge Check
-
-::: {.callout}
-## Digging into Columns and Rows
-
-Using the `airports` DataFrame:
-
-1. Select the `alt` column and assign it to a variable called `altitudes`. What type of object is `altitudes`?
-2. Use `type()` and `.shape` to confirm it's a Series and check its dimensionality.
-3. Extract the first row using `.loc[0]`. What type of object is this? What is its index made up of?
-4. Compare the output of `airports["alt"]` and `airports[["alt"]]`. What do you think is the difference between the two?
-5. Try calling `.to_list()` on both the `airports["alt"]` and `airports[["alt"]]` objects. What happens?
-6. What happens if you try using dot notation like `airports.alt`? When does this work vs. when could you see this failing?
-:::
-
-## Creating and Indexing a Series
+Prefer video? This one covers making a Series and its index.
 
 {{< video https://www.youtube.com/embed/mJ3dAY3QYiw?si=Si83kRM56S0g9eZ0 >}}
 
-First, let’s create our own Series object from scratch – they don’t always need to come from a DataFrame. Here, we pass a list in as an argument and it will be converted to a Series:
+A Series doesn't have to come from a DataFrame. Give `pd.Series()` a list and it makes one. Let's use the five daily highs from [Data Structures](data-structures.qmd#lists), and label each with its day:
 
 ```{python}
-s = pd.Series([10, 20, 30, 40, 50])
-s
+#| label: series-create
+temps = pd.Series([79, 83, 81, 89, 78], index=['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])
+temps
 ```
 
-This gives us a one-dimensional structure that prints a little differently than a DataFrame. There are three main parts of the Series to pay attention to:
+A Series has three parts: its values (79, 83 and so on), its index (the days), and its **dtype**, the one data type all its values share. Here it's `int64`, pandas' name for whole numbers. Leave out `index=` and pandas numbers the values from 0, the way it numbered the airlines.
 
-* **The values** (10, 20, 30…)
-* **The dtype**, short for data type (in this case, `int64`)
-* **The index** (0, 1, 2… by default)
+A Series works a bit like a list and a bit like a dictionary. It keeps its values in order, like a list, and you can look one up by its label, like a dictionary key. It also has methods for whole columns of numbers:
 
-Values are fairly self-explanatory — they’re the list elements we passed in. The data type describes what kind of values are being stored (numbers, strings, etc.). Series are often homogeneous — holding only one data type — though technically they can hold a mix (which we’ll avoid for clarity).
-
-The **index** is where things get more interesting. Every Series has an index, which functions much like the keys in a dictionary — each label maps to a value. By default, Pandas assigns numeric labels starting at 0:
-
-```{python}
-s.index  # Default index (RangeIndex)
-s
-```
-
-But we can change the index to be more meaningful. For example, we could relabel the values using letters:
-
-```{python}
-s.index = ['a', 'b', 'c', 'd', 'e']
-s
-```
-
-Now, if we want to access the value `40`, we can do so by label:
-
-```{python}
-s['d']
-```
-
-This flexibility is powerful. Recall how rows in a DataFrame are also Series. Let’s revisit our airline DataFrame:
-
-```{python}
-df.head()
-```
-
-If we extract the first row using `.loc[0]`, we get:
-
-```{python}
-first_row = df.loc[0]
-first_row
-```
-
-Here, the index labels of the Series are the original column names:
-
-```{python}
-first_row['carrier']  # returns '9E'
-```
-
-This demonstrates how Series behave consistently whether they're extracted from columns, rows, or created from scratch. Understanding indexing will help you fluently navigate, reshape, and analyze your data as we move forward.
-
-### Knowledge Check
-
-::: {.callout}
-## Build Your Own Series
-
-1. Create a Series with the following values: `[33, 64, 77, 22, 51]`. Assign it to `temps`.
-2. What are the index labels? What is the data type?
-3. Change the index to letters: `['a', 'b', 'c', 'd', 'e']`.
-4. What value is associated with the label `'c'`?
-5. Reassign the index back to numbers. What’s one reason you might prefer named indexes over numbers?
-
+::: {.op-tiles}
+- `temps['Thu']` `89` look up by label
+- `temps.max()` `89` largest value
+- `temps.idxmax()` `'Thu'` label of the largest
+- `temps.mean()` `82.0` average
+- `temps.to_list()` `[79, 83, 81, 89, 78]` a plain list
 :::
 
-## Indexing in DataFrames
-
-{{< video https://www.youtube.com/watch?v=7qGoubP8trA\&t=1s >}}
-
-It’s not just Series that have indexes! DataFrames have them too. Take a look at the carrier DataFrame again and note the bold numbers on the left.
-
 ```{python}
-df.head()
+#| label: series-methods
+print(temps['Thu'])
+print(temps.max(), temps.idxmax())
+print(temps.mean())
+print(temps.to_list())
 ```
 
-These numbers are an index, just like the one we saw on our example Series. And DataFrame indexes support similar functionality.
+Notice `temps.idxmax()`. It answers "which day?" with the label, not a position, because the index travels with the values.
+
+### One dtype for the whole Series
+
+A Series stores all its values as one type, so a single odd value changes the dtype for all of them. One decimal makes every value a float, and one string makes the whole Series `object`:
 
 ```{python}
-# Our index is a range from 0 (inclusive) to 16 (exclusive).
-df.index
+#| label: dtype-mix
+print(pd.Series([79, 83.5]).dtype)
+print(pd.Series([79, '83']).dtype)
 ```
 
-When loading in a DataFrame, the default index will always be 0 to N-1, where N is the number of rows in your DataFrame. This is called a `RangeIndex`. Selecting individual rows by their index can also be done with the `.loc` accessor.
+An `object` Series of numbers and text doesn't do math the way you'd expect. Asking for the largest value compares a number with a string, and Python refuses:
 
 ```{python}
-# Get the row at index 4 (the fifth row).
-df.loc[4]
+#| label: dtype-error
+#| error: true
+pd.Series([79, '83']).max()
 ```
 
-As with Series, DataFrames support reassigning their index. However, with DataFrames it often makes sense to change one of your columns into the index. This is analogous to a primary key in relational databases: a way to rapidly look up rows within a table.
+When a column you expected to be numbers shows `dtype: object`, look for the one value that isn't a number. You'll meet a real one in AI in practice.
 
-In our case, maybe we will often use the carrier code (`carrier`) to look up the full name of the airline. In that case, it would make sense to set the carrier column as our index.
+Series and DataFrames don't share every method. `.to_list()` works on a Series, which is one run of values, but a DataFrame has no single list to give back:
 
 ```{python}
-df = df.set_index('carrier')
-df.head()
+#| label: df-to-list
+#| error: true
+airlines.to_list()
 ```
 
-Now the RangeIndex has been replaced with a more meaningful index, and it’s possible to look up rows of the table by passing a carrier code to the `.loc` accessor.
+Read the error's last line: `'DataFrame' object has no attribute 'to_list'`. When a method you've seen work suddenly fails like this, check with `type()` whether you have a Series or a DataFrame.
 
-```{python}
-df.loc['AA']
+::: {.notebook-only}
+**Try it:** change `79` to `90` in `temps`. Predict `temps.idxmax()` before you run it.
+
+**Your turn:** make a Series called `visitors` from `[33, 64, 77, 22, 51]`, with the index `['Mon', 'Tue', 'Wed', 'Thu', 'Fri']`. Print the total number of visitors and the busiest day.
+
+```python
+# Your code here
 ```
 
-::: {.callout-warning}
-Pandas does not require that indexes have unique values (that is, no duplicates) although many relational databases do have that requirement of a primary key. This means that it is *possible* to create a non-unique index, but highly inadvisable. Having duplicate values in your index can cause unexpected results when you refer to rows by index – but multiple rows have that index. Don’t do it if you can help it!
+::: {.answer}
+```python
+visitors = pd.Series([33, 64, 77, 22, 51], index=['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])
+print(visitors.sum())      # 247
+print(visitors.idxmax())   # Wed
+```
+:::
 :::
 
-When starting to work with a DataFrame, it’s often a good idea to determine what column makes sense as your index and to set it immediately. This will make your code nicer – by letting you directly look up values with the index – and also make your selections and filters faster, because Pandas is optimized for operations by index. If you want to change the index of your DataFrame later, you can always `reset_index` (and then assign a new one).
+## The index
+
+Prefer video? This one covers indexes in DataFrames.
+
+{{< video https://www.youtube.com/watch?v=7qGoubP8trA >}}
+
+Every Series and every DataFrame has an index. When you load a file, pandas gives the rows a **RangeIndex**, the numbers from 0 up to, but not including, the number of rows:
 
 ```{python}
-df.head() # DataFrame with carrier as the index
+#| label: range-index
+airlines.index
 ```
 
+Numbers work, but they don't mean anything. The labels you'll actually want to look up by are often already a column. Here, it's the carrier code: if you know `AA`, you want American Airlines without finding out it's row 1. `.set_index()` turns a column into the index.
+
+It gives back a new DataFrame, though, and leaves the original alone. Run it on its own and nothing changes:
+
 ```{python}
-df = df.reset_index() # resetting the index to be 0:n-1
-df.head()
+#| label: set-index-not-saved
+airlines.set_index('carrier')   # builds a new DataFrame, which isn't saved
+print(airlines.index)
 ```
 
-::: {.callout-warning}
-Avoid non-unique indexes — they can lead to ambiguous behavior!
-:::
-
-### Knowledge Check
-
-::: {.callout}
-## Working with DataFrame Indexes
-
-1. What kind of index does the `airports` DataFrame currently use? Use `.index` to explore.
-2. Is this a good index? Why or why not?
-3. Set the `faa` column as the new index using `.set_index()`.
-4. Use `.loc` to look up the row for FAA code `'4G0'`. What is the altitude of this airport?
-5. Reset the index. What happens to the `faa` column after you reset it?
-
-:::
-
-
-## Summary
-
-In this chapter, you took your first deep dive into Pandas DataFrames — the central data structure for data analysis in Python. You learned that a DataFrame is essentially a table of data, where each column is a one-dimensional object called a Series. While Series and DataFrames are closely related, they behave differently and support different operations, and it's important to recognize which you're working with.
-
-You also saw how to create Series objects manually and explored the concept of indexing — both in Series and in DataFrames. Indexing allows you to label and quickly access specific rows or columns, and gives structure to your data. We covered how to extract single rows and columns (which are treated as Series), how to interpret data types (dtype), and how to assign or reset index values.
-
-Finally, you learned that Pandas provides accessors like .loc for retrieving data by label, and that setting a meaningful index can make your code more readable and efficient. As we continue through the book, you'll see more examples of these techniques in action, and you'll build the intuition for when and how to apply them in your own data projects.
-
-| Concept   | What it is       | Example                      |
-| --------- | ---------------- | ---------------------------- |
-| DataFrame | 2D table of data | `df.head()`                  |
-| Series    | 1D column/row    | `df['carrier']`, `df.loc[0]` |
-| Index     | Labels for rows  | `df.set_index('carrier')`    |
-
-In the next chapter, you’ll begin working with real-world messy data — and the skills you learned here will make that much easier to manage.
-
-## Exercise: Exploring COVID-19 Data in Colleges
-
-In the previous chapter's exercise, you imported COVID-19 data related to U.S. colleges and universities using the New York Times dataset. Let’s now build on that by exploring and interacting with the structure of the DataFrame.
-
-You can access the data again from this link:
-[https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv](https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv)
-
-::: {.callout collapse="true"}
-## Step 1: Load the data
+The index is still the RangeIndex. To keep the change, assign the result back to the name:
 
 ```{python}
-#| eval: false
+#| label: set-index
+airlines = airlines.set_index('carrier')
+airlines.head()
+```
+
+The carrier codes are now the row labels, and `carrier` is no longer one of the columns. `.loc[]` now takes a carrier code:
+
+```{python}
+#| label: loc-carrier
+airlines.loc['AA']
+```
+
+Labels are exact, like dictionary keys. The carrier codes are in capitals, so a lowercase code isn't a label at all:
+
+```{python}
+#| label: loc-keyerror
+#| error: true
+airlines.loc['aa']
+```
+
+The error is a `KeyError` naming the label it couldn't find. To undo `.set_index()`, use `.reset_index()`. It moves the index back into a column and brings back the RangeIndex:
+
+```{python}
+#| label: reset-index
+airlines = airlines.reset_index()
+airlines.columns
+```
+
+::: {.notebook-only}
+**Try it:** run `airlines.set_index('name').loc['Envoy Air']`. What comes back, and what's its index?
+:::
+
+### When a label repeats
+
+A good index has a different label for every row. pandas doesn't require that, so check it with `.index.is_unique`. The [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) shows what happens when the labels aren't unique. Its airport names look like an index, but some names belong to more than one airport:
+
+```{python}
+#| label: repeat-label
+airports = pd.read_csv('data/airports.csv')
+by_name = airports.set_index('name')
+print(by_name.index.is_unique)
+by_name.loc['All Airports']
+```
+
+Three rows share the name "All Airports": the groups of airports for Chicago, New York and Washington. So `.loc` gives back a DataFrame of all three, not a Series. Code that expects one row gets three, and code that worked on every other name can break on this one. Before you set an index, check that it's unique. The airports' FAA codes are: `airports.set_index('faa').index.is_unique` is `True`.
+
+::: {.notebook-only}
+**Your turn:** make the FAA code the index of `airports`, confirm it's unique, and print the altitude of the airport with code `'4G0'`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+by_faa = airports.set_index('faa')
+print(by_faa.index.is_unique)       # True
+print(by_faa.loc['4G0', 'alt'])     # 1187
+```
+
+`.loc[label, column]` gives one value. [Subsetting Data](subsetting-data.qmd) covers it.
+:::
+:::
+
+::: {.callout-ai title="Asking AI to look rows up by ID"}
+When you ask an assistant to set an index or look up a row, paste the output of `df.dtypes` and `df.head()` along with your question. An assistant can't see your file, so it guesses each column's type from its name, and an ID column that holds text looks just like one that holds numbers. Then check the index with `.index.is_unique` before you rely on its answer.
+:::
+
+## Putting it together
+
+Let's answer two questions a manager might ask about the airlines: give me all the airline names, and which carrier has the longest name?
+
+```{python}
+#| label: putting-it-together
+airlines = pd.read_csv('data/airlines.csv').set_index('carrier')
+
+names = airlines['name']           # a Series, indexed by carrier code
+print(names.to_list())             # every name, as a plain list
+
+name_lengths = names.str.len()     # the number of characters in each name
+print(name_lengths.idxmax(), name_lengths.max())
+print(names.loc['FL'])
+```
+
+Read it from the top. `.set_index('carrier')` runs straight after `pd.read_csv()`, so the codes are the index from the start. `airlines['name']` is a Series, so `.to_list()` works on it. `.str.len()` is new: `.str` gives a Series of text the string tools, and `.len()` counts the characters in each value. The result is another Series with the same carrier index, so `.idxmax()` can answer with a carrier code: `FL`, AirTran Airways Corporation, at 27 characters.
+
+::: {.notebook-only}
+**Try it:** replace `.idxmax()` and `.max()` with `.idxmin()` and `.min()`. Which carrier has the shortest name?
+:::
+
+## AI in practice
+
+Let's ask an assistant to set an index on real data and look up one row. The [colleges data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/colleges.csv) is the New York Times count of COVID-19 cases reported by U.S. colleges, one row per college. Each college has an `ipeds_id`, the ID number the U.S. Department of Education gives it. This is public data, so it's fine to paste into an AI tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+**The task.** Here's the prompt, written the way a beginner might write it:
+
+> I'm learning pandas. I loaded the New York Times data on COVID-19 cases at U.S. colleges:
+>
+> ```python
+> import pandas as pd
+> colleges = pd.read_csv('data/colleges.csv')
+> ```
+>
+> The columns are date, state, county, city, ipeds_id, college, cases, cases_2021 and notes. ipeds_id is the federal ID number for each college. I want to look colleges up by their ID. Write code that makes ipeds_id the index, then shows the University of Cincinnati's row (its ID is 201885) and its number of cases.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
 import pandas as pd
 
-url = "https://raw.githubusercontent.com/nytimes/covid-19-data/master/colleges/colleges.csv"
-covid = pd.read_csv(url)
-covid.head()
+colleges = pd.read_csv('data/colleges.csv')
+
+# Make ipeds_id the index (set_index returns a new DataFrame, so reassign it)
+colleges = colleges.set_index('ipeds_id')
+
+# The University of Cincinnati's row
+uc = colleges.loc[201885]
+print(uc)
+
+# Its number of cases
+print(uc['cases'])
+
+# Or in one step
+print(colleges.loc[201885, 'cases'])
+```
+
+It said it hadn't run the code. It explained that `.loc[201885]` gives a Series when the ID is unique and a DataFrame when it repeats, and it added a warning: if `.loc[201885]` raises a `KeyError`, the IDs may have loaded as strings, so check `colleges.index.dtype`.
+
+**The check.** Run it from the top, the way a fresh session would:
+
+```{python}
+#| label: ai-check-run
+#| error: true
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv')
+colleges = colleges.set_index('ipeds_id')
+
+uc = colleges.loc[201885]
+print(uc)
+```
+
+The assistant's own warning came true: `KeyError: 201885`. Its suggested check settles why. `201885` is a number, and the index holds text:
+
+```{python}
+#| label: ai-check-dtype
+print(colleges.index.dtype)
+print(201885 in colleges.index)
+print('201885' in colleges.index)
+```
+
+The ID is there, but as the string `'201885'`, the same mismatch as `'aa'` and `'AA'`.
+
+**The fix.** Every ID in the first rows is a number, so why text? The follow-up asks:
+
+> colleges.loc[201885] raised KeyError: 201885. colleges.index.dtype says object, so the IDs loaded as strings. Every ID I've looked at is a number, so why would pandas read them as strings? How do I find the value that caused it, and what's the right fix?
+
+The reply, recorded from the same conversation, explained that pandas picks one dtype for each column, so a single value that isn't a number makes the whole column `object`. It said it couldn't see the file, so it gave code to find that value: `pd.to_numeric(..., errors='coerce')` tries to turn each label into a number and gives a missing value where it can't. Running it on our data finds one:
+
+```{python}
+#| label: ai-fix-find
+ids = colleges.index.to_series()
+bad = ids[pd.to_numeric(ids, errors='coerce').isna() & ids.notna()]
+bad.value_counts()
+```
+
+The culprit is `laccd`, the ID the data uses for the Los Angeles Community College District. The reply's recommended fix was to keep the IDs as text, on purpose. An ID is a label, not a quantity, so you never add one up. It said to tell `read_csv()` the column's type, the `dtype=` fix from [Importing Data](importing-data.qmd#checking-what-pandas-guessed), and look the ID up in quotes:
+
+```{python}
+#| label: ai-fix-run
+colleges = pd.read_csv('data/colleges.csv', dtype={'ipeds_id': str})
+colleges['ipeds_id'] = colleges['ipeds_id'].str.strip()
+colleges = colleges.set_index('ipeds_id')
+
+colleges.loc['201885']
+```
+
+The plain sanity check is the `college` line: the row is the University of Cincinnati, with 3,288 cases. The `.str.strip()` line removes spaces around each ID in case there are any, and it changes nothing here. The reply also showed a way to keep the IDs as numbers, by treating the odd value as missing. That would turn the Los Angeles district's ID into a blank, so text is the better choice for this data.
+
+::: {.callout-note title="My take"}
+I read ID columns as text from the start, with `dtype=` in `read_csv()`. ZIP codes, product codes and student IDs aren't amounts, and as numbers they can lose a leading zero or break on one odd value, like `laccd`.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `airlines['name']` give you?
+
+   - [x] A Series with the DataFrame's index
+   - [ ] A DataFrame with one column
+   - [ ] A plain Python list of names
+   - [ ] A string holding every name
+
+   One column comes out as a Series: the column's values, labeled by the DataFrame's index. Its last line shows `Name: name`.
+
+2. A Series holds 16 values. What is its `.shape`?
+
+   - [x] `(16,)`
+   - [ ] `(16, 1)`
+   - [ ] `(1, 16)`
+   - [ ] `16`
+
+   A Series has one dimension, so its shape is a tuple with one number. A DataFrame's shape has two: rows and columns.
+
+3. You run `airlines.set_index('carrier')` on its own line. What is `airlines.index` afterwards?
+
+   - [x] Still the RangeIndex
+   - [ ] The carrier codes
+   - [ ] The airline names
+   - [ ] An empty index
+
+   `.set_index()` gives back a new DataFrame and leaves the original alone. Write `airlines = airlines.set_index('carrier')` to keep it.
+
+4. `pd.Series([79, '83'])` holds a number and a string. What is its dtype?
+
+   - [x] `object`
+   - [ ] `int64`
+   - [ ] `float64`
+   - [ ] `str` and `int64`
+
+   A Series has one dtype for all its values, and one string makes it `object`. That's why one ID, `laccd`, made every college ID text.
+
+5. A college's ID is stored in the index as the text `'201885'`. What does `colleges.loc[201885]` do?
+
+   - [x] Raises a `KeyError`
+   - [ ] Finds the row anyway
+   - [ ] Gives back `None`
+   - [ ] Gives back the first row
+
+   Labels are exact, type included, like dictionary keys. The number `201885` isn't the string `'201885'`.
+
+6. Three rows share the index label `'All Airports'`. What does `.loc['All Airports']` give?
+
+   - [x] A DataFrame of all three rows
+   - [ ] A Series for the first row
+   - [ ] A Series for the last row
+   - [ ] A `KeyError` for the repeat
+
+   pandas allows repeated labels and gives back every row that matches. Check `.index.is_unique` before you rely on one row per label.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **A column and a row.** Import pandas as `pd` and load the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) into `airports`, with the same `pd.read_csv()` line as the lesson. Pull out the `alt` column and print its type, shape and dtype. Then get the row with index label 0 using `.loc`. What makes up that row's index, and why is its dtype `object`?
+2. **A Series of your own.** A campus café counted its visitors from Monday to Friday: 33, 64, 77, 22 and 51. Make a Series called `visitors` with the days `'Mon'` to `'Fri'` as its index. Print the visitors on Wednesday, the busiest day, and the week's total, then turn the Series into a plain list.
+3. **Pick an index.** Starting from `airports`, check which of the columns `faa`, `name` and `tzone` would make a unique index. Set the one that does as the index, then print the altitude of `'4G0'` and the code of the highest airport (use `.idxmax()` on the `alt` column). Finally, reset the index and print the columns to check that `faa` is a column again.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+airports = pd.read_csv('data/airports.csv')
+altitudes = airports['alt']
+print(type(altitudes))    # a Series
+print(altitudes.shape)    # (1458,)
+print(altitudes.dtype)    # int64
+
+first = airports.loc[0]
+print(first.index)        # the column names
+print(first.dtype)        # object
+```
+
+The row holds one value from each column, so its index is the column names. The values mix text, decimals and whole numbers, and `object` is the one dtype that holds them all.
+:::
+
+::: {.answer}
+```python
+import pandas as pd
+
+visitors = pd.Series([33, 64, 77, 22, 51], index=['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])
+print(visitors['Wed'])       # 77
+print(visitors.idxmax())     # Wed
+print(visitors.sum())        # 247
+print(visitors.to_list())    # [33, 64, 77, 22, 51]
 ```
 :::
 
-::: {.callout collapse="true"}
-## Step 2: Working with the data
+::: {.answer}
+```python
+print(airports.set_index('faa').index.is_unique)     # True
+print(airports.set_index('name').index.is_unique)    # False
+print(airports.set_index('tzone').index.is_unique)   # False
 
-1. What is the current shape of the DataFrame? How many rows and columns does it have?
-2. Use `.info()` to inspect the column names and data types. Are any of them unexpected?
-3. Select the column containing cumulative cases (`cases`) and check its type and structure. Is it a Series or a DataFrame?
-4. Try the following `covid['cases'].sum()`. What does this output represent? Try some other summary statistics. We'll cover more summary statistics and aggregation methods in the next few chapters.
-  
+airports = airports.set_index('faa')
+print(airports.loc['4G0', 'alt'])    # 1187
+print(airports['alt'].idxmax())      # TEX, Telluride, at 9,078 feet
+
+airports = airports.reset_index()
+print(airports.columns)              # faa is the first column again
+```
+:::
 :::
 
-::: {.callout collapse="true"}
-## Step 3: Set and reset the index
+Once your index works, hand a lookup problem to your AI assistant.
 
-1. What kind of index does the full `covid` DataFrame currently use?
-2. Would any of the existing columns make a better index? If so, which one and why?
-3. Set the `ipeds_id` column as the new index.
-4. Use `.loc[]` to look up the row for where `ipeds_id` equals `201885` and report:
-   * Which university is this?
-   * What is the total number of cases?
-5. Reset the index back to its original form.
+::: {.callout-ai-challenge title="AI challenge: look a college up by name"}
+Give your AI assistant the colleges prompt from AI in practice, but ask it to make the `college` name the index instead, and print the number of cases for any college name you type into the code. Run what it gives you (in Colab, point its `read_csv()` at the same address the notebook's earlier cells use), then check it:
+
+- [ ] `'University of Cincinnati'` prints 3,288 cases.
+- [ ] `'University of Florida'` prints 9,914, the most of any college.
+- [ ] `'Union College'` shows two colleges, one in Kentucky with 78 cases and one in New York with 303, and says which is which.
+- [ ] `colleges.index.is_unique` is `False`: 12 names belong to more than one college.
+
+The third check is the one most likely to fail. Code written for one row per name may print the two numbers with no states, or crash when it tries to turn them into one number. Ask the assistant how it would tell the two Union Colleges apart, and whether the `college` name is a good index for this data at all.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv').set_index('college')
+print(colleges.index.is_unique)                               # False
+print(colleges.index.duplicated().sum())                      # 12 repeated names
+
+print(colleges.loc['University of Cincinnati', 'cases'])     # 3288
+print(colleges.loc['University of Florida', 'cases'])        # 9914
+print(colleges.loc['Union College', ['state', 'cases']])     # Kentucky 78, New York 303
+```
+
+For a unique name, `.loc[name, 'cases']` gives one number. For a repeated name, it gives a Series with one value per college, and `.loc[name, ['state', 'cases']]` shows which is which. `ipeds_id` is the unique label for this data.
 :::
+:::
+:::
+
+## What to avoid
+
+- *"`airlines.set_index('carrier')` changes `airlines`."* It gives back a new DataFrame and leaves the original alone. Above, `airlines.index` was still the RangeIndex until the result was assigned back with `airlines = ...`.
+- *"An ID that looks like a number is a number."* One value that isn't a number makes the whole column text. In the colleges data, `laccd` made every ID a string, so `.loc[201885]` raised a `KeyError` and `.loc['201885']` worked.
+- *"`.loc` with one label gives one row."* Only when the label is unique. `'All Airports'` labels three rows, so `.loc['All Airports']` gave a DataFrame of three. Check `.index.is_unique` first.
+
+## Going deeper
+
+- **[Subsetting Data](subsetting-data.qmd)**: the next lesson, on selecting the rows and columns you need with `[]`, `.loc` and `.iloc`.
+- **[Importing Data](importing-data.qmd)**: loading files into DataFrames, and [checking what pandas guessed](importing-data.qmd#checking-what-pandas-guessed) about each column's type.
+- **[Introduction to Data Structures](data-structures.qmd)**: lists and dictionaries, the two structures a Series behaves like.
+- **[pandas: Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html)**: the official guide to Series, DataFrames and how they line up values by index.
+
+## Sources
+
+- [pandas user guide: Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html): Series and DataFrames, their index, and dtypes, read 2026-11-29.
+- [pandas API reference: DataFrame.set_index](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_index.html): returns a new DataFrame unless `inplace=True`, read 2026-11-29.
+- [New York Times COVID-19 data: colleges](https://github.com/nytimes/covid-19-data/tree/master/colleges): the source of `data/colleges.csv`, which matches the NYT file byte for byte, read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
