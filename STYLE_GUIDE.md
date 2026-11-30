@@ -114,6 +114,8 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 4. **A widget**, when the idea is easier to see than to describe.
 5. **An AI tip** (`callout-ai`), when there's a specific way AI goes wrong on this idea.
 
+**Videos are optional extras,** introduced with "Prefer video?" and the part to watch. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
+
 **Keep each code block short enough to explain in a sentence or two.** Every code block runs and shows its output, including errors (`#| error: true`).
 
 **AI tips are short and specific.** One short paragraph or 2–4 bullets: what to ask for, what context to give, and how it goes wrong *for this topic*. Skip generic advice ("always check AI output"). Call it "your AI assistant" unless the step depends on a specific tool.
@@ -126,9 +128,9 @@ Optional, but most lessons have one. A small realistic task that uses every topi
 
 One worked example per lesson, with four parts, each started by a bold lead-in:
 
-1. **The task.** What you asked for, with the prompt shown as a quote, written the way a student would write it.
+1. **The task.** What you asked for, with the prompt shown as a quote, written the way a student would write it. When the prompt includes code, show each cell or file as its own code block inside the quote, not as inline snippets.
 2. **What came back.** A real response, recorded, and labeled with the model and date ("recorded from Claude Sonnet on 2026-11-29"). Never write a response and present it as recorded. Show the code; summarize the prose around it.
-3. **The check.** Run the code, then reach the answer a second, independent way. Matching the assistant's own prediction isn't a check.
+3. **The check.** Run the code from the top, the way a fresh session would, then one plain sanity check a beginner can follow: a quick bit of arithmetic, a known answer, a row count. Matching the assistant's own prediction isn't a check. Keep it short: a reader who has to puzzle over the check has lost the point of it. Build a longer, independent check only when the code's result is the whole point of the example.
 4. **The fix.** What was wrong or unhelpful, the follow-up prompt, and the recorded reply.
 
 Start the section with the data and a privacy line ("This is public data, so it's fine to paste into an AI tool."), then one paragraph on how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. Say that their reply won't match word for word, and that they should check it the same way. Cite the Colab FAQ in Sources.
@@ -161,7 +163,7 @@ Write it as a numbered list, with the options as a task list and the right one t
 
 ### Practice
 
-Skill exercises first, as one numbered list with a bold lead-in per exercise, not one callout per exercise. Students write the code themselves in the notebook. Then one AI challenge (`callout-ai-challenge`):
+Skill exercises first, as one numbered list with a bold lead-in per exercise, not one callout per exercise. Students write the code themselves in the notebook, starting from an empty cell, so each exercise names everything it needs: the imports ("Import `random` and set `random.seed(1)`"), the starting values, and any file to load. Then one AI challenge (`callout-ai-challenge`):
 
 - **The task:** what to ask their AI assistant to do, usually extending one of the exercises.
 - **A runnable checklist:** each item a specific input and the output it should give, a row count, or a comparison against a known answer. Include the boundary case that a plausible mistake would get wrong. "Make sure it looks right" doesn't count.
@@ -205,6 +207,8 @@ Only when the lesson cites facts that change, such as library behavior that diff
   Don't bold words in the middle of a sentence for emphasis.
 - **Define a term the first time it's used**, in the same sentence, or link it to the lesson that defines it.
 - **Plain claims, then the hedge that's actually true.** "The docs don't give a fill level where quality starts to slip, so the only honest answer is to test your own task at different sizes." Don't hedge everything.
+- **Don't predict the reader's future.** Avoid "you'll only ever use a handful" or "everything else lives in other people's code". Readers go on to very different work, so say what's common instead ("most analysts use a few of these every week; some use dozens").
+- **Use the field's usual terms.** "Plotting" and "plots" for matplotlib and seaborn, not "charting". "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
 - **Opinions go in a "My take" callout**, in first person, at most once per lesson:
 
   > A bigger window changes what *fits*, not what's *worth including*.
@@ -234,6 +238,8 @@ Only when the lesson cites facts that change, such as library behavior that diff
 | `callout-ai-challenge` | The AI challenge in Practice | "AI challenge: …" |
 | "My take" (`callout-note`) | One opinion, at most once per lesson | "My take" |
 | `callout-note` | "Simplified", or a side note that would break the flow | Sentence case, no emoji |
+| `callout-note` | Something to do off the page, such as browsing PyPI | "Try it: …" ("Try it: browse PyPI") |
+| `callout-note` | Material worth seeing now but not needed for this path, at the top of its section | "Not critical for this path" |
 | `callout-warning` | Something that will silently give a wrong answer, when prose won't do | Rare |
 
 The companion notebook is a banner, not a callout. Exercises are a list, not callouts. A surprise like floating-point rounding is usually a short paragraph, not a warning box.
@@ -254,7 +260,13 @@ Python Basics replaced all three of its tables with visuals. Prefer these whenev
 :::
 ```
 
-`filters/tiles.lua` builds both. Keep real tables for data and for reference material that's read, not learned.
+- **Expandable cards** (raw HTML `<details class="expand-card">` inside `<div class="expand-cards">`): one full-width row per kind of thing, which opens to show more. Use them when each item has more to show than a name and an example, such as when you'd use it and how it's written. Data Structures uses them for choosing a structure, and Packages, Libraries, and Modules for where code comes from. The summary holds the name and a one-line description; the body holds two `<div>`s, shown side by side. Colour variants are classes in `styles/field-guide.css`.
+
+`filters/tiles.lua` builds type cards and tiles. Keep real tables for data and for reference material that's read, not learned.
+
+**Visuals use the full text width.** Type cards stretch to fill their row, and long code inside a card or tile wraps rather than spilling into the next one. Keep the code on a card short anyway: one call, not a whole line of a program.
+
+**The notebook gets a link, not the cards.** Expandable cards and widgets only work on the site, so the notebook says "Open it in the lesson". If the cards hold a rule the reader needs, add it in a `notebook-only` text cell as well.
 
 ### Illustrations
 
@@ -263,6 +275,7 @@ Add an SVG illustration for each idea that's easier to show than to describe: wh
 - **One idea per illustration,** with a short caption line inside it.
 - **They work in light and dark mode.** Use filled shapes with white text, and mid-gray (`#868e96`) for captions and lines. Don't use black text on a transparent background.
 - **Use the shared palette:** `int` blue `#1c7ed6`, `float` violet `#7048e8`, `str` teal `#0c8599`, `bool` amber `#f08c00`, a variable label orange `#e8590c`, `True` green `#198754`, errors and `False` red `#e03131`.
+- **Keep type colours for types.** When an illustration or set of cards shows categories that aren't Python types (steps in a process, kinds of structure), use orange `#e8590c`, green `#198754` and pink `#d6336c`, so a reader doesn't take a blue box to mean `int`.
 - **Every figure has `fig-alt`** stating what it shows, and the SVG has a matching `<title>`.
 - Files go in `paths/<path>/images/`, named `<lesson>-<idea>.svg`.
 
@@ -275,7 +288,10 @@ A widget is a small interactive calculator or explorer. Add one when the idea ha
 - **Follow Python's rules exactly,** edge cases included, and test those cases against real Python.
 - **Presets that teach.** Offer example buttons, and make some of them the cases that surprise people (`"10" < "9"`, landing exactly on the goal).
 - **Introduce it in the prose,** and ask the reader to predict before they click.
-- **Build it on the theme.** Use Bootstrap variables (`--bs-border-color`, `--bs-secondary-color`) and check it in light and dark mode.
+- **Build it on the theme.** Use Bootstrap variables (`--bs-border-color`, `--bs-secondary-color`, `--bs-danger` for errors) and check it in light and dark mode.
+- **One widget can serve several sections.** Data Structures uses one Python playground in Lists, Tuples and Dictionaries, each with its own setup line and presets, and it counts as one widget. Load its stylesheet and script once, at the first embed; the script waits for the page to finish loading (`DOMContentLoaded`) so it finds the embeds further down.
+- **Say what it doesn't cover.** When a reader types something the widget can't run, show a short note to try it in the notebook. Never invent a Python error.
+- **Keep its tests.** Export the logic (`module.exports`) and test it in `tests/widgets/` with Node's built-in test runner (`make test-widgets`). Expected values come from real Python: the Python playground's cases are re-recorded with `make widget-fixtures`.
 - Files go in `paths/<path>/widgets/<name>.js` and `.css`, are listed under `resources:` in the lesson's front matter, and are embedded with a raw HTML block (see the template). Start each file with a comment giving its markup and what it does.
 
 ## Figures, tables, and code

@@ -69,6 +69,13 @@ make wrangling        # run a path's lesson code and update _freeze/ (or: make m
 make site             # render the whole site from the stored results
 make notebook LESSON=paths/wrangling/python-basics.qmd   # rebuild a companion notebook
 make test-notebooks   # run every companion notebook top to bottom
+make test-widgets     # test the widgets' logic (Node's built-in test runner)
+```
+
+**Rendering a single lesson** while `quarto preview` is running: add `--execute-daemon-restart`, so the lesson runs in a fresh Python session. Otherwise it reuses the preview's session, and the stored output picks up its numbering (a traceback shows `In[172]` instead of `In[4]`). Delete any file a lesson writes, like `movie_snacks.py`, before rendering, or the stored output says "Overwriting" instead of "Writing".
+
+```bash
+uv run --project paths/wrangling quarto render paths/wrangling/<lesson>.qmd --execute-daemon-restart
 ```
 
 **Two GitHub Actions workflows keep it running:**
@@ -92,6 +99,8 @@ about/                  About page
 data/                   datasets shared by every path
 filters/                Lua filters: lesson header, Colab banner, callouts, quizzes, tiles
 scripts/                build_notebook.py
+tests/widgets/          widget logic tests, checked against real Python (make test-widgets)
+notes/<path>/<lesson>/  recorded AI prompts and responses for AI in practice (not published)
 styles/                 site CSS
 _templates/             starting point for new lessons (not rendered)
 _freeze/                stored code results (committed)
