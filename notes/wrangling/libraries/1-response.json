@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Colab runs on a Google-managed machine with seaborn, pandas, numpy, matplotlib, and many other data science libraries already installed. Your laptop's Python only has what you've installed yourself, so seaborn isn't there yet.\n\n**Fix:** run this in a notebook cell, then restart the kernel if needed:\n\n```python\n%pip install seaborn\n```\n\nUse `%pip` rather than `!pip`. It installs into the same Python environment the notebook kernel is using. A plain `pip` in your terminal can target a different Python, which is the most common reason an install \"succeeds\" but the import still fails.\n\nYou can also install from a terminal, as long as it's the same environment as your notebook:\n\n```bash\npython -m pip install seaborn\n```\n\n(Use whichever `python` launches your Jupyter or VS Code kernel.)\n\n**Other libraries will be missing too.** Seaborn depends on pandas, numpy, and matplotlib, and pip will install those automatically. If other imports fail later, install them the same way.\n\n**Tip: use a virtual environment per project.** This keeps your laptop's packages organized and reproducible:\n\n```bash\npython -m venv .venv\nsource .venv/bin/activate        # macOS/Linux\npip install seaborn pandas matplotlib jupyter\n```\n\nThen select that `.venv` as the kernel in Jupyter or VS Code.\n\nIf the import still fails after installing, run this in a cell to see which Python the notebook is using:\n\n```python\nimport sys\nprint(sys.executable)\n```\n\nThen install with that exact path: `/path/to/python -m pip install seaborn`."
+}

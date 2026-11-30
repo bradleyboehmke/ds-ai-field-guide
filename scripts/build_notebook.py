@@ -37,6 +37,10 @@ WIDGET_NAMES = {
     "string-slicer": "string slicer",
     "compare-playground": "comparison playground",
     "goal-checker": "revenue goal calculator",
+    "python-playground": "Python playground",
+    "expand-cards": "set of cards with examples",
+    "run-order": "run-order explorer",
+    "markdown-practice": "Markdown practice box",
 }
 
 
@@ -114,7 +118,9 @@ def parse(lines):
         while i < len(lines) and lines[i].strip() and not re.match(r"^(#{2,3} |```|:::|\d+\. |- )", lines[i]):
             para.append(lines[i]); i += 1
         if para:
-            blocks.append(("para", " ".join(p.strip() for p in para)))
+            # A multi-line blockquote keeps its line breaks, so its blank "> " lines stay paragraph breaks.
+            sep = "\n" if all(p.startswith(">") for p in para) else " "
+            blocks.append(("para", sep.join(p.strip() for p in para)))
         else:
             i += 1
     return blocks
@@ -123,7 +129,7 @@ def parse(lines):
 # ---------- converting ----------
 
 def slug(heading):
-    s = re.sub(r"[^\w\s-]", "", heading.lower())
+    s = re.sub(r"[^\w\s.-]", "", heading.lower())   # Quarto keeps periods in ids
     return re.sub(r"\s+", "-", s.strip())
 
 
@@ -239,7 +245,7 @@ class Builder:
                 self.md(self.md_text(b[1]))
                 prev_para = None
             elif kind == "fence" and section == "AI in practice":
-                self.md("```python\n" + b[2] + "\n```")
+                self.md(f"```{b[1] or 'python'}\n" + b[2] + "\n```")
             elif kind == "para":
                 prev_para = b[1]
             elif kind == "chunk":
@@ -253,7 +259,7 @@ class Builder:
             elif kind == "raw":
                 m = re.search(r'class="([\w-]+)"', b[1])
                 if m:
-                    name = WIDGET_NAMES.get(m.group(1), "interactive example")
+                    name = WIDGET_NAMES.get(m.group(1), "example")
                     self.md(f"The lesson has an interactive {name} for this idea. "
                             f"[Open it in the lesson]({self.url}#{slug(section)}) to try it.")
             elif kind == "div" and "notebook-only" in b[1]:

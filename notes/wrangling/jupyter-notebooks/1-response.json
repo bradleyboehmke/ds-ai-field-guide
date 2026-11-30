@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "**Why it worked yesterday:** Jupyter runs cells in the order you run them, not the order they appear on the page. Variables live in the kernel's memory, and the kernel keeps them until you restart it.\n\nYesterday you probably ran Cell 3 first, or at some point before Cell 2. That put `combo_2_price` and `combo_2_calories` in memory, so Cell 2 found them. Today you opened the notebook and ran from the top. That started with a fresh kernel, so Cell 2 ran before Cell 3 had defined those variables. The result was the `NameError`.\n\n(`combo_2_calories` is the first undefined name Python reaches in Cell 2, which is why the error mentions it and not `combo_2_price`.)\n\n**The fix:** Put the cells in the order they need to run. Move the contents of Cell 3 above Cell 2:\n\nCell 1:\n```python\ncombo_1_price = 7.50\ncombo_1_calories = 500\n```\n\nCell 2 (formerly Cell 3):\n```python\ncombo_2_price = 9.00\ncombo_2_calories = 700\n```\n\nCell 3 (formerly Cell 2):\n```python\ncombo_1_value = combo_1_calories / combo_1_price\ncombo_2_value = combo_2_calories / combo_2_price\nprint(combo_1_value)\nprint(combo_2_value)\n```\n\nThen use **Kernel → Restart & Run All**. That clears the leftover state and runs the cells top to bottom, so it confirms the notebook works from scratch.\n\n**Habit to build:** Define variables in cells above the cells that use them, and run Restart & Run All before you save or share a notebook. If it passes, the notebook doesn't depend on hidden state from earlier runs."
+}

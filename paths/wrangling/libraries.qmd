@@ -1,6 +1,6 @@
 ---
 title: "Packages, Libraries, and Modules"
-description: "Import and use Python's standard library and the third-party packages that make up the data science ecosystem."
+description: "Tell Python's standard library from third-party packages, install what's missing, and meet the data science stack this path uses."
 tier: "core"
 stage: 2
 order: 3
@@ -11,573 +11,634 @@ courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb"
 ---
 
-As a data scientist, you won’t be writing every piece of code from scratch. Python's true power comes from its **ecosystem of packages, libraries, and modules** that extend its core functionality. These tools allow you to analyze data, build machine learning models, visualize patterns, and automate complex tasks with just a few lines of code.
-
-In this chapter, we’ll explore what packages, libraries, and modules are, how to use them, and get hands-on with both built-in and third-party tools that will support you throughout this course.
-
-By the end of this chapter, you will be able to:
-
-* Understand the concepts of modules, libraries, and packages.
-* Use modules from the standard library (e.g., `math`, `os`, `random`).
-* Install and import third-party libraries.
-* Describe the Python packaging ecosystem for data science.
-* Start working with key libraries like `numpy`, `pandas`, `matplotlib`, and `seaborn`.
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Libraries Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb).
+::: {.callout-tip title="In short"}
+Much of the code you'll run on this path was written by someone else and shared as a module, a file of reusable code. Some modules come with Python, in the standard library, and you just `import` them. Thousands more, such as NumPy and pandas, are third-party packages you install once with `pip`, then import. Google Colab already has the common data science packages installed, so there you mostly just import. The catch is that "installed" always means installed in one place: code that works in Colab can fail on your laptop until you install the same packages there.
 :::
 
-## Why Do We Care?
+## Where code comes from
 
-You’ve probably heard that Python is one of the most popular languages in data science—but what makes it so powerful? One big reason is that Python gives you access to an enormous number of **libraries** that other people have written and shared.
+The code you run comes from three places. Some is **built in** to Python, like `print()` and `len()`. Some you write yourself. And much of it comes from code other people wrote and shared. Shared code comes in a few sizes:
 
-A **library** is a reusable collection of code—functions, tools, or entire frameworks—that someone else has written to make your life easier. Think of libraries as toolkits: instead of building a hammer every time you need to drive a nail, you just grab the hammer from your toolbox.
+- **Module.** One file of Python code, holding functions and values you can reuse. `math` is a module.
+- **Package.** A folder that bundles related modules together. pandas is a package with many modules inside.
+- **Library.** The everyday word for either one. "The pandas library" and "the pandas package" mean the same thing.
 
-Python libraries can help you:
+You don't need to keep package and library apart. What matters is *where* the code comes from, because that decides what you do before you can use it. Click each kind to see what's in it and how you get it:
 
-* Do complex math with a single function call.
-* Read and clean messy data files.
-* Visualize data with beautiful plots.
-* Train machine learning models.
+```{=html}
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-builtin">
+<summary><span class="expand-name">Built in</span><span class="expand-desc">Part of Python itself. Always there, with nothing to load.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What's in it</p>
+<ul><li>everyday functions: <code>print()</code>, <code>len()</code>, <code>type()</code>, <code>round()</code>, <code>sum()</code></li><li>the basic types: <code>int</code>, <code>str</code>, <code>list</code>, <code>dict</code></li></ul>
+</div>
+<div>
+<p class="expand-h">How you get it</p>
+<pre><code># nothing to do: just use it
+len([3, 1, 4])
+sum([3, 1, 4])</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-stdlib">
+<summary><span class="expand-name">Standard library</span><span class="expand-desc">Modules that come with every Python install. Import them first.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What's in it</p>
+<ul><li><code>math</code> for square roots and logs</li><li><code>random</code> for random numbers</li><li><code>datetime</code> for dates</li><li><code>statistics</code>, <code>os</code>, <code>csv</code>, <code>json</code> and more than 200 others</li></ul>
+</div>
+<div>
+<p class="expand-h">How you get it</p>
+<pre><code># already installed:
+# import, then use
+import math
+math.sqrt(16)</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-thirdparty">
+<summary><span class="expand-name">Third-party</span><span class="expand-desc">Packages the Python community shares online. Install them, then import.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What's in it</p>
+<ul><li><code>numpy</code> and <code>pandas</code> for data</li><li><code>matplotlib</code> and <code>seaborn</code> for plotting</li><li><code>scikit-learn</code> for machine learning</li><li>hundreds of thousands more on PyPI</li></ul>
+</div>
+<div>
+<p class="expand-h">How you get it</p>
+<pre><code># once per environment (Colab has
+# the common ones already)
+pip install seaborn
 
-By using the right library, you can accomplish in just a few lines of code what might otherwise take hours of work.
+# then, every session
+import seaborn as sns</code></pre>
+</div>
+</div>
+</details>
+</div>
+```
 
-Libraries are organized into **modules**, which are just files that group related code together. And when a collection of modules is bundled up and made shareable, we call that a **package**.
+::: {.notebook-only}
+Python code comes from three places. **Built-in** functions like `print()` and `len()` are always there. The **standard library** (modules like `math`, `random` and `datetime`) comes with Python: you `import` it before you use it. **Third-party packages** (like `numpy`, `pandas` and `seaborn`) are installed first with `pip`, then imported. Colab has the common data science packages installed already.
+:::
 
-Throughout this course, you'll learn how to use some of the most powerful and popular Python libraries for data science. But first, let's get familiar with the different types of libraries available and how to start using them.
-
-::: {.callout-note collapse="true"}
-## Terminology: Modules, Libraries, and Packages
-
-These three terms often get used interchangeably, but they have specific meanings in Python:
-* **Module**: A single `.py` file that contains Python code—functions, variables, classes—that you can reuse. For example, the `math` module lets you do mathematical calculations.
-
-* **Module**: A single `.py` file that contains Python code—functions, variables, classes—that you can reuse. For example, the `math` module lets you do mathematical calculations.
-* **Library**: A collection of related modules bundled together. For example, `pandas` is a library that includes several modules for data manipulation.
-* **Package**: A directory containing one or more modules or libraries, with an `__init__.py` file that tells Python it's a package. You can think of a package as the container that holds libraries and modules.
-
-In practice, you’ll often hear “library” and “package” used to refer to the same thing: something you install with `pip` and then import to use in your code. That’s okay! At this point in your learning, understanding the subtle differences between these terms is not critical. What’s more important is knowing that Python’s modular structure allows you to mix and match tools depending on your needs and that these tools make your work much more efficient.
+Prefer video? This short walkthrough covers the same terms.
 
 {{< video https://youtu.be/V9nns19WwPE?si=c-1--PYxwrFB1YnN >}}
+
+## Importing a module
+
+To use a module, import it, then reach inside it with a dot. The dot means "the thing called `sqrt` inside `math`":
+
+```{python}
+#| label: import-math
+import math
+
+print(math.sqrt(9))
+print(math.pi)
+```
+
+::: {.notebook-only}
+**Try it:** add `print(math.sqrt(2))`. Then try `print(sqrt(2))` without the `math.` in front, and read the error.
 :::
 
+An import lasts for the session. You import a module once, near the top of a notebook, and every cell after it can use it. If you forget, Python doesn't know the name:
 
-## Standard Library vs Third-Party Libraries
+```{python}
+#| label: import-forgotten
+#| error: true
+statistics.mean([2, 4, 9])
+```
 
-One of Python’s greatest strengths is its large collection of prebuilt tools. These tools fall into two broad categories: **the standard library**, which comes bundled with every Python installation, and **third-party libraries**, which you can download and install as needed.
+The last line says `name 'statistics' is not defined`. The module is there, ready to use, but this session hasn't loaded it. Import it and the same line works:
 
-### The Standard Library
+```{python}
+#| label: import-statistics
+import statistics
 
-The standard library is like Python’s starter toolbox. It includes modules for doing math, generating random numbers, managing dates and times, reading and writing files, and even accessing the internet. Because it's included with Python, you can use these modules right away—no installation required.
+statistics.mean([2, 4, 9])
+```
 
-For example:
+There are two other ways to write an import, and you'll see both constantly:
 
-* Want to calculate square roots? Use the `math` module.
-* Need to simulate randomness? Try `random`.
-* Curious where your code is running? The `os` module has answers.
+- **`import numpy as np`** gives the module a short nickname, called an **alias**. You then write `np.mean()` instead of `numpy.mean()`. Most data science packages have an alias everyone uses, so code from any source looks the same.
+- **`from statistics import median`** pulls one function out, so you can write `median()` with no dot. It's handy for one or two functions, but it hides where a name came from, so this path mostly uses the dot.
 
-These are great building blocks and perfect for learning foundational programming skills.
+Here's the second form, which lets you call `median()` with no dot:
 
-::: {.callout-tip}
-## 📚 **Want to Learn More?**
+```{python}
+#| label: import-forms
+from statistics import median
 
-You can explore the full list of available modules in Python’s standard library by visiting the official documentation here: [https://docs.python.org/3/library/index.html](https://docs.python.org/3/library/index.html)
+print(median([3, 1, 4, 1, 5]))
+```
+
+::: {.notebook-only}
+**Your turn:** import `math` with the alias `m`, then use it to round `9.2` up to the next whole number with `ceil`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+import math as m
+
+print(m.ceil(9.2))   # 10
+```
+:::
 :::
 
-### Third-Party Libraries
+## The standard library
 
-As powerful as the standard library is, it doesn’t cover everything. That’s where third-party libraries come in. These are tools developed and maintained by the Python community to solve specific problems more efficiently. To use them, you’ll typically install them using a package manager called `pip`.
+The **standard library** is the set of modules that comes with every Python installation. It has more than 200 modules, for everything from dates to zip files. Some programmers use dozens of them. This path leans on a few, and each one works the same way: import it, and it's ready.
 
-For example:
+```{python}
+#| label: stdlib-tour
+import random
+import datetime
 
-* Need to work with large datasets? Use `pandas`.
-* Want to make beautiful visualizations? Try `matplotlib` and `seaborn`.
-* Want fast numerical computation? You’ll love `numpy`.
+print(math.sqrt(121))
+print(statistics.median([3, 1, 4, 1, 5]))
+print(datetime.date(2026, 12, 25) - datetime.date(2026, 1, 1))
+```
 
-These libraries aren’t included by default, but they’re easy to install—and essential for doing real-world data science.
+Nothing was installed for that cell to run. Notice the date line: subtracting two dates gave the 358 days between them, with leap years and month lengths handled for you.
 
-| Standard Library                             | Third-Party Library                                  |
-| -------------------------------------------- | ---------------------------------------------------- |
-| Already installed with Python                | Installed manually (via `pip`)                       |
-| Examples: `math`, `os`, `random`, `datetime` | Examples: `pandas`, `numpy`, `matplotlib`, `seaborn` |
-| No internet needed to use                    | Requires internet to install                         |
+`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**. Set the seed and you get the same "random" numbers every time, which matters whenever someone else needs to rerun your work and get the same answer:
 
-Understanding the difference between these two categories will help you know when to reach for built-in tools versus when to seek out more powerful external solutions.
+```{python}
+#| label: random-seed
+random.seed(42)
+print(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))
+```
 
-### Knowledge Check
+`random.randint(1, 6)` rolls a die. Run this cell again and you'll get `6 1 1` again, because the seed restarts the sequence.
 
-::: {.callout}
-## Exploring Python Libraries
+::: {.notebook-only}
+**Try it:** delete the `random.seed(42)` line and run the cell a few times. Then put it back.
 
-Visit the following two documentation pages:
+**Your turn:** how many days are there from 2026-11-29 to 2027-01-01? Use `datetime.date` and `.days`.
 
-* [Python `math` module (Standard Library)](https://docs.python.org/3/library/math.html)
-* [Pandas library (Third-Party)](https://pandas.pydata.org/docs/)
+```python
+# Your code here
+```
 
-Then answer the following questions:
-
-1. What is one function provided by the `math` module that you could use in one of your other classes? Briefly describe what it does.
-2. What is one feature or function of the `pandas` library that stands out to you? How might it help in data analysis?
-3. Based on your experience browsing both pages, what are some differences you notice between standard library documentation and third-party library documentation?
-
-**Tip**: This exercise is not about memorizing everything. It's about familiarizing yourself with how to explore documentation and recognizing the types of functionality different libraries provide.
+::: {.answer}
+```python
+print((datetime.date(2027, 1, 1) - datetime.date(2026, 11, 29)).days)   # 33
+```
+:::
 :::
 
-## Working with the Standard Library
+Later lessons also use `os`, for finding files and folders. The [standard library documentation](https://docs.python.org/3/library/index.html) lists every module. You don't need to read it, but it's where to look when you wonder whether Python can already do something.
 
-The standard library is like Python’s built-in Swiss Army knife. It includes dozens of modules for common programming tasks—and because it's part of every Python installation, you can start using it immediately without needing to install anything.
+Prefer video? This one tours the standard library.
 
 {{< video https://youtu.be/VcGC2MCxtuQ?si=TL8znXeTO9sJoy57 >}}
 
-To use a module from the standard library, you simply use the `import` statement. Once imported, you can access its functions and tools using dot notation.
+## Installing third-party packages
 
-For example, to use the `math` library to calculate the square root of a number we need to first `import` the `math` library and then we can access the square root function like below:
+The standard library doesn't do data tables, plotting or machine learning. For those, you use **third-party packages**: code written by people outside the Python team and shared on the **Python Package Index**, or **PyPI**. On 2026-11-29, PyPI listed more than 950,000 projects.
 
-```{python}
-import math
-
-math.sqrt(9)
-```
-
-
-{{< video https://youtu.be/TC7xw7s1LlQ?si=9bnJyl9N2D1n4rb8 >}}
-
-There are ***many*** useful standard libraries - here is an extremely incomplete list of some of the modules you might wish to explore and learn about:
-
-* `os` and `sys`: Tools for interfacing with the operating system, including navigating file directory structures and executing shell commands
-* `math` and `cmath`: Mathematical functions and operations on real and complex numbers
-* `itertools`: Tools for constructing and interacting with iterators and generators
-* `functools`: Tools that assist with functional programming
-* `random`: Tools for generating pseudorandom numbers
-* `pickle`: Tools for object persistence: saving objects to and loading objects from disk
-* `json` and `csv`: Tools for reading JSON-formatted and CSV-formatted files.
-* `urllib`: Tools for doing HTTP and other web requests.
-* `datetime`: Tools for working with dates, times, and time intervals
-
-Let's see a few of these in action.
-
-### 🧮 `math`: Mathematical Functions
-
-The `math` module gives you access to a wide variety of mathematical operations beyond basic arithmetic. These include square roots, exponentials, logarithms, trigonometric functions, and more.
-
-Here’s a simple example:
-
-```{python}
-import math
-
-print(math.ceil(9.2))        # Returns the smallest integer greater than or equal to 9.2 (i.e., 10)
-print(math.factorial(6))     # Returns the factorial of 6 (i.e., 720)
-print(math.sqrt(121))        # Returns the square root of 121 (i.e., 11.0)
-```
-
-### 📁 `os`: Interacting with the Operating System
-
-The `os` module allows you to interact with your computer’s operating system. It’s helpful for navigating file paths, checking directories, and automating file-related tasks.
-
-Example:
-
-```{python}
-import os
-
-# Get the current working directory
-print("Current working directory:", os.getcwd())
-
-# List the files and folders in that directory
-print("Contents of the directory:", os.listdir())
-```
-
-### 📅 `datetime`: Working with Dates and Times
-
-The `datetime` module is essential for handling and manipulating dates and times. You can get the current date, format it in a specific way, or calculate time differences.
-
-Example:
-
-```{python}
-import datetime
-
-# Get today's date
-today = datetime.date.today()
-print("Today's date is:", today)
-
-# Create a specific date
-birthday = datetime.date(1980, 8, 24)
-print("Birth date:", birthday)
-
-# How many days have I been on earth
-days_alive = (today-birthday).days
-print("Days on earth:", days_alive)
-
-```
-
-
-### Knowledge Check
-
-::: {.callout}
-## Using the Standard Library
-
-Start a Jupyter notebook and write code that does the following using only the standard library:
-
-1. Uses the `datetime` module to print today’s date.
-2. Uses the `math` module to calculate the square root of 625.
-3. Uses the `random` module to simulate rolling a 6-sided die five times.
-4. Uses the `os` module to print your current working directory.
-
-**Tip:** Try running each part separately and look up the documentation if you're unsure how to use a module. This is great practice for solving problems using tools that are already built into Python! If you encounter any difficulties or have questions, don't hesitate to ask ChatGPT or Copilot for assistance!
+::: {.callout-note title="Try it: browse PyPI"}
+Go to [pypi.org](https://pypi.org) and search for a job you might need, such as `excel`. Open one of the results. Near the top, the page shows the exact `pip install` line to use and when the latest version came out. Further down, it describes what the package does and links to its documentation. With hundreds of results for most searches, those two things help you choose: a package that's still updated, with documentation you can follow.
 :::
 
+A third-party package isn't on your computer until you install it. Try to import one that isn't installed and you get a `ModuleNotFoundError`. pyjanitor is a real package for cleaning tables, but neither this site nor Colab has it:
 
-## Python’s Data Science Ecosystem & Third-party Modules
+```{python}
+#| label: import-missing
+#| error: true
+import janitor
+```
 
-The standard library is powerful, but when you begin working on real-world data science tasks, you'll quickly find yourself needing more specialized tools. This is where third-party libraries come in. One of the things that makes Python useful, especially within the world of data science, is its ecosystem of third-party modules. These are external packages developed by the Python community and are not included with Python by default.
+The last line says `No module named 'janitor'`. Python looked everywhere it keeps packages and didn't find one by that name. Compare that with the `NameError` above: a `NameError` means you forgot to import, and a `ModuleNotFoundError` means there's nothing to import yet (or the name is misspelled).
 
-These packages are typically hosted on a package manager and [Python Package Index](https://pypi.org/) (PyPI for short) and [Anaconda](https://anaconda.org/anaconda/repo) are the two primary public package managers for Python.  As of June 2025 there was about 645,000 packages available through the Python Package Index (PyPI)! Usually, you can ask Google or ChatGPT about what you are trying to do, and there is often a third party module to help you do it. 
-
-To install packages from PyPI we can either type the following in our terminal:
+You install a package with **pip**, Python's package installer. In a terminal on your own computer, it looks like this:
 
 ```bash
-# install from PyPI
-pip install pkg_name
+pip install seaborn
 ```
 
-Alternatively, you can install Python packages directly from a code cell in Jupyter notebooks by prefixing the pip install command with an exclamation mark (`!`). For example: 
+In a notebook cell, in Colab or Jupyter, put `%` in front, so it installs into the same Python your notebook is running:
 
 ```python
-# install within Jupyter notebook cell
-!pip install pkg_name
+%pip install seaborn
 ```
 
-This allows you to manage dependencies without leaving your notebook environment.
+You may also see `!pip install` in older notebooks. It usually works too.
 
-::: {.callout-note}
-## Try It!
+**Installing and importing are two different steps.** Installing downloads the package once, onto one computer. Importing loads it into your session, every time you start one. You install a package once, then import it in every notebook that uses it.
 
-Go ahead and see if you can pip install the [`pandas`](https://pypi.org/project/pandas/) library.
+One trap: the name you install isn't always the name you import. The pyjanitor package is installed as `pyjanitor` but imported as `janitor`. The machine learning package is installed as `scikit-learn` and imported as `sklearn`. When an import fails, the package's page on [pypi.org](https://pypi.org) shows both names.
+
+::: {.notebook-only}
+To install a package, run `%pip install` and its name in a notebook cell, or `pip install` in a terminal on your own computer. You install a package once per environment, then import it in every session. The install name isn't always the import name: pyjanitor installs as `pyjanitor` but imports as `janitor`, and scikit-learn installs as `scikit-learn` but imports as `sklearn`.
+
+Installing downloads files, so this notebook doesn't do it for you. To try it, run `%pip install pyjanitor` in a new cell, then rerun `import janitor`.
 :::
 
-Once a package is installed, you can import the library using the import statement and optionally assign it an alias (a short nickname), which is a common convention:
-
-```python
-# install within Jupyter notebook cell
-!pip install pandas
-```
-
-```python
-# import package using the `pd` alias
-import pandas as pd
-```
-
-Throughout this course we'll use several third party libraries focused on data science -- for example Numpy, SciPy, Pandas, Scikit-learn, among others. Let's look at some examples of these third party packages to give you a flavor of what they do. Don't worry, we'll go into some of these more thoroughly in later lessons!
-
-### NumPy
-
-[NumPy](https://numpy.org/) provides an efficient way to store and manipulate multi-dimensional dense arrays in Python. The important features of NumPy are:
-
-* It provides an ndarray structure, which allows efficient storage and manipulation of vectors, matrices, and higher-dimensional datasets.
-* It provides a readable and efficient syntax for operating on this data, from simple element-wise arithmetic to more complicated linear algebraic operations.
-
-::: {.callout-note}
-Although the package is officially spelled "NumPy" you will commonly see it referred to as Numpy and numpy across the Python ecosystem (and even within this course).
-:::
-
-In the simplest case, NumPy arrays look a lot like Python lists. For example, here is an array containing the range of numbers 1 to 9:
+Packages also change between versions, and code written for one version can break on another. Every package records its version in `__version__`:
 
 ```{python}
+#| label: versions
+import pandas as pd
 import numpy as np
 
-x = np.arange(1, 10)
-x
+print(pd.__version__)
+print(np.__version__)
 ```
 
-::: {.callout-tip}
-Standard convention is to import numpy as the **np** alias.
+These are the versions this site was built with. Yours, in Colab, may be newer, which is why a line from an old tutorial sometimes fails for you.
+
+::: {.callout-ai title="Using AI to find a package"}
+PyPI's search works best when you already know a package's name. When you only know the job, ask an assistant: "Find a package on PyPI that lets me work with Excel files in Python" (or one that pulls NFL statistics, or runs common stock analyses). Ask for the exact name to install, and whether it's in the standard library. Then check each suggestion on [pypi.org](https://pypi.org) before you install it: the page should exist, describe the job you asked for, and show a recent release. Assistants sometimes name packages that don't exist or mix up install and import names, and a made-up name can match a real package someone else uploaded.
 :::
 
-NumPy’s arrays offer both efficient storage of data, as well as efficient element-wise operations on the data. For example, to square each element of the array, we can apply the `**` operator to the array directly:
+## Colab versus your own computer
+
+Where you install a package matters as much as whether you install it. The Python that runs your code, plus every package installed for it, is called an **environment**. A package installed in one environment isn't available in another.
+
+**Colab is an environment that comes stocked.** Google publishes the list of packages installed in Colab's runtime. On 2026-11-29 it had more than 600, including numpy, pandas, matplotlib, seaborn and scikit-learn. That's why `import pandas as pd` just works in Colab, with no install step. Two things to know:
+
+- **Not everything is there.** Later lessons on this path load grocery data from `completejourney_py`, a package Colab doesn't have. In Colab, you'd run `%pip install completejourney_py` at the top of the notebook first.
+- **Installs don't last.** Colab runs your notebook on a virtual machine that Google deletes once it's been idle for a while. Anything you installed goes with it, so a new session starts without it. Google's advice is to keep the install cells in the notebook, and run them again each session.
+
+**Your own computer starts with less.** A plain Python install has the built-ins and the standard library, and that's all. Every third-party package, even pandas, needs a `pip install` there first. Once installed, it stays installed. [Anaconda](../../resources/setup/anaconda.qmd) is the exception: it installs Python with most data science packages already included, much like Colab.
+
+This is why the same notebook can work in Colab and fail on your laptop. Nothing is wrong with the code. The laptop's environment is missing a package that Colab's had. [Setting Up Your Python Environment](preparing-for-code.qmd#where-your-code-runs) compares the three places this path runs code.
+
+::: {.notebook-only}
+Colab comes with more than 600 packages installed, including numpy, pandas, matplotlib, seaborn and scikit-learn, so you can import them with no install step. Not everything is there: `completejourney_py`, which later lessons use, needs `%pip install completejourney_py` first. Installs vanish when Colab gives you a fresh session, so keep install cells at the top of the notebook. On your own computer, a plain Python install has only the built-ins and the standard library, so you `pip install` each third-party package once.
+:::
+
+## The data science stack
+
+"Python for data science" really means Python plus a stack of third-party packages, each built for one job. Many build on each other: pandas is built on NumPy, and seaborn on matplotlib. Here's the stack at a glance, grouped by job:
+
+- **Arrays and tables:** NumPy for fast math on numbers, pandas for tables of data.
+- **Plotting:** matplotlib for control over every detail, seaborn for statistical plots with less code, and Bokeh and Plotly for interactive plots.
+- **Statistics and machine learning:** SciPy and statsmodels for statistical tests and models, scikit-learn for machine learning.
+- **Data:** packages that ship a dataset, like `completejourney_py`, the grocery transactions later lessons use.
+
+This path leans hardest on four of them. Each card shows the alias almost everyone uses, as in `import pandas as pd`:
+
+::: {.type-cards}
+- `pandas` Tables of data, called DataFrames. Used in nearly every lesson from here on. `pd`
+- `numpy` Fast arrays of numbers, and the math on them `np`
+- `matplotlib` Plots, with control over every detail `plt`
+- `seaborn` Statistical plots with less code `sns`
+:::
+
+::: {.notebook-only}
+This path leans hardest on four third-party packages, each with an alias almost everyone uses: pandas for tables (`import pandas as pd`), NumPy for arrays (`import numpy as np`), matplotlib for plotting (`import matplotlib.pyplot as plt`) and seaborn for statistical plots (`import seaborn as sns`).
+:::
+
+You'll learn pandas and the plotting packages properly in later stages, and scikit-learn in the [Machine Learning](../ml/index.qmd) path. Here's a first look at the core three.
+
+**NumPy** gives you the **array**, a list-like container built for math. A list from [Data Structures](data-structures.qmd) can hold numbers, but it can't do math on them all at once. An array can:
+
+![](images/libraries-vectorize.svg){fig-alt="Top: a Python list [1, 2, 3] raised to the power 2 gives a TypeError, because a list doesn't do math. Bottom: a NumPy array [1, 2, 3] raised to the power 2 squares every element at once, giving [1, 4, 9]."}
+
+Here's the list version failing:
 
 ```{python}
-x ** 2
-```
-
-This element-wise operation capability (commonly referred to as __vectorization__) is extremely useful but is not available in base Python. In base Python, if you had a list of these same numbers you would have to loop through each element in the list and compute the square of each number:
-
-```{python}
+#| label: list-power
 #| error: true
-x_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-
-# not supported
-x_list ** 2
+prices = [12.5, 8, 20, 15]
+prices ** 2
 ```
 
-We would need to use a non-vectorized approach that iterates through each element and computes the square. The below illustrates the much more verbose non-vectorized approach that produces the same result:
+And here's the array version working. Doing math on every element at once is called **vectorization**:
 
-::: {.callout-note}
-Don't worry about the syntax, you will learn about this in a later lesson. Just note how the above approach with Numpy is far more convenient!
+```{python}
+#| label: array-math
+prices = np.array([12.5, 8, 20, 15])
+
+print(prices * 0.9)       # 10% off every price
+print(np.mean(prices))    # the average price
+```
+
+Notice that `prices * 0.9` didn't need a loop. That's most of why NumPy exists, and it's why pandas, built on it, can work on a whole column at once.
+
+::: {.notebook-only}
+**Your turn:** make an array of the temperatures `[68, 75, 81, 59]` in Fahrenheit and convert them all to Celsius with `(f - 32) * 5 / 9`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+temps_f = np.array([68, 75, 81, 59])
+print((temps_f - 32) * 5 / 9)   # 20.0, about 23.9, about 27.2, 15.0
+```
+:::
 :::
 
+**pandas** gives you the **DataFrame**, a table with named columns, like a spreadsheet you control with code. One line can group the rows and add them up:
+
 ```{python}
-x_squared = [val ** 2 for val in x_list]
-x_squared
+#| label: pandas-groupby
+sales = pd.DataFrame({
+    "store": ["A", "B", "A", "B", "A"],
+    "amount": [20, 35, 15, 10, 25],
+})
+print(sales.groupby("store")["amount"].sum())
 ```
 
-Numpy also provides a host of other vectorized arithmetic capabilities. For example, we can compute the mean of a list with the following:
+Store A's three sales add up to 60, and store B's two to 45. You'll do this on real data in [Aggregating Data](aggregating-data.qmd).
+
+And **matplotlib** draws the plot. Here's a sine curve from 50 evenly spaced points:
 
 ```{python}
-np.mean([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-```
-
-Unlike Python lists (which are limited to one dimension), NumPy arrays can be multi-dimensional. For example, here we will reshape our `x` array into a 3x3 matrix:
-
-```{python}
-m = x.reshape((3, 3))
-m
-```
-
-A two-dimensional array is one representation of a matrix, and NumPy knows how to efficiently do typical matrix operations. For example, you can compute the transpose using `.T`:
-
-```{python}
-m.T
-```
-
-or a matrix-vector product using `np.dot`:
-
-```{python}
-np.dot(m, [5, 6, 7])
-```
-
-and even more sophisticated operations like eigenvalue decomposition:
-
-```{python}
-np.linalg.eigvals(m)
-```
-
-Such linear algebraic manipulation underpins much of modern data analysis, particularly when it comes to the fields of machine learning and data mining.
-
-### Pandas
-
-[Pandas](https://pandas.pydata.org/) is a much newer package than Numpy, and is in fact built on top of it. What Pandas provides is a labeled interface to multi-dimensional data, in the form of a DataFrame object that will feel very familiar to users of R and related languages. DataFrames in Pandas look something like the following.
-
-::: {.callout-tip}
-It is a common convention to import Pandas with the **pd** alias.
-:::
-
-```{python}
-import pandas as pd
-
-df = pd.DataFrame({'label': ['A', 'B', 'C', 'A', 'B', 'C'],
-                   'value': [1, 2, 3, 4, 5, 6]})
-```
-
-The Pandas interface allows you to do things like select columns by name:
-
-```{python}
-df['label']
-```
-
-Apply string operations across string entries:
-
-```{python}
-df['label'].str.lower()
-```
-
-Compute statistical aggregations for numerical columns:
-
-```{python}
-df['value'].sum()
-```
-
-And, perhaps most importantly, do efficient database-style joins and groupings:
-
-```{python}
-df.groupby('label').sum()
-```
-
-Here in one line we have computed the sum of all objects sharing the same label, something that is much more verbose (and much less efficient) using tools provided in Numpy and core Python. 
-
-::: {.callout-note}
-In future lessons we will go much deeper into Pandas and you'll also see a large dependency on using Pandas as we start exploring other parts of the statistical computing ecosystem (i.e. visualization, machine learning).
-:::
-
-### Matplotlib
-
-Matplotlib is currently the most popular scientific visualization packages in Python. Even proponents admit that its interface is sometimes overly verbose, but it is a powerful library for creating a large range of plots.
-
-::: {.callout-tip}
-It is a common convention to import Matplotlib with the **plt** alias.
-:::
-
-```{python}
+#| label: matplotlib-line
 import matplotlib.pyplot as plt
 
-plt.style.use('ggplot')  # make graphs in the style of R's ggplot
+x = np.linspace(0, 10, 50)
+plt.plot(x, np.sin(x))
+plt.show()
 ```
 
-Now let’s create some data and plot the results:
+You don't need to remember any of this code yet. What to take away is the pattern, which is the same for every third-party package:
+
+![](images/libraries-pattern.svg){fig-alt="The pattern for using any third-party package, in three steps. Step 1, install, once per environment: pip install, then the package name. Step 2, import, every session: import the package as its alias. Step 3, use it: the alias, a dot, then what you want from inside it. For pandas: %pip install pandas, import pandas as pd, pd.read_csv with a file name. For NumPy: %pip install numpy, import numpy as np, np.mean(prices). For seaborn: %pip install seaborn, import seaborn as sns, sns.histplot(data). In Colab all three are already installed, so you start at step 2."}
+
+Read across a row and you have everything a package needs. When you meet a new one, look for those three lines in its documentation: the install name, the import line with its alias, and one function called with a dot.
+
+## AI in practice
+
+Let's ask an assistant about the error you're most likely to hit when you leave Colab: a package that works there and isn't found on your laptop. The prompt holds only an error message, so there's nothing private in it.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+**The task.** The error below is real: it's what a fresh Python install on a laptop printed for this line. Here's the prompt:
+
+> I'm learning Python. My notebook works in Google Colab, but when I run the same code on my own laptop, the first line fails:
+>
+> `import seaborn as sns`
+>
+> `ModuleNotFoundError: No module named 'seaborn'`
+>
+> Why does it work in Colab but not on my laptop, and how do I fix it?
+
+**What came back.** This is the heart of the response, recorded from Claude Sonnet 5.5 on 2026-11-29. It explained that Colab "runs on a Google-managed machine with seaborn, pandas, numpy, matplotlib, and many other data science libraries already installed", while "your laptop's Python only has what you've installed yourself". Its fix was one line, run in a notebook cell:
+
+```python
+%pip install seaborn
+```
+
+It said to use `%pip` rather than `!pip`, because `%pip` installs into the Python the notebook is running. It added that pip would install seaborn's own requirements, pandas, NumPy and matplotlib, along with it. Then it went further than a beginner needs, into virtual environments and finding which Python a notebook uses. You can skip those for now.
+
+**The check.** The answer makes three claims you can test. First, seaborn isn't in the standard library. Python keeps a list of its standard library's module names in `sys.stdlib_module_names`:
 
 ```{python}
-x = np.linspace(0, 10)  # range of values from 0 to 10
-y = np.sin(x)           # sine of these values
-plt.plot(x, y);         # plot as a line
+#| label: ai-check-stdlib
+import sys
+
+print("seaborn" in sys.stdlib_module_names)
+print("statistics" in sys.stdlib_module_names)
 ```
 
-This is the simplest example of a Matplotlib plot; for ideas on the wide range of plot types available, see [Matplotlib’s online gallery](https://matplotlib.org/gallery.html). 
+seaborn isn't on the list, so it has to be installed somewhere. `statistics` is, which is why importing it earlier needed no install.
 
-::: {.callout-note}
-Although you'll be exposed to some Matplotlib throughout this course, we will tend to focus on other third-party visualization packages that are simpler to use.
-:::
-
-### SciPy
-
-**[SciPy](https://scipy.org/)** is a collection of scientific functionality that is built on Numpy. The package began as a set of Python wrappers to well-known Fortran libraries for numerical computing, and has grown from there. The package is arranged as a set of submodules, each implementing some class of numerical algorithms. Here is an incomplete sample of some of the more important ones for data science:
-
-- scipy.fftpack: Fast Fourier transforms
-- scipy.integrate: Numerical integration
-- scipy.interpolate: Numerical interpolation
-- scipy.linalg: Linear algebra routines
-- scipy.optimize: Numerical optimization of functions
-- scipy.sparse: Sparse matrix storage and linear algebra
-- scipy.stats: Statistical analysis routines
-
-For example, let’s take a look at interpolating a smooth curve between some data
+Second, Colab has it. Google's published package list for Colab includes seaborn (see Sources). You can also ask the environment you're in. `importlib.util.find_spec()` looks for a package without importing it, and gives `None` when there's nothing to find:
 
 ```{python}
-from scipy import interpolate
+#| label: ai-check-installed
+import importlib.util
 
-# choose eight points between 0 and 10
-x = np.linspace(0, 10, 8)
-y = np.sin(x)
-
-# create a cubic interpolation function
-func = interpolate.interp1d(x, y, kind='cubic')
-
-# interpolate on a grid of 1,000 points
-x_interp = np.linspace(0, 10, 1000)
-y_interp = func(x_interp)
-
-# plot the results
-plt.figure()  # new figure
-plt.plot(x, y, 'o')
-plt.plot(x_interp, y_interp);
+print(importlib.util.find_spec("seaborn") is not None)
+print(importlib.util.find_spec("janitor") is not None)
 ```
 
-What we see is a smooth interpolation between the points.
+seaborn is installed here, and pyjanitor isn't. On the laptop that printed the error, the first line would print `False`.
 
-### Other Data Science Packages
+Third, seaborn brings its requirements with it. Every installed package lists what it needs, and seaborn's first three requirements are the three the assistant named:
 
-Built on top of these tools are a host of other data science packages, including general tools like [Scikit-Learn](http://scikit-learn.org/) for machine learning, [Scikit-Image](http://scikit-image.org/) for image analysis, [Seaborn](https://seaborn.pydata.org/) for statistical visualization, and [Statsmodels](http://statsmodels.sourceforge.net/) for statistical modeling; as well as more domain-specific packages like [AstroPy](http://astropy.org/) for astronomy and astrophysics, [NiPy](http://nipy.org/) for neuro-imaging, and many, many more.
+```{python}
+#| label: ai-check-requires
+from importlib.metadata import requires
 
-No matter what type of scientific, numerical, or statistical problem you are facing, it’s likely there is a Python package out there that can help you solve it.
+print(requires("seaborn")[:3])
+```
 
-### Knowledge Check
+To check the fix itself, `pip install seaborn` was run in the same fresh laptop environment that printed the error. Afterwards, `import seaborn` worked. All three claims and the fix hold up.
 
-::: {.callout}
-## Installing and Using Third-Party Libraries
+**The fix.** The answer was right, so the follow-up tests a guess instead. The next cell in the same notebook fails the same way, but for a package whose names differ:
 
-1. Use `pip` (or `!pip` in a Jupyter notebook) to install the following third-party libraries:
+> Thanks, %pip install seaborn worked. Now the next cell fails with ModuleNotFoundError: No module named 'sklearn'. So I just run %pip install sklearn, right?
 
-   * `numpy`
-   * `bokeh`
+The reply, recorded from the same conversation, began "Not quite":
 
-2. Once installed, copy and run the following code in a Jupyter notebook:
+```python
+%pip install scikit-learn
+```
 
-   ```python
-   import numpy as np
-   import bokeh.plotting
-   import bokeh.io
+It explained that you import `sklearn`, but the package on PyPI is called `scikit-learn`. It said the `sklearn` name on PyPI is "a deprecated placeholder, and installing it fails with an error telling you to use `scikit-learn`". It listed a few other packages whose names differ, and suggested searching PyPI when the obvious install fails.
 
-   bokeh.io.output_notebook()
+That's a specific claim, so check it. The [sklearn page on PyPI](https://pypi.org/project/sklearn/) is titled "deprecated sklearn package, use scikit-learn instead". Running `pip install sklearn` in the fresh environment failed, with this message in the output:
 
-   # Generate plotting values
-   t = np.linspace(0, 2*np.pi, 200)
-   x = 16 * np.sin(t)**3
-   y = 13 * np.cos(t) - 5 * np.cos(2*t) - 2 * np.cos(3*t) - np.cos(4*t)
+```text
+The 'sklearn' PyPI package is deprecated, use 'scikit-learn'
+rather than 'sklearn' for pip commands.
+```
 
-   p = bokeh.plotting.figure(height=250, width=275)
-   p.line(x, y, color='red', line_width=3)
-   text = bokeh.models.Label(x=0, y=0, text='BANA 4080', text_align='center')
-   p.add_layout(text)
+`pip install scikit-learn` then worked, and `import sklearn` ran. The guess in the prompt would have failed, and the assistant caught it. Not every assistant will. If yours agrees with a guess like that, the error from pip, or the PyPI page, tells you who's right.
 
-   bokeh.io.show(p)
-   ```
-
-3. After executing the code:
-
-   * What shape is created by this visualization?
-   * What part of the code controls the label “BANA 4080”?
-   * How does `numpy` assist in preparing the data for visualization?
-
+::: {.callout-note title="My take"}
+When an import fails, I ask two questions before I install anything: is this module in the standard library, and what's its exact name on PyPI? The first takes one line of Python to answer, and the second takes one search. Either can catch a wrong guess, mine or an assistant's.
 :::
 
-## Summary
+## Check yourself
 
-In this chapter, you learned that one of Python’s greatest strengths is its rich ecosystem of reusable code—organized into modules, libraries, and packages. These tools allow you to write less code, solve complex problems more efficiently, and leverage the collective efforts of the Python community.
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-We began by discussing the difference between Python’s standard library and third-party libraries. You learned how to use built-in tools like `math`, `os`, and `datetime` for essential tasks, and how to install and import third-party packages using `pip`.
+::: {.check-yourself}
+1. On a fresh Python install, which of these needs `pip install` before you can import it?
 
-We then explored Python’s thriving data science ecosystem—highlighting libraries like NumPy, Pandas, Matplotlib, Seaborn, and SciPy. These libraries will be your go-to tools for data wrangling, statistical modeling, and visualization throughout this course and beyond.
+   - [x] `pandas`
+   - [ ] `math`
+   - [ ] `random`
+   - [ ] `datetime`
 
-You don’t need to memorize every function from every package right now. Instead, focus on building awareness of what kinds of tools exist and how to access them. The more you practice, the more fluent you’ll become in navigating and using Python’s expansive ecosystem.
+   `math`, `random` and `datetime` are in the standard library, which comes with Python. pandas is a third-party package from PyPI.
 
+2. `import seaborn` works in Colab but gives a `ModuleNotFoundError` on your laptop. Why?
 
+   - [x] It isn't installed in the laptop's environment
+   - [ ] It's in the standard library only in Colab
+   - [ ] The laptop needs `import seaborn as sns`
+   - [ ] The laptop's code has a typo in it
 
-## End-of-Chapter Exercise: Putting Python Libraries to Work
+   Colab comes with seaborn installed, and a laptop's Python doesn't. The same code needs `pip install seaborn` on the laptop first.
 
-Create a new Jupyter notebook titled **`chapter-6-libraries-practice.ipynb`**. This notebook should include markdown cells to describe each section of your work and code cells to perform the tasks below. Be sure to run your code and document your findings or observations.
+3. `statistics.mean([2, 4, 9])` gives `NameError: name 'statistics' is not defined`. What's the fix?
 
-::: {.callout collapse="true"}
-## Part 1: Standard Library Practice
+   - [x] Run `import statistics` first
+   - [ ] Run `pip install statistics` first
+   - [ ] Restart Python and run it again
+   - [ ] Write it as `mean.statistics()`
 
-Use the following standard libraries: `math`, `os`, `datetime`, and `random`.
+   A `NameError` means this session hasn't imported the name. `statistics` is in the standard library, so there's nothing to install.
 
-1. **Math Practice**: Compute the square root, factorial, and log (base 10) of any number you choose using the `math` module.
-2. **Working with Files**: Use the `os` module to print your current working directory and list all files in it.
-3. **Random Simulation**: Use the `random` module to simulate flipping a coin 20 times. Count how many times you get heads vs. tails.
-4. **Date Math**: Use the `datetime` module to:
-     * Print today’s date.
-     * Create your birthday as a date object.
-     * Calculate how many days old you are.
+4. Your code imports `sklearn`. What do you install to get it?
+
+   - [x] `scikit-learn`
+   - [ ] `sklearn`
+   - [ ] `sci-kit`
+   - [ ] Nothing: it comes with Python
+
+   The install name and the import name differ. The `sklearn` name on PyPI is a placeholder whose install fails with a message telling you to use `scikit-learn`.
+
+5. Yesterday you ran `%pip install completejourney_py` in Colab. Today, in a new session, the import fails. Why?
+
+   - [x] Each Colab session starts with a fresh machine
+   - [ ] The package was removed from PyPI overnight
+   - [ ] You installed it with the wrong name
+   - [ ] Colab only allows one install per notebook
+
+   Colab deletes idle virtual machines, and your installs go with them. Keep the install cell at the top of the notebook and run it each session.
+
+6. After `import numpy as np`, how do you call NumPy's `mean`?
+
+   - [x] `np.mean(prices)`
+   - [ ] `numpy.mean(prices)`
+   - [ ] `mean(prices)`
+   - [ ] `np(mean, prices)`
+
+   The alias is the only name this import creates, so `numpy.mean` gives a `NameError`. Plain `mean` would need `from numpy import mean`.
 :::
 
-::: {.callout collapse="true"}
-## Part 2: Installing and Using Third-Party Libraries
+## Practice
 
-1. Use `!pip install` to install the following:
-   * `numpy`
-   * `bokeh`
-2. Copy and run the following code to generate a heart-shaped plot:
-   ```python
-   import numpy as np
-   import bokeh.plotting
-   import bokeh.io
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
 
-   bokeh.io.output_notebook()
+1. **Standard or third-party?** For each of `json`, `csv`, `numpy`, `statistics` and `seaborn`, predict whether it's in the standard library. Then import `sys` and check each one with `in sys.stdlib_module_names`.
+2. **Math practice.** Import `math` and use it to find the square root of 625, the factorial of 6, and the log base 10 of 1,000.
+3. **Coin flips.** Import `random` and set `random.seed(1)`. Then flip a coin 20 times with `random.choices(["heads", "tails"], k=20)`. Count the heads and the tails with the list's `.count()` method.
+4. **A sale.** Import NumPy with its usual alias. Put the prices `12.50`, `8`, `20` and `15` in a NumPy array. Take 10% off every price in one line, then find the average sale price.
+5. **Install a package.** In Colab, run `from completejourney_py import get_data` and read the error. Install the package with `%pip`, then run the import again. Which name did you install, and which did you import?
 
-   t = np.linspace(0, 2*np.pi, 200)
-   x = 16 * np.sin(t)**3
-   y = 13 * np.cos(t) - 5 * np.cos(2*t) - 2 * np.cos(3*t) - np.cos(4*t)
+::: {.notebook-only}
+::: {.answer}
+```python
+import sys
 
-   p = bokeh.plotting.figure(height=250, width=275)
-   p.line(x, y, color='red', line_width=3)
-   text = bokeh.models.Label(x=0, y=0, text='BANA 4080', text_align='center')
-   p.add_layout(text)
+for name in ["json", "csv", "numpy", "statistics", "seaborn"]:
+    print(name, name in sys.stdlib_module_names)
+```
 
-   bokeh.io.show(p)
-   ```
-3. Add a markdown cell answering the following:
-   * What shape is drawn?
-   * How does `numpy` help in generating the plot data?
-   * What part of the code adds the label “BANA 4080”?
+`json`, `csv` and `statistics` are in the standard library. `numpy` and `seaborn` aren't: they're third-party, even though Colab has them installed. (Or check each name on its own line, without the `for` loop.)
 :::
 
-::: {.callout collapse="true"}
-## Part 3: Summary Reflection
+::: {.answer}
+```python
+import math
 
-In a markdown cell, write 3–5 sentences reflecting on what you learned in this chapter. Consider:
-
-* What surprised you about Python's library ecosystem?
-* Which module or package do you think you'll use the most in this course?
-* Does knowing about these tools change the way you think about programming?
+print(math.sqrt(625))      # 25.0
+print(math.factorial(6))   # 720
+print(math.log10(1000))    # 3.0
+```
 :::
+
+::: {.answer}
+```python
+import random
+
+random.seed(1)
+flips = random.choices(["heads", "tails"], k=20)
+print(flips.count("heads"))   # 11
+print(flips.count("tails"))   # 9
+```
+
+With a different seed, or none, you'll get different counts, but they always add up to 20.
+:::
+
+::: {.answer}
+```python
+import numpy as np
+
+prices = np.array([12.50, 8, 20, 15])
+sale_prices = prices * 0.9
+print(sale_prices)            # [11.25  7.2  18.   13.5 ]
+print(np.mean(sale_prices))   # 12.4875
+```
+:::
+
+::: {.answer}
+```python
+%pip install completejourney_py
+```
+
+```python
+from completejourney_py import get_data
+```
+
+The first import fails with `ModuleNotFoundError: No module named 'completejourney_py'`, because Colab doesn't come with this package. After the install, it runs with no output. Here the two names match. (PyPI lists the package as `completejourney-py`, and pip treats `-` and `_` the same.) In a new Colab session, you'd run the install again.
+:::
+:::
+
+Once your first exercise works, hand a harder version of it to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: where does this module come from?"}
+Ask your AI assistant to write a function that takes a module name and says where it comes from: "standard library", "third-party, installed", or "not installed". Run what it gives you in Colab, then check it with each name below:
+
+- [ ] `"math"` gives "standard library".
+- [ ] `"zoneinfo"` gives "standard library".
+- [ ] `"pandas"` gives "third-party, installed".
+- [ ] `"janitor"` gives "not installed" (unless you installed pyjanitor).
+- [ ] `"scikit-learn"` gives "not installed", even though `"sklearn"` gives "third-party, installed".
+
+`zoneinfo` is the one most likely to fail. An assistant that types out its own list of standard library modules will include `math` and `os` but often miss the less common ones. Python's own `sys.stdlib_module_names` doesn't miss any. Also watch for code that imports each module to test it: that works, but it runs the package's code just to ask where it lives. The `scikit-learn` case checks that the code uses import names, not install names.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import sys
+import importlib.util
+
+def where_from(name):
+    if name in sys.stdlib_module_names:
+        return "standard library"
+    if importlib.util.find_spec(name) is not None:
+        return "third-party, installed"
+    return "not installed"
+
+print(where_from("math"))           # standard library
+print(where_from("zoneinfo"))       # standard library
+print(where_from("pandas"))         # third-party, installed
+print(where_from("janitor"))        # not installed
+print(where_from("scikit-learn"))   # not installed
+print(where_from("sklearn"))        # third-party, installed
+```
+
+`sys.stdlib_module_names` is Python's own list of standard library modules. `find_spec` looks for a module without running it, and gives `None` when there's nothing to find.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"`pip install` and `import` do the same thing."* Installing downloads a package once, into one environment. Importing loads it into this session, every session. A `ModuleNotFoundError` means it isn't installed (or the name is misspelled), and a `NameError` means you haven't imported it.
+- *"If it works in Colab, it'll work on my laptop."* Colab comes with hundreds of packages installed, and a plain Python install has none of them. Install what the notebook imports, as the seaborn fix above did.
+- *"The name you import is the name you install."* Often, but not always: you import `sklearn` and install `scikit-learn`. `pip install sklearn` fails on purpose. Check the package's PyPI page when an import fails.
+
+## Going deeper
+
+- **[Importing Data](importing-data.qmd)**: the next stage starts by loading real data files with pandas.
+- **[Setting Up Your Python Environment](preparing-for-code.qmd)**: Colab, Anaconda and VS Code, the three places this path runs code.
+- **[Data Structures](data-structures.qmd)**: the lists and dictionaries that arrays and DataFrames build on.
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: matplotlib, seaborn and Bokeh, and when to reach for each.
+- **[Installing Python with Anaconda](../../resources/setup/anaconda.qmd)**: a local setup that comes with most data science packages, and conda for managing them.
+
+## Sources
+
+- [Python standard library documentation](https://docs.python.org/3/library/index.html): the modules that come with Python, read 2026-11-29. The count of more than 200 is from `sys.stdlib_module_names` in Python 3.12.
+- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): Google's published list of packages installed in Colab's runtime (more than 600, including numpy, pandas, matplotlib, seaborn and scikit-learn, but not pyjanitor or completejourney_py), read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): virtual machines are deleted when idle, the advice to include cells that install the libraries a notebook needs, opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-11-29.
+- [PyPI](https://pypi.org/): the number of projects listed (954,857), read 2026-11-29.
+- [sklearn on PyPI](https://pypi.org/project/sklearn/): the deprecated placeholder that tells you to install `scikit-learn`, read 2026-11-29.
+- [pip documentation](https://pip.pypa.io/en/stable/user_guide/): installing packages with `pip install`, read 2026-11-29.
