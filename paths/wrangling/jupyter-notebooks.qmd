@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/run-order.js
   - widgets/run-order.css
+  - widgets/markdown-practice.js
+  - widgets/markdown-practice.css
 ---
 
 ::: {.callout-tip title="In short"}
@@ -20,12 +22,9 @@ A Jupyter notebook is a document made of cells: code cells that run Python and s
 
 ## Code cells and text cells
 
-You've already used a notebook: every companion notebook on this path is one, and so is the first notebook you made in [Setting Up Your Python Environment](preparing-for-code.qmd). The file ends in `.ipynb`, and it opens in Colab, JupyterLab and VS Code. Every notebook is a column of **cells**, and each cell is one of two kinds:
+You've already used a notebook: every companion notebook on this path is one, and so is the first notebook you made in [Setting Up Your Python Environment](preparing-for-code.qmd). The file ends in `.ipynb`, and it opens in Colab, JupyterLab and VS Code. Every notebook is a column of **cells**, and each cell is one of two kinds: a **code cell** holds Python you run, with the result right underneath, and a **text cell** holds writing that explains it. A short notebook often alternates between them:
 
-::: {.type-cards}
-- `Code cell` Python you run; the result appears right underneath `x = 5` `print(x)`
-- `Text cell` Formatted writing, called Markdown, that explains the code `# Results` `**bold**`
-:::
+![](images/jupyter-notebooks-cells.svg){fig-alt="A notebook as a column of three cells. A text cell with the heading Snack value and the question: which combo gives the most calories per dollar? Then a code cell, numbered 1, with price = 7.50, calories = 500 and calories / price, and its output, 66.66666666666667, right underneath. Then a text cell with the answer in words: combo 1 gives about 67 calories per dollar."}
 
 A code cell runs when you press **Shift + Enter**, which also moves you to the next cell. You can also click the play button at the cell's left. In Colab, add a cell with **+ Code** or **+ Text** at the top of the notebook. In JupyterLab, pick Code or Markdown from the dropdown in the toolbar. In VS Code, use the **+ Code** and **+ Markdown** buttons.
 
@@ -63,6 +62,14 @@ Five symbols cover most of what you'll need:
 - **Equations.** Put math between dollar signs, as in `$A = \pi r^2$`. The notation inside is called LaTeX.
 
 Leave a blank line between paragraphs. Lines with no blank line between them join into one paragraph, which is why the two lines of the sentence above show as one. To edit a text cell after running it, double-click it.
+
+Practice here before you try it in a notebook. Edit the text on the left and watch the right side change, or use the buttons to add an example of each symbol. Try deleting a space after a `#`, or a blank line between two lines, and see what happens.
+
+```{=html}
+<link rel="stylesheet" href="widgets/markdown-practice.css">
+<div class="markdown-practice"></div>
+<script src="widgets/markdown-practice.js"></script>
+```
 
 ::: {.notebook-only}
 **Your turn:** add a text cell below this one. Give it a heading, a sentence with one word in bold, and a bulleted list of three things you'd buy at the movies. Run it with Shift + Enter.
@@ -123,6 +130,10 @@ An AI assistant sees only what you paste. It can't see your kernel's memory or t
 :::
 
 ## Notebooks and `.py` files
+
+::: {.callout-note title="Not critical for this path"}
+You can finish this path without ever running a `.py` file: everything you'll do here happens in notebooks. But as your work grows, you'll run into scripts, in other people's projects and in your own. It's worth tinkering with the two cells below now, so the idea is familiar when you need it.
+:::
 
 A notebook isn't the only place Python lives. A **script** is a plain text file of Python code, with a name ending in `.py`, and no cells, outputs or Markdown. As your work grows, you'll keep reusable code in scripts and call it from notebooks.
 
@@ -212,15 +223,30 @@ You can follow along with any assistant. In Colab, click the Gemini spark icon i
 >
 > Here are my cells, in order:
 >
-> Cell 1: `combo_1_price = 7.50` and `combo_1_calories = 500`
+> Cell 1:
 >
-> Cell 2: `combo_1_value = combo_1_calories / combo_1_price`, `combo_2_value = combo_2_calories / combo_2_price`, `print(combo_1_value)`, `print(combo_2_value)`
+> ```python
+> combo_1_price = 7.50
+> combo_1_calories = 500
+> ```
 >
-> Cell 3: `combo_2_price = 9.00` and `combo_2_calories = 700`
+> Cell 2:
+>
+> ```python
+> combo_1_value = combo_1_calories / combo_1_price
+> combo_2_value = combo_2_calories / combo_2_price
+> print(combo_1_value)
+> print(combo_2_value)
+> ```
+>
+> Cell 3:
+>
+> ```python
+> combo_2_price = 9.00
+> combo_2_calories = 700
+> ```
 >
 > Why did it work yesterday, and how do I fix it?
-
-(The real prompt had each cell's code on its own lines.)
 
 **What came back.** Recorded from Claude Sonnet 5.5 on 2026-11-29. The reply said that Jupyter runs cells "in the order you run them, not the order they appear on the page," and that yesterday the student "probably ran Cell 3 first," which put the combo 2 variables in the kernel's memory. Today's run started with a fresh kernel, so cell 2 ran before cell 3. It also explained why the error names `combo_2_calories` rather than `combo_2_price`: it's the first undefined name Python reaches in that line. Its fix was to move cell 3 above cell 2:
 
@@ -242,24 +268,7 @@ print(combo_2_value)
 
 Then it said to use "**Kernel → Restart & Run All**" to confirm the notebook works from scratch, and to make that a habit before saving or sharing.
 
-**The check.** First, reproduce the problem the way a fresh run would: cell 1, then cell 2.
-
-```{python}
-#| label: ai-check-cell-1
-combo_1_price = 7.50
-combo_1_calories = 500
-```
-
-```{python}
-#| label: ai-check-cell-2
-#| error: true
-combo_1_value = combo_1_calories / combo_1_price
-combo_2_value = combo_2_calories / combo_2_price
-print(combo_1_value)
-print(combo_2_value)
-```
-
-Same error, same name. The diagnosis holds. Now the fixed order, with every cell run top to bottom:
+**The check.** Run the fixed cells in their new order, from the top, the way a fresh session would:
 
 ```{python}
 #| label: ai-check-fixed
@@ -275,15 +284,7 @@ print(combo_1_value)
 print(combo_2_value)
 ```
 
-That only shows the code runs. To check the numbers, bracket each one by hand from the raw prices, without dividing. Combo 2 is 700 calories for 9 dollars, so its value sits between two whole numbers whose products with 9 fall either side of 700. The same goes for combo 1, 500 calories for 7.50 dollars.
-
-```{python}
-#| label: ai-check-by-hand
-print(9 * 77, 9 * 78)
-print(7.50 * 66, 7.50 * 67)
-```
-
-Since 693 < 700 < 702, combo 2's value is between 77 and 78. Since 495 < 500 < 502.5, combo 1's is between 66 and 67. Both match the code's output. The fix is right.
+No error this time. Then check the math: 500 calories for \$7.50 is about 67 per dollar, and 700 for \$9.00 is about 78, so the output is right.
 
 **The fix.** The advice to restart and run all is good, but the menu it names doesn't exist in Colab, which has no Kernel menu. That's a common gap: assistants often describe classic Jupyter unless you say where you're working. The follow-up:
 

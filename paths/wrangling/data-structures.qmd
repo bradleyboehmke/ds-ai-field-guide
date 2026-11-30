@@ -10,13 +10,17 @@ prerequisites:
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-structures.ipynb"
 resources:
-  - widgets/list-playground.js
-  - widgets/list-playground.css
+  - widgets/python-playground.js
+  - widgets/python-playground.css
 ---
 
 ::: {.callout-tip title="In short"}
 A data structure holds many values under one name, so you don't need a separate variable for every exam score or every house. Python has three you'll use constantly. A list keeps items in order and lets you change them. A tuple keeps items in order and never changes. A dictionary looks each value up by a label, called a key, instead of by position. The catch is that positions start at 0, not 1, and many list methods change the list itself instead of giving you a new one.
 :::
+
+Prefer video? This short walkthrough introduces all three structures in this lesson.
+
+{{< video https://youtu.be/Tce-cR8afkY?si=ao5rmdhbp4Wpu7X9 >}}
 
 ## Lists
 
@@ -42,10 +46,6 @@ names = ["Jordan", "Taylor", "Sam"]
 mixed = ["blue", 42, True, 3.14]
 print(mixed)
 ```
-
-Prefer video? This short walkthrough introduces all three structures in this lesson.
-
-{{< video https://youtu.be/Tce-cR8afkY?si=ao5rmdhbp4Wpu7X9 >}}
 
 Each item has a position, called its **index**, and you get an item by putting its index in square brackets. Python counts from 0, so the first item is at index 0. Negative indexes count back from the end, so `-1` is always the last item:
 
@@ -131,15 +131,15 @@ print(round(sum(temps) / len(temps), 1))   # the average high
 
 Notice the commas inside `print()`. They print several values on one line with spaces between them, so you don't have to turn each number into text with `str()`.
 
-Now try the methods yourself. The playground starts from the original five readings, `[79, 83, 81, 89, 78]`, not the changed list above. Pick an operation, fill in its numbers, and run it. The playground shows the line of Python, what it gives back, and the list afterwards. Your changes stay until you press Reset, the way they would in a notebook. Before each run, predict two things: what it returns, and whether `temps` changes.
+Now try it yourself. The playground below has already made `temps`, with the original five readings, not the changed list above. Click a line to run it, or type your own, then press Enter. Each run shows the line, its output the way a notebook cell would, and what `temps` holds if the line changed it. Changes stay until you press Reset, the way they would in a notebook. Before each run, predict two things: what it shows, and whether `temps` changes.
 
 ```{=html}
-<link rel="stylesheet" href="widgets/list-playground.css">
-<div class="list-playground" data-name="temps" data-list="79, 83, 81, 89, 78"></div>
-<script src="widgets/list-playground.js"></script>
+<link rel="stylesheet" href="widgets/python-playground.css">
+<div class="python-playground" data-setup="temps = [79, 83, 81, 89, 78]" data-try="len(temps)|sum(temps)|max(temps)|temps[0]|temps[-1]|89 in temps|sorted(temps)|temps.append(85)|temps.pop()|temps[0] = 80|temps.sort()|temps.remove(100)|temps[5]"></div>
+<script src="widgets/python-playground.js"></script>
 ```
 
-Two to try on purpose: `temps.pop()` both removes the last item *and* returns it, and `temps.remove(100)` fails because 100 isn't in the list.
+Three to try on purpose: `temps.pop()` both removes the last item *and* shows it, `temps.sort()` has no output because it returns `None`, even though `temps` changes, and `temps.remove(100)` fails because 100 isn't in the list.
 
 ::: {.notebook-only}
 **Your turn:** start from `scores = [72, 95, 88]`. Add a score of 91, change the first score to 75, then print the scores from lowest to highest and the number of scores.
@@ -166,7 +166,7 @@ When you ask an assistant to sort, filter or clean a list, say whether you still
 
 ## Tuples
 
-A **tuple** is like a list, but **immutable**: once you make it, you can't change it. You make one with parentheses instead of square brackets. Use a tuple for a small, fixed group of values that belong together, such as a latitude and longitude, or a month, day and year:
+A **tuple** is like a list, but **immutable**: once you make it, you can't change it. You make one with parentheses instead of square brackets. Use a tuple for values that must stay exactly as they are, such as a student's ID numbers, or a small group of values that belong together, such as a latitude and longitude:
 
 ```{python}
 #| label: tuple-create
@@ -184,7 +184,7 @@ Indexing works exactly as it does for lists. Changing an item doesn't:
 coordinates[0] = 41.62
 ```
 
-Read the last line of the error: `'tuple' object does not support item assignment`. That refusal is the point. A latitude shouldn't drift away from its longitude halfway through your code, and a tuple guarantees it won't.
+Read the last line of the error: `'tuple' object does not support item assignment`. That refusal is the point. A student's ID numbers shouldn't change halfway through your code, and a tuple guarantees they won't. One limit to know: a tuple stops *changes*, not *reading*. Anyone who can open your notebook can see what's in it, so sensitive values like Social Security numbers still need the care in [Working with an AI Assistant](working-with-ai.qmd#keeping-data-private).
 
 The most useful thing about tuples is **unpacking**: assigning each item to its own variable in one line. Put as many names on the left as there are items on the right:
 
@@ -197,6 +197,12 @@ print(year)
 ```
 
 If the counts don't match, Python raises a `ValueError` that says how many values it expected. You'll see unpacking again whenever a function hands back more than one value.
+
+Try tuples in the playground. It has already made `coordinates` and `birthday`. See which lines work and which ones Python refuses, and read each error's message:
+
+```{=html}
+<div class="python-playground" data-setup="coordinates = (39.10, -84.51)&#10;birthday = (7, 14, 1998)" data-try="coordinates[0]|birthday[-1]|len(birthday)|max(birthday)|lat, lon = coordinates|lat|month, day, year = birthday|coordinates[0] = 41.62|coordinates.append(0)|lat, lon, alt = coordinates"></div>
+```
 
 ::: {.notebook-only}
 **Try it:** change the first line to `lat, lon, alt = coordinates`. Read the error's last line.
@@ -271,6 +277,12 @@ print(student.items())
 
 Notice that the output keeps the order you added the keys in. Dictionaries have kept insertion order since Python 3.7, so older tutorials that call them "unordered" are out of date.
 
+Try dictionaries in the playground. It has already made `student`. Look up keys, add and change them, and watch what happens when a key is missing or spelled with a capital letter:
+
+```{=html}
+<div class="python-playground" data-setup='student = {"name": "Jordan", "score": 95, "major": "Data Science"}' data-try='student["score"]|student["gpa"]|student.get("gpa", 0)|"major" in student|student["score"] = 98|student["grad_year"] = 2027|del student["major"]|student.keys()|student.items()|len(student)|student["Score"]'></div>
+```
+
 ::: {.notebook-only}
 **Try it:** run `del student["major"]`, then print `student`. What's gone?
 
@@ -291,19 +303,66 @@ print(house)   # {'neighborhood': 'NAmes', 'price': 220000, 'year_built': 1960}
 
 ## Choosing a structure
 
-Each structure answers a different question about your data:
+Each structure answers a different question about your data. Click a card to see when you'd use it and how it's written:
 
-::: {.type-cards}
-- `list` Ordered, and can change. For a sequence that grows or shrinks. `[85, 90, 88]` `["Jordan", "Sam"]`
-- `tuple` Ordered, and can't change. For a small fixed group of values. `(39.10, -84.51)` `(7, 14, 1998)`
-- `dict` Looked up by key, and can change. For values with labels. `{"name": "Jordan"}` `{"score": 95}`
-:::
+```{=html}
+<div class="expand-cards">
+<details class="expand-card expand-list">
+<summary><code class="expand-name">list</code><span class="expand-desc">Ordered, and can change. For a sequence that grows or shrinks.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Use one for</p>
+<ul><li>daily high temperatures</li><li>the items in a shopping cart</li><li>survey answers as they come in</li><li>the names on a class roster</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>temps = [79, 83, 81]
+cart = ["popcorn", "soda"]
+temps.append(85)</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-tuple">
+<summary><code class="expand-name">tuple</code><span class="expand-desc">Ordered, and can't change. For values that must stay exactly as they are.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Use one for</p>
+<ul><li>a student's ID numbers, which no step should alter</li><li>a fixed set of codes, like the store IDs in a region</li><li>a location: latitude and longitude</li><li>two answers handed back at once</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>student_ids = ("M01234567", "4080-0123")
+store_ids = ("OH-101", "OH-102", "KY-201")
+coordinates = (39.10, -84.51)
+lat, lon = coordinates</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-dict">
+<summary><code class="expand-name">dict</code><span class="expand-desc">Looked up by key, and can change. For values with labels.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Use one for</p>
+<ul><li>one house's details</li><li>a student's record</li><li>a price for each product</li><li>a count for each category</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>house = {"price": 215000, "beds": 3}
+prices = {"popcorn": 6.25, "soda": 4.75}
+house["price"]</code></pre>
+</div>
+</div>
+</details>
+</div>
+```
 
 Two questions settle most choices. Do you find things by position or by label? If by label, use a dictionary. If by position, will the values change? If they will, use a list, and if they shouldn't, a tuple.
 
 The structures also nest: a dictionary's value can be a list, and a list can hold dictionaries. A list of dictionaries, one per row, all with the same keys, is how a table looks in plain Python. The pandas DataFrames you'll meet in the next stage are built for exactly that shape.
 
 ::: {.notebook-only}
+**The rule of thumb:** find things by label? Use a dictionary. By position, and the values change? A list. By position, and they shouldn't change? A tuple.
+
 **Your turn:** make a list called `houses` holding two dictionaries, each with the keys `"neighborhood"` and `"price"`. Use `("NAmes", 215000)` and `("Gilbert", 189900)`. Then print the second house's price.
 
 ```python
