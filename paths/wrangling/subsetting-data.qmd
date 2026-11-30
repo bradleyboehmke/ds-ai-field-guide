@@ -484,11 +484,11 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the files by their GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/` followed by the file name.
 
-1. **Pick the columns.** Import pandas and load `data/colleges.csv` as `colleges`. Make a DataFrame with only the `state`, `city`, `college` and `cases` columns, and print its shape.
+1. **Pick the columns.** Import pandas and load `colleges.csv` from that address as `colleges`. Make a DataFrame with only the `state`, `city`, `college` and `cases` columns, and print its shape.
 2. **Ohio over 100.** Using `colleges`, keep the Ohio colleges (the file writes `'Ohio'`) that reported more than 100 cases. How many are there?
 3. **One school.** Use one `.loc` call to get the number of cases the University of Cincinnati reported. The name must match exactly.
 4. **Make it reusable.** Set `my_state = 'California'` and `threshold = 500` in their own cell. Then write a line that uses the two names to keep the `college` and `cases` columns of colleges in `my_state` with more cases than `threshold`. Change the two values to answer another question without touching that line.
-5. **Labels and positions.** Load `data/planes.csv` as `planes` and filter it to Boeing planes as `boeing`. Print the label of `boeing`'s first row with `boeing.index[0]`. Then get that row with `.loc` and with `.iloc`, and check that both show the same tail number.
+5. **Labels and positions.** Load `planes.csv` from the same place as `planes` and filter it to Boeing planes as `boeing`. Print the label of `boeing`'s first row with `boeing.index[0]`. Then get that row with `.loc` and with `.iloc`, and check that both show the same tail number.
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -546,7 +546,7 @@ print(boeing.iloc[0, 0])                   # by position: first row, first colum
 Once your reusable filter works, hand a harder one to your AI assistant.
 
 ::: {.callout-ai-challenge title="AI challenge: two states over a threshold"}
-Ask your AI assistant for code that keeps the colleges in Ohio or Kentucky that reported more than 100 cases, with the `college`, `state` and `cases` columns. Tell it the file is `data/colleges.csv` and that states are spelled out (`'Ohio'`, `'Kentucky'`). Run what it gives you, then check it:
+Ask your AI assistant for code that keeps the colleges in Ohio or Kentucky that reported more than 100 cases, with the `college`, `state` and `cases` columns. Tell it the file's address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv`, and that states are spelled out (`'Ohio'`, `'Kentucky'`). Run what it gives you, then check it:
 
 - [ ] It returns 59 rows: 38 from Ohio and 21 from Kentucky.
 - [ ] `result['state'].unique()` shows only `'Ohio'` and `'Kentucky'`.
@@ -578,7 +578,6 @@ print('Spalding University' in result['college'].values)   # False: exactly 100 
 - *"`and` and `or` combine two conditions in pandas."* They need a single `True` or `False`, so on masks they raise `ValueError: The truth value of a Series is ambiguous`. Use `&` and `|`, with parentheses around each comparison.
 - *"`.loc[0:5]` gives five rows."* `.loc` slices by label and includes the end, so it gave 6. `.iloc[0:5]` gives 5. After a filter, `.loc[4]` and `.iloc[4]` aren't even the same row.
 - *"No error means the filter worked."* `'Embraer'` matched 0 planes, `'OH'` matched 0 colleges, and rows with a missing `year` fell out of both Embraer counts. Check the row count, and look at the real values with `.unique()`.
-- *"`planes[mask]['seats'] = 60` changes `planes`."* It changed a copy, and the seat count stayed 55. Use `planes.loc[mask, 'seats'] = 60`.
 
 ## Going deeper
 

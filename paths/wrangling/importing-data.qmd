@@ -354,7 +354,7 @@ for name in xl.sheet_names:
     print(f"{name!r}: {sheet.shape[0]} rows x {sheet.shape[1]} columns")
 ```
 
-Only `products data` has anything in it. (The `for` loop runs the indented lines once per sheet name. [Iteration Statements](iteration-statements.qmd) covers loops.) The reply then loaded the sheet by name, with `sheet_name=`, exactly as in the section above. That gives 151,141 rows, and here's a check you can do by hand: the size loop read every line as data (`header=None`), so it counted 151,142, one more than `read_excel()` with its header row. Both numbers agree.
+Only `products data` has anything in it. (The `for` loop runs the indented lines once per sheet name. [Iteration Statements](iteration-statements.qmd) covers loops.) The reply then loaded the sheet by name, with `sheet_name=`, exactly as in the section above. Now the shape is 151,141 rows and 5 columns, not zero, so the check that failed before passes. (The loop counted one row more because `header=None` reads the header line as data.)
 
 The reply also guessed that the 4 MB might come from charts or images on the empty sheet. It was hedging, and the guess was wrong: the size is the products sheet. It said it was guessing, though, and the code it gave settles the question either way.
 

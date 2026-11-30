@@ -371,7 +371,7 @@ The ID is there, but as the string `'201885'`, the same mismatch as `'aa'` and `
 
 > colleges.loc[201885] raised KeyError: 201885. colleges.index.dtype says object, so the IDs loaded as strings. Every ID I've looked at is a number, so why would pandas read them as strings? How do I find the value that caused it, and what's the right fix?
 
-The reply, recorded from the same conversation, explained that pandas picks one dtype for each column, so a single value that isn't a number makes the whole column `object`. It said it couldn't see the file, so it gave code to find that value: `pd.to_numeric(..., errors='coerce')` tries to turn each label into a number and gives a missing value where it can't. Running it on our data finds one:
+The reply, recorded from the same conversation, explained that pandas picks one dtype for each column, so a single value that isn't a number makes the whole column `object`. It said it couldn't see the file, so it gave code to find that value: `pd.to_numeric(..., errors='coerce')` tries to turn each label into a number and gives a missing value where it can't. On the colleges data, it finds one:
 
 ```{python}
 #| label: ai-fix-find
@@ -459,9 +459,9 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Practice
 
-Work these in the companion notebook. Write the code yourself rather than copying it from above.
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this site's `data/` folder, so read the file by its GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/airports.csv`.
 
-1. **A column and a row.** Import pandas as `pd` and load the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) into `airports`, with the same `pd.read_csv()` line as the lesson. Pull out the `alt` column and print its type, shape and dtype. Then get the row with index label 0 using `.loc`. What makes up that row's index, and why is its dtype `object`?
+1. **A column and a row.** Import pandas as `pd` and load the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) from that address into `airports`. Pull out the `alt` column and print its type, shape and dtype. Then get the row with index label 0 using `.loc`. What makes up that row's index, and why is its dtype `object`?
 2. **A Series of your own.** A campus café counted its visitors from Monday to Friday: 33, 64, 77, 22 and 51. Make a Series called `visitors` with the days `'Mon'` to `'Fri'` as its index. Print the visitors on Wednesday, the busiest day, and the week's total, then turn the Series into a plain list.
 3. **Pick an index.** Starting from `airports`, check which of the columns `faa`, `name` and `tzone` would make a unique index. Set the one that does as the index, then print the altitude of `'4G0'` and the code of the highest airport (use `.idxmax()` on the `alt` column). Finally, reset the index and print the columns to check that `faa` is a column again.
 
@@ -515,7 +515,7 @@ print(airports.columns)              # faa is the first column again
 Once your index works, hand a lookup problem to your AI assistant.
 
 ::: {.callout-ai-challenge title="AI challenge: look a college up by name"}
-Give your AI assistant the colleges prompt from AI in practice, but ask it to make the `college` name the index instead, and print the number of cases for any college name you type into the code. Run what it gives you (in Colab, point its `read_csv()` at the same address the notebook's earlier cells use), then check it:
+Give your AI assistant the colleges prompt from AI in practice, but ask it to make the `college` name the index instead, and print the number of cases for any college name you type into the code. Tell it the file's address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv`, so its code works in Colab. Run what it gives you, then check it:
 
 - [ ] `'University of Cincinnati'` prints 3,288 cases.
 - [ ] `'University of Florida'` prints 9,914, the most of any college.
