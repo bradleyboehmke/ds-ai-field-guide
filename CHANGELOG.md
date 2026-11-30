@@ -10,7 +10,7 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **Subsetting Data:** sections on selecting columns, filtering rows, rows by label or position, rows and columns together, changing values in a subset, and putting it together. A new **subsetting explorer widget** (`widgets/subset-explorer.js`) runs `[]`, `.loc`, `.iloc` and masks on eight planes rows and lights up what's kept. An SVG of `.loc` versus `.iloc` replaces the three `selecting_*.png` images. AI in practice filters the colleges data and fixes the assistant's mixed `&` / `and` advice. The Project Checkpoint (`completejourney_py`) and the per-exercise videos are dropped.
 - **Widgets are tested against real pandas:** `tests/widgets/` checks both new widgets' output, cell values included, against fixtures recorded from pandas (`make widget-fixtures`).
 - **Notebooks:** `scripts/build_notebook.py` points `'data/<file>'` reads in code cells and hidden answers at the same file on GitHub, so notebooks work in Colab, and leaves out chunks labelled `site-only` (the hidden setup that keeps local paths out of stored error messages).
-- **Datasets:** `colleges.csv`, `products.xlsx` and the monthly sales files are copied into the site and listed on the Resources page. Links to the renamed Importing Data lesson (Data Structures, Manipulating Data, the cheat sheets) are updated.
+- **Datasets:** `colleges.csv`, `products.xlsx` and the monthly transaction files are copied into the site and listed on the Resources page. Links to the renamed Importing Data lesson (Data Structures, Manipulating Data, the cheat sheets) are updated.
 
 ## 2026-11-29: Style guide updated from the stage 1 and 2 reviews
 
