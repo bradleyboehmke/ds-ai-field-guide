@@ -234,6 +234,7 @@ Only when the lesson cites facts that change, such as library behavior that diff
 | Callout | Use for | Title |
 |---|---|---|
 | `callout-tip` | The **In short** opener | "In short" |
+| `callout-tip` | A rule of thumb worth keeping, in one or two sentences | Short and specific ("Read IDs as text") |
 | `callout-ai` | An AI tip for one step | Short and specific ("Using AI to read an error message") |
 | `callout-ai-challenge` | The AI challenge in Practice | "AI challenge: …" |
 | "My take" (`callout-note`) | One opinion, at most once per lesson | "My take" |

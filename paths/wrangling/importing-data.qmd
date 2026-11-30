@@ -28,11 +28,15 @@ Most analysis starts with a file someone hands you. pandas reads it into a DataF
 
 Your data starts as a file on a disk: your laptop's drive, or the disk of the machine Colab runs on. Python can't work on a file where it sits. Reading the file copies it into **memory**, where your code can use it. pandas reads it into a **DataFrame**, a table with named columns and numbered rows.
 
+::: {.callout-note title="A DataFrame is a lot like a spreadsheet"}
+If you've used Excel, you already know the shape of a DataFrame. It's one sheet of a workbook: each column has a name in its first row, each row below is one record, such as one plane or one house, and each column holds one kind of value. Two differences matter. You change a DataFrame by writing code rather than clicking in cells, so every step is written down and can be run again. And a DataFrame has no formulas sitting in its cells: it holds values, and your code does the calculating.
+:::
+
 ![](images/importing-data-memory.svg){fig-alt="On the left, on disk, the file planes.csv: a text file of 3,323 lines. An arrow labeled pd.read_csv points right, to memory, where planes is a DataFrame of 3,322 rows and 9 columns. The file stays on disk unchanged; the DataFrame lasts until the session ends."}
 
-Two things follow from that picture. Changing the DataFrame doesn't change the file. And memory belongs to the session, so when you restart or close it, the DataFrame is gone and you read the file again.
+Two things follow from that picture. Changing the DataFrame doesn't change the file on disk. And memory belongs to the current Python session, so when you restart or close it (in Jupyter, VS Code or Colab), the DataFrame is gone and you need to read the file again.
 
-The most common file for tables is a **CSV**, short for comma-separated values. It's plain text: one line per row, with commas between the values. Here are the first three lines of `planes.csv`, which lists 3,322 aircraft:
+The most common file for tables is a **CSV**, short for comma-separated values. It's plain text: one line per row, with commas between the values. Here are the first three lines of `planes.csv`, which lists 3,322 aircraft. You can [view the whole file on GitHub](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/planes.csv), which shows it as a table, or click **Raw** there to see the plain text pandas reads.
 
 ```text
 tailnum,year,type,manufacturer,model,engines,seats,speed,engine
@@ -51,6 +55,10 @@ import pandas as pd
 planes = pd.read_csv('data/planes.csv')
 type(planes)
 ```
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/planes.csv'`, `'data/ames_raw.csv'` and `'data/products.xlsx'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything. [Reading from a URL](#reading-from-a-url) explains how that works.
+:::
 
 The result is a DataFrame. `head()` shows its first five rows:
 
@@ -179,7 +187,9 @@ planes.columns
 planes.tail(3)
 ```
 
-Notice that `shape` and `columns` have no parentheses, and `head()` and `tail()` do. That's the difference between the two kinds of thing you reach with a dot:
+Notice that `shape` and `columns` have no parentheses, but `head()` and `tail()` do. A DataFrame carries two kinds of things you can reach with a dot, and the parentheses tell you which one you're using:
+
+![](images/importing-data-attributes-methods.svg){fig-alt="Two things you reach with a dot after a DataFrame. An attribute, such as planes.shape, is a value the DataFrame stores: you read it with no parentheses, and planes.shape gives (3322, 9). A method, such as planes.tail(3), is an action the DataFrame can do: the parentheses run it, any input goes inside them, and planes.tail(3) gives the last 3 rows."}
 
 - **Attribute.** A value stored with the object, like `planes.shape`. No parentheses.
 - **Method.** A function that belongs to the object, like `planes.head()`. It needs parentheses to run, and some take an input, like the `3` in `tail(3)`.
@@ -261,7 +271,11 @@ ames = pd.read_csv('data/ames_raw.csv', dtype={'PID': str})
 ames['PID'].head(3)
 ```
 
-Now each ID keeps all ten digits. Treat codes, IDs and ZIP codes as text, even when they're made of digits: you'll never add them up.
+Now each ID keeps all ten digits.
+
+::: {.callout-tip title="Read IDs as text"}
+If you'd never do math with a column, read it as text, even when every value is made of digits. Nobody adds up house IDs, ZIP codes or phone numbers, and reading them as text keeps their leading zeros.
+:::
 
 ::: {.notebook-only}
 **Try it:** in the Ames data, `MS SubClass` is a building-class code stored as `020`, `060` and so on. Run `ames['MS SubClass'].head(3)` and see what pandas made of it. How would you keep the zeros?
@@ -335,7 +349,7 @@ rows, cols = df.shape
 print(f"The DataFrame has {rows} rows and {cols} columns.")
 ```
 
-It ran with no error, and it's wrong. The sanity check is the file itself: it's 4 MB, and a 4 MB file of products isn't empty. The first sheet, `metadata`, has nothing in it, and that's the sheet `read_excel()` reads by default.
+It ran with no error, and it's wrong. To check what you got back from an assistant, it helps to look at the file yourself. Download `products.xlsx` from the [Datasets page](../../resources/datasets.qmd#grocery-products) and open it in Excel or Google Sheets: you'll see which sheets it has and where the products are. Even without opening it, the sanity check is the file itself: it's 4 MB, and a 4 MB file of products isn't empty. The first sheet, `metadata`, has nothing in it, and that's the sheet `read_excel()` reads by default.
 
 **The fix.** The follow-up reports what happened:
 
@@ -424,7 +438,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Practice
 
-Work these in the companion notebook. Write the code yourself rather than copying it from above. Each exercise reads a file from this site's GitHub repository, so it works in Colab with no upload. The files' addresses all start with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`.
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Exercises 1 to 6 read files from this site's GitHub repository, so they work in Colab with no upload. Exercise 7 has you upload one. The files' addresses all start with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`.
 
 1. **Load the Ames data.** Import pandas as `pd`. Read `ames_raw.csv` from the repository's `data` folder into a DataFrame called `ames`. Confirm its type, then show its first five rows and its last three.
 2. **Size it up.** Using `ames`, find how many rows and columns it has. Then use `info()` and read its `dtypes` line: how many columns are `object`, and how many are numbers?
@@ -432,6 +446,7 @@ Work these in the companion notebook. Write the code yourself rather than copyin
 4. **Keep the zeros.** Read `ames_raw.csv` again, this time keeping `PID` as text. Show the first three IDs, and check that the first is `'0526301100'`.
 5. **Write the path.** A notebook in `capstone/notebooks/week1/` needs `capstone/data/sales.csv`. Write the relative path. Then write the path for a notebook in `capstone/`.
 6. **A different file.** Read the January transactions, `monthly_data/Month-01.csv` in the repository's `data` folder. How many rows and columns does it have, and what dtype is `Transaction_Timestamp`?
+7. **Upload your own copy.** Download `airlines.csv` from the [Datasets page](../../resources/datasets.qmd#nyc-flights) to your computer. In Colab, upload it with the Files panel or `files.upload()`, then read it with a path, not a URL, into a DataFrame called `airlines`. Show its shape, then run `os.getcwd()` (after `import os`) to see the folder the file was saved in.
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -492,6 +507,21 @@ print(january['Transaction_Timestamp'].dtype)   # object
 ```
 
 The timestamps are read as text (`object`). pandas doesn't turn text into dates unless you ask it to.
+:::
+
+::: {.answer}
+In Colab, after uploading `airlines.csv`:
+
+```python
+import os
+import pandas as pd
+
+airlines = pd.read_csv('airlines.csv')
+print(airlines.shape)   # (16, 2)
+print(os.getcwd())      # /content
+```
+
+The upload is saved in the working directory, `/content`, so the file name alone is a relative path that finds it. If Colab named it `airlines (1).csv` because an earlier upload was already there, use that name, or delete the old copy and upload again. On your own computer, `os.getcwd()` prints your notebook's folder instead, and the file has to be there (or the path has to lead to it).
 :::
 :::
 
