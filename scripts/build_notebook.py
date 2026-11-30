@@ -165,6 +165,11 @@ class Builder:
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
     def code(self, text, raises=False):
+        # Lessons read 'data/<file>' from the repo root; a notebook in Colab has no repo, so it
+        # reads the same file from GitHub instead.
+        text = re.sub(r"""(['"])data/([\w./-]+)\1""",
+                      lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
+                      if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
         # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
         meta = {"tags": ["raises-exception"]} if raises else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
