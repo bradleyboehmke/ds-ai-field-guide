@@ -5,7 +5,7 @@ tier: "core"
 stage: 3
 order: 2
 prerequisites:
-  - text: "Importing Data and Exploring Pandas DataFrames"
+  - text: "Importing Data"
     href: importing-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb"
@@ -379,7 +379,7 @@ bad = ids[pd.to_numeric(ids, errors='coerce').isna() & ids.notna()]
 bad.value_counts()
 ```
 
-The culprit is `laccd`, the ID the data uses for the Los Angeles Community College District. The reply's recommended fix was to keep the IDs as text, on purpose. An ID is a label, not a quantity, so you never add one up. It said to tell `read_csv()` the column's type and look the ID up in quotes:
+The culprit is `laccd`, the ID the data uses for the Los Angeles Community College District. The reply's recommended fix was to keep the IDs as text, on purpose. An ID is a label, not a quantity, so you never add one up. It said to tell `read_csv()` the column's type, the `dtype=` fix from [Importing Data](importing-data.qmd#checking-what-pandas-guessed), and look the ID up in quotes:
 
 ```{python}
 #| label: ai-fix-run
@@ -551,7 +551,7 @@ For a unique name, `.loc[name, 'cases']` gives one number. For a repeated name, 
 ## Going deeper
 
 - **[Subsetting Data](subsetting-data.qmd)**: the next lesson, on selecting the rows and columns you need with `[]`, `.loc` and `.iloc`.
-- **[Importing Data and Exploring Pandas DataFrames](importing-data.qmd)**: loading files into DataFrames, including `read_csv()` options like `dtype=`.
+- **[Importing Data](importing-data.qmd)**: loading files into DataFrames, and [checking what pandas guessed](importing-data.qmd#checking-what-pandas-guessed) about each column's type.
 - **[Introduction to Data Structures](data-structures.qmd)**: lists and dictionaries, the two structures a Series behaves like.
 - **[pandas: Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html)**: the official guide to Series, DataFrames and how they line up values by index.
 
