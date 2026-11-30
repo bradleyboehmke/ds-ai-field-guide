@@ -37,7 +37,7 @@ test-widgets:
 # and what pandas gives for the DataFrame and subsetting explorers.
 widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/python_reference.py tests/widgets/python-playground.cases.json > tests/widgets/python-playground.expected.json
-	uv run --project paths/wrangling python -I tests/widgets/dataframe_reference.py data/airlines.csv carrier > tests/widgets/dataframe-explorer.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/dataframe_reference.py tests/widgets/dataframe-explorer.cases.json > tests/widgets/dataframe-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/subset_reference.py tests/widgets/subset-explorer.cases.json > tests/widgets/subset-explorer.expected.json
 
 preview:
