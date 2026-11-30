@@ -41,6 +41,7 @@ WIDGET_NAMES = {
     "expand-cards": "set of cards with examples",
     "run-order": "run-order explorer",
     "markdown-practice": "Markdown practice box",
+    "dataframe-explorer": "DataFrame explorer",
 }
 
 
@@ -164,12 +165,15 @@ class Builder:
     def md(self, text):
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
-    def code(self, text, raises=False):
+    def repo_data(self, text):
         # Lessons read 'data/<file>' from the repo root; a notebook in Colab has no repo, so it
         # reads the same file from GitHub instead.
-        text = re.sub(r"""(['"])data/([\w./-]+)\1""",
+        return re.sub(r"""(['"])data/([\w./-]+)\1""",
                       lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
                       if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
+
+    def code(self, text, raises=False):
+        text = self.repo_data(text)
         # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
         meta = {"tags": ["raises-exception"]} if raises else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
@@ -179,7 +183,7 @@ class Builder:
         parts = []
         for b in blocks:
             if b[0] == "fence":
-                parts.append("```python\n" + b[2] + "\n```")
+                parts.append("```python\n" + self.repo_data(b[2]) + "\n```")   # answers get pasted into cells
             elif b[0] == "para":
                 parts.append(self.md_text(b[1]))
             elif b[0] == "list":

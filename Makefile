@@ -33,9 +33,11 @@ test-notebooks:
 test-widgets:
 	node --test tests/widgets/*.test.js
 
-# Re-record what real Python prints for the Python playground's test cases.
+# Re-record what real Python prints for the Python playground's test cases,
+# and what pandas prints for the DataFrame explorer.
 widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/python_reference.py tests/widgets/python-playground.cases.json > tests/widgets/python-playground.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/dataframe_reference.py data/airlines.csv carrier > tests/widgets/dataframe-explorer.expected.json
 
 preview:
 	quarto preview
