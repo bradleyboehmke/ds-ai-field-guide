@@ -135,7 +135,7 @@ A row comes out as a Series too, but turned on its side. It holds one value from
 
 ![](images/dataframes-column-row.svg){fig-alt="Two ways to pull a Series out of homes. A column: homes['price'] keeps the DataFrame's index, 0 to 5, next to the six prices, and ends with Name: price, dtype: int64. A row: homes.loc[0] uses the column names as its index, next to the first house's values 0526301100, NAmes, 1960, 1656 and 215000, and ends with Name: 0, dtype: object, because the row mixes text and numbers."}
 
-Labels are exact, like dictionary keys. There's no row labeled 6, so asking for one raises a `KeyError` that names the missing label:
+An index label is the exact value you see on the left. It's a name for the row, not its location. `homes.loc[1]` means "the row named 1", not "the first row": here the first row is named 0, and after the index changes there may be no row named 1 at all. Ask for a name that isn't there, like 6, and pandas raises a `KeyError` with that name:
 
 ```{python}
 #| label: loc-keyerror
@@ -233,20 +233,31 @@ print(sizes.idxmax())             # 3
 
 ## Putting it together
 
-Six houses are easy to check by eye. The real Ames file has 2,930. Here's the question a buyer might ask first: what do houses in Ames sell for? Load the file, pull out the sale price column, and summarize it.
+Six houses are easy to check by eye. The real Ames file has 2,930. Here's the question a buyer might ask first: what do houses in Ames sell for? Load the file and save the sale price column as a Series:
 
 ```{python}
 #| label: putting-it-together
 ames = pd.read_csv('data/ames_raw.csv')
 sale_prices = ames['SalePrice']
-
-print(type(sale_prices), sale_prices.shape)
-print(sale_prices.count())
-print(sale_prices.min(), sale_prices.max())
-print(sale_prices.mean())
+sale_prices.shape
 ```
 
-Read it from the top. `ames['SalePrice']` is a Series of 2,930 prices, one per row. `.count()` also gives 2,930, so no price is missing. The cheapest house sold for $12,789 and the most expensive for $755,000, and the average is about $180,796.
+That's 2,930 prices, one for each house. Start with the average. `print()` can show several things separated by commas, so a short label in quotes says what the number is, and `round(..., 2)` keeps two decimal places, as for dollars and cents:
+
+```{python}
+#| label: putting-it-together-mean
+print('Average sale price:', round(sale_prices.mean(), 2))
+```
+
+Then the range, from the cheapest house to the most expensive:
+
+```{python}
+#| label: putting-it-together-range
+print('Lowest sale price:', sale_prices.min())
+print('Highest sale price:', sale_prices.max())
+```
+
+Houses in Ames sold for between $12,789 and $755,000, and about $180,796 on average.
 
 The average sits much closer to the cheapest house than to the most expensive one. A few very expensive houses stretch the top end, while most prices bunch together lower down. That's worth knowing before you describe "a typical house" with the mean alone, and [Exploratory Data Analysis](exploratory-data-analysis.qmd) shows how to look at the whole spread.
 
@@ -292,7 +303,15 @@ print(f"Maximum: {max_cases}")
 print(f"Average: {avg_cases:.2f}")
 ```
 
-It's the pattern from this lesson: pull out a column, then call a method on the Series. The response also offered `colleges["cases"].agg(["min", "max", "mean"])` to get all three at once, and `colleges["cases"].describe()` for more.
+It's the pattern from this lesson: pull out a column, then call a method on the Series. The `print()` lines use f-strings, which the note below explains. The response also offered `colleges["cases"].agg(["min", "max", "mean"])` to get all three at once, and `colleges["cases"].describe()` for more.
+
+::: {.callout-note title="What's an f-string?"}
+An **f-string** is a string with an `f` just before the opening quote. Inside it, anything in curly braces is run as Python, and its value is put into the text. So `f"Minimum: {min_cases}"` becomes `Minimum: 0`. A colon inside the braces sets the format: `{avg_cases:.2f}` shows the number with 2 decimal places, as `363.54`. Assistants use f-strings all the time, because they make labeled output in one line. DataCamp's [Python f-string tutorial](https://www.datacamp.com/tutorial/python-f-string) walks through them in more detail.
+:::
+
+::: {.notebook-only}
+**What's an f-string?** A string with an `f` just before the opening quote. Anything in curly braces inside it is run as Python, and its value is put into the text: `f"Minimum: {min_cases}"` becomes `Minimum: 0`. A colon inside the braces sets the format, so `{avg_cases:.2f}` shows 2 decimal places. DataCamp's [Python f-string tutorial](https://www.datacamp.com/tutorial/python-f-string) has more.
+:::
 
 **The check.** Run it from the top:
 
