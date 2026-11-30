@@ -47,10 +47,12 @@
   };
   const PRESETS = [].concat(PRESET_SETS.columns, PRESET_SETS.filter, PRESET_SETS.rows, PRESET_SETS.both);
 
+  // The two ways evaluating a line stops: a line the explorer doesn't cover,
+  // and an error pandas would raise, with the last line of its message.
   function Unsupported() {}
-  function PdError(text) { this.text = text; }
-  const no = function () { throw new Unsupported(); };
-  const fail = function (text) { throw new PdError(text); };
+  function PandasError(text) { this.text = text; }
+  const unsupported = function () { throw new Unsupported(); };
+  const raisePandas = function (text) { throw new PandasError(text); };
 
   // ---------- tokens ----------
   function tokenize(src) {
@@ -64,17 +66,17 @@
       if ("[](),:.&|<>-".includes(c)) { out.push({ t: "op", v: c }); i++; continue; }
       if (c === "'" || c === '"') {
         const j = src.indexOf(c, i + 1);
-        if (j < 0) no();
+        if (j < 0) unsupported();
         out.push({ t: "str", v: src.slice(i + 1, j) }); i = j + 1; continue;
       }
       let m = /^\d+/.exec(src.slice(i));
       if (m) {
-        if (/^[.\w]/.test(src.slice(i + m[0].length))) no();   // floats and 1e3 aren't covered
+        if (/^[.\w]/.test(src.slice(i + m[0].length))) unsupported();   // floats and 1e3 aren't covered
         out.push({ t: "num", v: Number(m[0]) }); i += m[0].length; continue;
       }
       m = /^[A-Za-z_]\w*/.exec(src.slice(i));
       if (m) { out.push({ t: "name", v: m[0] }); i += m[0].length; continue; }
-      no();
+      unsupported();
     }
     return out;
   }
@@ -84,17 +86,17 @@
     const toks = tokenize(src);
     let p = 0;
     const peek = function (v) { return toks[p] && toks[p].t === "op" && toks[p].v === v; };
-    const kw = function (v) { return toks[p] && toks[p].t === "name" && toks[p].v === v; };
-    const expect = function (v) { if (!peek(v)) no(); p++; };
+    const isKeyword = function (v) { return toks[p] && toks[p].t === "name" && toks[p].v === v; };
+    const expect = function (v) { if (!peek(v)) unsupported(); p++; };
 
     function boolOr() {
       let left = boolAnd();
-      while (kw("or")) { p++; left = { k: "boolop", op: "or", a: left, b: boolAnd() }; }
+      while (isKeyword("or")) { p++; left = { k: "boolop", op: "or", a: left, b: boolAnd() }; }
       return left;
     }
     function boolAnd() {
       let left = comparison();
-      while (kw("and")) { p++; left = { k: "boolop", op: "and", a: left, b: comparison() }; }
+      while (isKeyword("and")) { p++; left = { k: "boolop", op: "and", a: left, b: comparison() }; }
       return left;
     }
     function comparison() {
@@ -103,7 +105,7 @@
       if (toks[p] && toks[p].t === "op" && ops.includes(toks[p].v)) {
         const op = toks[p++].v;
         const right = bitOr();
-        if (toks[p] && toks[p].t === "op" && ops.includes(toks[p].v)) no();   // chained comparisons
+        if (toks[p] && toks[p].t === "op" && ops.includes(toks[p].v)) unsupported();   // chained comparisons
         return { k: "cmp", op: op, a: left, b: right };
       }
       return left;
@@ -121,18 +123,18 @@
     function unary() {
       if (peek("-")) {
         p++;
-        if (!toks[p] || toks[p].t !== "num") no();
+        if (!toks[p] || toks[p].t !== "num") unsupported();
         return { k: "num", v: -toks[p++].v };
       }
       return postfix(atom());
     }
     function atom() {
       const t = toks[p];
-      if (!t) no();
+      if (!t) unsupported();
       if (t.t === "num") { p++; return { k: "num", v: t.v }; }
       if (t.t === "str") { p++; return { k: "str", v: t.v }; }
       if (t.t === "name") {
-        if (["and", "or", "not"].includes(t.v)) no();
+        if (["and", "or", "not"].includes(t.v)) unsupported();
         p++; return { k: "name", v: t.v };
       }
       if (peek("(")) { p++; const e = boolOr(); expect(")"); return e; }
@@ -143,13 +145,13 @@
         expect("]");
         return { k: "list", items: items };
       }
-      return no();
+      return unsupported();
     }
     function postfix(node) {
       for (;;) {
         if (peek(".")) {
           p++;
-          if (!toks[p] || toks[p].t !== "name") no();
+          if (!toks[p] || toks[p].t !== "name") unsupported();
           node = { k: "attr", obj: node, name: toks[p++].v };
         } else if (peek("[")) {
           p++;
@@ -158,7 +160,7 @@
           expect("]");
           node = { k: "sub", obj: node, parts: parts };
         } else if (peek("(")) {
-          no();   // method calls aren't covered
+          unsupported();   // method calls aren't covered
         } else {
           return node;
         }
@@ -172,12 +174,12 @@
       }
       p++;
       if (!peek(",") && !peek("]")) stop = boolOr();
-      if (peek(":")) no();   // steps aren't covered
+      if (peek(":")) unsupported();   // steps aren't covered
       return { k: "slice", start: start, stop: stop };
     }
 
     const tree = boolOr();
-    if (p !== toks.length) no();
+    if (p !== toks.length) unsupported();
     return tree;
   }
 
@@ -195,9 +197,16 @@
   function pyList(a) {
     return "[" + a.map(function (x) { return typeof x === "string" ? pyStr(x) : String(x); }).join(", ") + "]";
   }
+  // A float64 value as pandas prints it: planes8's years are whole, so one decimal.
+  const float64Text = function (v) { return v.toFixed(1); };
+  // A planes8 cell as a table or a row Series shows it.
+  const cellText = function (label, col) {
+    const v = cell(label, col);
+    return DTYPES[col] === "float64" ? float64Text(v) : String(v);
+  };
   function show(v, dtype) {   // one value as pandas prints it in a Series
     if (typeof v === "boolean") return v ? "True" : "False";
-    if (dtype === "float64") return v.toFixed(1);
+    if (dtype === "float64") return float64Text(v);
     return String(v);
   }
 
@@ -208,68 +217,74 @@
   function rowSeries(f, label, cols) {
     // A row of planes8 mixes text and numbers, so pandas gives it dtype object
     // and shows each value as Python would.
-    if (f.cols.every(function (c) { return DTYPES[c] !== "object"; })) no();
+    if (f.cols.every(function (c) { return DTYPES[c] !== "object"; })) unsupported();
     return { t: "series", index: cols.slice(),
-             values: cols.map(function (c) { return DTYPES[c] === "float64" ? cell(label, c).toFixed(1) : cell(label, c); }),
+             values: cols.map(function (c) { return cellText(label, c); }),
              name: label, dtype: "object", rows: [label], cols: cols.slice() };
   }
   function scalar(label, col) {
     const v = cell(label, col);
     const d = DTYPES[col];
-    const text = d === "object" ? pyStr(v) : d === "float64" ? "np.float64(" + v.toFixed(1) + ")" : "np.int64(" + v + ")";
+    const text = d === "object" ? pyStr(v) : d === "float64" ? "np.float64(" + float64Text(v) + ")" : "np.int64(" + v + ")";
     return { t: "scalar", text: text, rows: [label], cols: [col] };
   }
 
   const isMask = function (v) { return v.t === "series" && v.dtype === "bool"; };
   function checkMask(f, m) {
-    if (m.index.length !== f.rows.length || m.index.some(function (r, i) { return r !== f.rows[i]; })) no();
+    if (m.index.length !== f.rows.length || m.index.some(function (r, i) { return r !== f.rows[i]; })) unsupported();
   }
 
-  // Columns asked for by a list of names: pandas' two KeyError messages.
-  function columnList(f, names, all) {
-    if (names.some(function (n) { return typeof n !== "string"; })) no();
-    const missing = names.filter(function (n) { return !f.cols.includes(n); });
-    if (missing.length === names.length && names.length) {
-      fail("KeyError: " + pyStr("None of [Index(" + pyList(names) + ", dtype='object')] are in the [" + all + "]"));
+  // A list of labels looked up on one axis: pandas' two KeyError messages, for
+  // none of them there and for some of them missing. dtype is the list's.
+  function requireAll(keys, axisLabels, dtype, axisName) {
+    const missing = keys.filter(function (k) { return !axisLabels.includes(k); });
+    if (missing.length && missing.length === keys.length) {
+      raisePandas("KeyError: " + pyStr("None of [Index(" + pyList(keys) + ", dtype='" + dtype + "')] are in the [" + axisName + "]"));
     }
-    if (missing.length) fail("KeyError: " + pyStr(pyList(missing) + " not in index"));
-    return names;
+    if (missing.length) raisePandas("KeyError: " + pyStr(pyList(missing) + " not in index"));
+    return keys;
+  }
+
+  // Columns asked for by a list of names.
+  function columnList(f, names) {
+    if (names.some(function (n) { return typeof n !== "string"; })) unsupported();
+    return requireAll(names, f.cols, "object", "columns");
   }
 
   // ---------- evaluator ----------
-  function ev(n) {
+  function evalNode(n) {
     switch (n.k) {
       case "num": return { t: "int", v: n.v };
       case "str": return { t: "str", v: n.v };
-      case "name": return n.v === "planes8" ? frame(INDEX.slice(), COLUMNS.slice()) : no();
-      case "list": return { t: "list", a: n.items.map(ev) };
+      case "name": return n.v === "planes8" ? frame(INDEX.slice(), COLUMNS.slice()) : unsupported();
+      case "list": return { t: "list", a: n.items.map(evalNode) };
       case "attr": {
-        const obj = ev(n.obj);
+        const obj = evalNode(n.obj);
         if (obj.t === "frame" && (n.name === "loc" || n.name === "iloc")) return { t: n.name, f: obj };
-        return no();
+        return unsupported();
       }
-      case "sub": return subscript(ev(n.obj), n.parts);
-      case "cmp": return compare(ev(n.a), n.op, ev(n.b));
+      case "sub": return subscript(evalNode(n.obj), n.parts);
+      case "cmp": return compare(evalNode(n.a), n.op, evalNode(n.b));
       case "bit": {
-        const a = ev(n.a), b = ev(n.b);
-        if (!isMask(a) || !isMask(b) || a.index.join() !== b.index.join()) no();
+        const a = evalNode(n.a), b = evalNode(n.b);
+        if (!isMask(a) || !isMask(b) || a.index.join() !== b.index.join()) unsupported();
         const vals = a.values.map(function (x, i) { return n.op === "&" ? x && b.values[i] : x || b.values[i]; });
         return { t: "series", index: a.index, values: vals, name: a.name === b.name ? a.name : null, dtype: "bool",
                  rows: a.rows, cols: a.cols.concat(b.cols.filter(function (c) { return !a.cols.includes(c); })) };
       }
       case "boolop": {
-        const a = ev(n.a);
-        if (a.t === "series") fail("ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().");
-        return no();
+        const a = evalNode(n.a);
+        if (a.t === "series") raisePandas("ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().");
+        return unsupported();
       }
-      default: return no();
+      default: return unsupported();
     }
   }
 
   function compare(a, op, b) {
-    if (a.t !== "series" || a.dtype === "bool" || a.cols.length !== 1 || a.rows.length !== a.index.length) no();
+    if (a.t !== "series" || a.dtype === "bool" || a.cols.length !== 1 || a.rows.length !== a.index.length) unsupported();
     const numeric = a.dtype !== "object";
-    if (numeric ? b.t !== "int" : b.t !== "str" || (op !== "==" && op !== "!=")) no();
+    if (numeric ? b.t !== "int" : b.t !== "str" || (op !== "==" && op !== "!=")) unsupported();
     const fn = { "==": function (x) { return x === b.v; }, "!=": function (x) { return x !== b.v; },
                  ">": function (x) { return x > b.v; }, ">=": function (x) { return x >= b.v; },
                  "<": function (x) { return x < b.v; }, "<=": function (x) { return x <= b.v; } }[op];
@@ -280,39 +295,39 @@
     if (obj.t === "frame") return frameGet(obj, parts);
     if (obj.t === "loc") return loc(obj.f, parts);
     if (obj.t === "iloc") return iloc(obj.f, parts);
-    return no();
+    return unsupported();
   }
 
   // planes8[...]
   function frameGet(f, parts) {
     if (parts.length > 1) {   // planes8['a', 'b'] looks up one column named ('a', 'b')
-      const keys = parts.map(ev);
-      if (keys.some(function (k) { return k.t !== "str"; })) no();
-      return fail("KeyError: (" + keys.map(function (k) { return pyStr(k.v); }).join(", ") + ")");
+      const keys = parts.map(evalNode);
+      if (keys.some(function (k) { return k.t !== "str"; })) unsupported();
+      return raisePandas("KeyError: (" + keys.map(function (k) { return pyStr(k.v); }).join(", ") + ")");
     }
-    if (parts[0].k === "slice") no();
-    const key = ev(parts[0]);
+    if (parts[0].k === "slice") unsupported();
+    const key = evalNode(parts[0]);
     if (key.t === "str") {
-      if (!f.cols.includes(key.v)) fail("KeyError: " + pyStr(key.v));
+      if (!f.cols.includes(key.v)) raisePandas("KeyError: " + pyStr(key.v));
       return colSeries(f, key.v);
     }
     if (key.t === "list") {
-      return frame(f.rows, columnList(f, key.a.map(function (x) { return x.t === "str" ? x.v : 0; }), "columns"));
+      return frame(f.rows, columnList(f, key.a.map(function (x) { return x.t === "str" ? x.v : 0; })));
     }
     if (isMask(key)) {
       checkMask(f, key);
       return frame(f.rows.filter(function (r, i) { return key.values[i]; }), f.cols);
     }
-    return no();
+    return unsupported();
   }
 
   // Run the row part and the column part separately. When both would fail,
   // which error pandas reports isn't covered.
-  function both(rowFn, colFn) {
+  function rowsAndColumns(rowFn, colFn) {
     let rows, cols, rErr = null, cErr = null;
-    try { rows = rowFn(); } catch (e) { if (e instanceof PdError) rErr = e; else throw e; }
-    try { cols = colFn(); } catch (e) { if (e instanceof PdError) cErr = e; else throw e; }
-    if (rErr && cErr) no();
+    try { rows = rowFn(); } catch (e) { if (e instanceof PandasError) rErr = e; else throw e; }
+    try { cols = colFn(); } catch (e) { if (e instanceof PandasError) cErr = e; else throw e; }
+    if (rErr && cErr) unsupported();
     if (rErr) throw rErr;
     if (cErr) throw cErr;
     return [rows, cols];
@@ -322,67 +337,70 @@
     if (rows.single && cols.single) return scalar(rows.a[0], cols.a[0]);
     if (rows.single) return rowSeries(f, rows.a[0], cols.a);
     if (cols.single) {
-      if (!rows.a.length) no();   // an empty Series prints differently
+      if (!rows.a.length) unsupported();   // an empty Series prints differently
       return colSeries(frame(rows.a, f.cols), cols.a[0]);
     }
     return frame(rows.a, cols.a);
   }
   const ALL = { k: "slice", start: null, stop: null };
 
+  // A slice's start and stop, evaluated (null when left out). Each end must be
+  // of type t ("int" or "str"); anything else isn't covered.
+  function sliceEnds(node, t) {
+    const ends = [node.start, node.stop].map(function (e) { return e ? evalNode(e) : null; });
+    if (ends.some(function (e) { return e && e.t !== t; })) unsupported();
+    return ends;
+  }
+
   // .loc: labels. Slices include both ends.
   function loc(f, parts) {
-    if (parts.length > 2) no();
-    const r = both(function () { return locRows(f, parts[0]); },
+    if (parts.length > 2) unsupported();
+    const r = rowsAndColumns(function () { return locRows(f, parts[0]); },
                    function () { return locCols(f, parts[1] || ALL); });
     return combine(f, r[0], r[1]);
   }
   function locRows(f, node) {
     if (node.k === "slice") {
-      for (let i = 1; i < f.rows.length; i++) if (f.rows[i] <= f.rows[i - 1]) no();
-      const lo = node.start ? ev(node.start) : null, hi = node.stop ? ev(node.stop) : null;
-      if ((lo && lo.t !== "int") || (hi && hi.t !== "int")) no();
+      for (let i = 1; i < f.rows.length; i++) if (f.rows[i] <= f.rows[i - 1]) unsupported();
+      const [lo, hi] = sliceEnds(node, "int");
       return { a: f.rows.filter(function (r) { return (!lo || r >= lo.v) && (!hi || r <= hi.v); }) };
     }
-    const key = ev(node);
+    const key = evalNode(node);
     if (key.t === "int") {
-      if (!f.rows.includes(key.v)) fail("KeyError: " + key.v);
+      if (!f.rows.includes(key.v)) raisePandas("KeyError: " + key.v);
       return { a: [key.v], single: true };
     }
     if (key.t === "list") {
-      if (!key.a.length || key.a.some(function (x) { return x.t !== "int"; })) no();
-      const labels = key.a.map(function (x) { return x.v; });
-      const missing = labels.filter(function (l) { return !f.rows.includes(l); });
-      if (missing.length === labels.length) fail("KeyError: " + pyStr("None of [Index(" + pyList(labels) + ", dtype='int64')] are in the [index]"));
-      if (missing.length) fail("KeyError: " + pyStr(pyList(missing) + " not in index"));
-      return { a: labels };
+      if (!key.a.length || key.a.some(function (x) { return x.t !== "int"; })) unsupported();
+      return { a: requireAll(key.a.map(function (x) { return x.v; }), f.rows, "int64", "index") };
     }
     if (isMask(key)) {
       checkMask(f, key);
       return { a: f.rows.filter(function (r, i) { return key.values[i]; }) };
     }
-    return no();
+    return unsupported();
   }
   function locCols(f, node) {
     if (node.k === "slice") {
-      const lo = node.start ? ev(node.start) : null, hi = node.stop ? ev(node.stop) : null;
-      if ((lo && (lo.t !== "str" || !f.cols.includes(lo.v))) || (hi && (hi.t !== "str" || !f.cols.includes(hi.v)))) no();
+      const [lo, hi] = sliceEnds(node, "str");
+      if ((lo && !f.cols.includes(lo.v)) || (hi && !f.cols.includes(hi.v))) unsupported();
       const i = lo ? f.cols.indexOf(lo.v) : 0, j = hi ? f.cols.indexOf(hi.v) : f.cols.length - 1;
       return { a: f.cols.slice(i, j + 1) };
     }
-    const key = ev(node);
+    const key = evalNode(node);
     if (key.t === "str") {
-      if (!f.cols.includes(key.v)) fail("KeyError: " + pyStr(key.v));
+      if (!f.cols.includes(key.v)) raisePandas("KeyError: " + pyStr(key.v));
       return { a: [key.v], single: true };
     }
-    if (key.t === "list") return { a: columnList(f, key.a.map(function (x) { return x.t === "str" ? x.v : 0; }), "columns") };
-    return no();
+    if (key.t === "list") return { a: columnList(f, key.a.map(function (x) { return x.t === "str" ? x.v : 0; })) };
+    return unsupported();
   }
 
   // .iloc: positions from 0. Slices leave out the end, as in Python.
   function iloc(f, parts) {
-    if (parts.length > 2) no();
+    if (parts.length > 2) unsupported();
     const rowSingle = parts[0].k === "num";
-    const r = both(function () { return positions(f.rows, parts[0], false, false); },
+    const r = rowsAndColumns(function () { return positions(f.rows, parts[0], false, false); },
                    function () { return positions(f.cols, parts[1] || ALL, true, rowSingle); });
     return combine(f, r[0], r[1]);
   }
@@ -391,33 +409,32 @@
   function positions(axis, node, isCols, rowSingle) {
     const n = axis.length;
     if (node.k === "slice") {
-      const lo = node.start ? ev(node.start) : null, hi = node.stop ? ev(node.stop) : null;
-      if ((lo && lo.t !== "int") || (hi && hi.t !== "int")) no();
+      const [lo, hi] = sliceEnds(node, "int");
       const clip = function (x, d) { if (x === null) return d; const v = x.v < 0 ? x.v + n : x.v; return Math.min(Math.max(v, 0), n); };
       return { a: axis.slice(clip(lo, 0), clip(hi, n)) };
     }
-    const key = ev(node);
+    const key = evalNode(node);
     if (key.t === "int") {
       const i = key.v < 0 ? key.v + n : key.v;
       if (i < 0 || i >= n) {
         if (isCols) {
-          if (!rowSingle) no();
-          fail("IndexError: index " + key.v + " is out of bounds for axis 0 with size " + n);
+          if (!rowSingle) unsupported();
+          raisePandas("IndexError: index " + key.v + " is out of bounds for axis 0 with size " + n);
         }
-        fail("IndexError: single positional indexer is out-of-bounds");
+        raisePandas("IndexError: single positional indexer is out-of-bounds");
       }
       return { a: [axis[i]], single: true };
     }
     if (key.t === "list") {
-      if (!key.a.length || key.a.some(function (x) { return x.t !== "int"; })) no();
+      if (!key.a.length || key.a.some(function (x) { return x.t !== "int"; })) unsupported();
       const idx = key.a.map(function (x) { return x.v < 0 ? x.v + n : x.v; });
-      if (idx.some(function (i) { return i < 0 || i >= n; })) fail("IndexError: positional indexers are out-of-bounds");
+      if (idx.some(function (i) { return i < 0 || i >= n; })) raisePandas("IndexError: positional indexers are out-of-bounds");
       return { a: idx.map(function (i) { return axis[i]; }) };
     }
     if (key.t === "str" && isCols) {
-      fail("ValueError: Location based indexing can only have [integer, integer slice (START point is INCLUDED, END point is EXCLUDED), listlike of integers, boolean array] types");
+      raisePandas("ValueError: Location based indexing can only have [integer, integer slice (START point is INCLUDED, END point is EXCLUDED), listlike of integers, boolean array] types");
     }
-    return no();
+    return unsupported();
   }
 
   // ---------- output ----------
@@ -431,19 +448,23 @@
     return lines.join("\n");
   }
 
-  // evaluate(line) -> { kind, text?, index?, columns?, keep }
+  // evaluate(line) -> { kind, text?, index?, columns?, values?, keep }
   //   kind: "frame", "series", "scalar", "error" or "unsupported".
+  //   values: a frame's cells, row by row, as planes8 holds them.
   //   keep: the planes8 rows and columns the result came from, or null.
   function evaluate(line) {
     let v;
     try {
-      v = ev(parse(line.trim()));
+      v = evalNode(parse(line.trim()));
     } catch (e) {
-      if (e instanceof PdError) return { kind: "error", text: e.text, keep: null };
+      if (e instanceof PandasError) return { kind: "error", text: e.text, keep: null };
       if (e instanceof Unsupported) return { kind: "unsupported", keep: null };
       throw e;
     }
-    if (v.t === "frame") return { kind: "frame", index: v.rows, columns: v.cols, keep: { rows: v.rows, columns: v.cols } };
+    if (v.t === "frame") {
+      const values = v.rows.map(function (r) { return v.cols.map(function (c) { return cell(r, c); }); });
+      return { kind: "frame", index: v.rows, columns: v.cols, values: values, keep: { rows: v.rows, columns: v.cols } };
+    }
     if (v.t === "series") return { kind: "series", text: seriesText(v), length: v.index.length, keep: { rows: v.rows, columns: v.cols } };
     if (v.t === "scalar") return { kind: "scalar", text: v.text, keep: { rows: v.rows, columns: v.cols } };
     return { kind: "unsupported", keep: null };
@@ -476,8 +497,7 @@
       const tr = body.appendChild(el("tr"));
       tr.appendChild(el("th", "se-idx", String(r)));
       cols.forEach(function (c) {
-        const v = cell(r, c);
-        const td = el("td", typeof v === "number" ? "se-num" : null, DTYPES[c] === "float64" ? v.toFixed(1) : String(v));
+        const td = el("td", typeof cell(r, c) === "number" ? "se-num" : null, cellText(r, c));
         if (keep) td.classList.add(keep.rows.includes(r) && keep.columns.includes(c) ? "se-keep" : "se-drop");
         tr.appendChild(td);
       });

@@ -4,7 +4,8 @@ Usage: python tests/widgets/subset_reference.py tests/widgets/subset-explorer.ca
 `make widget-fixtures` runs it from the repo root and saves subset-explorer.expected.json.
 
 Builds planes8 the way the Subsetting Data lesson does, then evaluates each case.
-A DataFrame is recorded as its index and columns, a Series or a single value as
+A DataFrame is recorded as its index, columns and cell values (row by row,
+as plain Python values), a Series or a single value as
 its repr (what a notebook shows), and an exception as "Type: message", the last
 line of the traceback.
 """
@@ -24,7 +25,8 @@ for expr in json.load(open(sys.argv[1])):
         results.append({"kind": "error", "text": f"{type(e).__name__}: {e}"})
         continue
     if isinstance(r, pd.DataFrame):
-        results.append({"kind": "frame", "index": [int(i) for i in r.index], "columns": list(r.columns)})
+        results.append({"kind": "frame", "index": [int(i) for i in r.index], "columns": list(r.columns),
+                        "values": r.astype(object).values.tolist()})
     elif isinstance(r, pd.Series):
         results.append({"kind": "series", "text": repr(r)})
     else:

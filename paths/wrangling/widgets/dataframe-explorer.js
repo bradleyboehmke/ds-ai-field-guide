@@ -91,7 +91,10 @@
     const indexCol = root.dataset.indexCol;
     const original = parseCSV(root.dataset.csv.replace(/\r/g, ""));
     let df = original;
-    let picked = null;   // ["col", name] or ["row", i]
+    // What the reader clicked: { kind: "column", key: a column name } or
+    // { kind: "row", key: a row position }, or null.
+    let picked = null;
+    const isPicked = function (kind, key) { return picked !== null && picked.kind === kind && picked.key === key; };
 
     const bar = el("div", "dfe-bar");
     const toggle = el("button", "dfe-toggle");
@@ -120,22 +123,22 @@
       df.columns.forEach(function (c) {
         const th = el("th");
         const b = el("button", "dfe-col", c);
-        if (picked && picked[0] === "col" && picked[1] === c) th.className = "dfe-picked";
-        b.addEventListener("click", function () { pick(["col", c]); });
+        if (isPicked("column", c)) th.className = "dfe-picked";
+        b.addEventListener("click", function () { pick({ kind: "column", key: c }); });
         th.appendChild(b);
         head.appendChild(th);
       });
       t.appendChild(head);
       df.index.forEach(function (label, i) {
         const tr = el("tr");
-        if (picked && picked[0] === "row" && picked[1] === i) tr.className = "dfe-picked-row";
+        if (isPicked("row", i)) tr.className = "dfe-picked-row";
         const th = el("th", "dfe-label");
         const b = el("button", "dfe-row", String(label));
-        b.addEventListener("click", function () { pick(["row", i]); });
+        b.addEventListener("click", function () { pick({ kind: "row", key: i }); });
         th.appendChild(b);
         tr.appendChild(th);
         df.columns.forEach(function (c) {
-          const td = el("td", picked && picked[0] === "col" && picked[1] === c ? "dfe-picked" : "", df.data[c][i]);
+          const td = el("td", isPicked("column", c) ? "dfe-picked" : "", df.data[c][i]);
           tr.appendChild(td);
         });
         t.appendChild(tr);
@@ -147,7 +150,7 @@
         outBox.appendChild(el("p", "dfe-empty", "The Series pandas gives back shows up here."));
         return;
       }
-      const r = picked[0] === "col" ? column(df, picked[1], name) : row(df, picked[1], name);
+      const r = picked.kind === "column" ? column(df, picked.key, name) : row(df, picked.key, name);
       outBox.appendChild(el("pre", "dfe-code", r.code));
       outBox.appendChild(el("pre", "dfe-repr", r.repr));
       const meta = el("p", "dfe-meta");
@@ -160,7 +163,7 @@
 
     toggle.addEventListener("click", function () {
       df = df.indexName === null ? setIndex(df, indexCol) : resetIndex(df);
-      if (picked && picked[0] === "col" && df.columns.indexOf(picked[1]) < 0) picked = null;
+      if (picked && picked.kind === "column" && df.columns.indexOf(picked.key) < 0) picked = null;
       render();
     });
     render();
