@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport pandas as pd\n\n# Files uploaded to a Colab session live in /content/\ndf = pd.read_excel(\"/content/products.xlsx\")\n\nrows, cols = df.shape\nprint(f\"The DataFrame has {rows} rows and {cols} columns.\")\n\n# Optional: peek at the first few rows\ndf.head()\n```\n\n- `pd.read_excel()` reads the first sheet by default. If your products are on another sheet, add `sheet_name=\"Sheet2\"`. You can use the sheet's name or its position, where `0` is the first sheet.\n- `df.shape` returns a `(rows, columns)` tuple. The header row isn't counted as a data row.\n- Colab already has `openpyxl`, which pandas needs to read `.xlsx` files, so you don't need to install anything.\n- If you get a `FileNotFoundError`, open the folder icon in the left sidebar and check that `products.xlsx` is directly under `/content/`. If it's in a subfolder, adjust the path to match."
+}
