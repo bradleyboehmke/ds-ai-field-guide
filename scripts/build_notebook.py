@@ -41,6 +41,7 @@ WIDGET_NAMES = {
     "expand-cards": "set of cards with examples",
     "run-order": "run-order explorer",
     "markdown-practice": "Markdown practice box",
+    "subset-explorer": "subsetting explorer",
 }
 
 
@@ -164,12 +165,16 @@ class Builder:
     def md(self, text):
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
-    def code(self, text, raises=False):
+    @staticmethod
+    def repo_data(text):
         # Lessons read 'data/<file>' from the repo root; a notebook in Colab has no repo, so it
-        # reads the same file from GitHub instead.
-        text = re.sub(r"""(['"])data/([\w./-]+)\1""",
+        # reads the same file from GitHub instead. Used for code cells and answer code.
+        return re.sub(r"""(['"])data/([\w./-]+)\1""",
                       lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
                       if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
+
+    def code(self, text, raises=False):
+        text = self.repo_data(text)
         # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
         meta = {"tags": ["raises-exception"]} if raises else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
@@ -179,7 +184,7 @@ class Builder:
         parts = []
         for b in blocks:
             if b[0] == "fence":
-                parts.append("```python\n" + b[2] + "\n```")
+                parts.append("```python\n" + self.repo_data(b[2]) + "\n```")
             elif b[0] == "para":
                 parts.append(self.md_text(b[1]))
             elif b[0] == "list":
@@ -253,6 +258,8 @@ class Builder:
                 self.md(f"```{b[1] or 'python'}\n" + b[2] + "\n```")
             elif kind == "para":
                 prev_para = b[1]
+            elif kind == "chunk" and "include: false" in b[2]:
+                continue   # render-only setup, such as output formatting for the site
             elif kind == "chunk":
                 if prev_para:
                     self.md(self.md_text(prev_para))

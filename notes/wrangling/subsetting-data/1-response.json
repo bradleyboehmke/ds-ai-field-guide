@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Here's one way to do it with `.loc`, which filters rows and selects columns in a single step:\n\n```python\nohio_big = colleges.loc[\n    (colleges['state'] == 'Ohio') & (colleges['cases'] > 1000),\n    ['college', 'city', 'cases']\n]\nohio_big\n```\n\n- **Row filter:** `colleges['state'] == 'Ohio'` and `colleges['cases'] > 1000` each produce a True/False column. The `&` keeps only rows where both are True.\n- **Parentheses:** Each condition needs its own parentheses, because `&` binds more tightly than `==` and `>`. Without them you'll get an error.\n- **Use `&`, not `and`:** Python's `and` doesn't work on whole columns.\n- **Column selection:** The list `['college', 'city', 'cases']` after the comma keeps only those columns, in that order.\n\nTo rank the result, add a sort:\n\n```python\nohio_big.sort_values('cases', ascending=False)\n```\n\nThe same query reads more naturally with `.query()`:\n\n```python\ncolleges.query(\"state == 'Ohio' and cases > 1000\")[['college', 'city', 'cases']]\n```\n\nI haven't run this against your data. If `state` holds abbreviations like `'OH'` instead of full names, change `'Ohio'` to match. `colleges['state'].unique()` will show you which form your file uses."
+}
