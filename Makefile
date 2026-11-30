@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets notebook test-notebooks $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-widgets widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -28,6 +28,14 @@ test-notebooks:
 	@for p in $$(ls -d paths/*/notebooks | cut -d/ -f2); do \
 	  uv run --locked --project paths/$$p --group test pytest --nbmake paths/$$p/notebooks || exit 1; \
 	done
+
+# Test the widgets' logic with Node's built-in test runner (no npm install needed).
+test-widgets:
+	node --test tests/widgets/*.test.js
+
+# Re-record what real Python prints for the Python playground's test cases.
+widget-fixtures:
+	uv run --project paths/wrangling python -I tests/widgets/python_reference.py tests/widgets/python-playground.cases.json > tests/widgets/python-playground.expected.json
 
 preview:
 	quarto preview
