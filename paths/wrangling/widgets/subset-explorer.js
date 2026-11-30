@@ -281,6 +281,11 @@
     }
   }
 
+  // Each comparison a line makes, in order, so the page can mark the cells that
+  // meet it: { column, text, rows } with rows the planes8 labels where it's True.
+  // evaluate() resets it.
+  let comparisonsMade = [];
+
   function compare(a, op, b) {
     if (a.t !== "series" || a.dtype === "bool" || a.cols.length !== 1 || a.rows.length !== a.index.length) unsupported();
     const numeric = a.dtype !== "object";
@@ -288,7 +293,10 @@
     const fn = { "==": function (x) { return x === b.v; }, "!=": function (x) { return x !== b.v; },
                  ">": function (x) { return x > b.v; }, ">=": function (x) { return x >= b.v; },
                  "<": function (x) { return x < b.v; }, "<=": function (x) { return x <= b.v; } }[op];
-    return { t: "series", index: a.index, values: a.values.map(fn), name: a.name, dtype: "bool", rows: a.rows, cols: a.cols };
+    const values = a.values.map(fn);
+    comparisonsMade.push({ column: a.cols[0], text: "planes8[" + pyStr(a.cols[0]) + "] " + op + " " + (b.t === "str" ? pyStr(b.v) : String(b.v)),
+                           rows: a.index.filter(function (r, i) { return values[i]; }) });
+    return { t: "series", index: a.index, values: values, name: a.name, dtype: "bool", rows: a.rows, cols: a.cols };
   }
 
   function subscript(obj, parts) {
@@ -448,12 +456,21 @@
     return lines.join("\n");
   }
 
-  // evaluate(line) -> { kind, text?, index?, columns?, values?, keep }
+  // evaluate(line) -> { kind, text?, index?, columns?, values?, keep, conditions }
   //   kind: "frame", "series", "scalar", "error" or "unsupported".
   //   values: a frame's cells, row by row, as planes8 holds them.
   //   keep: the planes8 rows and columns the result came from, or null.
+  //   conditions: each comparison in the line, { column, text, rows }, with
+  //     rows the planes8 labels where it's True ([] unless kind is a result).
   function evaluate(line) {
+    const r = evaluateValue(line);
+    r.conditions = r.keep ? comparisonsMade : [];
+    return r;
+  }
+
+  function evaluateValue(line) {
     let v;
+    comparisonsMade = [];
     try {
       v = evalNode(parse(line.trim()));
     } catch (e) {
@@ -470,8 +487,21 @@
     return { kind: "unsupported", keep: null };
   }
 
+  // The single-column filter builder's two lines, from its column, operator and
+  // value. A text column's value is quoted; a number column's must be a whole
+  // number, or there's no line to run (null).
+  function buildFilter(column, op, raw) {
+    const value = raw.trim();
+    let rhs;
+    if (DTYPES[column] === "object") rhs = pyStr(value);
+    else if (/^-?\d+$/.test(value)) rhs = value;
+    else return null;
+    const mask = "planes8[" + pyStr(column) + "] " + op + " " + rhs;
+    return { mask: mask, filter: "planes8[" + mask + "]" };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { evaluate: evaluate, PRESETS: PRESETS, INDEX: INDEX };
+    module.exports = { evaluate: evaluate, PRESETS: PRESETS, INDEX: INDEX, buildFilter: buildFilter };
     return;
   }
 
@@ -482,7 +512,12 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
-  function tableFor(rows, cols, keep) {
+  // A table of planes8 cells. keep lights up the cells a result kept and dims
+  // the rest; conditions marks each cell a comparison tested with a check if it
+  // meets the comparison and a cross if it doesn't.
+  function tableFor(rows, cols, keep, conditions) {
+    const tested = {};
+    (conditions || []).forEach(function (c) { (tested[c.column] = tested[c.column] || []).push(c); });
     const t = el("table", "se-table");
     const head = el("tr");
     head.appendChild(el("th", "se-idx", ""));
@@ -499,6 +534,12 @@
       cols.forEach(function (c) {
         const td = el("td", typeof cell(r, c) === "number" ? "se-num" : null, cellText(r, c));
         if (keep) td.classList.add(keep.rows.includes(r) && keep.columns.includes(c) ? "se-keep" : "se-drop");
+        (tested[c] || []).forEach(function (cond) {
+          const pass = cond.rows.includes(r);
+          td.classList.add("se-tested");
+          const mark = td.appendChild(el("span", pass ? "se-pass" : "se-fail", pass ? " \u2713" : " \u2717"));
+          mark.title = cond.text + (pass ? " is True" : " is False");
+        });
         tr.appendChild(td);
       });
     });
@@ -506,11 +547,88 @@
   }
   const plural = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
 
+  // What a notebook shows for one line, appended to box.
+  function showResult(box, line, r) {
+    const head = box.appendChild(el("div", "se-in"));
+    head.appendChild(el("span", "se-label", "In:"));
+    head.appendChild(el("code", null, line));
+    if (r.kind === "frame") {
+      box.appendChild(el("div", "se-type", "DataFrame: " + plural(r.index.length, "row", "rows") + " \u00d7 " + plural(r.columns.length, "column", "columns")));
+      const wrap = box.appendChild(el("div", "se-scroll"));
+      wrap.appendChild(tableFor(r.index, r.columns, null));
+    } else if (r.kind === "series") {
+      box.appendChild(el("div", "se-type", "Series: " + plural(r.length, "value", "values")));
+      box.appendChild(el("pre", "se-text", r.text));
+    } else if (r.kind === "scalar") {
+      box.appendChild(el("div", "se-type", "A single value"));
+      box.appendChild(el("pre", "se-text", r.text));
+    } else if (r.kind === "error") {
+      box.appendChild(el("pre", "se-text se-err", r.text));
+    } else {
+      box.appendChild(el("p", "se-note", "This explorer only runs the subsetting in this lesson. Try that line in the companion notebook."));
+    }
+  }
+
+  // The single-column filter: pick a column, a comparison and a value. Shows that
+  // column with each value marked, then the mask and the filter it makes.
+  function mountSingle(root) {
+    root.innerHTML = "";
+    root.appendChild(el("div", "se-label", "Filter planes8 on one column"));
+    const form = root.appendChild(el("form", "se-form se-builder"));
+    form.appendChild(el("code", "se-fixed", "planes8[planes8["));
+    const colSel = form.appendChild(el("select", "se-input se-select"));
+    ["year", "engines", "seats", "manufacturer"].forEach(function (c) {
+      const o = colSel.appendChild(el("option", null, "'" + c + "'")); o.value = c;
+    });
+    form.appendChild(el("code", "se-fixed", "]"));
+    const opSel = form.appendChild(el("select", "se-input se-select"));
+    ["==", "!=", ">", ">=", "<", "<="].forEach(function (op) { opSel.appendChild(el("option", null, op)).value = op; });
+    const val = form.appendChild(el("input", "se-input se-value"));
+    val.type = "text"; val.spellcheck = false; val.autocomplete = "off";
+    val.setAttribute("aria-label", "The value to compare with");
+    form.appendChild(el("code", "se-fixed", "]"));
+    const run = form.appendChild(el("button", "se-run", "Run"));
+    run.type = "submit";
+    const hint = root.appendChild(el("p", "se-note se-hint"));
+    const body = root.appendChild(el("div", "se-single"));
+    const colBox = body.appendChild(el("div", "se-scroll se-colbox"));
+    const out = body.appendChild(el("div", "se-out se-single-out"));
+    const defaults = { year: "2000", engines: "2", seats: "100", manufacturer: "BOEING" };
+
+    function render() {
+      const column = colSel.value;
+      const text = DTYPES[column] === "object";
+      hint.textContent = text
+        ? "Text matches exactly, capitals and spaces included, and only == and != work on it here."
+        : "Numbers: type a whole number.";
+      colBox.innerHTML = ""; out.innerHTML = "";
+      const lines = buildFilter(column, opSel.value, val.value);
+      if (!lines) {
+        colBox.appendChild(tableFor(INDEX, [column], null));
+        out.appendChild(el("p", "se-note", "Type a whole number to compare with."));
+        return;
+      }
+      const mask = evaluate(lines.mask);
+      const filtered = evaluate(lines.filter);
+      colBox.appendChild(el("div", "se-type", "planes8['" + column + "']"));
+      colBox.appendChild(tableFor(INDEX, [column], mask.kind === "series" ? { rows: mask.conditions.length ? mask.conditions[0].rows : [], columns: [column] } : null, mask.conditions));
+      showResult(out, lines.mask, mask);
+      if (mask.kind === "series") showResult(out, lines.filter, filtered);
+    }
+    colSel.addEventListener("change", function () { val.value = defaults[colSel.value]; if (DTYPES[colSel.value] === "object" && "<>".includes(opSel.value[0])) opSel.value = "=="; render(); });
+    opSel.addEventListener("change", render);
+    form.addEventListener("submit", function (e) { e.preventDefault(); render(); });
+    colSel.value = "seats"; opSel.value = ">"; val.value = defaults.seats;
+    render();
+  }
+
   function mount(root) {
+    if (root.dataset.set === "single") return mountSingle(root);
     const presets = PRESET_SETS[root.dataset.set] || PRESETS;
     root.innerHTML = "";
     root.appendChild(el("div", "se-label", "planes8: rows 2931 to 2938 of planes, five of its columns"));
     const source = root.appendChild(el("div", "se-scroll"));
+    const legend = root.appendChild(el("p", "se-legend"));
     const buttons = root.appendChild(el("div", "se-buttons"));
     buttons.appendChild(el("span", "se-label", "Try:"));
     const form = root.appendChild(el("form", "se-form"));
@@ -526,30 +644,16 @@
     function render(line) {
       const r = line ? evaluate(line) : { kind: "none", keep: null };
       source.innerHTML = "";
-      source.appendChild(tableFor(INDEX, COLUMNS, r.keep));
+      source.appendChild(tableFor(INDEX, COLUMNS, r.keep, r.conditions));
+      legend.textContent = r.conditions && r.conditions.length
+        ? "\u2713 meets the condition, \u2717 doesn't. " + (r.kind === "frame" ? "The rows kept are lit up." : "")
+        : "";
       out.innerHTML = "";
       if (r.kind === "none") {
         out.appendChild(el("p", "se-note", "Pick a line above or type your own, then press Run. Predict which cells it keeps first."));
         return;
       }
-      const head = out.appendChild(el("div", "se-in"));
-      head.appendChild(el("span", "se-label", "In:"));
-      head.appendChild(el("code", null, line));
-      if (r.kind === "frame") {
-        out.appendChild(el("div", "se-type", "DataFrame: " + plural(r.index.length, "row", "rows") + " × " + plural(r.columns.length, "column", "columns")));
-        const wrap = out.appendChild(el("div", "se-scroll"));
-        wrap.appendChild(tableFor(r.index, r.columns, null));
-      } else if (r.kind === "series") {
-        out.appendChild(el("div", "se-type", "Series: " + plural(r.length, "value", "values")));
-        out.appendChild(el("pre", "se-text", r.text));
-      } else if (r.kind === "scalar") {
-        out.appendChild(el("div", "se-type", "A single value"));
-        out.appendChild(el("pre", "se-text", r.text));
-      } else if (r.kind === "error") {
-        out.appendChild(el("pre", "se-text se-err", r.text));
-      } else {
-        out.appendChild(el("p", "se-note", "This explorer only runs the subsetting in this lesson. Try that line in the companion notebook."));
-      }
+      showResult(out, line, r);
     }
 
     presets.forEach(function (p) {

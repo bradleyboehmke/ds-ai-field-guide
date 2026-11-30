@@ -47,3 +47,39 @@ test("lines it can't run get a note, not an invented error", () => {
     assert.equal(W.evaluate(line).kind, "unsupported", line);
   }
 });
+
+// A comparison's marks are right when filtering by that comparison alone gives
+// exactly the marked rows, and that filter line is a case checked against pandas.
+const BUILDER_DEFAULTS = [["seats", ">", "100"], ["year", ">", "2000"], ["engines", "==", "2"],
+                          ["manufacturer", "==", "BOEING"], ["manufacturer", "==", "boeing"]];
+
+test("each condition's marked cells match pandas", () => {
+  const lines = W.PRESETS.concat(BUILDER_DEFAULTS.map((b) => W.buildFilter(...b).filter));
+  for (const line of lines) {
+    for (const cond of W.evaluate(line).conditions) {
+      const alone = "planes8[" + cond.text + "]";
+      assert.ok(cases.includes(alone), alone);
+      assert.deepEqual(cond.rows, expected[cases.indexOf(alone)].index, `${line}: ${cond.text}`);
+    }
+  }
+});
+
+test("conditions are listed in the order the line makes them", () => {
+  const c = W.evaluate("planes8[(planes8['year'] > 2000) & (planes8['seats'] < 100)]").conditions;
+  assert.deepEqual(c.map((x) => x.text), ["planes8['year'] > 2000", "planes8['seats'] < 100"]);
+  assert.deepEqual(W.evaluate("planes8.loc[2931]").conditions, []);
+  assert.deepEqual(W.evaluate("planes8[(planes8['year'] > 2000) and (planes8['seats'] < 100)]").conditions, []);
+});
+
+test("the filter builder writes the lines the lesson teaches", () => {
+  assert.deepEqual(W.buildFilter("seats", ">", " 100 "),
+    { mask: "planes8['seats'] > 100", filter: "planes8[planes8['seats'] > 100]" });
+  assert.equal(W.buildFilter("manufacturer", "==", "BOEING").filter, "planes8[planes8['manufacturer'] == 'BOEING']");
+  assert.equal(W.buildFilter("seats", ">", "100.5"), null);
+  assert.equal(W.buildFilter("year", ">", ""), null);
+  for (const b of BUILDER_DEFAULTS) {
+    const lines = W.buildFilter(...b);
+    assert.ok(cases.includes(lines.mask), lines.mask);
+    assert.ok(cases.includes(lines.filter), lines.filter);
+  }
+});

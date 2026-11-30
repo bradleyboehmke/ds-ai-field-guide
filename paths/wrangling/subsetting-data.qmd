@@ -26,6 +26,10 @@ Prefer video? This walkthrough covers selecting columns and filtering rows.
 
 A DataFrame has two dimensions, so there are two ways to make it smaller. Keeping some of its columns is called **selecting**. Keeping some of its rows is called **filtering**. Most questions need both: "the year and engine count of every Embraer plane" selects two columns and filters to one manufacturer.
 
+![](images/subsetting-data-select-filter.svg){fig-alt="Three ways to make the planes table smaller. Selecting keeps some columns, every row: planes[['year', 'seats']]. Filtering keeps some rows, every column: planes[planes['year'] > 2000]. Both keeps only the cells where the kept rows and kept columns cross: planes.loc[rows, ['year', 'seats']], with the rows given by a condition."}
+
+Selecting asks "which columns?" and answers with names. Filtering asks "which rows?" and answers with a condition each row passes or fails. This lesson takes them in that order, then puts them together.
+
 This lesson uses `planes.csv` from the [NYC flights data](../../resources/datasets.qmd#nyc-flights): one row per aircraft that flew out of New York City in 2013. Load it with pandas:
 
 ```{python}
@@ -113,6 +117,10 @@ embraer = planes[planes['manufacturer'] == 'EMBRAER']
 embraer.head()
 ```
 
+Here's every step at once, on eight planes and a condition on `year`:
+
+![](images/subsetting-data-mask.svg){fig-alt="How a filter works, on eight planes. Left: the year column, with index labels 2931 to 2938 and years 1986, 2008, 2007, 2001, 1995, 1992, 1987 and 2003. Middle: planes8['year'] > 2000 asks every row the same question and gives a mask: False, True, True, True, False, False, False, True. Right: planes8[mask] keeps the four rows where the mask is True, labels 2932, 2933, 2934 and 2938, with their original labels."}
+
 Notice the labels on the left: 0, 4, 10, 11, 12. Filtering keeps each row's original label, so the gaps show which rows were dropped. Python counts `True` as 1, so `.sum()` on a mask counts the matches, and it should agree with the length of the filtered table:
 
 ```{python}
@@ -129,6 +137,12 @@ planes[planes['manufacturer'] == 'Embraer'].shape
 ```
 
 Zero rows, and no warning. When a filter comes back empty or suspiciously small, look at the values that are really there, for example with `planes['manufacturer'].unique()`.
+
+Try filters on one column below, using the eight planes from the picture. Pick a column, a comparison and a value, then press Run. Each value in the column gets a ✓ if it meets the condition and a ✗ if it doesn't. Then you see the two lines pandas runs: the mask, and the filter that uses it. Try `seats` with `>=` and `142`, then `manufacturer` with `==` and `boeing` in lowercase.
+
+```{=html}
+<div class="subset-explorer" data-set="single"></div>
+```
 
 ::: {.notebook-only}
 **Try it:** run `planes['manufacturer'].unique()` and find how Airbus is spelled. There are two spellings.
@@ -177,7 +191,7 @@ new_embraer = (planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)
 planes[new_embraer].shape
 ```
 
-Try masks in the explorer. The first button shows a mask on its own, and the rest filter with one. One of them matches nothing, and one uses `and`:
+Try masks in the explorer. Every cell a condition tests gets a ✓ or a ✗, so with two conditions you can see which one each row passed, and the rows that are kept light up. The first button shows a mask on its own, and the rest filter with one. One of them matches nothing, and one uses `and`:
 
 ```{=html}
 <div class="subset-explorer" data-set="filter"></div>
