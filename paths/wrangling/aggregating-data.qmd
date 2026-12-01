@@ -229,12 +229,22 @@ homes.groupby(['neighborhood', 'bedrooms'])['price'].mean().reset_index()
 
 ## Putting it together
 
-Eight houses are easy to check by eye. The real Ames file has 2,930 sales, in 28 neighborhoods. Here's a question a home buyer might ask: which neighborhoods have the highest typical sale price? Use the median, since a few very expensive houses pull an average up, as you saw in [Deeper Dive on DataFrames](dataframes.qmd#putting-it-together).
+Eight houses are easy to check by eye. The real [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) has 2,930 sales, in 28 neighborhoods; its [entry on the Datasets page](../../resources/datasets.qmd#ames-housing) has a preview and a download link. Here's a question a home buyer might ask: which neighborhoods have the highest typical sale price? Use the median, since a few very expensive houses pull an average up, as you saw in [Deeper Dive on DataFrames](dataframes.qmd#putting-it-together).
+
+```{python}
+#| label: ames-read
+ames = pd.read_csv('data/ames_raw.csv')
+ames.shape
+```
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'` and `'data/colleges.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
+
+Group the sales by neighborhood, and keep two numbers for each: the median price and how many sales it comes from.
 
 ```{python}
 #| label: ames-by-neighborhood
-ames = pd.read_csv('data/ames_raw.csv')
-
 by_neighborhood = ames.groupby('Neighborhood').agg(
     median_price=('SalePrice', 'median'),
     sales=('SalePrice', 'size'),
@@ -294,7 +304,7 @@ lowest_10 = (
 lowest_10
 ```
 
-The parentheses around the whole thing let one line of code run over several lines, one step per line; [Method chaining](method-chaining.qmd) covers this style. The steps are this lesson's: group by state, take `cases_2021`, total it, then sort and keep the first 10. The reply explained each step, then gave two cautions. If every college in a state is blank, `.sum()` treats the blanks as 0, and `.sum(min_count=1)` would show `NaN` instead. And a state with few colleges will tend to have a low total.
+The parentheses around the whole thing let one line of code run over several lines, one step per line; [Method Chaining](method-chaining.qmd) covers this style. The steps are this lesson's: group by state, take `cases_2021`, total it, then sort and keep the first 10. The reply explained each step, then gave two cautions. If every college in a state is blank, `.sum()` treats the blanks as 0, and `.sum(min_count=1)` would show `NaN` instead. And a state with few colleges will tend to have a low total.
 
 **The check.** Run it from the top:
 
@@ -512,9 +522,9 @@ Ohio: 71, 60, 168.6. South Dakota: 11, 1, 43.0. Marshall Islands: 1, 0, `NaN`, b
 
 ## Going deeper
 
-- **[Relational data](joining-data.qmd)**: the next lesson, on joining tables, often to add a grouped summary back onto the rows it came from.
+- **[Method Chaining](method-chaining.qmd)**: writing group, summarize, sort and keep as one readable chain, the style the assistant used.
+- **[Relational Data](joining-data.qmd)**: the next lesson, on joining tables, often to add a grouped summary back onto the rows it came from.
 - **[Manipulating Data](manipulating-data.qmd)**: the row-by-row calculations a summary is the opposite of, and handling missing values before you summarize.
-- **[Method chaining](method-chaining.qmd)**: writing group, summarize, sort and keep as one readable chain, the style the assistant used.
 - **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: summaries and plots together, to see the spread a single average hides.
 - **[pandas: Group by: split-apply-combine](https://pandas.pydata.org/docs/user_guide/groupby.html)**: the official guide, including named aggregation and the full list of summaries.
 
