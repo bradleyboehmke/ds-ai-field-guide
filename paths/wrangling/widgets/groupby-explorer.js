@@ -18,8 +18,8 @@
 //
 // It isn't pandas. It prints a Series the way pandas 2 prints one, for text
 // labels without spaces, whole numbers, and floats that need no more than six
-// decimals to show, which is all the lesson needs. run(), groups() and
-// groupValue() are exported and tested against real pandas in
+// decimals to show, which is all the lesson needs. run(), groups(),
+// groupValue() and groupLabel() are exported and tested against real pandas in
 // tests/widgets/groupby-explorer.test.js.
 (function () {
   const FUNCTIONS = ["sum", "mean", "median", "min", "max", "count"];
@@ -34,7 +34,7 @@
     const data = {}, types = {};
     columns.forEach(function (c, j) {
       types[c] = dtypes ? dtypes[j] : "object";
-      data[c] = rows.map(function (r) { return types[c] === "int64" ? Number(r[j]) : r[j]; });
+      data[c] = rows.map(function (row) { return types[c] === "int64" ? Number(row[j]) : row[j]; });
     });
     return { index: rows.map(function (_, i) { return i; }), columns: columns, dtypes: types, data: data };
   }
@@ -79,7 +79,7 @@
   }
 
   // One group's result, as a number.
-  function groupValue(df, group, col, f) {
+  function groupValue(df, group, col, fn) {
     const xs = group.labels.map(function (l) { return df.data[col][df.index.indexOf(l)]; });
     const n = xs.length;
     const sorted = xs.slice().sort(function (a, b) { return a - b; });
@@ -92,11 +92,17 @@
       min: sorted[0],
       max: sorted[n - 1],
       count: n
-    }[f];
+    }[fn];
   }
 
   // Python prints a float with ".0" when it's a whole number.
   function pyFloat(x) { return Number.isInteger(x) ? x.toFixed(1) : String(x); }
+
+  // The label the apply step shows for one group's result: a float rounded to
+  // the six decimals pandas displays, as Python prints it; a whole number as is.
+  function groupLabel(value, fn) {
+    return FLOAT_FUNCTIONS.indexOf(fn) >= 0 ? pyFloat(Math.round(value * 1e6) / 1e6) : String(value);
+  }
 
   // How many decimals a float needs, rounded to pandas' six, at least one.
   function decimals(x) {
@@ -119,23 +125,23 @@
   // How pandas prints a grouped Series: the index name(s) on the first line,
   // labels left-aligned (a repeated outer label left blank), values
   // right-aligned four spaces past the longest one, then the Name and dtype.
-  function groupedRepr(cols, gs, values, name, dtype) {
+  function groupedRepr(cols, groupList, values, name, dtype) {
     const vw = widest(values) + 4;
     const out = [];
     if (cols.length === 1) {
-      const labels = gs.map(function (g) { return String(g.key[0]); });
+      const labels = groupList.map(function (g) { return String(g.key[0]); });
       const lw = widest(labels);
       out.push(cols[0]);
       labels.forEach(function (l, i) { out.push(l.padEnd(lw) + values[i].padStart(vw)); });
     } else {
       const widths = cols.map(function (c, k) {
-        return Math.max(c.length, widest(gs.map(function (g) { return String(g.key[k]); })));
+        return Math.max(c.length, widest(groupList.map(function (g) { return String(g.key[k]); })));
       });
       out.push(cols.map(function (c, k) { return c.padEnd(widths[k]); }).join("  ").trimEnd());
-      gs.forEach(function (g, i) {
+      groupList.forEach(function (g, i) {
         const parts = g.key.map(function (v, k) {
-          const shown = k < cols.length - 1 && i > 0 && gs[i - 1].key[k] === v &&
-            gs[i - 1].key.slice(0, k).every(function (p, j) { return p === g.key[j]; });
+          const shown = k < cols.length - 1 && i > 0 && groupList[i - 1].key[k] === v &&
+            groupList[i - 1].key.slice(0, k).every(function (p, j) { return p === g.key[j]; });
           return (shown ? "" : String(v)).padEnd(widths[k]);
         });
         out.push(parts.join("  ") + values[i].padStart(vw));
@@ -151,25 +157,25 @@
   }
 
   // The code for one choice and what pandas gives back for it.
-  function run(df, by, col, f, name) {
+  function run(df, by, col, fn, name) {
     const cols = asList(by);
-    const isFloat = FLOAT_FUNCTIONS.indexOf(f) >= 0;
-    const gs = groups(df, by);
-    const nums = gs.map(function (g) { return groupValue(df, g, col, f); });
+    const isFloat = FLOAT_FUNCTIONS.indexOf(fn) >= 0;
+    const groupList = groups(df, by);
+    const nums = groupList.map(function (g) { return groupValue(df, g, col, fn); });
     if (cols.length === 0) {
-      return { code: name + "['" + col + "']." + f + "()",
-               output: isFloat ? pyFloat(nums[0]) : String(nums[0]), groups: gs, values: nums };
+      return { code: name + "['" + col + "']." + fn + "()",
+               output: isFloat ? pyFloat(nums[0]) : String(nums[0]), groups: groupList, values: nums };
     }
     return {
-      code: name + ".groupby(" + byCode(cols) + ")['" + col + "']." + f + "()",
-      output: groupedRepr(cols, gs, formatValues(nums, isFloat), col, isFloat ? "float64" : "int64"),
-      groups: gs, values: nums
+      code: name + ".groupby(" + byCode(cols) + ")['" + col + "']." + fn + "()",
+      output: groupedRepr(cols, groupList, formatValues(nums, isFloat), col, isFloat ? "float64" : "int64"),
+      groups: groupList, values: nums
     };
   }
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { parseCSV: parseCSV, options: options, groups: groups,
-                       groupValue: groupValue, run: run, FUNCTIONS: FUNCTIONS };
+                       groupValue: groupValue, groupLabel: groupLabel, run: run, FUNCTIONS: FUNCTIONS };
     return;
   }
 
@@ -184,21 +190,21 @@
     const name = root.dataset.name || "df";
     const dtypes = root.dataset.dtypes ? root.dataset.dtypes.split(",") : null;
     const df = parseCSV(root.dataset.csv.replace(/\r/g, ""), dtypes);
-    const o = options(root.dataset.groupCols, root.dataset.valueCols);
-    const groupings = o.groupings, numbers = o.columns;
+    const choices = options(root.dataset.groupCols, root.dataset.valueCols);
+    const groupings = choices.groupings, numbers = choices.columns;
     let by = root.dataset.by === undefined ? null : root.dataset.by;
     let col = numbers[numbers.length - 1];
-    let f = "mean";
+    let fn = "mean";
 
-    function bar(hint) {
+    function buttonBar(hint) {
       const b = el("div", "gbe-bar");
       b.appendChild(el("span", "gbe-hint", hint));
       root.appendChild(b);
       return b;
     }
-    const byBar = bar("Group by:");
-    const colBar = bar("Column:");
-    const fBar = bar("Function:");
+    const byBar = buttonBar("Group by:");
+    const colBar = buttonBar("Column:");
+    const fnBar = buttonBar("Function:");
     const body = el("div", "gbe-body");
     const tableBox = el("div", "gbe-table");
     const stepsBox = el("div", "gbe-steps");
@@ -208,7 +214,7 @@
     const outBox = el("div", "gbe-out");
     root.appendChild(outBox);
 
-    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function sameGrouping(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     const byButtons = groupings.map(function (g) {
       const b = el("button", "", g === null ? "no grouping" : byCode(asList(g)));
       b.addEventListener("click", function () { by = g; render(); });
@@ -221,63 +227,61 @@
       colBar.appendChild(b);
       return b;
     });
-    const fButtons = FUNCTIONS.map(function (k) {
+    const fnButtons = FUNCTIONS.map(function (k) {
       const b = el("button", "", "." + k + "()");
-      b.addEventListener("click", function () { f = k; render(); });
-      fBar.appendChild(b);
+      b.addEventListener("click", function () { fn = k; render(); });
+      fnBar.appendChild(b);
       return b;
     });
 
     function render() {
-      byButtons.forEach(function (b, i) { b.classList.toggle("gbe-on", same(groupings[i], by)); });
+      byButtons.forEach(function (b, i) { b.classList.toggle("gbe-on", sameGrouping(groupings[i], by)); });
       colButtons.forEach(function (b, i) { b.classList.toggle("gbe-on", numbers[i] === col); });
-      fButtons.forEach(function (b, i) { b.classList.toggle("gbe-on", FUNCTIONS[i] === f); });
-      const r = run(df, by, col, f, name);
+      fnButtons.forEach(function (b, i) { b.classList.toggle("gbe-on", FUNCTIONS[i] === fn); });
+      const result = run(df, by, col, fn, name);
       const cols = asList(by);
+      // The table's columns: the one being summarized, the grouping key(s), the rest.
+      function columnClass(c) { return c === col ? "gbe-col" : cols.indexOf(c) >= 0 ? "gbe-key" : ""; }
       const groupOf = {};
-      r.groups.forEach(function (g, gi) { g.labels.forEach(function (l) { groupOf[l] = gi; }); });
+      result.groups.forEach(function (g, gi) { g.labels.forEach(function (l) { groupOf[l] = gi; }); });
 
       // Split: the table, each row tinted by its group.
       tableBox.innerHTML = "";
-      const t = el("table");
+      const table = el("table");
       const head = el("tr");
       head.appendChild(el("th", "", ""));
       df.columns.forEach(function (c) {
-        const cls = c === col ? "gbe-col" : cols.indexOf(c) >= 0 ? "gbe-key" : "";
-        head.appendChild(el("th", cls, c));
+        head.appendChild(el("th", columnClass(c), c));
       });
-      t.appendChild(head);
+      table.appendChild(head);
       df.index.forEach(function (label, i) {
         const tr = el("tr", cols.length ? "gbe-g" + (groupOf[label] % 4) : "");
         tr.appendChild(el("th", "gbe-label", String(label)));
         df.columns.forEach(function (c) {
-          const cls = c === col ? "gbe-col" : cols.indexOf(c) >= 0 ? "gbe-key" : "";
-          tr.appendChild(el("td", cls, String(df.data[c][i])));
+          tr.appendChild(el("td", columnClass(c), String(df.data[c][i])));
         });
-        t.appendChild(tr);
+        table.appendChild(tr);
       });
-      tableBox.appendChild(t);
+      tableBox.appendChild(table);
 
       // Apply: each group's values and its one result.
       stepsBox.innerHTML = "";
       stepsBox.appendChild(el("p", "gbe-hint",
-        cols.length ? r.groups.length + " groups, one ." + f + "() each:"
-                    : "No groups: ." + f + "() runs on the whole column."));
-      r.groups.forEach(function (g, gi) {
+        cols.length ? result.groups.length + " groups, one ." + fn + "() each:"
+                    : "No groups: ." + fn + "() runs on the whole column."));
+      result.groups.forEach(function (g, gi) {
         const card = el("div", "gbe-group" + (cols.length ? " gbe-g" + (gi % 4) : ""));
         card.appendChild(el("span", "gbe-key-chip", cols.length ? g.key.join(", ") : "all rows"));
         const vals = g.labels.map(function (l) { return df.data[col][df.index.indexOf(l)]; });
         card.appendChild(el("span", "gbe-vals", vals.join(", ")));
-        const v = r.values[gi];
-        const shown = FLOAT_FUNCTIONS.indexOf(f) >= 0 ? pyFloat(Math.round(v * 1e6) / 1e6) : String(v);
-        card.appendChild(el("span", "gbe-result", "→ " + shown));
+        card.appendChild(el("span", "gbe-result", "→ " + groupLabel(result.values[gi], fn)));
         stepsBox.appendChild(card);
       });
 
       // Combine: the code and what pandas gives back.
       outBox.innerHTML = "";
-      outBox.appendChild(el("pre", "gbe-code", cols.length ? r.code : "print(" + r.code + ")"));
-      outBox.appendChild(el("pre", "gbe-repr", r.output));
+      outBox.appendChild(el("pre", "gbe-code", cols.length ? result.code : "print(" + result.code + ")"));
+      outBox.appendChild(el("pre", "gbe-repr", result.output));
     }
     render();
   }
