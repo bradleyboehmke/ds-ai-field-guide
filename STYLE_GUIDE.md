@@ -67,6 +67,10 @@ Answers are hidden by default, under a click-to-open **Show answer** (HTML `<det
 
 Notebook-only content lives in the lesson, in `::: {.notebook-only}` blocks placed right after the code it belongs to. The site drops them (`filters/notebook-only.lua`). Inside one, a paragraph becomes a text cell, a `python` code block becomes a code cell, and a `::: {.answer}` block becomes a hidden answer. For Practice, put one notebook-only block after the exercise list holding one `::: {.answer}` per exercise, in order. An exercise done outside a code cell (a text cell, a yes-or-no judgment) uses `::: {.answer .no-code}`, and the builder leaves out its `# Your code here` cell. For the AI challenge, put the notebook-only block inside the challenge callout.
 
+**Callouts don't reach the notebook.** The builder leaves them out, so when the notebook's text depends on one (a step to open the data file, an explanation of f-strings), add a shorter `notebook-only` copy right after it.
+
+**Data and render setup.** Lesson code reads `data/<file>` from the project root, and the builder points those reads at the same file on GitHub, so the notebook runs in Colab. On the site, say so once, at the lesson's first read, in a "Following along in the companion notebook" note. A chunk labelled `site-only` (or `site-only-<name>`) is render setup the notebook leaves out, such as `%xmode Minimal`, which keeps this machine's install paths out of stored error messages.
+
 A starter cell that raises an error on purpose ("fix this line") starts with `#| error: true`, as a lesson code chunk would. The builder drops that line and tags the cell `raises-exception`, so the weekly notebook test runs past it. The lesson's own `#| error: true` chunks get the same tag. In a hand-written notebook, tag such cells yourself, and tag Colab-only cells (file uploads) `skip-execution`.
 
 ````markdown
@@ -114,6 +118,16 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 4. **A widget**, when the idea is easier to see than to describe.
 5. **An AI tip** (`callout-ai`), when there's a specific way AI goes wrong on this idea.
 
+**Teach the core, and point to the rest.** A beginner lesson covers the few ideas everything after it relies on. Deeper Dive on DataFrames teaches four: what a DataFrame is, a column as a Series, a row by its index label, and summarizing a column. Something later lessons use but this one doesn't need (`.reset_index()`) gets a sentence. Something that's only interesting (repeated index labels) is cut, or left to a video "to learn more".
+
+**Start small, then go real.** When an idea is about the shape of data, build a small example the reader can see whole (six Ames houses typed in as a dictionary), and use the same one in the illustrations and widgets. Putting it together then runs the same steps on the full file.
+
+**Anchor new ideas to what readers already use.** A short `callout-note` at the first mention can compare the idea with a familiar tool ("A DataFrame is a lot like a spreadsheet"), including where the comparison stops.
+
+**Let readers see the data.** When a dataset first appears, link to the file on GitHub, where it shows as a table, and to its entry on the Datasets page.
+
+**Label what prints.** When a cell prints several values, split it into short cells, or label each value: `print('Average sale price:', round(sale_prices.mean(), 2))`. A row of bare numbers makes the reader count to find the one they want.
+
 **Videos are optional extras,** introduced with "Prefer video?" and the part to watch. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
 
 **Keep each code block short enough to explain in a sentence or two.** Every code block runs and shows its output, including errors (`#| error: true`).
@@ -132,6 +146,12 @@ One worked example per lesson, with four parts, each started by a bold lead-in:
 2. **What came back.** A real response, recorded, and labeled with the model and date ("recorded from Claude Sonnet on 2026-11-29"). Never write a response and present it as recorded. Show the code; summarize the prose around it.
 3. **The check.** Run the code from the top, the way a fresh session would, then one plain sanity check a beginner can follow: a quick bit of arithmetic, a known answer, a row count. Matching the assistant's own prediction isn't a check. Keep it short: a reader who has to puzzle over the check has lost the point of it. Build a longer, independent check only when the code's result is the whole point of the example.
 4. **The fix.** What was wrong or unhelpful, the follow-up prompt, and the recorded reply.
+
+**Good examples run without an error and are still wrong:** an Excel read that lands on an empty sheet, a total that adds a column already inside another. They teach that a check means looking at the data, not at whether the code ran. When the check needs the data's documentation (what each column counts), quote it. A follow-up whose code uses the next lesson's idea is a good lead-in; link to that lesson rather than teaching it.
+
+**Send readers to the data.** Invite them to download the file from the Datasets page and open it in Excel or Google Sheets, so they have their own answer to check the assistant's against ("Try it: open the file yourself").
+
+**Explain syntax the response uses that the path hasn't taught yet,** such as f-strings, in a short `callout-note` with a link to a fuller guide. Code a reader can't read is code they can't check.
 
 Start the section with the data and a privacy line ("This is public data, so it's fine to paste into an AI tool."), then one paragraph on how to follow along: Colab's built-in assistant (the Gemini spark icon in the notebook footer, 18+), or Claude, ChatGPT or Copilot. Say that their reply won't match word for word, and that they should check it the same way. Cite the Colab FAQ in Sources.
 
@@ -163,7 +183,7 @@ Write it as a numbered list, with the options as a task list and the right one t
 
 ### Practice
 
-Skill exercises first, as one numbered list with a bold lead-in per exercise, not one callout per exercise. Students write the code themselves in the notebook, starting from an empty cell, so each exercise names everything it needs: the imports ("Import `random` and set `random.seed(1)`"), the starting values, and any file to load. Then one AI challenge (`callout-ai-challenge`):
+Skill exercises first, as one numbered list with a bold lead-in per exercise, not one callout per exercise. Students write the code themselves in the notebook, starting from an empty cell, so each exercise names everything it needs: the imports ("Import `random` and set `random.seed(1)`"), the starting values, and any file to load. Follow the lesson's topic sections in order, about one exercise per core idea. When the lesson teaches more than one way to do something, practice each: Importing Data reads files by URL and also has readers upload one to Colab and read it by path. Then one AI challenge (`callout-ai-challenge`):
 
 - **The task:** what to ask their AI assistant to do, usually extending one of the exercises.
 - **A runnable checklist:** each item a specific input and the output it should give, a row count, or a comparison against a known answer. Include the boundary case that a plausible mistake would get wrong. "Make sure it looks right" doesn't count.
@@ -208,6 +228,8 @@ Only when the lesson cites facts that change, such as library behavior that diff
 - **Define a term the first time it's used**, in the same sentence, or link it to the lesson that defines it.
 - **Plain claims, then the hedge that's actually true.** "The docs don't give a fill level where quality starts to slip, so the only honest answer is to test your own task at different sizes." Don't hedge everything.
 - **Don't predict the reader's future.** Avoid "you'll only ever use a handful" or "everything else lives in other people's code". Readers go on to very different work, so say what's common instead ("most analysts use a few of these every week; some use dozens").
+- **Say it plainly.** Stock phrases read as generated: "This lesson opens one up", "That's the difference between the two kinds of thing you reach with a dot". Say what's next in concrete words ("Now let's look at what a DataFrame is made of: its columns, its rows, and the labels that name them").
+- **Say what a term isn't, when it's easy to misread.** "An index label is a name for the row, not its location: `homes.loc[1]` means the row named 1, not the first row."
 - **Use the field's usual terms.** "Plotting" and "plots" for matplotlib and seaborn, not "charting". "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
 - **Opinions go in a "My take" callout**, in first person, at most once per lesson:
 
@@ -239,7 +261,10 @@ Only when the lesson cites facts that change, such as library behavior that diff
 | `callout-ai-challenge` | The AI challenge in Practice | "AI challenge: …" |
 | "My take" (`callout-note`) | One opinion, at most once per lesson | "My take" |
 | `callout-note` | "Simplified", or a side note that would break the flow | Sentence case, no emoji |
-| `callout-note` | Something to do off the page, such as browsing PyPI | "Try it: …" ("Try it: browse PyPI") |
+| `callout-note` | Something to do off the page, such as browsing PyPI or opening a data file in a spreadsheet | "Try it: …" ("Try it: browse PyPI") |
+| `callout-note` | A comparison with a tool readers already use, at the first mention | The comparison ("A DataFrame is a lot like a spreadsheet") |
+| `callout-note` | Syntax an AI response uses that the path hasn't taught, with a link to more | The question ("What's an f-string?") |
+| `callout-note` | Once per lesson, at the first `data/` read: the notebook reads the same files from GitHub | "Following along in the companion notebook" |
 | `callout-note` | Material worth seeing now but not needed for this path, at the top of its section | "Not critical for this path" |
 | `callout-warning` | Something that will silently give a wrong answer, when prose won't do | Rare |
 
@@ -274,6 +299,8 @@ Python Basics replaced all three of its tables with visuals. Prefer these whenev
 Add an SVG illustration for each idea that's easier to show than to describe: what an operator does, how a value moves, where a boundary falls. Python Basics has four: `+` with each type, variables as labels, `//` and `%` as full groups and a remainder, and `>` versus `>=` on a number line.
 
 - **One idea per illustration,** with a short caption line inside it.
+- **Draw pairs that get confused side by side:** selecting versus filtering, a column versus a row as a Series, an attribute versus a method.
+- **Show a process one step per column,** when the idea is a pipeline: the `year` values, the `True` and `False` mask they give, and the rows that are kept, with their labels.
 - **They work in light and dark mode.** Use filled shapes with white text, and mid-gray (`#868e96`) for captions and lines. Don't use black text on a transparent background.
 - **Use the shared palette:** `int` blue `#1c7ed6`, `float` violet `#7048e8`, `str` teal `#0c8599`, `bool` amber `#f08c00`, a variable label orange `#e8590c`, `True` green `#198754`, errors and `False` red `#e03131`.
 - **Keep type colours for types.** When an illustration or set of cards shows categories that aren't Python types (steps in a process, kinds of structure), use orange `#e8590c`, green `#198754` and pink `#d6336c`, so a reader doesn't take a blue box to mean `int`.
@@ -284,15 +311,17 @@ Add an SVG illustration for each idea that's easier to show than to describe: wh
 
 A widget is a small interactive calculator or explorer. Add one when the idea has an input worth changing and the answer is easier to see than to describe. Python Basics has three: a string slicer, a comparison playground, and a revenue-goal calculator.
 
-- **One widget per idea, about three per lesson at most.** Each sits where students practice that idea.
+- **One widget per idea, about three per lesson at most.** Each sits where students practice that idea. Count widgets, not embeds: one script used in several sections is one widget.
+- **Show the data, mark it, then show the code and its output.** Start from the data the code runs on (the column, or the whole small table), mark what the code touches (the cells a selection keeps; a ✓ or ✗ beside each value a condition tests), then show the line it ran and what pandas gave back. The reader sees the cause and the result together.
+- **Build the line from controls when typing it is the hard part.** Subsetting Data's filter builder has dropdowns for the column and the comparison and a box for the value, and writes the mask and the filter from them.
 - **Show the Python.** A widget displays the code and the output Python would print, including its real error messages, so it teaches the code, not only the concept.
 - **Follow Python's rules exactly,** edge cases included, and test those cases against real Python.
 - **Presets that teach.** Offer example buttons, and make some of them the cases that surprise people (`"10" < "9"`, landing exactly on the goal).
 - **Introduce it in the prose,** and ask the reader to predict before they click.
 - **Build it on the theme.** Use Bootstrap variables (`--bs-border-color`, `--bs-secondary-color`, `--bs-danger` for errors) and check it in light and dark mode.
-- **One widget can serve several sections.** Data Structures uses one Python playground in Lists, Tuples and Dictionaries, each with its own setup line and presets, and it counts as one widget. Load its stylesheet and script once, at the first embed; the script waits for the page to finish loading (`DOMContentLoaded`) so it finds the embeds further down.
+- **One widget can serve several sections.** Data Structures uses one Python playground in Lists, Tuples and Dictionaries, each with its own setup line and presets. The DataFrame explorer has modes (`data-mode="columns"`, `"rows"`, `"methods"`) for three sections of one lesson. Load its stylesheet and script once, at the first embed; the script waits for the page to finish loading (`DOMContentLoaded`) so it finds the embeds further down.
 - **Say what it doesn't cover.** When a reader types something the widget can't run, show a short note to try it in the notebook. Never invent a Python error.
-- **Keep its tests.** Export the logic (`module.exports`) and test it in `tests/widgets/` with Node's built-in test runner (`make test-widgets`). Expected values come from real Python: the Python playground's cases are re-recorded with `make widget-fixtures`.
+- **Keep its tests.** Export the logic (`module.exports`) and test it in `tests/widgets/` with Node's built-in test runner (`make test-widgets`). Expected values come from real Python or pandas, re-recorded with `make widget-fixtures`. Test what the page marks as well as what it prints: the subsetting explorer's ✓ marks must match the rows pandas keeps for that condition alone.
 - Files go in `paths/<path>/widgets/<name>.js` and `.css`, are listed under `resources:` in the lesson's front matter, and are embedded with a raw HTML block (see the template). Start each file with a comment giving its markup and what it does.
 
 ## Figures, tables, and code
@@ -339,3 +368,9 @@ Recorded 2026-11-29 from the review of the Python Basics sample rewrite:
 8. **Visuals instead of tables, illustrations for key ideas, and widgets** where an idea is easier to see than to describe.
 9. **AI in practice uses recorded responses** labeled with the model and date, and tells readers how to follow along in Colab or with their own assistant.
 10. **Companion notebooks are built from the lesson,** with Try it notes, Your turn tasks, and answers hidden by default.
+
+Recorded 2026-11-30 from the review of wrangling stage 3:
+
+11. **Beginner lessons teach a few core ideas,** and trim the rest to a sentence or a "to learn more" video. Deeper Dive on DataFrames was rebuilt around four.
+12. **Readers check AI answers against the data itself:** they're sent to open the file in a spreadsheet, and the check quotes the data's documentation when meaning is the question.
+13. **Widgets show the data, mark what the code touches, then the code and its output.**
