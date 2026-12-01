@@ -9,551 +9,601 @@ prerequisites:
     href: dataframes.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/subsetting-data.ipynb"
+resources:
+  - widgets/subset-explorer.js
+  - widgets/subset-explorer.css
 ---
 
-When working with real data, you rarely need everything in a dataset. You might want only certain columns, or only the rows that meet a specific condition — maybe all transactions from a particular customer segment, or flights operated by a single airline. This process of extracting the relevant portion of a DataFrame is called **subsetting**, and it's one of the most fundamental skills in data analysis.
-
-By the end of this chapter, you will be able to:
-
-* Differentiate between the different ways to subset DataFrames.
-* Select columns of a DataFrame.
-* Slice and filter specific rows of a DataFrame.
-
-::: {.callout-tip}
-## ✈️ Try This First
-
-Open the [planes.csv](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/planes.csv) file in Excel, Google Sheets, or your preferred spreadsheet tool. Then try to answer this question:
-
-> **Which aircraft were manufactured by Embraer in 2004 or later?**
-
-Use whatever approach you're comfortable with: filtering, sorting, scrolling or even conditional formatting.
-
-* How long did it take you to find the matching rows?
-* Did you run into any frustration or confusion?
-* What would happen if the dataset had 1 million rows instead of a few hundred?
-* Could you repeat this process consistently if asked to do it again tomorrow?
-
+::: {.callout-tip title="In short"}
+Subsetting means keeping only the part of a DataFrame you need: some of its columns, some of its rows, or both. Square brackets select columns by name. A condition such as `planes['year'] > 2000` gives one `True` or `False` per row, and putting it in brackets keeps the `True` rows. `.loc` picks rows and columns by their labels, and `.iloc` by their positions. The catch is that a filter that matches nothing doesn't raise an error: it quietly gives you an empty table, so check how many rows you got.
 :::
 
-This activity gives you a glimpse of a common task in data science: **subsetting** a dataset to focus on the most relevant information. Whether you’re analyzing flight records, home prices, or COVID case data, you’ll frequently need to extract specific **rows and columns** before you can analyze or visualize anything.
-
-In this lesson, you’ll learn how to do this efficiently using Python and the `pandas` library — a skill that will save you time, reduce errors, and set the foundation for deeper analysis later.
-
-
-### Learning Objectives
-
-By the end of this lesson, you'll be able to:
-
-* Differentiate between the different ways to subset DataFrames.
-* Select columns of a DataFrame.
-* Slice and filter specific rows of a DataFrame.
-
-
-## Prerequisites
-
-To illustrate selecting and filtering let's go ahead and load the pandas library and import our planes data we've been using:
-
-
-```{python}
-#| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
-```
-
-```{python}
-import pandas as pd
-
-planes_df = pd.read_csv('../data/planes.csv')
-planes_df.head()
-```
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/subsetting-data.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Subsetting Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/subsetting-data.ipynb).
-:::
-
-
-## Subsetting dimensions
+Prefer video? This walkthrough covers selecting columns and filtering rows.
 
 {{< video https://www.youtube.com/embed/SJDr1kdBsTA?si=bLP-ZXTNH_MyrlVr >}}
 
-We don't always want all of the data in a DataFrame, so we need to take subsets of the DataFrame. In general, **subsetting** is extracting a small portion of a DataFrame -- making the DataFrame smaller. Since the DataFrame is two-dimensional, there are two dimensions on which to subset.
+## Selecting columns
 
-**Dimension 1:** We may only want to consider certain *variables*. For example, we may only care about the `year` and `engines` variables:
+A DataFrame has two dimensions, so there are two ways to make it smaller. Keeping some of its columns is called **selecting**. Keeping some of its rows is called **filtering**. Most questions need both: "the year and engine count of every Embraer plane" selects two columns and filters to one manufacturer.
 
-![](images/selecting_columns.png)
+![](images/subsetting-data-select-filter.svg){fig-alt="Three ways to make the planes table smaller. Selecting keeps some columns, every row: planes[['year', 'seats']]. Filtering keeps some rows, every column: planes[planes['year'] > 2000]. Both keeps only the cells where the kept rows and kept columns cross: planes.loc[rows, ['year', 'seats']], with the rows given by a condition."}
 
-We call this **selecting** columns/variables -- this is similar to SQL's `SELECT` or R's dplyr package's `select()`.
+Selecting asks "which columns?" and answers with names. Filtering asks "which rows?" and answers with a condition each row passes or fails. This lesson takes them in that order, then puts them together.
 
-**Dimension 2:** We may only want to consider certain *cases*. For example, we may only care about the cases where the manufacturer is Embraer.
-
-![](images/selecting_rows.png)
-
-We call this **filtering** or **slicing** -- this is similar to SQL's `WHERE` or R's dplyr package's `filter()` or `slice()`. And we can combine these two options to subset in both dimensions -- the `year` and `engines` variables where the manufacturer is Embraer:
-
-![](images/selecting_rows_columns.png)
-
-In the previous example, we want to do two things using `planes_df`:
-
-  1. **select** the `year` and `engines` variables
-  2. **filter** to cases where the manufacturer is Embraer
-
-But we also want to return a new DataFrame -- not just highlight certain cells. In other words, we want to turn this:
-
+This lesson uses `planes.csv` from the [NYC flights data](../../resources/datasets.qmd#nyc-flights): one row per aircraft that flew out of New York City in 2013. Load it with pandas:
 
 ```{python}
-#| code-fold: true
-planes_df.head()
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error and warning, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+import warnings
+warnings.formatwarning = lambda message, category, *args, **kwargs: f"{category.__name__}: {message}\n"
 ```
 
-
-Into this:
-
-
 ```{python}
-#| code-fold: true
-planes_df.head().loc[planes_df['manufacturer'] == 'EMBRAER', ['year', 'engines']]
-```
-
-So we really have a third need: return the resulting DataFrame so we can continue our analysis:
-
-  1. **select** the `year` and `engines` variables
-  2. **filter** to cases where the manufacturer is Embraer
-  3. Return a DataFrame to continue the analysis
-
-## Subsetting variables
-
-Recall that the subsetting of variables/columns is called **selecting** variables/columns. In a simple example, we can select a single variable using bracket subsetting notation:
-
-
-
-```{python}
-planes_df['year'].head()
-```
-
-Notice the `head()` method also works on `planes_df['year']` to return the first five elements.
-
-::: {.callout}
-## Pop quiz!
-
-What is the data type of `planes_df['year']`?
-:::
-
-This returns `pandas.core.series.Series`, referred to simply as a "Series", rather than a DataFrame.
-
-
-```{python}
-type(planes_df['year'])
-```
-
-
-This is okay -- the Series is a popular data structure in Python. Recall from a previous lesson:
-
-* A Series is a one-dimensional data structure -- this is similar to a Python `list`
-* Note that all objects in a Series are usually of the same type (but this isn't a strict requirement)
-* Each DataFrame can be thought of as a list of equal-length Series (plus an Index)
-
-![](images/dataframe-series.png){width="50%" fig-align="center"}
-
-Series can be useful, but for now, we are interested in *returning a DataFrame* rather than a series. We can select a single variable and return a DataFrame by still using bracket subsetting notation, but this time we will **pass a `list` of variables names**:
-
-
-```{python}
-planes_df[['year']].head()
-```
-
-And we can see that we've returned a DataFrame:
-
-
-```{python}
-type(planes_df[['year']].head())
-```
-
-
-::: {.callout}
-## Pop quiz!
-
-What do you think is another advantage of passing a `list`?
-:::
-
-Passing a list into the bracket subsetting notation allows us to select multiple variables at once:
-
-
-```{python}
-planes_df[['year', 'engines']].head()
-```
-
-
-In another example, assume we are interested in the `model` of plane, number of `seats` and `engine` type:
-
-
-```{python}
-planes_df[['model', 'seats', 'engine']].head()
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try This
-
-1. ______ is a common term for subsetting DataFrame variables.
-2. What type of object is a DataFrame column?
-3. What will be returned by the following code?
-
-   ```python
-   planes_df['type', 'model']
-   ```  
-
-{{< video https://www.youtube.com/embed/1l19iK1DzoE?si=Mzt73NBLcQOJ_FY_ >}}
-:::
-
-## Subsetting rows
-
-When we subset rows (aka cases, records, observations) we primarily use two names: **slicing** and **filtering**, but *these are not the same*:
-
-  * **slicing**, similar to row **indexing**, subsets observations by the value of the Index
-  * **filtering** subsets observations using a conditional test
-
-### Slicing rows
-
-Remember that all DataFrames have an Index:
-
-
-```{python}
-planes_df.head()
-```
-
-We can **slice** cases/rows using the values in the Index and bracket subsetting notation. It's common practice to use `.loc` to slice cases/rows:
-
-
-```{python}
-planes_df.loc[0:5]
-```
-
-::: {.callout-important}
-Note that since this is ***not*** "indexing", the last element is inclusive.
-:::
-
-We can also pass a `list` of Index values:
-
-
-```{python}
-planes_df.loc[[0, 2, 4, 6, 8]]
-```
-
-
-### Filtering rows
-
-We can **filter** rows using a logical sequence equal in length to the number of rows in the DataFrame.
-
-Continuing our example, assume we want to determine whether each case's `manufacturer` is Embraer. We can use the `manufacturer` Series and a logical equivalency test to find the result for each row:
-
-
-```{python}
-planes_df['manufacturer'] == 'EMBRAER'
-```
-
-
-We can use this resulting logical sequence to test **filter** cases -- rows that are `True` will be returned while those that are `False` will be removed:
-
-
-```{python}
-planes_df[planes_df['manufacturer'] == 'EMBRAER'].head()
-```
-
-
-This also works with `.loc`:
-
-
-```{python}
-planes_df.loc[planes_df['manufacturer'] == 'EMBRAER'].head()
-```
-
-
-Any conditional test can be used to **filter** DataFrame rows:
-
-
-```{python}
-# Filter observations where year is greater than 2002
-planes_df.loc[planes_df['year'] > 2002].head()
-```
-
-And multiple conditional tests can be combined using logical operators:
-
-
-```{python}
-# Filter observations where year is greater than 2002 and less than 2007
-planes_df.loc[(planes_df['year'] > 2002) & (planes_df['year'] < 2007)].head()
-```
-
-
-::: {.callout-important}
-Note that each condition is wrapped in parentheses -- this is required.
-:::
-
-Often, as your condition gets more complex, it can be easier to read if you separate out the condition:
-
-
-```{python}
-cond = (planes_df['year'] > 2002) & (planes_df['year'] < 2004)
-planes_df.loc[cond].head()
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try This
-
-1. What's the difference between **slicing** cases and **filtering** cases?
-2. Fill in the blanks to fix the following code to find planes that have more than three engines:
-
-   ```python
-    planes_df.loc[______['______'] > 3]
-   ```
-
-{{< video https://www.youtube.com/embed/u174sBhrivQ?si=LwDGxnvMim8ny6nh >}}
-
-:::
-
-## Selecting variables and filtering rows
-
-If we want to select variables and filter cases at the same time, we have a few options:
-
-1. Sequential operations
-2. Simultaneous operations
-
-### Sequential Operations
-
-We can use what we've previously learned to select variables and filter cases in multiple steps:
-
-
-```{python}
-planes_df_filtered = planes_df.loc[planes_df['manufacturer'] == 'EMBRAER']
-planes_df_filtered_and_selected = planes_df_filtered[['year', 'engines']]
-planes_df_filtered_and_selected.head()
-```
-
-This is a good way to learn how to select and filter independently, and it also reads very clearly.
-
-### Simultaneous operations
-
-However, we can also do both selecting and filtering in a single step with `.loc`:
-
-
-```{python}
-planes_df.loc[planes_df['manufacturer'] == 'EMBRAER', ['year', 'engines']].head()
-```
-
-This option is more succinct and also reduces programming time. As before, as your filtering and selecting conditions get longer and/or more complex, it can make it easier to read to break it up into separate lines:
-
-
-```{python}
-rows = planes_df['manufacturer'] == 'EMBRAER'
-cols = ['year', 'engines']
-planes_df.loc[rows, cols].head()
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try This
-
-Subset `planes_df` to only include planes made by Boeing and only return the `seats` and `model` variables.
-
-{{< video https://www.youtube.com/embed/gfjn9jc09dg?si=6hwVJp4sLR81wHRQ >}}
-
-:::
-
-## Views vs copies
-
-One thing to be aware of, as you will likely experience it eventually, is the concept of returning a ***view*** (“looking” at a part of an existing object) versus a ***copy*** (making a new copy of the object in memory). This can be a bit abstract and even [this section in the Pandas docs](https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy) states _"...it’s very hard to predict whether it will return a view or a copy."_
-
-The main takeaway is that the most common warning you’ll encounter in Pandas is the `SettingWithCopyWarning`; Pandas raises it as a warning that you might not be doing what you think you’re doing or because the operation you are performing may behave unpredictably.
-
-Let's look at an example. Say the number of seats on this particular plane was recorded incorrectly. Instead of 55 seats it should actually be 60 seats.
-
-
-```{python}
-tailnum_of_interest = planes_df['tailnum'] == 'N10156'
-planes_df[tailnum_of_interest]
-```
-
-
-Instead of using `.iloc`, we could actually filter and select this element in our DataFrame with the following bracket notation.
-
-
-```{python}
-planes_df[tailnum_of_interest]['seats']
-```
-
-
-```{python}
-#| warning: true
-planes_df[tailnum_of_interest]['seats'] = 60
-```
-
-So what's going on? Did our DataFrame get changed?
-
-
-```{python}
-planes_df[tailnum_of_interest]
-```
-
-No it didn’t, even though you probably thought it did. What happened above is that `planes_df[tailnum_of_interest]['seats']` was executed first and returned a copy of the DataFrame, which is an entirely different object. We can confirm by using `id()`:
-
-
-```{python}
-print(f"The id of the original dataframe is: {id(planes_df)}")
-print(f" The id of the indexed dataframe is: {id(planes_df[tailnum_of_interest])}")
-```
-
-We then tried to set a value on this new object by appending `['seats'] = 60`. Pandas is warning us that we are doing that operation on a copy of the original dataframe, which is probably not what we want. To fix this, you need to index in a single go, using `.loc[]` for example:
-
-
-```{python}
-planes_df.loc[tailnum_of_interest, 'seats'] = 60
-```
-
-No error this time! And let’s confirm the change:
-
-
-```{python}
-planes_df[tailnum_of_interest]
-```
-
-::: {.callout-tip}
-The concept of views and copies is confusing and you can read more about it [here](https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy). 
-
-But realize, this behavior is changing in **pandas 3.0**. A new system called **Copy-on-Write** will become the default, and it will prevent chained indexing from working at all — meaning instead of getting the `SettingWithCopyWarning` warning, pandas will simply raise an error.
-
-Regardless, always use `.loc[]` for combined filtering and selecting!
-:::
-
-
-## Summary
-
-In this chapter, you learned how to **zoom in** on the parts of a DataFrame that matter most. Whether you’re interested in just a few variables or a specific set of cases, being able to **subset** your data is a critical first step in any analysis.
-
-We started by giving you a real-world task in Excel or Google Sheets — find aircraft built by Embraer in 2004 or later. That hands-on activity highlighted a common problem: manual filtering doesn’t scale. That’s where Python and `pandas` come in.
-
-In this chapter, you learned how to use pandas for:
-
-* **Selecting columns** using single or multiple variable names
-* **Slicing rows** by index position
-* **Filtering rows** using conditional logic
-* **Combining selection and filtering** with `.loc[]` for efficient subsetting
-
-### 🧾 Quick Reference: Subsetting Techniques
-
-| Task                         | Syntax Example                                | Output Type           |
-| ---------------------------- | --------------------------------------------- | --------------------- |
-| Select one column            | `df["col"]`                                   | Series                |
-| Select multiple columns      | `df[["col1", "col2"]]`                        | DataFrame             |
-| Slice rows by index          | `df.loc[0:4]`                                 | DataFrame             |
-| Filter rows by condition     | `df[df["year"] > 2000]`                       | DataFrame             |
-| Combine filter + select      | `df.loc[df["year"] > 2000, ["col1", "col2"]]` | DataFrame             |
-| Best practice for assignment | `df.loc[cond, "col"] = value`                 | Safe, avoids warnings |
-
-### 🔁 Revisit the Challenge
-
-Now that you've learned how to subset data using `pandas`, go back to the original question:
-
-> **Which aircraft were manufactured by Embraer in 2004 or later?**
-
-This time, solve it using Python instead of a spreadsheet. Use what you’ve learned in this chapter — filtering rows by conditions, and selecting only the columns you need — to create a clean, focused DataFrame.
-
-When you're done, try to answer:
-
-* How many rows matched the condition?
-* What columns did you choose to keep?
-* Could you reuse your code later for different conditions?
-
-This is how data scientists work: writing reusable, scalable code to extract insights from large datasets.
-
-
-## Project Checkpoint
-
-Now that you can import, inspect, and subset a DataFrame, it's time to apply those skills to the **Complete Journey** dataset — the retail grocery data you'll use throughout the midterm project.
-
-```{python}
-from completejourney_py import get_data
-
-cj_data = get_data()
-transactions = cj_data['transactions']
-products = cj_data['products']
-demographics = cj_data['demographics']
-```
-
-Use the techniques from the lessons in this stage to explore this data:
-
-1. **How big is each dataset?** Report the number of rows and columns for `transactions`, `products`, and `demographics` using `.shape`.
-2. **What variables are available?** Use `.columns` and `.dtypes` to inventory the key fields in `transactions`.
-3. **First look at purchases:** Filter `transactions` to rows where `sales_value` is greater than 10. How many transactions meet this threshold?
-4. **Focus a question:** Using `transactions`, find all purchases in a single week (use the `week` column). How many transactions occurred in week 1?
-
-
-## Exercise: Subsetting COVID College Data
-
-In this exercise, you'll apply what you learned to subset the New York Times [college COVID-19 dataset](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md). The dataset tracks COVID cases reported by colleges across the U.S.
-
-> 📂 Download the data from this [GitHub link](https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv) or load it directly from a local copy if provided.
-
-::: {.callout collapse="true"}
-## Step 1: Load the Data
-
-```{python}
+#| label: load-planes
 import pandas as pd
 
-data_url = "https://raw.githubusercontent.com/nytimes/covid-19-data/refs/heads/master/colleges/colleges.csv"
-college_df = pd.read_csv(data_url)
-college_df.head()
+planes = pd.read_csv('data/planes.csv')
+planes.shape
 ```
 
-This dataset includes many columns, but for this exercise, we're going to focus only on:
+That's 3,322 planes and 9 columns. To select one column, put its name in square brackets, the same way you'd look up a key in a dictionary:
 
-* `state`
-* `city`
-* `college`
-* `cases`
+```{python}
+#| label: one-column
+planes['year'].head()
+```
 
-:::
+One name gives back a Series, the one-dimensional building block from [Deeper Dive on DataFrames](dataframes.qmd). Its index is still the row labels on the left. To get a DataFrame instead, pass a list of names. That's why you see two pairs of brackets: the outer pair selects, and the inner pair makes the list:
 
+```{python}
+#| label: column-list
+planes[['year', 'engines']].head()
+```
 
-::: {.callout collapse="true"}
-## Step 2: Subsetting Practice
+The columns come back in the order you list them, not the order they're stored in. A list of one name, `planes[['year']]`, gives a one-column DataFrame.
 
-1. **Select only the columns**: `state`, `city`, `college`, and `cases`.
-2. **Filter the dataset** to show **only colleges in Ohio (`state == "OH"`)** that reported **more than 100 cases**.
-3. **How many Ohio colleges** reported more than 100 cases? *(Hint: Use `.shape` or `len()`)*
-:::
+Leave out the inner brackets and pandas reads `'year', 'engines'` as a single name, a tuple, and looks for one column called that:
 
-::: {.callout collapse="true"}
-## Step 3: Dig Into a Specific School
+```{python}
+#| label: column-tuple-error
+#| error: true
+planes['year', 'engines']
+```
 
-1. Filter the dataset to find records where the `college` is **"University of Cincinnati"** (case sensitive).
-2. How many cases were reported by the University of Cincinnati?
-:::
+The error says `KeyError: ('year', 'engines')`. A `KeyError` means the name isn't a column. You get the same error for a typo or the wrong capitals, since `planes['Year']` isn't `planes['year']`.
 
-::: {.callout collapse="true"}
-## Make It Dynamic
+::: {.notebook-only}
+**Try it:** change the last line to `planes['Year']`. Read the last line of the error.
 
-Try making your filtering logic more flexible by defining parameters at the top of your notebook:
+**Your turn:** show the first five rows of the `tailnum`, `manufacturer` and `seats` columns, in that order.
 
 ```python
-my_state = "OH"
-threshold = 100
+# Your code here
 ```
 
-Then write code that will:
-
-* Filter for all colleges in `my_state` with `cases` greater than `threshold`
-* Return only the `college` and `cases` columns
-
-Test your code with a few different states and thresholds. Can you reuse it to answer different questions (i.e. *How many colleges in California reported more than 500 Covid cases?*)
-
+::: {.answer}
+```python
+planes[['tailnum', 'manufacturer', 'seats']].head()
+```
 :::
+:::
+
+The explorer below holds `planes8`, eight rows and five columns of `planes`, small enough to see whole. (You'll make it yourself with `.loc` later in this lesson.) Click a line or type your own, then press Run. The cells it keeps light up in `planes8`, and the result appears below the way a notebook shows it. Before each one, predict whether you'll get a Series, a DataFrame or an error.
+
+```{=html}
+<link rel="stylesheet" href="widgets/subset-explorer.css">
+<div class="subset-explorer" data-set="columns"></div>
+<script src="widgets/subset-explorer.js"></script>
+```
+
+## Filtering rows
+
+To filter, you first ask a question of every row. A comparison between a column and a value, like the ones in [Python Basics](python-basics.qmd#comparisons), gives one answer per row:
+
+```{python}
+#| label: mask
+(planes['manufacturer'] == 'EMBRAER').head()
+```
+
+This Series of `True` and `False` values is called a **boolean mask**. It has the same labels as `planes`, one answer per row. Put it inside the brackets and pandas keeps the rows where it's `True`:
+
+```{python}
+#| label: filter-embraer
+embraer = planes[planes['manufacturer'] == 'EMBRAER']
+embraer.head()
+```
+
+Here's every step at once, on eight planes and a condition on `year`:
+
+![](images/subsetting-data-mask.svg){fig-alt="How a filter works, on eight planes. Left: the year column, with index labels 2931 to 2938 and years 1986, 2008, 2007, 2001, 1995, 1992, 1987 and 2003. Middle: planes8['year'] > 2000 asks every row the same question and gives a mask: False, True, True, True, False, False, False, True. Right: planes8[mask] keeps the four rows where the mask is True, labels 2932, 2933, 2934 and 2938, with their original labels."}
+
+Notice the labels on the left: 0, 4, 10, 11, 12. Filtering keeps each row's original label, so the gaps show which rows were dropped. Python counts `True` as 1, so `.sum()` on a mask counts the matches, and it should agree with the length of the filtered table:
+
+```{python}
+#| label: count-matches
+print((planes['manufacturer'] == 'EMBRAER').sum())
+print(len(embraer))
+```
+
+Any comparison works, `>` and `<=` included. Text has to match exactly, capitals and spaces included. A mask that's `True` nowhere doesn't raise an error. It gives an empty DataFrame:
+
+```{python}
+#| label: filter-no-match
+planes[planes['manufacturer'] == 'Embraer'].shape
+```
+
+Zero rows, and no warning. When a filter comes back empty or suspiciously small, look at the values that are really there, for example with `planes['manufacturer'].unique()`.
+
+Try filters on one column below, using the eight planes from the picture. Pick a column, a comparison and a value, then press Run. Each value in the column gets a ✓ if it meets the condition and a ✗ if it doesn't. Then you see the two lines pandas runs: the mask, and the filter that uses it. Try `seats` with `>=` and `142`, then `manufacturer` with `==` and `boeing` in lowercase.
+
+```{=html}
+<div class="subset-explorer" data-set="single"></div>
+```
+
+::: {.notebook-only}
+**Try it:** run `planes['manufacturer'].unique()` and find how Airbus is spelled. There are two spellings.
+
+**Your turn:** how many planes have more than 300 seats?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print((planes['seats'] > 300).sum())
+print(len(planes[planes['seats'] > 300]))   # 197 both times: the filtered table's length
+```
+:::
+:::
+
+### Combining conditions
+
+To ask two questions at once, join two masks with `&` (both are true) or `|` (either is true). Wrap each comparison in its own parentheses:
+
+```{python}
+#| label: combine-and
+recent = planes[(planes['year'] > 2002) & (planes['year'] < 2007)]
+len(recent)
+```
+
+The parentheses aren't optional. Python does `&` before it does `>` or `<`, so without them the line means something else entirely, and it fails:
+
+```{python}
+#| label: combine-no-parens
+#| error: true
+planes[planes['year'] > 2002 & planes['year'] < 2007]
+```
+
+The message is hard to read because it's about a step you didn't mean to write: Python tried `2002 & planes['year']` first.
+
+Python's own `and` and `or` don't work either. They need a single `True` or `False`, and a mask holds thousands, so pandas raises `ValueError: The truth value of a Series is ambiguous`. In pandas, it's `&` and `|`, with parentheses, every time.
+
+When a condition gets long, give it a name first. The filter line then reads like the question:
+
+```{python}
+#| label: named-condition
+new_embraer = (planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)
+planes[new_embraer].shape
+```
+
+Try masks in the explorer. Every cell a condition tests gets a ✓ or a ✗, so with two conditions you can see which one each row passed, and the rows that are kept light up. The first button shows a mask on its own, and the rest filter with one. One of them matches nothing, and one uses `and`:
+
+```{=html}
+<div class="subset-explorer" data-set="filter"></div>
+```
+
+::: {.callout-ai title="Asking AI to filter rows"}
+Paste the exact values from your data into the prompt, not the ones you think it holds. Run `df['state'].unique()` first and include what it prints. An assistant guessing at your data will happily write `state == 'OH'` when the file says `'Ohio'`, and that runs without an error and returns nothing. After any AI-written filter, print the row count and look at a few rows.
+:::
+
+## Rows by label or position
+
+Sometimes you want rows by where they are, not by what's in them: the first five, or the row labeled 4. pandas gives you two tools for this, and the difference between them matters:
+
+- **`.loc` uses labels,** the values in the index on the left.
+- **`.iloc` uses positions,** counting from 0, the way list indexes do in [Data Structures](data-structures.qmd#lists).
+
+Both use square brackets, not parentheses. In `planes`, which hasn't been filtered, row 4 has label 4 and position 4, so the two look the same. After a filter they don't:
+
+![](images/subsetting-data-loc-iloc.svg){fig-alt="The first five rows of embraer have positions 0 to 4 but index labels 0, 4, 10, 11 and 12, because filtering kept each row's original label. embraer.loc[4] finds the row labeled 4, the second row, N10575. embraer.iloc[4] counts to position 4, the fifth row, N11109."}
+
+```{python}
+#| label: loc-vs-iloc
+print(embraer.loc[4, 'tailnum'])    # the row labeled 4
+print(embraer.iloc[4, 0])           # the row at position 4, first column
+```
+
+Slices differ too. `.iloc[0:5]` works like a list slice and leaves out the end, so it gives 5 rows. `.loc[0:5]` means "labels 0 through 5", and it includes the end, so it gives 6:
+
+```{python}
+#| label: slice-rows
+print(len(planes.iloc[0:5]))
+print(len(planes.loc[0:5]))
+```
+
+Ask `.loc` for a label that isn't there and you get a `KeyError`. `embraer.loc[1]` fails, because the filter dropped the row labeled 1. Ask `.iloc` for a position past the end and you get an `IndexError`. `.iloc[-1]` is always the last row, however the rows are labeled.
+
+When should you use which? Use `.loc` for labels that mean something, like the rows a condition picked or a meaningful index you set yourself. Use `.iloc` when position is the point, like the first or last row.
+
+::: {.notebook-only}
+**Try it:** run `embraer.loc[1]`, then `embraer.iloc[1]`. One fails. Why?
+
+**Your turn:** print the tail number of the last Embraer plane in the data, using `.iloc`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(embraer.iloc[-1, 0])          # tailnum is the first column
+print(embraer['tailnum'].iloc[-1])  # the same answer: select the column, then the last row
+```
+:::
+:::
+
+In the explorer, `planes8`'s labels run from 2931 to 2938, so labels and positions never match. Predict which row each line picks:
+
+```{=html}
+<div class="subset-explorer" data-set="rows"></div>
+```
+
+## Rows and columns together
+
+`.loc` takes two things, separated by a comma: which rows, then which columns. `.loc[rows, columns]` is the usual way to filter and select in one step. The rows can be a label, a slice or a mask, and the columns a name or a list of names:
+
+```{python}
+#| label: loc-both
+planes.loc[planes['manufacturer'] == 'EMBRAER', ['year', 'engines']].head()
+```
+
+You could do the same in two steps, filtering first and selecting second. Both give the same table, and the two-step version is fine while you're learning. The `.loc` version does it in one call, which matters when you change values, the next section's topic.
+
+When the line gets long, name the parts. This is how `planes8` in the explorer was made:
+
+```{python}
+#| label: make-planes8
+cols = ['tailnum', 'year', 'manufacturer', 'engines', 'seats']
+planes8 = planes.loc[2931:2938, cols]
+planes8
+```
+
+`.iloc[rows, columns]` works the same way with positions on both sides, so the columns are numbers too: `planes.iloc[0:3, [0, 1]]` is the first three rows of the first two columns. A colon on its own means "all": `planes.loc[:, ['year', 'seats']]` keeps every row.
+
+::: {.notebook-only}
+**Your turn:** show the `model` and `seats` of every Boeing plane, in one `.loc` call. How many rows are there?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+boeing = planes.loc[planes['manufacturer'] == 'BOEING', ['model', 'seats']]
+print(boeing.shape)   # (1630, 2)
+```
+:::
+:::
+
+What you get back depends on what you ask for: one row and one column give a single value, one of either gives a Series, and lists or slices on both sides give a DataFrame. Try each in the explorer:
+
+```{=html}
+<div class="subset-explorer" data-set="both"></div>
+```
+
+## Changing values in a subset
+
+Say the seat count for plane N10156 is wrong: it should be 60, not 55. A first try often chains two sets of brackets, one to filter and one to pick the column:
+
+```{python}
+#| label: chained-assignment
+#| warning: true
+print(pd.__version__)
+wrong_seats = planes['tailnum'] == 'N10156'
+planes[wrong_seats]['seats'] = 60
+planes.loc[wrong_seats, 'seats']
+```
+
+The seat count is still 55. `planes[wrong_seats]` made a new, filtered DataFrame, and the second set of brackets changed that one, which was then thrown away. This is called **chained assignment**. pandas shows a `SettingWithCopyWarning` here, and the warning itself suggests the fix: do the whole thing in one `.loc` call:
+
+```{python}
+#| label: loc-assignment
+planes.loc[wrong_seats, 'seats'] = 60
+planes.loc[wrong_seats, 'seats']
+```
+
+This lesson ran on pandas 2.3. pandas 3.0, released in January 2026, makes chained assignment never work at all, shows a `ChainedAssignmentError` warning instead, and drops `SettingWithCopyWarning`. Whichever version you have, the fix is the same: to change values in a subset, use `.loc[rows, column] = value`.
+
+## Putting it together
+
+Let's answer one question with everything above: which Embraer planes were built in 2004 or later? Keep their tail number, model and year, and count them:
+
+```{python}
+#| label: together
+new_embraer = (planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)
+result = planes.loc[new_embraer, ['tailnum', 'model', 'year']]
+print(result.shape)
+result.head()
+```
+
+128 of the 299 Embraer planes. A good habit is to check the count from another direction. The planes built before 2004 should make up the rest:
+
+```{python}
+#| label: together-check
+older = (planes['manufacturer'] == 'EMBRAER') & (planes['year'] < 2004)
+print(older.sum())
+print(128 + older.sum())
+```
+
+That's 293, not 299. Six Embraer planes are missing from both counts. Their `year` is missing (`NaN`), and a missing value fails every comparison, `>=` and `<` alike:
+
+```{python}
+#| label: together-missing
+embraer['year'].isna().sum()
+```
+
+128 + 165 + 6 = 299, and every plane is accounted for. A filter on a column with missing values silently leaves those rows out of every group, so when two counts that should add up don't, look for `NaN`.
+
+::: {.notebook-only}
+**Try it:** change `'EMBRAER'` to `'BOEING'` in all three cells. Do the counts still add up?
+:::
+
+## AI in practice
+
+Let's ask an AI assistant to filter and select in one go, then check its answer. The data is the New York Times [college COVID-19 data](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md): cases reported by U.S. colleges, as of May 26, 2021, saved in this repo as [`data/colleges.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/colleges.csv). This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+**The task.** Here's the prompt, written the way a beginner might write it:
+
+> I'm learning pandas. I loaded the New York Times college COVID data like this:
+>
+> ```python
+> import pandas as pd
+> colleges = pd.read_csv('data/colleges.csv')
+> ```
+>
+> The columns are date, state, county, city, ipeds_id, college, cases, cases_2021 and notes. Show me the colleges in Ohio that reported more than 1,000 cases, with just the college, city and cases columns.
+
+**What came back.** This is the main code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
+
+```python
+ohio_big = colleges.loc[
+    (colleges['state'] == 'Ohio') & (colleges['cases'] > 1000),
+    ['college', 'city', 'cases']
+]
+ohio_big
+```
+
+It explained each part: the two masks joined with `&`, the parentheses, "use `&`, not `and`", and the column list after the comma. Then it offered two extras, a sort and a second version using `.query()`:
+
+```python
+colleges.query("state == 'Ohio' and cases > 1000")[['college', 'city', 'cases']]
+```
+
+It ended with a useful warning: it hadn't seen the data, so if `state` holds abbreviations like `'OH'`, change `'Ohio'` to match, and `colleges['state'].unique()` will show which form the file uses.
+
+**The check.** Run the code from the top, the way a fresh session would:
+
+```{python}
+#| label: ai-check-run
+import pandas as pd
+colleges = pd.read_csv('data/colleges.csv')
+
+ohio_big = colleges.loc[
+    (colleges['state'] == 'Ohio') & (colleges['cases'] > 1000),
+    ['college', 'city', 'cases']
+]
+ohio_big
+```
+
+Eight colleges, with the University of Cincinnati among them. Now take the assistant's own advice and look at how states are written, then check the guess it warned about:
+
+```{python}
+#| label: ai-check-states
+print(colleges['state'].unique()[:5])
+print((colleges['state'] == 'OH').sum())
+```
+
+States are spelled out, so `'Ohio'` is right. `'OH'` would have matched 0 rows, with no error. The answer is right.
+
+**The fix.** The code is right, but the reply told a beginner "use `&`, not `and`" and then showed a version that uses `and`. That's confusing at exactly the point this lesson says matters most. The follow-up asks about it:
+
+> Your first version worked. But you told me to use & and not and, and then your .query() version uses and. Which one is right? I haven't learned .query() or sorting yet, so please explain it with only the brackets and .loc.
+
+The reply, recorded from the same conversation, said both are right in their own place. In normal pandas code you combine whole columns of `True` and `False`, so you need `&`, and `and` raises the "truth value of a Series is ambiguous" error. Inside a `.query()` string, pandas reads the text with its own rules, and those accept `and`. It admitted it should have said that was an exception. Then it gave the same answer with brackets only, in two steps:
+
+```{python}
+#| label: ai-fix
+# Step 1: keep only the rows that match both conditions
+ohio_big2 = colleges[(colleges['state'] == 'Ohio') & (colleges['cases'] > 1000)]
+
+# Step 2: keep only the columns you want
+ohio_big2 = ohio_big2[['college', 'city', 'cases']]
+ohio_big2.equals(ohio_big)
+```
+
+`True`: the two-step version gives exactly the same table as the one-step `.loc`.
+
+::: {.callout-note title="My take"}
+Ask for code at your level, and say what you've learned so far. An assistant that knows `.query()` will use it, and a second way of writing the same thing is the last thing you need in the week you meet the first one.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `planes['year']` give back?
+
+   - [x] A Series of the years
+   - [ ] A one-column DataFrame
+   - [ ] A list of the years
+   - [ ] A `KeyError`
+
+   One name in brackets gives a Series. A list of names, `planes[['year']]`, gives a DataFrame.
+
+2. What does `planes['year', 'engines']` do?
+
+   - [x] Raises a `KeyError`
+   - [ ] Selects both columns
+   - [ ] Selects only `year`
+   - [ ] Gives back a tuple
+
+   Without the inner brackets, pandas looks for one column named `('year', 'engines')`. Write `planes[['year', 'engines']]`.
+
+3. How many rows does `planes.loc[0:5]` give?
+
+   - [x] 6, because `.loc` slices include the end
+   - [ ] 5, because slices leave out the end
+   - [ ] 4, because it skips the first label
+   - [ ] It depends on the column types
+
+   `.loc` slices by label and includes both ends. `.iloc[0:5]` is the one that gives 5.
+
+4. `embraer` has the labels 0, 4, 10, 11, 12 and so on. What does `embraer.iloc[4]` give?
+
+   - [x] The fifth row, labeled 12
+   - [ ] The row labeled 4
+   - [ ] A `KeyError`, since 4 is a label
+   - [ ] The first four rows
+
+   `.iloc` counts positions from 0, whatever the labels are. `embraer.loc[4]` is the row labeled 4.
+
+5. Which line keeps planes built from 2003 to 2006?
+
+   - [x] `planes[(planes['year'] > 2002) & (planes['year'] < 2007)]`
+   - [ ] `planes[planes['year'] > 2002 & planes['year'] < 2007]`
+   - [ ] `planes[(planes['year'] > 2002) and (planes['year'] < 2007)]`
+   - [ ] `planes[(planes['year'] > 2002), (planes['year'] < 2007)]`
+
+   pandas joins masks with `&`, and each comparison needs its own parentheses. Without them you get an error, and `and` raises a `ValueError`.
+
+6. In AI in practice, what would `colleges[colleges['state'] == 'OH']` have given?
+
+   - [x] An empty DataFrame, with no error
+   - [ ] A `KeyError` for `'OH'`
+   - [ ] Every college in Ohio
+   - [ ] A warning about abbreviations
+
+   The file spells states out, so nothing matches `'OH'`. An empty result isn't an error, which is why you check the row count.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the files by their GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/` followed by the file name.
+
+1. **Pick the columns.** Import pandas and load `colleges.csv` from that address as `colleges`. Make a DataFrame with only the `state`, `city`, `college` and `cases` columns, and print its shape.
+2. **Ohio over 100.** Using `colleges`, keep the Ohio colleges (the file writes `'Ohio'`) that reported more than 100 cases. How many are there?
+3. **One school.** Use one `.loc` call to get the number of cases the University of Cincinnati reported. The name must match exactly.
+4. **Make it reusable.** Set `my_state = 'California'` and `threshold = 500` in their own cell. Then write a line that uses the two names to keep the `college` and `cases` columns of colleges in `my_state` with more cases than `threshold`. Change the two values to answer another question without touching that line.
+5. **Labels and positions.** Load `planes.csv` from the same place as `planes` and filter it to Boeing planes as `boeing`. Print the label of `boeing`'s first row with `boeing.index[0]`. Then get that row with `.loc` and with `.iloc`, and check that both show the same tail number.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv')
+four_cols = colleges[['state', 'city', 'college', 'cases']]
+print(four_cols.shape)   # (1948, 4)
+```
+:::
+
+::: {.answer}
+```python
+ohio_100 = colleges[(colleges['state'] == 'Ohio') & (colleges['cases'] > 100)]
+print(len(ohio_100))   # 38
+```
+:::
+
+::: {.answer}
+```python
+uc = colleges.loc[colleges['college'] == 'University of Cincinnati', 'cases']
+print(uc)   # 3288, under the row label 1379
+```
+
+One condition and one column name give a Series with one value.
+:::
+
+::: {.answer}
+```python
+my_state = 'California'
+threshold = 500
+```
+
+```python
+big = colleges.loc[(colleges['state'] == my_state) & (colleges['cases'] > threshold), ['college', 'cases']]
+print(len(big))   # 10 for California over 500
+big
+```
+:::
+
+::: {.answer}
+```python
+planes = pd.read_csv('data/planes.csv')
+boeing = planes[planes['manufacturer'] == 'BOEING']
+
+first_label = boeing.index[0]
+print(first_label)                         # 34, not 0: the filter kept the original labels
+print(boeing.loc[first_label, 'tailnum'])  # by label
+print(boeing.iloc[0, 0])                   # by position: first row, first column
+```
+:::
+:::
+
+Once your reusable filter works, hand a harder one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: two states over a threshold"}
+Ask your AI assistant for code that keeps the colleges in Ohio or Kentucky that reported more than 100 cases, with the `college`, `state` and `cases` columns. Tell it the file's address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv`, and that states are spelled out (`'Ohio'`, `'Kentucky'`). Run what it gives you, then check it:
+
+- [ ] It returns 59 rows: 38 from Ohio and 21 from Kentucky.
+- [ ] `result['state'].unique()` shows only `'Ohio'` and `'Kentucky'`.
+- [ ] `result['cases'].min()` is more than 100.
+- [ ] Spalding University, in Kentucky, reported exactly 100 cases. It is *not* in the result.
+
+The last check is the one most likely to fail: code that uses `>=` keeps Spalding and returns 60 rows. Also watch the "or". It needs `|` between the two state conditions, and parentheses around each, before the `&` with the cases condition. A version that drops those parentheses errors, and one that leaves out the parentheses around the `|` part keeps every Ohio college, whatever its cases: 92 rows, because `&` runs before `|`.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv')
+two_states = (colleges['state'] == 'Ohio') | (colleges['state'] == 'Kentucky')
+result = colleges.loc[two_states & (colleges['cases'] > 100), ['college', 'state', 'cases']]
+
+print(len(result))                                         # 59
+print(result['state'].value_counts())                      # Ohio 38, Kentucky 21
+print(result['cases'].min() > 100)                         # True
+print('Spalding University' in result['college'].values)   # False: exactly 100 isn't more than 100
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"`and` and `or` combine two conditions in pandas."* They need a single `True` or `False`, so on masks they raise `ValueError: The truth value of a Series is ambiguous`. Use `&` and `|`, with parentheses around each comparison.
+- *"`.loc[0:5]` gives five rows."* `.loc` slices by label and includes the end, so it gave 6. `.iloc[0:5]` gives 5. After a filter, `.loc[4]` and `.iloc[4]` aren't even the same row.
+- *"No error means the filter worked."* `'Embraer'` matched 0 planes, `'OH'` matched 0 colleges, and rows with a missing `year` fell out of both Embraer counts. Check the row count, and look at the real values with `.unique()`.
+
+## Going deeper
+
+- **[Manipulating Data](manipulating-data.qmd)**: the next stage, on renaming columns, creating new ones and handling missing values.
+- **[Deeper Dive on DataFrames](dataframes.qmd)**: Series, the index, and setting a meaningful index for `.loc` to use.
+- **[Importing data and subsetting cheat sheet](../../resources/cheatsheets/importing-and-subsetting.qmd)**: selecting, filtering and `.loc` on one page.
+- **[Python Basics](python-basics.qmd#comparisons)**: the comparison operators every mask is built from.
+- **`.isin()` and `.query()`**: shorter ways to write some filters, in the pandas guide to [indexing and selecting data](https://pandas.pydata.org/docs/user_guide/indexing.html).
+
+## Sources
+
+- [pandas user guide: Indexing and selecting data](https://pandas.pydata.org/docs/user_guide/indexing.html): `.loc` slices including the end, `.iloc` positions, boolean indexing with `&` and `|`, read 2026-11-29.
+- [pandas migration guide](https://pandas.pydata.org/docs/user_guide/migration.html) and [What's new in 3.0.0](https://pandas.pydata.org/docs/whatsnew/v3.0.0.html): Copy-on-Write as the only mode in pandas 3.0 (January 21, 2026), chained assignment never working and raising `ChainedAssignmentError`, and `SettingWithCopyWarning` removed, read 2026-11-29.
+- [New York Times college COVID-19 data](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md): what `colleges.csv` holds, read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-29",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Both are right, but they apply in different places.\n\n- **Inside normal Python code (brackets and `.loc`):** Use `&`. Here you're combining two whole columns of True/False values, and `and` can't do that. It raises a \"truth value of a Series is ambiguous\" error. `&` works row by row.\n- **Inside a `.query()` string:** `and` is allowed. `.query()` reads that string with its own rules, and it accepts `and` as well as `&`. That's why my second example worked. It was an exception, and I should have said so instead of leaving it to look like a contradiction.\n\nSince you're sticking with brackets and `.loc`, the rule is simple: always use `&` (and `|` for \"or\"), and wrap each condition in parentheses.\n\nHere is the same query with only brackets, in two steps:\n\n```python\n# Step 1: keep only the rows that match both conditions\nohio_big = colleges[(colleges['state'] == 'Ohio') & (colleges['cases'] > 1000)]\n\n# Step 2: keep only the columns you want\nohio_big = ohio_big[['college', 'city', 'cases']]\nohio_big\n```\n\nAnd here it is as one `.loc` statement:\n\n```python\nohio_big = colleges.loc[\n    (colleges['state'] == 'Ohio') & (colleges['cases'] > 1000),\n    ['college', 'city', 'cases']\n]\n```\n\nBoth give the same result. In `.loc[rows, columns]`, what comes before the comma picks rows and what comes after picks columns."
+}

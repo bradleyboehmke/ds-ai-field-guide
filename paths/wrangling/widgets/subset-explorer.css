@@ -1,0 +1,66 @@
+/* Subsetting explorer (widgets/subset-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Kept cells are
+   orange, the lesson's colour for a selection. */
+.subset-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.subset-explorer .se-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.subset-explorer .se-scroll { overflow-x: auto; margin: .35rem 0 .8rem; }
+.subset-explorer .se-table { border-collapse: collapse; font-size: .8rem; margin: 0; width: auto; }
+.subset-explorer .se-table th,
+.subset-explorer .se-table td { padding: .2rem .55rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; text-align: left; }
+.subset-explorer .se-table thead th { font-weight: 700; }
+.subset-explorer .se-table .se-num { text-align: right; }
+.subset-explorer .se-table .se-idx { font-weight: 700; color: var(--bs-secondary-color); }
+.subset-explorer .se-table td.se-keep { background: rgba(232, 89, 12, .16); color: var(--bs-body-color); }
+.subset-explorer .se-table th.se-keep-col { color: #e8590c; }
+.subset-explorer .se-table td.se-drop { opacity: .35; }
+body.quarto-dark .subset-explorer .se-table td.se-keep { background: rgba(232, 89, 12, .3); }
+body.quarto-dark .subset-explorer .se-table th.se-keep-col { color: #ff8f4d; }
+.subset-explorer .se-buttons { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .8rem; }
+.subset-explorer button {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .65rem;
+}
+.subset-explorer button.se-try { font-family: var(--bs-font-monospace, monospace); font-size: .76rem; text-align: left; overflow-wrap: anywhere; }
+.subset-explorer button:hover,
+.subset-explorer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.subset-explorer .se-form { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.subset-explorer .se-input {
+  flex: 1 1 12rem; min-width: 0; font-family: var(--bs-font-monospace, monospace); font-size: .85rem;
+  color: var(--bs-body-color); background: transparent; border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .3rem .55rem;
+}
+.subset-explorer .se-input:focus { outline: none; border-color: var(--bs-primary); }
+.subset-explorer .se-run { border-color: var(--bs-primary); }
+.subset-explorer .se-out { margin-top: .8rem; border-top: 1px solid var(--bs-border-color); padding-top: .6rem; }
+.subset-explorer .se-in { display: flex; gap: .5rem; align-items: baseline; }
+.subset-explorer .se-in code { background: transparent; padding: 0; color: var(--bs-body-color); overflow-wrap: anywhere; font-size: .85rem; }
+.subset-explorer .se-type { font-size: .8rem; color: var(--bs-secondary-color); margin: .4rem 0 .1rem; }
+.subset-explorer .se-text { margin: .25rem 0 0; padding: .45rem .7rem; font-size: .8rem; background: rgba(134, 142, 150, .12); border: 0; border-radius: 6px; overflow-x: auto; }
+.subset-explorer .se-err { color: var(--bs-danger); white-space: pre-wrap; overflow-wrap: anywhere; }
+.subset-explorer .se-note { margin: 0; font-size: .85rem; color: var(--bs-secondary-color); }
+/* Cells a comparison tested: a check if the cell meets it, a cross if not. */
+.subset-explorer .se-pass { color: var(--bs-success); font-weight: 700; }
+.subset-explorer .se-fail { color: var(--bs-danger); font-weight: 700; }
+.subset-explorer td.se-tested.se-drop { opacity: .6; }
+.subset-explorer .se-legend { margin: -.4rem 0 .6rem; font-size: .8rem; color: var(--bs-secondary-color); min-height: 0; }
+.subset-explorer .se-legend:empty { display: none; }
+/* The single-column filter builder. */
+.subset-explorer .se-builder { gap: .3rem; margin: .4rem 0 .2rem; }
+.subset-explorer .se-fixed { background: transparent; padding: 0; color: var(--bs-body-color); font-size: .85rem; }
+.subset-explorer .se-select { flex: 0 0 auto; width: auto; padding: .25rem .4rem; }
+.subset-explorer .se-select option { color: var(--bs-body-color); background: var(--bs-body-bg); }
+.subset-explorer .se-value { flex: 0 1 8rem; }
+.subset-explorer .se-hint { font-size: .8rem; margin-bottom: .6rem; }
+.subset-explorer .se-single { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.subset-explorer .se-single .se-colbox { margin: 0; }
+.subset-explorer .se-single-out { margin-top: 0; border-top: 0; padding-top: 0; }
+.subset-explorer .se-single-out .se-in + .se-text,
+.subset-explorer .se-single-out .se-type + .se-text { margin-bottom: .7rem; }
+@media (max-width: 640px) {
+  .subset-explorer .se-single { grid-template-columns: minmax(0, 1fr); }
+}

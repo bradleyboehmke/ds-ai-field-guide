@@ -1,6 +1,6 @@
 ---
-title: "Importing Data and Exploring Pandas DataFrames"
-description: "Read CSV and Excel files into pandas, work with file paths, and take a first look at a DataFrame."
+title: "Importing Data"
+description: "Read CSV and Excel files into pandas, find them with relative and absolute paths, and take a first look at the DataFrame you get."
 tier: "core"
 stage: 3
 order: 1
@@ -11,562 +11,570 @@ courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/importing-data.ipynb"
 ---
 
-Imagine you’re working as a summer intern for a real estate analytics firm. On your first day, your manager hands you a file: “Here’s the raw data for the Ames, Iowa housing market. Let’s start by pulling it into Python and taking a quick look around.”
-
-You double-click the file — it's filled with rows and rows of numbers, codes, and column headers you don’t quite understand. Where do you even begin?
-
-In this chapter, you’ll walk through the exact steps you'd take in that situation. You’ll load real data, explore it using Python, and start to build your intuition for what’s inside a dataset. You won’t be doing full analysis yet — but you will learn how to get your bearings using one of Python’s most powerful tools: Pandas.
-
-Later chapters will teach you how to clean, transform, and analyze data — but first, you need to bring it into Python and take a look around.
-
-::: {.callout collapse="true"}
-## Experience First: Explore a Raw Dataset
-
-Before we dive into the code, let’s simulate your first task on the job. Check out [this](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) dataset on residential property sales in Ames, Iowa ([source](http://jse.amstat.org/v19n3/decock.pdf)).
-
-1. Download the ames_raw.csv file from this URL:
-https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv
-1. Open the file in Excel, Google Sheets, or a text editor.
-2. Skim through the data. Ask yourself:
-   - What kind of information is being recorded?
-   - Do any columns or values confuse you?
-   - How would you describe this dataset to someone else?
-3. Write down 2–3 observations or questions you have just from visually exploring the file.
-:::
-
-By the end of this chapter, you will be able to:
-
-* Describe how imported data is stored in memory
-* Import tabular data with Pandas
-* Explore basic structure and metadata of a DataFrame
-* Read alternative file formats like Excel, JSON, and Pickle files
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/importing-data.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Importing Data Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/importing-data.ipynb).
-:::
-
-## From Disk to DataFrame: How Data Enters Python
-
-Python stores its data in memory - this makes it relatively quickly accessible but can cause size limitations in certain fields. In this class we will mainly work with small to moderate data sets, which means we should not run into any space limitations. 
-
-{{< video https://youtu.be/cHZ7yE4wlb8?si=2C1HjaWhCtbfZ8ql >}}
-
-::: {.callout-tip}
-Python does provide tooling that allows you to work with _big data_ via distributed data (i.e. [Pyspark](http://spark.apache.org/docs/2.0.0/api/python/index.html)) and relational databrases (i.e. SQL). 
-:::
-
-Python memory is session-specific, so quitting Python (i.e. shutting down JupyterLab) removes the data from memory. A general way to conceptualize data import into and use within Python:
-
-1. Data sits in on the computer/server - this is frequently called "disk"
-2. Python code can be used to copy a data file from disk to the Python session's memory
-3. Python data then sits within Python's memory ready to be used by other Python code
-
-Here is a visualization of this process:
-
-![Python memory](images/import-framework.png){width="70%"}
-
-## Importing Delimited Files with `read_csv()`
-
-Text files are a popular way to store and exchange tabular data. Nearly every data application supports exporting to CSV (Comma Separated Values) format or another type of text-based format. These files use a delimiter — such as a comma, tab, or pipe symbol — to separate elements within each line. Because of this consistent structure, importing text files into Python typically follows a straightforward process once the delimiter is identified.
-
-Pandas provides a very efficient and simple way to load these types of files using its `read_csv()` function. While there are other approaches available (such as Python’s built-in `csv` module), Pandas is preferred for its ease of use and direct creation of a DataFrame — the primary tabular data structure used throughout this course.
-
-{{< video https://www.youtube.com/embed/_pXeLrqQhxI?si=NDBCiV2x9sek6j6X >}}
-
-In the example below, we use `read_csv()` to load a [dataset listing some information on aircraft](https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/refs/heads/main/data/planes.csv). 
-
-::: {.callout-note}
-Please note that **you must have internet access for this example to work.** 
-
-In this first example, we will demonstrate how to import data directly from a URL. This approach is useful when your data is hosted online and you want to access it directly within your analysis. 
-
-Later in this chapter, we will discuss how to import data that resides on your local computer.
+::: {.callout-tip title="In short"}
+Most analysis starts with a file someone hands you. pandas reads it into a DataFrame, a table that lives in your Python session's memory, with one line such as `pd.read_csv('data/planes.csv')`. The string in that line is a path, and a relative path is looked up from your working directory, which is a different folder in Colab than on your own computer. Once it's loaded, a few short lines show you the table's size, columns and types. The catch is that a read that runs isn't always a read that worked: pandas guesses, so check what it gave you.
 :::
 
 ```{python}
+#| label: site-only-setup
 #| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
+# Errors raised inside pandas print tracebacks through its installed files, with this
+# machine's paths in them. Show only the error line. The site-only label keeps this
+# cell out of the companion notebook.
+%xmode Minimal
 ```
 
+## From a file to a DataFrame
+
+Your data starts as a file on a disk: your laptop's drive, or the disk of the machine Colab runs on. Python can't work on a file where it sits. Reading the file copies it into **memory**, where your code can use it. pandas reads it into a **DataFrame**, a table with named columns and numbered rows.
+
+::: {.callout-note title="A DataFrame is a lot like a spreadsheet"}
+If you've used Excel, you already know the shape of a DataFrame. It's one sheet of a workbook: each column has a name in its first row, each row below is one record, such as one plane or one house, and each column holds one kind of value. Two differences matter. You change a DataFrame by writing code rather than clicking in cells, so every step is written down and can be run again. And a DataFrame has no formulas sitting in its cells: it holds values, and your code does the calculating.
+:::
+
+![](images/importing-data-memory.svg){fig-alt="On the left, on disk, the file planes.csv: a text file of 3,323 lines. An arrow labeled pd.read_csv points right, to memory, where planes is a DataFrame of 3,322 rows and 9 columns. The file stays on disk unchanged; the DataFrame lasts until the session ends."}
+
+Two things follow from that picture. Changing the DataFrame doesn't change the file on disk. And memory belongs to the current Python session, so when you restart or close it (in Jupyter, VS Code or Colab), the DataFrame is gone and you need to read the file again.
+
+The most common file for tables is a **CSV**, short for comma-separated values. It's plain text: one line per row, with commas between the values. Here are the first three lines of `planes.csv`, which lists 3,322 aircraft. You can [view the whole file on GitHub](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/planes.csv), which shows it as a table, or click **Raw** there to see the plain text pandas reads.
+
+```text
+tailnum,year,type,manufacturer,model,engines,seats,speed,engine
+N10156,2004.0,Fixed wing multi engine,EMBRAER,EMB-145XR,2,55,,Turbo-fan
+N102UW,1998.0,Fixed wing multi engine,AIRBUS INDUSTRIE,A320-214,2,182,,Turbo-fan
+```
+
+The first line holds the column names. Notice the two commas in a row near the end of each data line: that's an empty value, the plane's speed, which wasn't recorded.
+
+`pd.read_csv()` reads a CSV into a DataFrame. Give it the file's path as a string:
+
 ```{python}
-#| eval: false
-#| echo: true
+#| label: read-planes
 import pandas as pd
 
-planes = pd.read_csv('https://tinyurl.com/planes-data')
-```
-
-```{python}
-#| eval: true
-#| echo: false
-import pandas as pd
-
-planes = pd.read_csv('../data/planes.csv')
-```
-
-We see that our imported data is represented as a DataFrame:
-
-```{python}
+planes = pd.read_csv('data/planes.csv')
 type(planes)
 ```
 
-We can look at it in the Jupyter notebook, since Jupyter will display it in a well-organized, pretty way.
-
-```{python}
-planes
-```
-
-This is a nice representation of the data, but we really do not need to display that many rows of the DataFrame in order to understand its structure. Instead, we can use the `head()` method of data frplanes to look at the first few rows. This is more manageable and gives us an overview of what the columns are. Note also the the missing data was populated with NaN.
-
-```{python}
-planes.head()
-```
-
-### Knowledge Check
-
-::: {.callout}
-## Getting Started with Ames Housing Data
-
-Use the Pandas library to complete the following tasks.
-
-1. **Load the Data**: Import the Ames housing dataset using the following URL - `https://tinyurl.com/ames-raw`
-2. **Verify the Object Type**: What type of Python object is the result of your import? Use the `type()` function to confirm.
-3. **Preview the Data**: Use the `.head()` method to print the first few rows of the dataset. Based on the output:
-   * What are some of the column names you see?
-   * What kinds of values are stored in these columns?
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/planes.csv'`, `'data/ames_raw.csv'` and `'data/products.xlsx'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything. [Reading from a URL](#reading-from-a-url) explains how that works.
 :::
 
-## File Paths
-
-In the previous example, we imported data directly from a URL; however, datasets often reside on our computer and we need to specify the file path to read them from. For example, rather than import the `planes.csv` data from the URL we used above, I can read in that same dataset as follows.
+The result is a DataFrame. `head()` shows its first five rows:
 
 ```{python}
-planes = pd.read_csv('../data/planes.csv')
-
+#| label: planes-head
 planes.head()
 ```
 
-But to understand why I use `'../data/planes.csv'` in the code above, we need to spend a little time talking about file paths.
+pandas used the first line for the column names and numbered the rows from 0. The empty speeds show as `NaN`, short for "not a number", which is how pandas marks a missing value.
 
-{{< video https://www.youtube.com/embed/HjIceUNes48?si=dyN8qf7bzTkj5bFf >}}
+::: {.notebook-only}
+In this notebook, `pd.read_csv()` reads the file from this site's GitHub repository by URL, so you don't need to upload anything. The lesson's next two sections explain both ways of pointing at a file.
+:::
 
-It's important to understand where files exist on your computer and how to reference those paths. There are two main approaches:
+Prefer video? This walkthrough of `read_csv()` covers the same steps.
 
-1. Absolute paths
-2. Relative paths
+{{< video https://www.youtube.com/embed/_pXeLrqQhxI?si=NDBCiV2x9sek6j6X >}}
 
-An **absolute path** always contains the root elements and the complete list of directories to locate the specific file or folder. For the planes.csv file, the absolute path on my computer is:
+## File paths
+
+The string `'data/planes.csv'` is a **path**: directions to a file, folder by folder, with a `/` between each step. There are two kinds.
+
+- **Absolute path.** The full address, starting from the top of the disk. It starts with `/` on a Mac, in Linux and in Colab (`/content/planes.csv`), or with a drive letter on Windows (`C:\Users\you\planes.csv`). It finds the file from anywhere, but only on that one computer.
+- **Relative path.** Directions that start from your **working directory**, the folder Python is working in right now. `'data/planes.csv'` means "from here, go into `data`, then find `planes.csv`".
+
+Most code uses relative paths. A project folder with relative paths inside it still works when you move it, or send it to a classmate whose username is different from yours.
+
+A relative path only works from the right starting point. Here's one project, with the notebook in its own folder:
+
+![](images/importing-data-paths.svg){fig-alt="A folder called project holds two folders, notebooks and data. The notebooks folder holds analysis.ipynb, and the data folder holds planes.csv. Working in the project folder, the relative path to the file is data/planes.csv. Working in the notebooks folder, it is ../data/planes.csv, where .. means go up one folder first."}
+
+From `project/`, the path is `'data/planes.csv'`. From `notebooks/`, there's no `data` folder to go into, so the path first goes up one folder with `..`: `'../data/planes.csv'`.
+
+Python's `os` module, from the standard library, can show how a relative path joins onto a working directory. These lines only work with text, so they run the same on any computer:
 
 ```{python}
+#| label: path-join
 import os
 
-absolute_path = os.path.abspath('../data/planes.csv')
-absolute_path
+start = '/Users/you/project/notebooks'
+print(os.path.normpath(os.path.join(start, '../data/planes.csv')))
+print(os.path.isabs('../data/planes.csv'))
+print(os.path.isabs('/content/planes.csv'))
 ```
 
-I can always use this absolute path in `pd.read_csv()`:
+The first line adds the relative path to the start folder, and `..` cancels out `notebooks`. `os.path.isabs()` checks whether a path is absolute: the relative one isn't, and the Colab one is.
 
-```{python}
-planes = pd.read_csv(absolute_path)
-```
+**Where's your working directory?** On your own computer, Jupyter and VS Code start a notebook in the folder that holds it. That's why `'data/planes.csv'` works when the `data` folder sits next to your notebook. Colab is different. Your notebook is saved in Google Drive, but its code runs on a separate machine, and the working directory there is `/content`, wherever the notebook is saved.
 
-In contrast, a **relative path** is a path built starting from the current location. For example, say that I am operating in a directory called "Project A". If I'm working in "my_notebook.ipynb" and I have a "my_data.csv" file in that same directory:
+::: {.notebook-only}
+**Try it:** run `os.getcwd()` in a new cell to print your working directory. In Colab, it prints `/content`. On your own computer, it prints the folder your notebook is in.
 
-```bash
-# illustration of the directory layout
-Project A
-├── my_notebook.ipynb
-└── my_data.csv
-```
-
-Then I can use this relative path to import this file: `pd.read_csv('my_data.csv')`. This just means to look for the 'my_data.csv' file relative to the current directory that I am in.
- 
-Often, people store data in a "data" directory. If this directory is a subdirectory within my Project A directory:
-
-```bash
-# illustration of the directory layout
-Project A
-├── my_notebook.ipynb
-└── data
-    └── my_data.csv
-```
-
-Then I can use this relative path to import this file: `pd.read_csv('data/my_data.csv')`. This just means to look for the 'data' subdirectory relative to the current directory that I am in and then look for the 'my_data.csv' file.
-
-Sometimes, the data directory may not be in the current directory. Sometimes a project directory will look the following where there is a subdirectory containing multiple notebooks and then another subdirectory containing data assets. If you are working in "notebook1.ipynb" within the notebooks subdirectory, you will need to tell Pandas to go up one directory relative to the notebook you are working in to the main Project A directory and then go down into the data directory.
-
-```bash
-# illustration of the directory layout
-Project A
-├── notebooks
-│   ├── notebook1.ipynb
-│   ├── notebook2.ipynb
-│   └── notebook3.ipynb
-└── data
-    └── my_data.csv
-```
-
-I can do this by using dot-notation in my relative path specification - here I use '..' to imply "go up one directory relative to my current location": `pd.read_csv('../data/my_data.csv')`. And this is  why is used `'../data/planes.csv'` in the code at the beginning of this section, because my directory layout is:
-
-```bash
-Project A
-├── notebooks
-│   ├── notebook1.ipynb
-│   ├── notebook2.ipynb
-│   └── notebook3.ipynb
-└── data
-    └── planes.csv
-```
-
-
-### Knowledge Check
-
-::: {.callout}
-## Try Different File Paths
-
-Download the [`ames_raw.csv` dataset](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) and save the file in a folder structure like this:
-
-```
-Project A
-├── notebooks
-│   └── import_demo.ipynb
-└── data
-    └── ames_raw.csv
-```
-
-Now, do the following:
-
-1. **Import using a relative path**: In `import_demo.ipynb`, write the code to import the file using a relative path.
-2. **Import using an absolute path**: Use Python’s `os.path.abspath()` to determine the full absolute path of the file. Then use that path in `pd.read_csv()`.
-3. **Reflection questions (write your answers in a Markdown cell):**
-   * Which method feels easier or more flexible to you?
-   * In what situations might you prefer absolute over relative paths?
+To use a file of your own in Colab, upload it with the Files panel (the folder icon on the left) or with `from google.colab import files` and `files.upload()`. It's saved in `/content`, so `pd.read_csv('yourfile.csv')` reads it. Uploads disappear when Colab gives you a fresh session.
 :::
 
-## Importing Data in Google Colab
-
-If you're working in **Google Colab**, your files aren't stored on your local machine — you're running code on a cloud-based virtual machine. That means reading in local files (like a `.csv` on your desktop) works a little differently.
-
-Here’s how you can upload a file directly from your computer into Colab:
+So in Colab, you put the file on that machine first. Uploading saves it in `/content`:
 
 ```python
 from google.colab import files
 
-# This will open a file picker in Colab
-uploaded = files.upload()
+uploaded = files.upload()   # pick planes.csv from your computer
+planes = pd.read_csv('planes.csv')
 ```
 
-Once you select the file you want to upload (e.g., `planes.csv`), Colab will store it temporarily in your session and make it available to use just like any other file:
+You can also drag a file into the Files panel, the folder icon on Colab's left side. Either way, the copy disappears when Colab gives you a fresh session, so upload it again next time. If you upload a file that's already there, Colab saves the new one as `planes (1).csv` rather than replacing it.
+
+When a path is wrong, pandas raises a `FileNotFoundError`. Here, `planes.csv` sits inside a `data` folder, not in the working directory itself:
+
+```{python}
+#| label: file-not-found
+#| error: true
+pd.read_csv('planes.csv')
+```
+
+The last line repeats the path pandas tried. Read it against your folders: is the file there, from where you're working, under exactly that name?
+
+::: {.callout-ai title="Using AI to fix a FileNotFoundError"}
+Give your AI assistant the path you used, where your notebook runs (Colab, or a folder on your computer), and how your folders are laid out. Without them, it can only guess, and a common guess is an absolute path from its own example, like `/Users/yourname/Downloads/planes.csv`, which exists on no one's computer. In Colab, ask it to use `/content` or a relative path from there.
+:::
+
+Prefer video? This one explains absolute and relative paths.
+
+{{< video https://www.youtube.com/embed/HjIceUNes48?si=dyN8qf7bzTkj5bFf >}}
+
+## Reading from a URL
+
+`read_csv()` also takes a web address. pandas downloads the file and reads it, so nothing needs to be on your disk. The data files for this site are on GitHub:
+
+```{python}
+#| label: read-url
+url = 'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/planes.csv'
+planes_online = pd.read_csv(url)
+planes_online.shape
+```
+
+Same 3,322 rows and 9 columns as the copy on disk. The companion notebook reads every file this way, which is why it runs in Colab without an upload.
+
+The URL has to point at the file itself. The address in your browser when you view a file on GitHub points at a web page showing the file, and pandas can't read a web page as a table:
+
+```{python}
+#| label: read-github-page
+#| error: true
+pd.read_csv('https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/planes.csv')
+```
+
+pandas read the page's HTML and found lines with different numbers of commas. On a GitHub file page, the **Raw** button opens the file itself. Its address starts with `raw.githubusercontent.com`, and that's the one to use.
+
+## A first look at a DataFrame
+
+Once the data is loaded, a few lines tell you what you've got. Start with its size. `shape` gives the number of rows, then columns:
+
+```{python}
+#| label: planes-shape
+planes.shape
+```
+
+`columns` lists the column names, and `tail()` shows the last rows. Give `tail()` or `head()` a number to see that many:
+
+```{python}
+#| label: planes-columns
+planes.columns
+```
+
+```{python}
+#| label: planes-tail
+planes.tail(3)
+```
+
+Notice that `shape` and `columns` have no parentheses, but `head()` and `tail()` do. A DataFrame carries two kinds of things you can reach with a dot, and the parentheses tell you which one you're using:
+
+![](images/importing-data-attributes-methods.svg){fig-alt="Two things you reach with a dot after a DataFrame. An attribute, such as planes.shape, is a value the DataFrame stores: you read it with no parentheses, and planes.shape gives (3322, 9). A method, such as planes.tail(3), is an action the DataFrame can do: the parentheses run it, any input goes inside them, and planes.tail(3) gives the last 3 rows."}
+
+- **Attribute.** A value stored with the object, like `planes.shape`. No parentheses.
+- **Method.** A function that belongs to the object, like `planes.head()`. It needs parentheses to run, and some take an input, like the `3` in `tail(3)`.
+
+Add parentheses to an attribute and Python tries to run a value:
+
+```{python}
+#| label: shape-called
+#| error: true
+planes.shape()
+```
+
+`shape` is the tuple `(3322, 9)`, and a tuple isn't something you can call. The opposite slip, `planes.head` with no parentheses, doesn't raise an error. It prints a long description of the method instead of the rows.
+
+`info()` sums up the whole table in one go:
+
+```{python}
+#| label: planes-info
+planes.info()
+```
+
+Read it top to bottom: 3,322 rows, then one line per column with its count of values that aren't missing and its type. The `speed` column has only 23 values, so 3,299 planes have no speed recorded.
+
+::: {.notebook-only}
+**Your turn:** show the first eight rows of `planes`, then its last two.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+planes.head(8)
+```
+
+```python
+planes.tail(2)
+```
+:::
+:::
+
+## Checking what pandas guessed
+
+A CSV is just text. It doesn't say which columns are numbers, so pandas looks at the values and guesses a type for each column, called its **dtype**. `dtypes` lists them:
+
+```{python}
+#| label: planes-dtypes
+planes.dtypes
+```
+
+These are the dtypes you'll see most:
+
+::: {.type-cards}
+- `int64` Whole numbers, with nothing missing `2` `182`
+- `float64` Numbers with decimals, or with missing values `2004.0` `NaN`
+- `object` Text, usually `'N10156'` `'EMBRAER'`
+- `bool` True or false `True` `False`
+:::
+
+::: {.notebook-only}
+The dtypes you'll see most: `int64` for whole numbers with nothing missing, `float64` for decimals or numbers with missing values, `object` for text, and `bool` for `True` and `False`.
+:::
+
+Look at `year`. Years are whole numbers, but it's `float64`, and the first rows show `2004.0`. That's because 70 planes have no year, and `NaN` is a float, so the whole column becomes floats. A whole-number column turned `float64` is often a sign of missing values.
+
+Sometimes the guess changes your data. In the [Ames Housing data](../../resources/datasets.qmd#ames-housing), each house has a 10-digit ID called `PID`, and the file stores the first one as `0526301100`. pandas sees digits and makes it a number:
+
+```{python}
+#| label: ames-pid
+ames = pd.read_csv('data/ames_raw.csv')
+ames['PID'].head(3)
+```
+
+The leading zero is gone, from 2,929 of the 2,930 IDs. For an ID, that's a different value, and it won't match the same ID stored as text somewhere else. The fix is to tell pandas the type with `dtype=`, a dictionary of column names and types:
+
+```{python}
+#| label: ames-pid-str
+ames = pd.read_csv('data/ames_raw.csv', dtype={'PID': str})
+ames['PID'].head(3)
+```
+
+Now each ID keeps all ten digits.
+
+::: {.callout-tip title="Read IDs as text"}
+If you'd never do math with a column, read it as text, even when every value is made of digits. Nobody adds up house IDs, ZIP codes or phone numbers, and reading them as text keeps their leading zeros.
+:::
+
+::: {.notebook-only}
+**Try it:** in the Ames data, `MS SubClass` is a building-class code stored as `020`, `060` and so on. Run `ames['MS SubClass'].head(3)` and see what pandas made of it. How would you keep the zeros?
+:::
+
+## Excel and other formats
+
+pandas has a `read_` function for each common format, and they all return a DataFrame:
+
+::: {.type-cards}
+- `read_csv` CSV and other delimited text `.csv` `.txt`
+- `read_excel` Excel workbooks `.xlsx` `.xls`
+- `read_json` JSON, common from web APIs `.json`
+- `read_parquet` A compact format for large tables `.parquet`
+:::
+
+An Excel file can hold several sheets, so `read_excel()` needs to know which one. It reads the first sheet unless you say otherwise. `pd.ExcelFile()` opens a workbook so you can see its sheet names first. `products.xlsx` holds products from a grocery chain:
+
+```{python}
+#| label: excel-sheets
+workbook = pd.ExcelFile('data/products.xlsx')
+workbook.sheet_names
+```
+
+Three sheets. Ask for the one you want by name with `sheet_name=`:
+
+```{python}
+#| label: excel-read
+products = pd.read_excel('data/products.xlsx', sheet_name='products data')
+products.shape
+```
+
+That's 151,141 products in 5 columns. `read_excel()` needs a third-party package called openpyxl to read `.xlsx` files. Colab has it installed; on your own computer, install it once with `pip install openpyxl` if pandas asks for it.
+
+## AI in practice
+
+Let's ask an AI assistant to load the Excel file, without telling it anything about the sheets, the way a beginner would. It's public sample data, so it's fine to paste into an AI tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning pandas in Google Colab. I uploaded an Excel file of grocery store products, products.xlsx, to my Colab session. Write code to load it into a DataFrame and show how many rows and columns it has.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-29:
 
 ```python
 import pandas as pd
 
-# Now you can load the file into a DataFrame
-planes = pd.read_csv('planes.csv')
+# Files uploaded to a Colab session live in /content/
+df = pd.read_excel("/content/products.xlsx")
+
+rows, cols = df.shape
+print(f"The DataFrame has {rows} rows and {cols} columns.")
+
+# Optional: peek at the first few rows
+df.head()
 ```
 
-::: {.callout-warning}
-Files uploaded this way **only persist for the current Colab session**. If you close the browser or restart your runtime, you’ll need to re-upload the file.
-:::
+It used the absolute path `/content/products.xlsx`, which is right for an upload in Colab. It noted that `read_excel()` reads the first sheet by default, and that you can add `sheet_name=` if your products are on another sheet. It also said Colab already has openpyxl.
 
-
-## Inspecting Your DataFrame
-
-After importing, the data is stored as a DataFrame — the core data structure in Pandas. And with DataFrames, there are several ways to start understanding some basic, descriptive information about our data. For example, we can get the dimensions of our DataFrame. Here, we see that we have 3,322 rows and 9 columns.
+**The check.** Run it from the top. Here it is with this site's path in place of `/content`:
 
 ```{python}
-planes.shape
+#| label: ai-check-run
+import pandas as pd
+
+df = pd.read_excel('data/products.xlsx')
+
+rows, cols = df.shape
+print(f"The DataFrame has {rows} rows and {cols} columns.")
 ```
 
-We can also see what type of data each column is. For example, we see that the `tailnum` column data type is `object`, the `year` column is a floating point (`float64`), and `engines` is an integer (`int64`).
+It ran with no error, and it's wrong. To check what you got back from an assistant, it helps to look at the file yourself. Download `products.xlsx` from the [Datasets page](../../resources/datasets.qmd#grocery-products) and open it in Excel or Google Sheets: you'll see which sheets it has and where the products are. Even without opening it, the sanity check is the file itself: it's 4 MB, and a 4 MB file of products isn't empty. The first sheet, `metadata`, has nothing in it, and that's the sheet `read_excel()` reads by default.
+
+**The fix.** The follow-up reports what happened:
+
+> I ran it and it printed "The DataFrame has 0 rows and 0 columns." But the file is 4 MB, so it can't be empty. What's going on?
+
+The reply, recorded from the same conversation, said the data was most likely on a different sheet, and gave code to list every sheet with its size:
 
 ```{python}
-planes.dtypes
+#| label: ai-fix-sheets
+xl = pd.ExcelFile('data/products.xlsx')
+print(xl.sheet_names)
+
+# Show the size of every sheet
+for name in xl.sheet_names:
+    sheet = xl.parse(name, header=None)
+    print(f"{name!r}: {sheet.shape[0]} rows x {sheet.shape[1]} columns")
 ```
 
-The following are the most common data types that appear frequently in DataFrames.
+Only `products data` has anything in it. (The `for` loop runs the indented lines once per sheet name. [Iteration Statements](iteration-statements.qmd) covers loops.) The reply then loaded the sheet by name, with `sheet_name=`, exactly as in the section above. Now the shape is 151,141 rows and 5 columns, not zero, so the check that failed before passes. (The loop counted one row more because `header=None` reads the header line as data.)
 
-- **boolean** - only two possible values, `True` and `False`
-- **integer** - whole numbers without decimals
-- **float** - numbers with decimals
-- **object** - typically strings, but may contain any object
-- **datetime** - a specific date and time with nanosecond precision
+The reply also guessed that the 4 MB might come from charts or images on the empty sheet. It was hedging, and the guess was wrong: the size is the products sheet. It said it was guessing, though, and the code it gave settles the question either way.
 
-::: {.callout-note}
-Booleans, integers, floats, and datetimes all use a particular amount of memory for each of their values. The memory is measured in bits. The number of bits used for each value is the number appended to the end of the data type name. For instance, integers can be either 8, 16, 32, or 64 bits while floats can be 16, 32, 64, or 128. A 128-bit float column will show up as `float128`.
-Technically a `float128` is a different data type than a `float64` but generally you will not have to worry about such a distinction as the operations between different float columns will be the same.
+::: {.callout-note title="My take"}
+After every read, I look at `shape` before anything else. Zero rows, one column where there should be many, or a count I didn't expect: each one means the read went wrong, and each takes one line to see.
 :::
 
-We can also use the `info()` method, which provides output similar to dtypes, but also shows the number of non-missing values in each column along with more info such as:
+## Check yourself
 
-* Type of object (always a DataFrame)
-* The type of index and number of rows
-* The number of columns
-* The data types of each column and the number of non-missing (a.k.a non-null) 
-* The frequency count of all data types
-* The total memory usage
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-```{python}
-planes.info()
+::: {.check-yourself}
+1. Your notebook runs in `project/notebooks/`, and the file is `project/data/planes.csv`. Which path reads it?
+
+   - [x] `'../data/planes.csv'`
+   - [ ] `'data/planes.csv'`
+   - [ ] `'./data/planes.csv'`
+   - [ ] `'notebooks/data/planes.csv'`
+
+   A relative path starts from the working directory. `notebooks/` has no `data` folder inside it, so `..` goes up to `project/` first.
+
+2. In Colab, you uploaded `planes.csv` with `files.upload()`. Which line reads it?
+
+   - [x] `pd.read_csv('planes.csv')`
+   - [ ] `pd.read_csv('Downloads/planes.csv')`
+   - [ ] `pd.read_csv('/Users/you/planes.csv')`
+   - [ ] `pd.read_csv('../planes.csv')`
+
+   Colab's working directory is `/content`, and an upload is saved there. The path on your own computer means nothing to the machine Colab runs on.
+
+3. You run `pd.read_excel('sales.xlsx')` with no `sheet_name`. Which sheet does it read?
+
+   - [x] The first sheet in the workbook
+   - [ ] The sheet that holds the most data
+   - [ ] Every sheet, joined into one table
+   - [ ] The sheet that was open last
+
+   `read_excel()` reads the first sheet by default, even an empty one. List the sheets with `pd.ExcelFile()` and pick one with `sheet_name=`.
+
+4. Why does `planes.shape()` raise a `TypeError`?
+
+   - [x] `shape` is a stored value, not a method
+   - [ ] `shape` needs a number inside the parentheses
+   - [ ] `planes` hasn't been read into memory yet
+   - [ ] `shape` only works on Excel DataFrames
+
+   `shape` is an attribute: a value, the tuple `(3322, 9)`. Only methods, like `head()`, are called with parentheses.
+
+5. A file stores an ID as `0526301100`, but your DataFrame shows `526301100`. What happened?
+
+   - [x] pandas guessed the column was a number
+   - [ ] The file was saved with the zero missing
+   - [ ] `head()` hides leading zeros when it displays
+   - [ ] `read_csv()` rounds every number it reads
+
+   pandas guessed `int64` from the digits, and a number has no leading zeros. Read the column as text with `dtype={'PID': str}`.
+
+6. An assistant's code loads a 4 MB workbook and reports 0 rows and 0 columns, with no error. What's the next step?
+
+   - [x] List the sheet names and check each one
+   - [ ] Trust it: the code ran without an error
+   - [ ] Convert the file to CSV and start again
+   - [ ] Install openpyxl again and rerun the cell
+
+   Running without an error isn't the same as working. An empty result from a file that size means pandas read the wrong sheet: `pd.ExcelFile(...).sheet_names` shows the others.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Exercises 1 to 6 read files from this site's GitHub repository, so they work in Colab with no upload. Exercise 7 has you upload one. The files' addresses all start with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`.
+
+1. **Load the Ames data.** Import pandas as `pd`. Read `ames_raw.csv` from the repository's `data` folder into a DataFrame called `ames`. Confirm its type, then show its first five rows and its last three.
+2. **Size it up.** Using `ames`, find how many rows and columns it has. Then use `info()` and read its `dtypes` line: how many columns are `object`, and how many are numbers?
+3. **Attribute or method?** For each of `ames.columns`, `ames.head()`, `ames.shape`, `ames.tail(10)` and `ames.dtypes`, predict whether it's an attribute or a method. Then run each one.
+4. **Keep the zeros.** Read `ames_raw.csv` again, this time keeping `PID` as text. Show the first three IDs, and check that the first is `'0526301100'`.
+5. **Write the path.** A notebook in `capstone/notebooks/week1/` needs `capstone/data/sales.csv`. Write the relative path. Then write the path for a notebook in `capstone/`.
+6. **A different file.** Read the January transactions, `monthly_data/Month-01.csv` in the repository's `data` folder. How many rows and columns does it have, and what dtype is `Transaction_Timestamp`?
+7. **Upload your own copy.** Download `airlines.csv` from the [Datasets page](../../resources/datasets.qmd#nyc-flights) to your computer. In Colab, upload it with the Files panel or `files.upload()`, then read it with a path, not a URL, into a DataFrame called `airlines`. Show its shape, then run `os.getcwd()` (after `import os`) to see the folder the file was saved in.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+ames = pd.read_csv('https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/ames_raw.csv')
+print(type(ames))   # <class 'pandas.core.frame.DataFrame'>
+ames.head()
 ```
-
-### Knowledge Check
-
-::: {.callout}
-## Inspecting the Ames Housing Data
-
-In the previous section, you imported the `ames_raw.csv` dataset. Now let’s explore its structure using the tools you just learned.
-
-1. **How big is the dataset?**: Use `.shape` to find out how many rows and columns are in the dataset.
-2. **What kinds of data are stored?**: Use `.dtypes` to print out the data types of all columns.
-   * How many columns are `object` type?
-   * How many are `float` or `int`?
-3. **Dig deeper with `.info()`**
-   * How many non-null values are in each column?
-   * How much memory does the dataset use?
-:::
-
-## Attributes & Methods
-
-{{< video https://www.youtube.com/embed/u62SwUgxpuI?si=ta29I-o5DYIf005d >}}
-
-We've seen that we can use the dot-notation to access functions in libraries (i.e. `pd.read_csv()`). We can use this same approach to access things inside of _objects_. What's an object? Basically, a variable that contains other data or functionality inside of it that is exposed to users. Consequently, our DataFrame item is an object.
-
-In the above code, we saw that we can make different calls with our DataFrame such as `planes.shape` and `planes.head()`. An observant reader probably noticed the difference between the two -- one has parentheses and the other does not. 
-
-An **attribute** inside an object is simply a variable that is unique to that object and a **method** is just a function inside an object that is unique to that object.
-
-::: {.callout-tip}
-Variables inside an object are often called attributes and functions inside objects are called methods.
-
-**attribute**: A variable associated with an object and is referenced by name using dotted expressions. For example, if an object `o` has an attribute `a` it would be referenced as `o.a`
-
-**method**: A function associated with an object and is also referenced using dotted expressions but will include parentheses. For example, if an object `o` has a method `m` it would be called as `o.m()`
-:::
-
-Earlier, we saw the attributes `shape` and `dtypes`. Another attribute is `columns`, which will list all column names in our DataFrame.
-
-```{python}
-planes.columns
-```
-
-Similar to regular functions, methods are called with parentheses and often take arguments. For example, we can use the `tail()` method to see the last _n_ rows in our DataFrame:
-
-```{python}
-planes.tail(3)
-```
-
-::: {.callout-note}
-We will be exposed to _many_ of the available DataFrame methods throughout this course!
-:::
-
-### Knowledge Check
-
-::: {.callout}
-## Attributes vs. Methods in the Ames Housing Data
-
-Using the `ames_raw` DataFrame you’ve already imported:
-
-1. **List all column names**: Use the appropriate **attribute** to display all the column names in the dataset.
-2. **Preview the last 5 rows**: Use the appropriate **method** to display the last five rows of the dataset.
-3. **Identify each line of code**: For each of the following, decide whether it’s a method or an attribute:
-   * `ames.columns`
-   * `ames.head()`
-   * `ames.shape`
-   * `ames.tail(10)`
-   * `ames.dtypes`
-4. **Reflect**
-   In a markdown cell, briefly explain in your own words:
-   * What’s the difference between an attribute and a method?
-   * How can you tell which one you’re using?
-:::
-
-
-## Common DataFrame Errors
-
-As you're learning to work with DataFrames in Pandas, you’ll likely encounter a few common errors. Don’t worry — these are normal and part of the learning process. This section introduces a few of the most frequent issues and how to fix them.
-
-### Forgetting Parentheses When Using a Method
-
-One of the most common mistakes is confusing **methods** with **attributes**. Remember: methods require parentheses `()` — even if they don’t take arguments.
 
 ```python
-ames.head     # 🚫 Returns the method itself, not the data
-ames.head()   # ✅ Correct — this returns the first few rows
+ames.tail(3)
+```
+:::
+
+::: {.answer}
+```python
+print(ames.shape)   # (2930, 82)
+ames.info()
 ```
 
-### Typos in Column Names
+The last lines of `info()` say `dtypes: float64(11), int64(28), object(43)`: 43 `object` columns and 39 number columns (11 floats and 28 integers).
+:::
 
-Column names in a DataFrame must be typed exactly as they appear. They're case-sensitive and must match spacing and punctuation.
+::: {.answer}
+```python
+ames.columns    # attribute: the column names
+ames.head()     # method: the first five rows
+ames.shape      # attribute: (2930, 82)
+ames.tail(10)   # method: the last ten rows
+ames.dtypes     # attribute: each column's type
+```
+
+Run them one per cell to see each output. The ones with parentheses are methods.
+:::
+
+::: {.answer}
+```python
+ames = pd.read_csv(
+    'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/ames_raw.csv',
+    dtype={'PID': str},
+)
+print(ames['PID'].head(3))
+print(ames['PID'][0] == '0526301100')   # True
+```
+:::
+
+::: {.answer .no-code}
+From `capstone/notebooks/week1/`, go up two folders, then into `data`: `'../../data/sales.csv'`. From `capstone/`, it's `'data/sales.csv'`.
+:::
+
+::: {.answer}
+```python
+january = pd.read_csv('https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/monthly_data/Month-01.csv')
+print(january.shape)                            # (54535, 10)
+print(january['Transaction_Timestamp'].dtype)   # object
+```
+
+The timestamps are read as text (`object`). pandas doesn't turn text into dates unless you ask it to.
+:::
+
+::: {.answer}
+In Colab, after uploading `airlines.csv`:
 
 ```python
-ames['SalePrice']     # ✅ Correct
-ames['saleprice']     # 🚫 KeyError: 'saleprice'
+import os
+import pandas as pd
+
+airlines = pd.read_csv('airlines.csv')
+print(airlines.shape)   # (16, 2)
+print(os.getcwd())      # /content
 ```
 
-::: {.callout-tip}
-Tip: Use `ames.columns` to check exact column names.
+The upload is saved in the working directory, `/content`, so the file name alone is a relative path that finds it. If Colab named it `airlines (1).csv` because an earlier upload was already there, use that name, or delete the old copy and upload again. On your own computer, `os.getcwd()` prints your notebook's folder instead, and the file has to be there (or the path has to lead to it).
+:::
 :::
 
+Once your last exercise works, hand a bigger version of it to your AI assistant.
 
-### FileNotFoundError When Loading a File
+::: {.callout-ai-challenge title="AI challenge: a year of transactions"}
+The repository's `data/monthly_data/` folder holds one CSV per month, named `Month-01.csv` and so on. Ask your AI assistant for code that reads all of them from GitHub and stacks them into one DataFrame. Tell it the address the files start with, and that the folder ends at `Month-11.csv`. Run what it gives you in Colab, then check it:
 
-This happens when the file path is incorrect or the file isn’t in the expected location.
+- [ ] The combined DataFrame has 698,159 rows and 10 columns.
+- [ ] `combined['Month'].nunique()` gives `11`.
+- [ ] `(combined['Month'] == 'Feb').sum()` gives `44380`, the same as reading `Month-02.csv` on its own.
+- [ ] The rows are numbered 0 to 698,158, with no repeats (`combined.index.is_unique` is `True`).
 
+The most likely failure is a file name. The months have two digits (`Month-01`, not `Month-1`), and there's no `Month-12.csv`, so code that assumes twelve months stops with `HTTPError: HTTP Error 404: Not Found`. Also watch for code that lists the files with `glob` or `os.listdir`: those look on your disk, where the files aren't. And if the row numbers repeat, ask it to number the combined rows fresh.
+
+::: {.notebook-only}
+::: {.answer}
 ```python
-# 🚫 Incorrect: file doesn't exist at this path
-pd.read_csv('data.csv')
+import pandas as pd
 
-# ✅ Correct (based on your current working directory)
-pd.read_csv('../data/ames_raw.csv')
+base = 'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/monthly_data/'
+urls = [f'{base}Month-{i:02d}.csv' for i in range(1, 12)]
+
+combined = pd.concat([pd.read_csv(u) for u in urls], ignore_index=True)
+
+print(combined.shape)                     # (698159, 10)
+print(combined['Month'].nunique())        # 11
+print((combined['Month'] == 'Feb').sum()) # 44380
+print(combined.index.is_unique)           # True
 ```
 
-::: {.callout-tip}
-Tip: Use `os.getcwd()` to check your working directory, and `os.path.abspath()` to confirm the full path.
+`{i:02d}` writes each month number with two digits, and `range(1, 12)` stops at 11. `pd.concat()` stacks the DataFrames, and `ignore_index=True` numbers the rows fresh.
+:::
+:::
 :::
 
-### Using Dot Notation with Column Names that Contain Spaces or Special Characters
+## What to avoid
 
-Pandas allows you to access columns using dot notation only if the column name is a valid Python variable name.
+- *"A relative path starts from where the file is."* It starts from your working directory. In Colab that's `/content`, wherever your notebook is saved; on your own computer it's usually the notebook's folder. `os.getcwd()` tells you.
+- *"If the read didn't raise an error, the data's right."* The AI's code above read an empty sheet without complaint, and the Ames IDs lost their leading zeros without a warning. Check `shape` and `dtypes` after every read.
+- *"An uploaded file stays in Colab."* It lives on a machine Google deletes when it's idle. Upload it again in a new session, or read it from a URL as the companion notebook does.
 
-```python
-ames.SalePrice     # ✅ Works (if column is named 'SalePrice')
-ames.MS Zoning     # 🚫 SyntaxError
+## Going deeper
 
-# ✅ Use bracket notation instead
-ames['MS Zoning']
-```
+- **[Deeper Dive on DataFrames](dataframes.qmd)**: the Series that make up each column, and the index that labels each row.
+- **[Subsetting Data](subsetting-data.qmd)**: pick out the rows and columns you need from a DataFrame you've loaded.
+- **[Packages, Libraries, and Modules](libraries.qmd)**: why `import pandas as pd` works in Colab, and what openpyxl's install means.
+- **[Datasets](../../resources/datasets.qmd)**: every data file this path uses, with a preview and a download link.
 
+## Sources
 
-### Confusing Methods That Don’t Exist
-
-Sometimes, learners assume there’s a method for something that doesn’t exist.
-
-```python
-ames.rows()    # 🚫 AttributeError: 'DataFrame' object has no attribute 'rows'
-```
-
-::: {.callout-tip}
-Tip: Use `dir(ames)` to see a list of available methods and attributes, or use tab-completion in Jupyter to explore.
-:::
-
-
-## Other File Types
-
-So far, we’ve focused on CSVs — the most common format for tabular data. But Python, especially through the Pandas library, can import a wide variety of file types beyond just delimited text files.
-
-Here are a few common formats you might encounter:
-
-* **Excel spreadsheets** (`.xls`, `.xlsx`)
-* **JSON** files — often used for APIs and web data
-* **Pickle** files — Python’s own format for saving data structures
-* **SQL databases** — such as SQLite, PostgreSQL, or MySQL
-* **Parquet** and **Feather** — efficient storage formats for big data workflows
-
-In most cases, Pandas provides a convenient `read_` function to handle the import process. For example, let's look at how we can import an Excel file directly — without converting it to a CSV first.
-
-### Importing Excel Files with `read_excel()`
-
-Excel is still one of the most widely used tools for storing and sharing data. And while many users convert Excel files into CSVs before importing them into Python, Pandas allows you to skip that step entirely.
-
-To import data directly from an Excel workbook, you can use the `read_excel()` function. But first, you may need to install an additional dependency:
-
-```bash
-# Run this in your terminal if you haven’t already
-pip install openpyxl
-```
-
-In this example, we’ll import a mock dataset of grocery store products stored in a file called `products.xlsx` (download [here](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/products.xlsx)).
-
-```{python}
-# Preview the available sheets in the workbook
-products_excel = pd.ExcelFile('../data/products.xlsx')
-products_excel.sheet_names
-```
-
-To load a specific sheet from this workbook:
-
-::: {.callout-warning}
-If you don’t explicitly specify a sheet name, Pandas will default to importing the **first worksheet** in the file.
-:::
-
-```{python}
-products = pd.read_excel('../data/products.xlsx', sheet_name='products data')
-products.head()
-```
-
-::: {.callout-tip}
-Here’s an additional video provided by Corey Schafer that you might find useful. It covers importing and exporting data from multiple different sources.
-
-{{< video https://youtu.be/N6hyN6BW6ao >}}
-:::
-
-
-## Summary
-
-In this chapter, you learned how to import real-world data into Python and begin exploring it using Pandas — one of the most important tools in the data science workflow.
-
-You started with a realistic scenario: opening up a raw dataset and figuring out how to make sense of it. You learned how to read in delimited files (like CSVs), use relative and absolute file paths, and inspect your data using essential DataFrame attributes and methods like `.shape`, `.dtypes`, `.info()`, and `.head()`.
-
-You also saw how Pandas supports a wide variety of file formats beyond CSV, including Excel, JSON, Pickle, and SQL databases — making it a flexible tool for working with nearly any type of data source.
-
-This chapter was focused on getting your data **into** Python and taking a first look around. In upcoming chapters, we’ll dig into the heart of data science: cleaning, wrangling, summarizing, and uncovering patterns in your data to support real-world decision making.
-
-
-## Exercise: COVID-19 Cases at U.S. Colleges
-
-The New York Times published a dataset tracking COVID-19 cases at colleges and universities across the United States. You can read about this dataset [here](https://github.com/nytimes/covid-19-data/tree/master/colleges).  In this exercise, you'll download and explore that dataset to practice the skills you've learned in this chapter.
-
-::: {.callout collapse="true"}
-## Step 1: Download the Data
-
-Download the dataset directly from this GitHub URL: [`colleges.csv`](https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv)
-
-Set up your project directory to look like this:
-
-```
-BANA 4080
-├── notebooks
-│   └── covid_analysis.ipynb
-└── data
-    └── colleges.csv
-```
-:::
-
-::: {.callout collapse="true"}
-## Step 2: Import the Data
-
-In your `covid_analysis.ipynb` notebook:
-
-1. Import Pandas
-2. Load the dataset using a **relative path**
-3. Use the `type()` function to confirm that the data is stored as a DataFrame
-:::
-
-::: {.callout collapse="true"}
-## Step 3: Explore the Structure
-
-Use the following DataFrame attributes and methods:
-
-* `.shape` — how many rows and columns are in the dataset?
-* `.columns` — what variables are included?
-* `.head()` — what do the first few rows of the dataset look like?
-* `.info()` — are there any missing values?
-:::
-
-::: {.callout collapse="true"}
-## Step 4: Reflect
-
-In a Markdown cell, write a short summary addressing the following:
-
-* What is this dataset tracking?
-* What are some variables you’d want to explore further?
-* What kinds of questions could you answer with this data in future chapters?
-:::
+- [pandas `read_csv`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html) and [`read_excel`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html) documentation: reading from paths and URLs, `dtype=`, and `sheet_name=` defaulting to the first sheet, read 2026-11-29. This site was built with pandas 2.3.0.
+- [colabtools `files.py`](https://github.com/googlecolab/colabtools/blob/main/google/colab/files.py): `files.upload()` saves into the working directory and renames a file that's already there, read 2026-11-29.
+- [colabtools issue 1598](https://github.com/googlecolab/colabtools/issues/1598): Colab's working directory, `/content`, read 2026-11-29.
+- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): openpyxl is installed in Colab's runtime, read 2026-11-29.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): virtual machines are deleted when idle, opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-11-29.

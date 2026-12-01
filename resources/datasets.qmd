@@ -10,14 +10,23 @@ from IPython.display import Markdown, display
 
 RAW = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/"
 
-def preview(file):
-    """Show a file's size, its first rows, and the line that loads it in Colab."""
-    df = pd.read_csv(f"data/{file}")
+def preview(file, sheet=None):
+    """Show a file's size, its first rows, and the line that loads it in Colab.
+
+    For an Excel file, pass the sheet that holds the data.
+    """
+    if sheet:
+        df = pd.read_excel(f"data/{file}", sheet_name=sheet)
+        load = f'pd.read_excel("{RAW}{file}", sheet_name="{sheet}")'
+    else:
+        df = pd.read_csv(f"data/{file}")
+        load = f'pd.read_csv("{RAW}{file}")'
+    name = file.split("/")[-1]
     display(Markdown(f"**`{file}`**: {len(df):,} rows, {df.shape[1]} columns. "
-                     f"[Download](../data/{file}){{download=\"{file}\"}}"))
+                     f"[Download](../data/{file}){{download=\"{name}\"}}"))
     display(df.head())
     display(Markdown(f'Load it in Colab or a notebook:\n\n```python\nimport pandas as pd\n\n'
-                     f'df = pd.read_csv("{RAW}{file}")\n```'))
+                     f'df = {load}\n```'))
 ```
 
 Each dataset below shows its first five rows. Use the download link to save a copy, or load it straight from GitHub with the line under each preview.
@@ -53,6 +62,33 @@ preview("airports.csv")
 ```{python}
 #| echo: false
 preview("planes.csv")
+```
+
+## College COVID-19 cases {#colleges}
+
+COVID-19 cases reported by U.S. colleges, as of May 26, 2021, from the [New York Times](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md). Used to practice indexing and subsetting.
+
+```{python}
+#| echo: false
+preview("colleges.csv")
+```
+
+## Grocery products {#grocery-products}
+
+Products sold by a grocery chain, in an Excel workbook. The data is on the `products data` sheet; the other two sheets are empty. Used to practice reading Excel files.
+
+```{python}
+#| echo: false
+preview("products.xlsx", sheet="products data")
+```
+
+## Monthly transactions {#monthly-transactions}
+
+Transactions, one CSV per month from `Month-01.csv` (January) to `Month-11.csv` (November), in the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data). Used to practice importing and combining files. January is shown here; the others have the same columns.
+
+```{python}
+#| echo: false
+preview("monthly_data/Month-01.csv")
 ```
 
 ## Advertising {#advertising}

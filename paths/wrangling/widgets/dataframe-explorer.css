@@ -1,0 +1,50 @@
+/* DataFrame explorer (widgets/dataframe-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. */
+.dataframe-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.dataframe-explorer .dfe-bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .8rem; }
+.dataframe-explorer .dfe-hint { font-size: .82rem; color: var(--bs-secondary-color); }
+.dataframe-explorer button {
+  font: inherit; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+  font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+}
+.dataframe-explorer button:hover,
+.dataframe-explorer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.dataframe-explorer .dfe-toggle { border-color: var(--bs-primary); }
+.dataframe-explorer .dfe-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+.dataframe-explorer .dfe-table { overflow-x: auto; }
+.dataframe-explorer table { border-collapse: collapse; font-size: .82rem; width: 100%; }
+.dataframe-explorer th,
+.dataframe-explorer td { padding: .12rem .45rem; border-bottom: 1px solid var(--bs-border-color); text-align: left; white-space: nowrap; }
+.dataframe-explorer th { font-weight: 600; }
+.dataframe-explorer .dfe-corner { color: #e8590c; font-family: var(--bs-font-monospace, monospace); font-size: .78rem; }
+.dataframe-explorer .dfe-label button { border-color: #e8590c; }
+.dataframe-explorer .dfe-picked,
+.dataframe-explorer .dfe-picked-row td,
+.dataframe-explorer .dfe-picked-row th { background: rgba(25, 135, 84, .14); }
+.dataframe-explorer .dfe-code,
+.dataframe-explorer .dfe-repr { margin: 0 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; }
+.dataframe-explorer .dfe-code { background: rgba(134, 142, 150, .12); }
+.dataframe-explorer .dfe-repr { background: transparent; border: 1px solid var(--bs-border-color); }
+.dataframe-explorer .dfe-meta,
+.dataframe-explorer .dfe-empty { margin: 0; font-size: .82rem; color: var(--bs-secondary-color); }
+.dataframe-explorer .dfe-meta code { font-size: .78rem; }
+@media (max-width: 640px) {
+  .dataframe-explorer .dfe-body { grid-template-columns: minmax(0, 1fr); }
+}
+.dataframe-explorer .dfe-bar + .dfe-bar { margin-top: -.4rem; }
+.dataframe-explorer button.dfe-on { border-color: var(--bs-primary); background: rgba(13, 110, 253, .12); }
+.dataframe-explorer .dfe-series .dfe-repr { margin-bottom: 0; }
+.dataframe-explorer .dfe-body.dfe-stack { grid-template-columns: minmax(0, 1fr); }
+.dataframe-explorer .dfe-stack .dfe-out { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; align-items: start; }
+.dataframe-explorer .dfe-stack .dfe-out .dfe-code { grid-column: 1 / -1; }
+.dataframe-explorer .dfe-stack .dfe-out .dfe-meta { align-self: end; }
+@media (max-width: 640px) {
+  .dataframe-explorer .dfe-stack .dfe-out { grid-template-columns: minmax(0, 1fr); }
+}

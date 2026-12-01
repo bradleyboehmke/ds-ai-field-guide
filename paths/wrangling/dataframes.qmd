@@ -1,369 +1,547 @@
 ---
 title: "Deeper Dive on DataFrames"
-description: "Understand Series, DataFrames, and indexes so you can reason about any table pandas gives you."
+description: "See what a DataFrame is made of: rows and columns, a column as a Series, rows found by their index label, and methods that summarize a column."
 tier: "core"
 stage: 3
 order: 2
 prerequisites:
-  - text: "Importing Data and Exploring Pandas DataFrames"
+  - text: "Importing Data"
     href: importing-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb"
+resources:
+  - widgets/dataframe-explorer.js
+  - widgets/dataframe-explorer.css
 ---
 
-Imagine you’ve just imported a new airline dataset into Python. It includes hundreds of rows listing airline names and their carrier codes. Your manager asks, “Can you quickly pull a list of all airline names? And which carrier code has the longest name?” Before you can answer, you need to understand what’s inside that DataFrame.
-
-In the previous chapter, we focused on how to import datasets into Python using Pandas — a crucial first step in any data analysis workflow. Now that we can get data into Python, we need to understand what we’re actually working with. This chapter takes a closer look at Pandas **DataFrames** and their building blocks, the **Series**.
-
-By deepening your understanding of the DataFrame structure and how to access and manipulate data within it, you’ll build a foundation for future chapters focused on cleaning, transforming, and analyzing real-world data.
-
-By the end of this chapter, you will be able to:
-
-* Explain the difference between DataFrames and Series
-* Access and manipulate data within DataFrames and Series
-* Set and manipulate index values
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Dataframes Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dataframes.ipynb).
+::: {.callout-tip title="In short"}
+A DataFrame is a table: rows going down, columns going across, with a label on each. The column names run across the top, and the **index** labels each row down the left side. Pull out one column with `df['name']` and you get a **Series**, one run of values that keeps the index as its labels. Pull out one row with `df.loc[label]`, using the row's index label, and you get a Series too. A Series has methods such as `.min()`, `.max()` and `.mean()` that boil a whole column down to one number, which is often the first question you ask of new data.
 :::
 
-To illustrate our points throughout this lesson, we'll use the following [airlines data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airlines.csv) which includes the name of the airline carrier and the airline carrier code:
-
 ```{python}
+#| label: site-only-setup
 #| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
+# Show only the last line of each error. pandas' full tracebacks run through its
+# own source files, which would print this machine's install path on the page.
+%xmode Minimal
 ```
 
+## What's inside a DataFrame
+
+In [Importing Data](importing-data.qmd) you loaded files into DataFrames and looked at them with `.head()`, `.shape` and `.info()`. Now let's look at what a DataFrame is made of. A big file makes that hard to see, so start with a small one you can read in full: six houses from the [Ames Housing data](../../resources/datasets.qmd#ames-housing), built by hand.
+
 ```{python}
+#| label: homes
 import pandas as pd
 
-df = pd.read_csv('../data/airlines.csv')
-df.head()
+homes = pd.DataFrame({
+    'pid': ['0526301100', '0526350040', '0526351010', '0526353030', '0527105010', '0527105030'],
+    'neighborhood': ['NAmes', 'NAmes', 'NAmes', 'NAmes', 'Gilbert', 'Gilbert'],
+    'year_built': [1960, 1961, 1958, 1968, 1997, 1998],
+    'sqft': [1656, 896, 1329, 2110, 1629, 1604],
+    'price': [215000, 105000, 172000, 244000, 189900, 195500],
+})
+homes
 ```
 
-## Understanding the DataFrame Structure
+`pd.DataFrame()` takes a dictionary, like the ones in [Data Structures](data-structures.qmd#dictionaries). Each key becomes a column name, and each list becomes that column's values, in order. `pd.read_csv()` builds exactly the same kind of object from a file; this one is just small enough to type. The houses are the first six rows of the Ames data, with `pid` kept as text so its leading zero stays, as in [Importing Data](importing-data.qmd#checking-what-pandas-guessed).
 
-A DataFrame is a two-dimensional, labeled data structure—similar to a table in Excel or a SQL database—that is used to store and manipulate structured data. You can think of it as a spreadsheet-like object where the data is organized into rows and columns.
+A **DataFrame** is a table of rows and columns, with labels on two edges:
 
-Each column in a DataFrame is actually a special type of object in Pandas called a **Series**. A Series is a one-dimensional array-like object that holds data and a corresponding index for labeling each entry. While the concept of a Series might be new to you, it’s fundamental to how Pandas works under the hood. Understanding how Series operate is essential because much of your interaction with DataFrames involves accessing and manipulating individual Series.
+![](images/dataframes-anatomy.svg){fig-alt="The homes DataFrame: six houses from the Ames data, in 6 rows and 5 columns. Across the top are the column names pid, neighborhood, year_built, sqft and price. Down the left is the index, the row labels 0 to 5. Every other cell is a value: one house's value for one column. homes.shape is (6, 5)."}
+
+- **Rows** go down. Each row is one record, here one house.
+- **Columns** go across. Each column holds one kind of value for every row, here an ID, a neighborhood, a year, a size or a price. Its name sits across the top.
+- **The index** runs down the left: one label for each row. pandas numbered these from 0, because nothing said otherwise.
+
+Each edge has an attribute that lists its labels:
 
 ```{python}
-df.info()
-df.shape
+#| label: edges
+print(homes.shape)
+print(homes.columns)
+print(homes.index)
 ```
 
-### Knowledge Check
+`shape` says 6 rows and 5 columns. `columns` lists the column names. `index` is a **RangeIndex**: the numbers from 0 up to, but not including, 6.
 
-::: {.callout}
-## Exploring Airport Data
-
-Download and import the [airports data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/airports.csv) into a DataFrame called `airports`.
-
-1. How many rows and columns are in the dataset? Use `.shape` and `.info()` to help.
-2. What are the column names and data types? Are any surprising?
-3. Try printing the first 5 and last 5 rows using `.head()` and `.tail()`. What types of data does this dataset contain?
-
+::: {.notebook-only}
+**Try it:** add a seventh house to the dictionary, with a value in every list, and run the cell again. What does `homes.shape` say now? What happens if one list has a value missing?
 :::
 
-## Series: The Building Blocks of DataFrames
+## Columns are Series
+
+Put a column name in square brackets to pull that column out:
+
+```{python}
+#| label: column-series
+homes['price']
+```
+
+What comes back is a **Series**: one run of values, each with a label. Notice the labels on the left. They're the DataFrame's index, carried along, so each price still knows which row it came from. The last line gives the Series's name, the column it came from (`Name: price`), and its **dtype**, the one data type all its values share. `int64` is pandas' name for whole numbers.
+
+`type()` shows which kind of object you have. A DataFrame has two dimensions, rows and columns. A Series has one, so its shape is a tuple with one number:
+
+```{python}
+#| label: type-shape
+print(type(homes))
+print(type(homes['price']))
+print(homes['price'].shape)
+```
+
+The comma in `(6,)` is how Python writes a tuple with one item, the same tuples from [Data Structures](data-structures.qmd#tuples).
+
+Try it below. Click each column name and watch what stays the same: the index on the left, and the shape. Only the values, the name and the dtype change.
+
+```{=html}
+<link rel="stylesheet" href="widgets/dataframe-explorer.css">
+<div class="dataframe-explorer" data-mode="columns" data-name="homes" data-dtypes="object,object,int64,int64,int64" data-csv="pid,neighborhood,year_built,sqft,price&#10;0526301100,NAmes,1960,1656,215000&#10;0526350040,NAmes,1961,896,105000&#10;0526351010,NAmes,1958,1329,172000&#10;0526353030,NAmes,1968,2110,244000&#10;0527105010,Gilbert,1997,1629,189900&#10;0527105030,Gilbert,1998,1604,195500"></div>
+<script src="widgets/dataframe-explorer.js"></script>
+```
+
+The `pid` and `neighborhood` columns are `object`, pandas' name for text. The other three are `int64`.
+
+Prefer video? This walkthrough covers Series as the building blocks of DataFrames.
 
 {{< video https://www.youtube.com/embed/geuxCNnBl48?si=3v1yhadM-aH9iFFf >}}
 
-Columns (and rows) of a DataFrame are actually Series objects. A **Series** is a one-dimensional labeled array capable of holding any data type — such as integers, strings, or even objects. You can think of it as a single column of data with a label on every entry. When you select a single column from a DataFrame, Pandas returns that column as a Series object.
+::: {.notebook-only}
+**Your turn:** pull out the `year_built` column. Print its type, its shape and its dtype (`.dtype`, without an s, gives a Series's one dtype).
 
-::: {#fig-series}
-![Example Series](images/series-illustration.png){width="80%"}
+```python
+# Your code here
+```
 
-Source: [Python Programming for Data Science](https://www.tomasbeuzen.com/python-programming-for-data-science)
+::: {.answer}
+```python
+years = homes['year_built']
+print(type(years))    # a Series
+print(years.shape)    # (6,)
+print(years.dtype)    # int64
+```
+:::
 :::
 
-You can extract a Series using bracket notation with the column name:
+## The index
+
+The index labels the rows, and `.loc[]` looks a row up by its label. With the RangeIndex, the labels are the numbers 0 to 5:
 
 ```{python}
-carrier_column = df['carrier']
-carrier_column
+#| label: row-series
+homes.loc[0]
 ```
 
-This looks very much like a column of data — and it is — but under the hood, it’s a different type of object than the full DataFrame:
+A row comes out as a Series too, but turned on its side. It holds one value from each column, so its labels are the column names, and its Name is the row's label, 0. Its dtype is `object` because the row mixes text and numbers, and `object` is the one dtype that holds both.
+
+![](images/dataframes-column-row.svg){fig-alt="Two ways to pull a Series out of homes. A column: homes['price'] keeps the DataFrame's index, 0 to 5, next to the six prices, and ends with Name: price, dtype: int64. A row: homes.loc[0] uses the column names as its index, next to the first house's values 0526301100, NAmes, 1960, 1656 and 215000, and ends with Name: 0, dtype: object, because the row mixes text and numbers."}
+
+An index label is the exact value you see on the left. It's a name for the row, not its location. `homes.loc[1]` means "the row named 1", not "the first row": here the first row is named 0, and after the index changes there may be no row named 1 at all. Ask for a name that isn't there, like 6, and pandas raises a `KeyError` with that name:
 
 ```{python}
-type(carrier_column)
-```
-
-This confirms that what you extracted is a `Series`. You can verify its one-dimensional nature with:
-
-```{python}
-carrier_column.shape  # One dimension (just the number of rows)
-```
-
-Compare this with the shape of the full DataFrame, which has both rows and columns:
-
-```{python}
-df.shape  # Two dimensions (rows, columns)
-```
-
-It’s important to be familiar with Series because they are fundamentally the core of DataFrames.
-
-::: {#fig-dataframes}
-![Example DataFrame](images/dataframe-illustration.png){width="80%"}
-
-Source: [Python Programming for Data Science](https://www.tomasbeuzen.com/python-programming-for-data-science)
-:::
-
-Understanding this distinction is important, because many of the functions and behaviors available to Series differ from those of DataFrames. As we continue working with data, we’ll frequently switch between viewing data as Series and viewing it as part of a full DataFrame.
-
-Interestingly, when you extract a single row using `.loc[]`, Pandas also returns a Series. In that case, the index of the Series becomes the column names of the original DataFrame:
-
-::: {.callout-note}
-`.loc[]` is an accessor that allows us to retrieve rows and columns by labels. We'll explore accessors more in the next chapter, but for now, just know we're using it here to get the first row of the DataFrame.
-:::
-
-```{python}
-first_row = df.loc[0]  # Using .loc to access the first row of the DataFrame
-type(first_row)        # pandas.core.series.Series
-```
-
-This reinforces the idea that both columns and rows, when isolated, are treated as Series.
-
-Another difference lies in the methods available to each. Series come with some specialized methods, such as `.to_list()`, which converts the data to a basic Python list. This method is not available on DataFrames:
-
-```{python}
-carrier_column.to_list()  # works
-```
-
-```{python}
+#| label: loc-keyerror
 #| error: true
-# This will raise an error
-df.to_list()
+homes.loc[6]
 ```
 
-::: {.callout-tip}
-As you continue through this book, you'll learn many methods that apply specifically to either Series or DataFrames, and some that work on both. Becoming familiar with the structure of each will help you develop the intuition to choose and apply the right methods in the right context.
+**Using a column as the labels.** Numbers 0 to 5 work, but they don't mean anything. If you know a house's ID, you'd rather look it up by that. `.set_index()` makes a column into the index. It gives back a new DataFrame and leaves the original alone, so save the result back to the name:
+
+```{python}
+#| label: set-index
+homes = homes.set_index('pid')
+homes.loc['0526301100']
+```
+
+The IDs are now the row labels, and `pid` is no longer one of the columns. Leave out the `homes =` and nothing changes: the new DataFrame is shown once and thrown away, and `homes` keeps its old index. `.reset_index()` undoes it, moving the labels back into a column and bringing back 0 to 5. You'll see it again in later lessons, after grouping rows:
+
+```{python}
+#| label: reset-index
+homes = homes.reset_index()
+homes.index
+```
+
+Try it below. Click a row label to see its row. Then click the button to make `pid` the index, and click the same row again: same values, a different label and a different `.loc` line.
+
+```{=html}
+<div class="dataframe-explorer" data-mode="rows" data-name="homes" data-index-col="pid" data-dtypes="object,object,int64,int64,int64" data-csv="pid,neighborhood,year_built,sqft,price&#10;0526301100,NAmes,1960,1656,215000&#10;0526350040,NAmes,1961,896,105000&#10;0526351010,NAmes,1958,1329,172000&#10;0526353030,NAmes,1968,2110,244000&#10;0527105010,Gilbert,1997,1629,189900&#10;0527105030,Gilbert,1998,1604,195500"></div>
+```
+
+There's more to the index than this lesson needs. To learn more, this video covers indexes in DataFrames.
+
+{{< video https://www.youtube.com/watch?v=7qGoubP8trA >}}
+
+::: {.notebook-only}
+**Your turn:** get the row labeled 4. Which neighborhood is that house in?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+homes.loc[4]    # Gilbert
+```
+:::
 :::
 
-Finally, Series tend to print more compactly and are useful when you're only interested in a single set of values — like a single variable or row. Their lightweight format makes them a convenient choice in many day-to-day data tasks. 
+## Summarizing a column
 
-### Knowledge Check
+Because a Series is one run of values with one dtype, it has methods that work on the whole run at once. For a column of numbers, the first questions are usually how small, how big and how typical:
 
-::: {.callout}
-## Digging into Columns and Rows
-
-Using the `airports` DataFrame:
-
-1. Select the `alt` column and assign it to a variable called `altitudes`. What type of object is `altitudes`?
-2. Use `type()` and `.shape` to confirm it's a Series and check its dimensionality.
-3. Extract the first row using `.loc[0]`. What type of object is this? What is its index made up of?
-4. Compare the output of `airports["alt"]` and `airports[["alt"]]`. What do you think is the difference between the two?
-5. Try calling `.to_list()` on both the `airports["alt"]` and `airports[["alt"]]` objects. What happens?
-6. What happens if you try using dot notation like `airports.alt`? When does this work vs. when could you see this failing?
+::: {.op-tiles}
+- `homes['price'].min()` `105000` smallest value
+- `homes['price'].max()` `244000` largest value
+- `homes['price'].mean()` `186900.0` average
+- `homes['price'].idxmax()` `3` label of the largest
 :::
 
-## Creating and Indexing a Series
-
-{{< video https://www.youtube.com/embed/mJ3dAY3QYiw?si=Si83kRM56S0g9eZ0 >}}
-
-First, let’s create our own Series object from scratch – they don’t always need to come from a DataFrame. Here, we pass a list in as an argument and it will be converted to a Series:
-
 ```{python}
-s = pd.Series([10, 20, 30, 40, 50])
-s
+#| label: series-methods
+prices = homes['price']
+print(prices.min(), prices.max())
+print(prices.mean())
+print(prices.idxmax())
 ```
 
-This gives us a one-dimensional structure that prints a little differently than a DataFrame. There are three main parts of the Series to pay attention to:
+`prices` is the Series, saved to a name so the lines stay short. `.idxmax()` answers "which row?" with the row's index label, because the index travels with the values. Here it's 3, the house that sold for $244,000.
 
-* **The values** (10, 20, 30…)
-* **The dtype**, short for data type (in this case, `int64`)
-* **The index** (0, 1, 2… by default)
+If you put a method on the last line of a cell without `print()`, Colab may show `np.float64(186900.0)` instead of `186900.0`. That's NumPy, the package pandas is built on, labeling the number's type. It's the same number; `print()` shows it plain.
 
-Values are fairly self-explanatory — they’re the list elements we passed in. The data type describes what kind of values are being stored (numbers, strings, etc.). Series are often homogeneous — holding only one data type — though technically they can hold a mix (which we’ll avoid for clarity).
+Try every method on every number column below. Before each click, predict the answer from the Series on the left.
 
-The **index** is where things get more interesting. Every Series has an index, which functions much like the keys in a dictionary — each label maps to a value. By default, Pandas assigns numeric labels starting at 0:
-
-```{python}
-s.index  # Default index (RangeIndex)
-s
+```{=html}
+<div class="dataframe-explorer" data-mode="methods" data-name="homes" data-dtypes="object,object,int64,int64,int64" data-csv="pid,neighborhood,year_built,sqft,price&#10;0526301100,NAmes,1960,1656,215000&#10;0526350040,NAmes,1961,896,105000&#10;0526351010,NAmes,1958,1329,172000&#10;0526353030,NAmes,1968,2110,244000&#10;0527105010,Gilbert,1997,1629,189900&#10;0527105030,Gilbert,1998,1604,195500"></div>
 ```
 
-But we can change the index to be more meaningful. For example, we could relabel the values using letters:
+Notice that `.mean()` and `.median()` always give a decimal, even when every value is a whole number, and that `.count()` counts values, not their total.
 
-```{python}
-s.index = ['a', 'b', 'c', 'd', 'e']
-s
+::: {.notebook-only}
+**Your turn:** find the smallest house, the largest, and the average size, from the `sqft` column. Which row label has the largest house?
+
+```python
+# Your code here
 ```
 
-Now, if we want to access the value `40`, we can do so by label:
-
-```{python}
-s['d']
+::: {.answer}
+```python
+sizes = homes['sqft']
+print(sizes.min(), sizes.max())   # 896 2110
+print(sizes.mean())               # 1537.3333333333333
+print(sizes.idxmax())             # 3
 ```
-
-This flexibility is powerful. Recall how rows in a DataFrame are also Series. Let’s revisit our airline DataFrame:
-
-```{python}
-df.head()
-```
-
-If we extract the first row using `.loc[0]`, we get:
-
-```{python}
-first_row = df.loc[0]
-first_row
-```
-
-Here, the index labels of the Series are the original column names:
-
-```{python}
-first_row['carrier']  # returns '9E'
-```
-
-This demonstrates how Series behave consistently whether they're extracted from columns, rows, or created from scratch. Understanding indexing will help you fluently navigate, reshape, and analyze your data as we move forward.
-
-### Knowledge Check
-
-::: {.callout}
-## Build Your Own Series
-
-1. Create a Series with the following values: `[33, 64, 77, 22, 51]`. Assign it to `temps`.
-2. What are the index labels? What is the data type?
-3. Change the index to letters: `['a', 'b', 'c', 'd', 'e']`.
-4. What value is associated with the label `'c'`?
-5. Reassign the index back to numbers. What’s one reason you might prefer named indexes over numbers?
-
+:::
 :::
 
-## Indexing in DataFrames
+## Putting it together
 
-{{< video https://www.youtube.com/watch?v=7qGoubP8trA\&t=1s >}}
-
-It’s not just Series that have indexes! DataFrames have them too. Take a look at the carrier DataFrame again and note the bold numbers on the left.
+Six houses are easy to check by eye. The real Ames file has 2,930. Here's the question a buyer might ask first: what do houses in Ames sell for? Load the file and save the sale price column as a Series:
 
 ```{python}
-df.head()
+#| label: putting-it-together
+ames = pd.read_csv('data/ames_raw.csv')
+sale_prices = ames['SalePrice']
+sale_prices.shape
 ```
 
-These numbers are an index, just like the one we saw on our example Series. And DataFrame indexes support similar functionality.
+That's 2,930 prices, one for each house. Start with the average. `print()` can show several things separated by commas, so a short label in quotes says what the number is, and `round(..., 2)` keeps two decimal places, as for dollars and cents:
 
 ```{python}
-# Our index is a range from 0 (inclusive) to 16 (exclusive).
-df.index
+#| label: putting-it-together-mean
+print('Average sale price:', round(sale_prices.mean(), 2))
 ```
 
-When loading in a DataFrame, the default index will always be 0 to N-1, where N is the number of rows in your DataFrame. This is called a `RangeIndex`. Selecting individual rows by their index can also be done with the `.loc` accessor.
+Then the range, from the cheapest house to the most expensive:
 
 ```{python}
-# Get the row at index 4 (the fifth row).
-df.loc[4]
+#| label: putting-it-together-range
+print('Lowest sale price:', sale_prices.min())
+print('Highest sale price:', sale_prices.max())
 ```
 
-As with Series, DataFrames support reassigning their index. However, with DataFrames it often makes sense to change one of your columns into the index. This is analogous to a primary key in relational databases: a way to rapidly look up rows within a table.
+Houses in Ames sold for between $12,789 and $755,000, and about $180,796 on average.
 
-In our case, maybe we will often use the carrier code (`carrier`) to look up the full name of the airline. In that case, it would make sense to set the carrier column as our index.
+The average sits much closer to the cheapest house than to the most expensive one. A few very expensive houses stretch the top end, while most prices bunch together lower down. That's worth knowing before you describe "a typical house" with the mean alone, and [Exploratory Data Analysis](exploratory-data-analysis.qmd) shows how to look at the whole spread.
 
-```{python}
-df = df.set_index('carrier')
-df.head()
-```
-
-Now the RangeIndex has been replaced with a more meaningful index, and it’s possible to look up rows of the table by passing a carrier code to the `.loc` accessor.
-
-```{python}
-df.loc['AA']
-```
-
-::: {.callout-warning}
-Pandas does not require that indexes have unique values (that is, no duplicates) although many relational databases do have that requirement of a primary key. This means that it is *possible* to create a non-unique index, but highly inadvisable. Having duplicate values in your index can cause unexpected results when you refer to rows by index – but multiple rows have that index. Don’t do it if you can help it!
+::: {.notebook-only}
+**Try it:** add `print(sale_prices.median())`. Is the middle price above or below the mean?
 :::
 
-When starting to work with a DataFrame, it’s often a good idea to determine what column makes sense as your index and to set it immediately. This will make your code nicer – by letting you directly look up values with the index – and also make your selections and filters faster, because Pandas is optimized for operations by index. If you want to change the index of your DataFrame later, you can always `reset_index` (and then assign a new one).
+## AI in practice
 
-```{python}
-df.head() # DataFrame with carrier as the index
-```
+Let's ask an assistant for some summary numbers on real data. The [colleges data](../../resources/datasets.qmd#colleges) is the New York Times count of COVID-19 cases reported by U.S. colleges, one row per college. It's public data, so it's fine to paste into an AI tool.
 
-```{python}
-df = df.reset_index() # resetting the index to be 0:n-1
-df.head()
-```
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
 
-::: {.callout-warning}
-Avoid non-unique indexes — they can lead to ambiguous behavior!
+::: {.callout-note title="Try it: open the file yourself"}
+Download `colleges.csv` from the [Datasets page](../../resources/datasets.qmd#colleges) and open it in Excel or Google Sheets before you ask. Sort the `cases` column, or use `MIN`, `MAX` and `AVERAGE` on it, and find the University of Cincinnati's row. With your own numbers in hand, you can tell right away whether the assistant's code gives the right answer.
 :::
 
-### Knowledge Check
-
-::: {.callout}
-## Working with DataFrame Indexes
-
-1. What kind of index does the `airports` DataFrame currently use? Use `.index` to explore.
-2. Is this a good index? Why or why not?
-3. Set the `faa` column as the new index using `.set_index()`.
-4. Use `.loc` to look up the row for FAA code `'4G0'`. What is the altitude of this airport?
-5. Reset the index. What happens to the `faa` column after you reset it?
-
+::: {.notebook-only}
+**Try it: open the file yourself.** Download `colleges.csv` from the [Datasets page](../../resources/datasets.qmd#colleges) and open it in Excel or Google Sheets. Sort the `cases` column, or use `MIN`, `MAX` and `AVERAGE` on it, and find the University of Cincinnati's row. You'll check the assistant's answers against it.
 :::
 
-
-## Summary
-
-In this chapter, you took your first deep dive into Pandas DataFrames — the central data structure for data analysis in Python. You learned that a DataFrame is essentially a table of data, where each column is a one-dimensional object called a Series. While Series and DataFrames are closely related, they behave differently and support different operations, and it's important to recognize which you're working with.
-
-You also saw how to create Series objects manually and explored the concept of indexing — both in Series and in DataFrames. Indexing allows you to label and quickly access specific rows or columns, and gives structure to your data. We covered how to extract single rows and columns (which are treated as Series), how to interpret data types (dtype), and how to assign or reset index values.
-
-Finally, you learned that Pandas provides accessors like .loc for retrieving data by label, and that setting a meaningful index can make your code more readable and efficient. As we continue through the book, you'll see more examples of these techniques in action, and you'll build the intuition for when and how to apply them in your own data projects.
-
-| Concept   | What it is       | Example                      |
-| --------- | ---------------- | ---------------------------- |
-| DataFrame | 2D table of data | `df.head()`                  |
-| Series    | 1D column/row    | `df['carrier']`, `df.loc[0]` |
-| Index     | Labels for rows  | `df.set_index('carrier')`    |
-
-In the next chapter, you’ll begin working with real-world messy data — and the skills you learned here will make that much easier to manage.
-
-## Exercise: Exploring COVID-19 Data in Colleges
-
-In the previous chapter's exercise, you imported COVID-19 data related to U.S. colleges and universities using the New York Times dataset. Let’s now build on that by exploring and interacting with the structure of the DataFrame.
-
-You can access the data again from this link:
-[https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv](https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv)
-
-::: {.callout collapse="true"}
-## Step 1: Load the data
+**The task.** Load the file first:
 
 ```{python}
-#| eval: false
+#| label: ai-load
+colleges = pd.read_csv('data/colleges.csv')
+colleges.shape
+```
+
+Then the prompt:
+
+> I'm learning pandas in Google Colab. I loaded the New York Times data on COVID-19 cases reported by U.S. colleges into a DataFrame called colleges. Its columns are date, state, county, city, ipeds_id, college, cases, cases_2021 and notes, with one row per college. Write code that finds the minimum, maximum and average number of cases across all the colleges.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-30:
+
+```python
+min_cases = colleges["cases"].min()
+max_cases = colleges["cases"].max()
+avg_cases = colleges["cases"].mean()
+
+print(f"Minimum: {min_cases}")
+print(f"Maximum: {max_cases}")
+print(f"Average: {avg_cases:.2f}")
+```
+
+It's the pattern from this lesson: pull out a column, then call a method on the Series. The `print()` lines use f-strings, which the note below explains. The response also offered `colleges["cases"].agg(["min", "max", "mean"])` to get all three at once, and `colleges["cases"].describe()` for more.
+
+::: {.callout-note title="What's an f-string?"}
+An **f-string** is a string with an `f` just before the opening quote. Inside it, anything in curly braces is run as Python, and its value is put into the text. So `f"Minimum: {min_cases}"` becomes `Minimum: 0`. A colon inside the braces sets the format: `{avg_cases:.2f}` shows the number with 2 decimal places, as `363.54`. Assistants use f-strings all the time, because they make labeled output in one line. DataCamp's [Python f-string tutorial](https://www.datacamp.com/tutorial/python-f-string) walks through them in more detail.
+:::
+
+::: {.notebook-only}
+**What's an f-string?** A string with an `f` just before the opening quote. Anything in curly braces inside it is run as Python, and its value is put into the text: `f"Minimum: {min_cases}"` becomes `Minimum: 0`. A colon inside the braces sets the format, so `{avg_cases:.2f}` shows 2 decimal places. DataCamp's [Python f-string tutorial](https://www.datacamp.com/tutorial/python-f-string) has more.
+:::
+
+**The check.** Run it from the top:
+
+```{python}
+#| label: ai-check-stats
+min_cases = colleges["cases"].min()
+max_cases = colleges["cases"].max()
+avg_cases = colleges["cases"].mean()
+
+print(f"Minimum: {min_cases}")
+print(f"Maximum: {max_cases}")
+print(f"Average: {avg_cases:.2f}")
+```
+
+Then sanity-check against the file you opened: the largest count, 9,914, is the University of Florida's row, and the smallest really is 0. A zero looks odd, but the NYT's notes on the data say a college that reported zero cases is listed with a zero, and a college that didn't report is left blank. So these numbers hold up.
+
+**The follow-up.** The next question:
+
+> That worked. Now I want the total number of COVID-19 cases at the University of Cincinnati. Write the code for that.
+
+The reply's main code:
+
+```python
+uc = colleges[colleges["college"] == "University of Cincinnati"]
+total_cases = uc["cases"].sum()
+print(f"Total cases at University of Cincinnati: {total_cases}")
+```
+
+The first line is new. It keeps only the rows where the `college` column equals `"University of Cincinnati"`, and the [next lesson, Subsetting Data](subsetting-data.qmd#filtering-rows), explains how. The reply then added a "combined total":
+
+> The `cases` column covers 2020 cases and `cases_2021` covers 2021. For a combined total, use:
+>
+> ```python
+> total_all = uc["cases"].sum() + uc["cases_2021"].sum()
+> ```
+
+**The second check.** Run both:
+
+```{python}
+#| label: ai-check-uc
+uc = colleges[colleges["college"] == "University of Cincinnati"]
+print(uc["cases"].sum())
+print(uc["cases"].sum() + uc["cases_2021"].sum())
+```
+
+Two answers, 3,288 and 4,737. Your spreadsheet shows the University of Cincinnati's row with 3,288 in `cases` and 1,449 in `cases_2021`, so the code read the right row. The question is which total is right, and the code can't tell you. The data's documentation can. The [NYT's notes](https://github.com/nytimes/covid-19-data/tree/master/colleges) define `cases` as the total "since the beginning of the pandemic" and `cases_2021` as the cases "since Jan. 1, 2021 only". The 2021 cases are already inside `cases`, so adding them counts them twice.
+
+**The fix.** Quote the definitions back:
+
+> The first part gave 3288. But the README for the New York Times data says cases is "the total number of reported Covid-19 cases ... since the beginning of the pandemic" and cases_2021 is "newly reported Covid-19 cases since Jan. 1, 2021 only." So is adding them together right?
+
+The reply, recorded from the same conversation, agreed it was wrong, and that its own description of the two columns had been wrong too: 3,288 is the total, and 2021's 1,449 cases are part of it. It suggested subtracting instead to split the total, `3288 - 1449` cases before 2021.
+
+The code ran both times. The mistake was in what the assistant assumed the columns meant, and only the data's documentation could catch it.
+
+::: {.callout-note title="My take"}
+Before I add, subtract or average columns, I read what each one means in the data's documentation. Column names are short and easy to misread: `cases` and `cases_2021` look like two years side by side, and they aren't.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `homes['price']` give you?
+
+   - [x] A Series, labeled by the DataFrame's index
+   - [ ] A DataFrame with one column
+   - [ ] A plain Python list of prices
+   - [ ] The first price in the column
+
+   One column comes out as a Series: the column's values, labeled by the DataFrame's index. Its last line shows `Name: price`.
+
+2. What are the labels of the Series that `homes.loc[0]` gives back?
+
+   - [x] The column names
+   - [ ] The numbers 0 to 5
+   - [ ] The house IDs
+   - [ ] It has no labels
+
+   A row holds one value from each column, so each value is labeled with its column's name.
+
+3. A DataFrame has 6 rows and 5 columns. What is the `.shape` of one of its columns?
+
+   - [x] `(6,)`
+   - [ ] `(6, 1)`
+   - [ ] `(1, 6)`
+   - [ ] `(5,)`
+
+   A column has one value per row, and a Series has one dimension, so its shape is a tuple with one number: the number of rows.
+
+4. You run `homes.set_index('pid')` on its own line. What is `homes.index` afterwards?
+
+   - [x] Still the numbers 0 to 5
+   - [ ] The house IDs
+   - [ ] The neighborhoods
+   - [ ] An empty index
+
+   `.set_index()` gives back a new DataFrame and leaves the original alone. Write `homes = homes.set_index('pid')` to keep it.
+
+5. What does `homes['price'].idxmax()` give?
+
+   - [x] The index label of the row with the highest price
+   - [ ] The highest price
+   - [ ] The position of the price column
+   - [ ] The number of prices
+
+   `.max()` gives the largest value; `.idxmax()` gives its label, because the index travels with the values.
+
+6. An assistant adds the `cases` and `cases_2021` columns to get a college's total. The data's notes say `cases` counts every case since the pandemic began. What's wrong?
+
+   - [x] The 2021 cases are counted twice
+   - [ ] Nothing: two years added make a total
+   - [ ] `.sum()` can't add two Series
+   - [ ] The 2020 cases are left out
+
+   `cases` already includes 2021, so adding `cases_2021` counts those cases a second time. The code ran fine; the meaning of the columns was the problem.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this site's `data/` folder, so exercises 2 to 5 read the airports file by its GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/airports.csv`. It lists 1,458 U.S. airports, with each one's FAA code (`faa`), name and altitude in feet (`alt`).
+
+1. **Build a DataFrame.** Import pandas as `pd`. A campus café counted its visitors for a week. Make a DataFrame called `cafe` from a dictionary with two columns: `day`, holding `'Mon'` to `'Fri'`, and `visitors`, holding 33, 64, 77, 22 and 51. Print its shape, its column names and its index.
+2. **Look at the parts.** Load the airports file into a DataFrame called `airports`. How many rows and columns does it have, what are its column names, and what kind of index did pandas give it?
+3. **A column is a Series.** Pull out the `alt` column of `airports`. Print its type, its shape and its dtype.
+4. **A row by its label.** Get the row of `airports` labeled 0. Which airport is it, and what are the labels of the Series you got back? Then make `faa` the index, saving the result back to `airports`, and get the row labeled `'4G0'`. What's that airport's name?
+5. **Summarize a column.** Using `airports` with `faa` as its index, find the lowest, highest and average altitude, and use `.idxmax()` to find the FAA code of the highest airport.
+
+::: {.notebook-only}
+::: {.answer}
+```python
 import pandas as pd
 
-url = "https://raw.githubusercontent.com/nytimes/covid-19-data/master/colleges/colleges.csv"
-covid = pd.read_csv(url)
-covid.head()
+cafe = pd.DataFrame({
+    'day': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    'visitors': [33, 64, 77, 22, 51],
+})
+print(cafe.shape)     # (5, 2)
+print(cafe.columns)   # day, visitors
+print(cafe.index)     # RangeIndex(start=0, stop=5, step=1)
 ```
 :::
 
-::: {.callout collapse="true"}
-## Step 2: Working with the data
-
-1. What is the current shape of the DataFrame? How many rows and columns does it have?
-2. Use `.info()` to inspect the column names and data types. Are any of them unexpected?
-3. Select the column containing cumulative cases (`cases`) and check its type and structure. Is it a Series or a DataFrame?
-4. Try the following `covid['cases'].sum()`. What does this output represent? Try some other summary statistics. We'll cover more summary statistics and aggregation methods in the next few chapters.
-  
+::: {.answer}
+```python
+airports = pd.read_csv('data/airports.csv')
+print(airports.shape)     # (1458, 8)
+print(airports.columns)
+print(airports.index)     # RangeIndex(start=0, stop=1458, step=1)
+```
 :::
 
-::: {.callout collapse="true"}
-## Step 3: Set and reset the index
-
-1. What kind of index does the full `covid` DataFrame currently use?
-2. Would any of the existing columns make a better index? If so, which one and why?
-3. Set the `ipeds_id` column as the new index.
-4. Use `.loc[]` to look up the row for where `ipeds_id` equals `201885` and report:
-   * Which university is this?
-   * What is the total number of cases?
-5. Reset the index back to its original form.
+::: {.answer}
+```python
+altitudes = airports['alt']
+print(type(altitudes))    # a Series
+print(altitudes.shape)    # (1458,)
+print(altitudes.dtype)    # int64
+```
 :::
+
+::: {.answer}
+```python
+print(airports.loc[0])    # Lansdowne Airport; its labels are the column names
+
+airports = airports.set_index('faa')
+print(airports.loc['4G0'])   # Pittsburgh-Monroeville Airport
+```
+:::
+
+::: {.answer}
+```python
+altitudes = airports['alt']
+print(altitudes.min(), altitudes.max())   # -54 9078
+print(altitudes.mean())                   # 1001.4156378600823
+print(altitudes.idxmax())                 # TEX, Telluride
+```
+
+The lowest altitude is below sea level. With `faa` as the index, `.idxmax()` answers with an FAA code instead of a row number.
+:::
+:::
+
+Once your summaries work, hand a bigger one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: cases in 2021"}
+Ask your AI assistant for code that loads the colleges data from `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv` and finds the minimum, maximum and average of the `cases_2021` column, plus the name of the college with the most 2021 cases. Run what it gives you in Colab, then check it against the file opened in a spreadsheet:
+
+- [ ] The maximum is 3,158, at the University of Florida.
+- [ ] The minimum is 0.
+- [ ] The average is about 168.1.
+- [ ] `colleges['cases_2021'].count()` gives 1,611, not 1,948: 337 colleges have no 2021 count.
+
+The last check is the one to understand. pandas skips the blank cells, so the average is over the 1,611 colleges that reported a 2021 count. A spreadsheet's `AVERAGE` skips blanks too. Ask the assistant what the blanks mean, then check its answer against the NYT's notes on the data: a blank means the college didn't report, which isn't the same as zero cases.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv')
+cases_2021 = colleges['cases_2021']
+
+print(cases_2021.min(), cases_2021.max())   # 0.0 3158.0
+print(cases_2021.mean())                    # 168.11111111111111
+print(cases_2021.count(), len(cases_2021))  # 1611 1948
+print(colleges.loc[cases_2021.idxmax(), 'college'])   # University of Florida
+```
+
+The values print as decimals (`3158.0`) because the column has blanks, and a blank (`NaN`) is a float, as in [Importing Data](importing-data.qmd#checking-what-pandas-guessed). `.loc[label, 'college']` picks one value from a row; [Subsetting Data](subsetting-data.qmd) covers it.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"`homes.set_index('pid')` changes `homes`."* It gives back a new DataFrame and leaves the original alone. Save it with `homes = homes.set_index('pid')`.
+- *"`.loc[0]` gets the first row."* It gets the row labeled 0. With the RangeIndex those are the same, but after `.set_index()` there may be no label 0 at all, and [Subsetting Data](subsetting-data.qmd#rows-by-label-or-position) shows how they come apart.
+- *"Code that runs gave the right number."* The assistant's combined total ran without an error and counted 1,449 cases twice. Check what each column means before you combine them.
+
+## Going deeper
+
+- **[Subsetting Data](subsetting-data.qmd)**: the next lesson, on picking out the rows and columns you need, including the filter the assistant used for the University of Cincinnati.
+- **[Importing Data](importing-data.qmd)**: loading files into DataFrames, and [checking what pandas guessed](importing-data.qmd#checking-what-pandas-guessed) about each column's type.
+- **[Introduction to Data Structures](data-structures.qmd)**: lists and dictionaries, the two structures a Series behaves like.
+- **[pandas: Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html)**: the official guide to Series, DataFrames and how they line up values by index.
+
+## Sources
+
+- [pandas user guide: Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html): Series and DataFrames, building a DataFrame from a dictionary, the index, and dtypes, read 2026-11-30.
+- [pandas API reference: DataFrame.set_index](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_index.html): returns a new DataFrame unless `inplace=True`, read 2026-11-29.
+- [New York Times COVID-19 data: colleges](https://github.com/nytimes/covid-19-data/tree/master/colleges): the source of `data/colleges.csv`, which matches the NYT file byte for byte; the definitions of `cases` and `cases_2021`, and that a college that reported zero cases is listed as zero while one that didn't report is left blank, read 2026-11-30.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

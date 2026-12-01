@@ -18,6 +18,9 @@ The lesson is the single source. The notebook gets:
 - the AI challenge with its checklist and an empty code cell;
 - a closing cell pointing to the lesson's Check yourself quiz.
 
+A {python} chunk labelled `site-only` (or `site-only-<name>`) is render setup for
+the website, such as `%xmode Minimal`, and is left out of the notebook.
+
 Widgets are pointed to with a link, since they only run on the site. The
 website drops notebook-only blocks (filters/notebook-only.lua).
 
@@ -41,7 +44,26 @@ WIDGET_NAMES = {
     "expand-cards": "set of cards with examples",
     "run-order": "run-order explorer",
     "markdown-practice": "Markdown practice box",
+    "dataframe-explorer": "DataFrame explorer",
+    "subset-explorer": "subsetting explorer",
 }
+
+
+def repo_data(text):
+    """Point 'data/<file>' at GitHub when that file is in the repo's data/ folder.
+
+    Lessons read data from the repo root; a notebook in Colab has no repo, so it
+    reads the same file from GitHub instead.
+    """
+    return re.sub(r"""(['"])data/([\w./-]+)\1""",
+                  lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
+                  if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
+
+
+def site_only(opts):
+    """True for a chunk labelled site-only (or site-only-<name>): render setup the notebook leaves out."""
+    label = re.search(r"^#\|\s*label:\s*(\S+)\s*$", opts, re.M)
+    return bool(label) and re.fullmatch(r"site-only(-[\w-]+)?", label.group(1)) is not None
 
 
 # ---------- parsing ----------
@@ -165,6 +187,7 @@ class Builder:
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
     def code(self, text, raises=False):
+        text = repo_data(text)
         # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
         meta = {"tags": ["raises-exception"]} if raises else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
@@ -174,7 +197,7 @@ class Builder:
         parts = []
         for b in blocks:
             if b[0] == "fence":
-                parts.append("```python\n" + b[2] + "\n```")
+                parts.append("```python\n" + repo_data(b[2]) + "\n```")   # answers get pasted into cells
             elif b[0] == "para":
                 parts.append(self.md_text(b[1]))
             elif b[0] == "list":
@@ -248,6 +271,8 @@ class Builder:
                 self.md(f"```{b[1] or 'python'}\n" + b[2] + "\n```")
             elif kind == "para":
                 prev_para = b[1]
+            elif kind == "chunk" and site_only(b[2]):
+                continue
             elif kind == "chunk":
                 if prev_para:
                     self.md(self.md_text(prev_para))
