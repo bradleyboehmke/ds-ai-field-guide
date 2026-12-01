@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-30",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport pandas as pd\n\ncolleges = pd.read_csv('data/colleges.csv')\n\nlowest_10 = (\n    colleges\n    .groupby('state')['cases_2021']\n    .sum()\n    .sort_values()\n    .head(10)\n)\n\nlowest_10\n```\n\n- `groupby('state')['cases_2021']` makes one group of 2021 case counts per state.\n- `.sum()` totals each group and returns a Series indexed by state.\n- `.sort_values()` sorts ascending, so the smallest totals come first.\n- `.head(10)` keeps the first 10 rows, which are the 10 lowest. `.nsmallest(10)` does the same in one step.\n\nI haven't run this against your file, so I can't tell you which states come out lowest. Two things to check when you do:\n\n1. **Missing values:** If a state's colleges all have a missing `cases_2021`, `sum()` treats the missing values as 0. That state would show up at the bottom with 0 cases, even though the data is really missing. To get `NaN` for those states, use `.sum(min_count=1)`. You can also check with `colleges['cases_2021'].isna().sum()`.\n2. **Number of colleges:** A state with only a few colleges will tend to have a low total. If you want to compare states fairly, also look at the average per college (`.mean()`) or count the colleges per state (`.size()`)."
+}
