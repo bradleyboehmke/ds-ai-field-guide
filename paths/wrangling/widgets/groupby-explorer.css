@@ -1,0 +1,59 @@
+/* Groupby explorer (widgets/groupby-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Groups are tinted
+   orange, green, pink and grey, the lesson's illustration colours. */
+.groupby-explorer {
+  --gbe-g0: 232, 89, 12;
+  --gbe-g1: 25, 135, 84;
+  --gbe-g2: 214, 51, 108;
+  --gbe-g3: 134, 142, 150;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.groupby-explorer .gbe-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.groupby-explorer .gbe-hint { font-size: .82rem; color: var(--bs-secondary-color); margin: 0 0 .4rem; }
+.groupby-explorer .gbe-bar .gbe-hint { margin: 0; min-width: 4.6rem; }
+.groupby-explorer button {
+  font: inherit; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+  font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+}
+.groupby-explorer button:hover,
+.groupby-explorer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.groupby-explorer button.gbe-on { border-color: var(--bs-primary); background: rgba(13, 110, 253, .12); }
+.groupby-explorer .gbe-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .8rem; }
+.groupby-explorer .gbe-table { overflow-x: auto; }
+.groupby-explorer table { border-collapse: collapse; font-size: .82rem; width: 100%; }
+.groupby-explorer th,
+.groupby-explorer td { padding: .12rem .45rem; border-bottom: 1px solid var(--bs-border-color); text-align: left; white-space: nowrap; }
+.groupby-explorer th { font-weight: 600; }
+.groupby-explorer td.gbe-col,
+.groupby-explorer th.gbe-col { font-weight: 700; }
+.groupby-explorer th.gbe-key { text-decoration: underline; text-underline-offset: 3px; }
+.groupby-explorer .gbe-label { color: var(--bs-secondary-color); font-weight: 400; }
+.groupby-explorer tr.gbe-g0 td, .groupby-explorer tr.gbe-g0 th { background: rgba(var(--gbe-g0), .14); }
+.groupby-explorer tr.gbe-g1 td, .groupby-explorer tr.gbe-g1 th { background: rgba(var(--gbe-g1), .14); }
+.groupby-explorer tr.gbe-g2 td, .groupby-explorer tr.gbe-g2 th { background: rgba(var(--gbe-g2), .14); }
+.groupby-explorer tr.gbe-g3 td, .groupby-explorer tr.gbe-g3 th { background: rgba(var(--gbe-g3), .18); }
+.groupby-explorer .gbe-group {
+  display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline;
+  border-left: 4px solid rgb(var(--gbe-g3)); border-radius: 4px;
+  padding: .3rem .6rem; margin-bottom: .4rem; font-size: .82rem;
+  background: rgba(var(--gbe-g3), .08);
+}
+.groupby-explorer .gbe-group.gbe-g0 { border-left-color: rgb(var(--gbe-g0)); background: rgba(var(--gbe-g0), .1); }
+.groupby-explorer .gbe-group.gbe-g1 { border-left-color: rgb(var(--gbe-g1)); background: rgba(var(--gbe-g1), .1); }
+.groupby-explorer .gbe-group.gbe-g2 { border-left-color: rgb(var(--gbe-g2)); background: rgba(var(--gbe-g2), .1); }
+.groupby-explorer .gbe-key-chip { font-weight: 600; }
+.groupby-explorer .gbe-vals { font-family: var(--bs-font-monospace, monospace); color: var(--bs-secondary-color); }
+.groupby-explorer .gbe-result { font-family: var(--bs-font-monospace, monospace); font-weight: 700; margin-left: auto; }
+.groupby-explorer .gbe-out { margin-top: .8rem; }
+.groupby-explorer .gbe-code,
+.groupby-explorer .gbe-repr { margin: 0 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; }
+.groupby-explorer .gbe-code { background: rgba(134, 142, 150, .12); }
+.groupby-explorer .gbe-repr { background: transparent; border: 1px solid var(--bs-border-color); margin-bottom: 0; }
+@media (max-width: 640px) {
+  .groupby-explorer .gbe-body { grid-template-columns: minmax(0, 1fr); }
+}
