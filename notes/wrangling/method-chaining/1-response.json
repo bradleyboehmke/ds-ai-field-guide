@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-30",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\ntop_manufacturers = (\n    planes\n    .groupby('manufacturer')\n    .size()\n    .reset_index(name='n_planes')\n    .assign(share=lambda df: df['n_planes'] / df['n_planes'].sum())\n    .nlargest(5, 'n_planes')\n)\ntop_manufacturers\n```\n\nEach step does one job:\n\n- `.groupby('manufacturer').size()` counts the rows (planes) in each manufacturer group.\n- `.reset_index(name='n_planes')` turns that result into a DataFrame with `manufacturer` and `n_planes` columns.\n- `.assign(share=lambda df: ...)` adds the share column. The `lambda` receives the DataFrame as it is at that point in the chain, so `df['n_planes'].sum()` is the total across all manufacturers. You need this because the chain has no variable name to refer to the intermediate result.\n- `.nlargest(5, 'n_planes')` keeps the 5 rows with the largest counts, sorted from largest to smallest.\n\nI haven't run this against your data, so I can't tell you which manufacturers come out on top.\n\n- **Missing values:** `groupby` drops rows where `manufacturer` is missing. The share is therefore a fraction of planes with a known manufacturer, not of all rows. If you want missing values counted in the denominator, use `.groupby('manufacturer', dropna=False)`. A missing manufacturer then shows up as its own group.\n- **Ties:** if several manufacturers tie for 5th place, `nlargest` keeps only the first one it finds. Pass `keep='all'` to keep every tied row.\n\nA shorter version uses `value_counts`, which counts and sorts in one step:\n\n```python\n(\n    planes['manufacturer']\n    .value_counts()\n    .reset_index(name='n_planes')\n    .assign(share=lambda df: df['n_planes'] / df['n_planes'].sum())\n    .head(5)\n)\n```"
+}
