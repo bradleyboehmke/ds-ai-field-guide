@@ -47,6 +47,7 @@ WIDGET_NAMES = {
     "dataframe-explorer": "DataFrame explorer",
     "subset-explorer": "subsetting explorer",
     "groupby-explorer": "groupby explorer",
+    "missing-explorer": "missing-values explorer",
 }
 
 

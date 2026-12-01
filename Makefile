@@ -40,6 +40,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/dataframe_reference.py tests/widgets/dataframe-explorer.cases.json > tests/widgets/dataframe-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/subset_reference.py tests/widgets/subset-explorer.cases.json > tests/widgets/subset-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/groupby_reference.py tests/widgets/groupby-explorer.cases.json > tests/widgets/groupby-explorer.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/missing_reference.py tests/widgets/missing-explorer.cases.json > tests/widgets/missing-explorer.expected.json
 
 preview:
 	quarto preview
