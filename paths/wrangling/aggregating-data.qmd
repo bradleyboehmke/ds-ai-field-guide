@@ -180,6 +180,8 @@ homes.groupby('neighborhood').agg(
 
 **Getting the groups back as a column.** The neighborhoods are the index of the result, not a column. That's handy for looking a group up with `.loc`, as in [Deeper Dive on DataFrames](dataframes.qmd#the-index). When you want them as an ordinary column, to save to a file or join to another table, add `.reset_index()` at the end, or write `.groupby('neighborhood', as_index=False)`.
 
+**One value per row instead.** Swap `.agg('median')` for `.transform('median')` and pandas gives every row its own group's result, so the output has as many rows as the input. That's what [Manipulating Data](manipulating-data.qmd) used to fill each house's missing value with its neighborhood's median.
+
 ::: {.notebook-only}
 **Try it:** change `'mean'` to `'max'` and `'price'` to `'sqft'` in the first cell. Which neighborhood has the biggest house?
 
