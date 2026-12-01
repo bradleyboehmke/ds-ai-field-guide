@@ -1,6 +1,6 @@
 ---
 title: "Manipulating Data"
-description: "Rename columns, create and remove variables, replace values, and handle missing data."
+description: "Rename columns, create and change columns with arithmetic, replace values, and handle missing data."
 tier: "core"
 stage: 4
 order: 1
@@ -9,669 +9,638 @@ prerequisites:
     href: subsetting-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/manipulating-data.ipynb"
+resources:
+  - widgets/missing-explorer.js
+  - widgets/missing-explorer.css
 ---
 
-> *“During the course of doing data analysis and modeling, a significant amount of time is spent on data preparation: loading, cleaning, transforming, and rearranging. Such tasks are often reported to take up 80% or more of an analyst's time.”*
-> — Wes McKinney, creator of Pandas, in *Python for Data Analysis*
-
-In our previous chapter, we explored how to access, index, and subset data from a `pandas` DataFrame. These are essential skills for understanding and navigating real-world datasets. Now we take the next step: learning how to **manipulate** data.
-
-As a data analyst or scientist, you will spend much of your time transforming raw data into something clean, interpretable, and analysis-ready. This chapter provides the foundation for doing just that. You’ll learn to rename columns, create new variables, deal with missing values, and apply functions to your data — all of which are fundamental skills in the data science workflow.
-
-By the end of this chapter, you will be able to:
-
-* Rename and reformat column names
-* Perform arithmetic operations on columns
-* Add, drop, and overwrite columns in a DataFrame
-* Handle missing values using identification and imputation techniques
-* Apply custom functions to DataFrame columns using `.apply()` and `.map()`
-
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/manipulating-data.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Manipulating Data Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/manipulating-data.ipynb).
+::: {.callout-tip title="In short"}
+Manipulating data means reshaping a table's contents so it's ready to analyze: renaming columns, making new columns from old ones, recoding values, and dealing with missing ones. Column arithmetic such as `ames['saleprice'] / 1000` runs on every row at once, and `df['new'] = ...` stores the result as a column. Methods such as `.rename()`, `.replace()` and `.fillna()` hand back a new table, so you assign the result to keep it. The hard part is missing values: a `NaN` can mean "this house has no pool" or "nobody wrote it down", and only the data's documentation tells you which.
 :::
 
-### The Ames Housing Data
+## Renaming columns
 
-You first encountered the [**Ames Housing** dataset](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) back in [Importing Data](importing-data.qmd#checking-what-pandas-guessed), where you loaded the raw data for the Ames, Iowa housing market and kept its `PID` IDs as text. In this chapter, we’ll return to the Ames data as our primary example to learn how to manipulate and prepare real-world data for analysis.
-
-Before diving into the new concepts, take a few minutes to reacquaint yourself with the data:
-
-* How many **observations** are included?
-* What **variables** (columns) are present, and what kinds of information do they represent?
-* Can you spot any **potential issues** — such as inconsistent naming, unclear variable descriptions, or missing values — that might need to be addressed?
-
-Let’s begin by loading the dataset and inspecting the first few rows:
+Real files rarely come with names you'd choose. This lesson uses the [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) you met in [Importing Data](importing-data.qmd): one row per home sold in Ames, Iowa, from 2006 to 2010, with 82 columns describing each one. Its [entry on the Datasets page](../../resources/datasets.qmd#ames-housing) has a preview and a download link.
 
 ```{python}
-#| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
-```
-
-```{python}
+#| label: load-ames
 import pandas as pd
 
-ames = pd.read_csv('../data/ames_raw.csv')
-ames.head()
+ames = pd.read_csv('data/ames_raw.csv')
+ames.shape
 ```
 
-We'll use this dataset throughout the chapter to demonstrate how to rename columns, compute new variables, handle missing data, and apply transformations — all crucial steps in cleaning and preparing data for analysis and modeling.
-
-
-## Renaming Columns
-
-One of the first things you'll often do when working with a new dataset is **clean up the column names**. Column names might contain spaces, inconsistent capitalization, or other formatting quirks that make them harder to work with in code. In this section, we'll walk through a few ways to rename columns in a DataFrame using the Ames Housing dataset.
-
-Let’s start by looking at the current column names:
-
-```{python}
-ames.columns
-```
-
-You might notice that some of these column names contain spaces or uppercase letters, such as `"MS SubClass"` and `"MS Zoning"`. These formatting issues can be inconvenient when writing code — especially if you're trying to access a column using dot notation (e.g., `df.column_name`) or when using string methods.
-
-### Renaming Specific Columns
-
-We can rename one or more columns using the `.rename()` method. This method accepts a dictionary where the keys are the original column names and the values are the new names you'd like to assign.
-
-```{python}
-ames.rename(columns={'MS SubClass': 'ms_subclass', 'MS Zoning': 'ms_zoning'})
-```
-
-This command runs without error; and if we check out our data (below) nothing seems different. Why?
-
-```{python}
-ames.head(3)
-```
-
-That’s because `.rename()` returns a new DataFrame with the updated names, but it **does not modify the original DataFrame unless you explicitly tell it to**.
-
-There are two common ways to make these changes permanent:
-
-1. Use the `inplace=True` argument
-2. Reassign the modified DataFrame to the same variable
-
-The Pandas development team recommends the second approach (reassigning) for most use cases, as it leads to clearer and more predictable code.
-
-```{python}
-ames = ames.rename(columns={'MS SubClass': 'ms_subclass', 'MS Zoning': 'ms_zoning'})
-ames.head()
-```
-
-::: {.callout-warning}
-Always include `columns=` when using `.rename()`. If you don’t, Pandas will assume you are renaming **index** values instead of column names — and it won’t raise a warning or error if you make this mistake.
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
 :::
 
-
-### Renaming Many Columns at Once
-
-Using `.rename()` works well for renaming one or two columns. But if you want to rename **many** columns — such as applying a consistent format across the entire DataFrame — it's more efficient to use the `.columns` attribute and vectorized string methods.
-
-Pandas provides powerful tools for working with strings through the `.str` accessor. For example, we can convert all column names to lowercase like this:
+Look at a few of the names:
 
 ```{python}
-ames.columns.str.lower()
+#| label: some-names
+ames.columns[:8]
 ```
 
-Or, we can chain multiple string methods together to standardize our column names — converting them to lowercase and replacing all spaces with underscores:
+Names like `'MS SubClass'` have capitals and spaces. They work in brackets, but they're easy to mistype, and a space means you can never use the shorter `ames.MS SubClass` form.
+
+To rename one or two columns, pass `.rename()` a dictionary from old names to new names, with `columns=` in front:
 
 ```{python}
-ames.columns = ames.columns.str.lower().str.replace(" ", "_")
-ames.head()
+#| label: rename-once
+ames.rename(columns={'SalePrice': 'price'}).columns[-3:]
 ```
 
-This makes your column names easier to type, more consistent, and less prone to errors in your code.
+That printed `price`. Now look at `ames` itself:
 
-::: {.callout-tip}
-You can explore other string operations that work with `.str` by checking out the [Pandas string methods documentation](https://pandas.pydata.org/docs/user_guide/text.html#string-methods).
-:::
+```{python}
+#| label: rename-not-kept
+ames.columns[-3:]
+```
 
-{{< video https://www.youtube.com/embed/jPWBtOIh6\_8?si=Bxro1M4gKIC6dhVE >}}
+It still says `SalePrice`. `.rename()` built a new DataFrame with the new name and gave it back, but nothing kept it, and `ames` still points at the original. Most DataFrame methods work this way. To keep the change, assign the result back to the name:
 
-### Knowledge Check
+![](images/manipulating-data-reassign.svg){fig-alt="Left: ames.rename(columns={'SalePrice': 'price'}) builds a new DataFrame with the column renamed, but the name ames still points at the original table, which still has SalePrice, and the new table is thrown away. Right: ames = ames.rename(columns={'SalePrice': 'price'}) builds the same new table and moves the name ames onto it."}
 
-::: {.callout}
-## Try This!
+This is the same idea as [variables as labels](python-basics.qmd#variables) in Python Basics: `ames =` moves the label onto the new table.
 
-Let’s practice cleaning up messy column names using the techniques from this section. Below is a small example dataset with inconsistent column names:
+Leave out `columns=` and pandas assumes you mean the row labels, the index. No row is labeled `'SalePrice'`, so nothing changes, and there's no error:
+
+```{python}
+#| label: rename-no-columns
+ames.rename({'SalePrice': 'price'}).columns[-3:]
+```
+
+Renaming one at a time is fine for a few columns. To fix all 82, change the whole `.columns` list at once. The `.str` accessor applies a string method, like the ones in [Python Basics](python-basics.qmd), to every name:
+
+```{python}
+#| label: clean-names
+ames.columns = ames.columns.str.lower().str.replace(' ', '_')
+ames.columns[:8]
+```
+
+`.str.lower()` lowers every name, then `.str.replace(' ', '_')` swaps each space for an underscore. Assigning to `ames.columns` changes `ames` directly, so there's no `ames =` this time. Every name is now lowercase with underscores, with one leftover: `'Year Remod/Add'` became `'year_remod/add'`, since the line only replaced spaces. Read the new names after a cleanup like this, because a rule you wrote for spaces won't catch a slash or a hyphen.
+
+Prefer video? This short video walks through renaming columns.
+
+{{< video https://www.youtube.com/embed/jPWBtOIh6_8?si=Bxro1M4gKIC6dhVE >}}
+
+::: {.notebook-only}
+**Try it:** run `ames.rename(columns={'saleprice': 'price'})` on its own, then run `ames.columns[-3:]`. Did `ames` change?
+
+**Your turn:** rename `year_remod/add` to `year_remod` and keep the change. Check it with `'year_remod' in ames.columns`.
 
 ```python
-import pandas as pd
-
-data = pd.DataFrame({
-    'First Name': ['Alice', 'Bob', 'Charlie'],
-    'Last-Name': ['Smith', 'Jones', 'Brown'],
-    'AGE ': [25, 30, 22],
-    'Email Address': ['alice@example.com', 'bob@example.com', 'charlie@example.com']
-})
+# Your code here
 ```
 
-Your task:
-
-1. **Print the current column names.** What formatting issues do you see?
-2. **Clean the column names** by doing the following:
-   * Convert all column names to lowercase
-   * Replace any spaces or hyphens with underscores
-   * Strip any leading or trailing whitespace
-3. **Assign the cleaned column names back to the DataFrame.**
-4. **Print the updated column names** and confirm the changes.
-
-*Hint:* `.columns.str.lower()`, `.str.replace()`, and `.str.strip()` will come in handy here!
-
-:::
-
-
-## Performing Calculations with Columns
-
-Once your data is loaded and your columns are cleaned up, the next common task is to **perform calculations on your data**. This might include creating new variables, transforming existing values, or applying arithmetic operations across columns.
-
-Let’s begin by focusing on the `saleprice` column in the Ames Housing dataset. This column records the sale price of each home in dollars. For example:
-
-```{python}
-sale_price = ames['saleprice']
-sale_price
-```
-
-These numbers are fairly large — often six digits long. In many analyses or visualizations, it can be helpful to express values in **thousands of dollars** instead of raw dollar amounts.
-
-To convert the sale price to thousands, we simply divide each value by 1,000:
-
-```{python}
-sale_price_k = sale_price / 1000
-sale_price_k
-```
-
-This results in a new `Series` where each home’s price is now shown in thousands. For instance, a home that originally sold for `$215,000` is now shown as `215.0`.
-
-At this point, `sale_price_k` is a new object that exists separately from the `ames` DataFrame. In the next section, we’ll learn how to add this new variable as a column in our DataFrame so we can use it in further analysis.
-
-## Adding and Removing Columns
-
-Once you’ve created a new variable — like `sale_price_k` in the previous section — you’ll often want to **add it to your existing DataFrame** so it becomes part of the dataset you’re working with.
-
-### Adding Columns
-
-In `pandas`, you can add a new column to a DataFrame using assignment syntax:
-
+::: {.answer}
 ```python
-# example syntax
-df['new_column_name'] = new_column_series
+ames = ames.rename(columns={'year_remod/add': 'year_remod'})
+'year_remod' in ames.columns   # True
 ```
-
-Let’s add the `sale_price_k` series (which represents sale prices in thousands) to the `ames` DataFrame:
-
-```{python}
-ames['sale_price_k'] = sale_price_k
-ames.head()
-```
-
-Now, you’ll see that a new column called `"sale_price_k"` appears at the end of the DataFrame.
-
-::: {.callout-note}
-Notice how the column name (`'sale_price_k'`) is placed in quotes inside the brackets on the left-hand side, while the `Series` providing the data goes on the right-hand side without quotes or brackets.
+:::
 :::
 
-This entire process can be done in a single step, without creating an intermediate variable:
+## Creating and changing columns
+
+Sale prices run to six digits. To show them in thousands of dollars, divide the column by 1,000:
 
 ```{python}
-ames['sale_price_k'] = ames['saleprice'] / 1000
+#| label: price-k
+(ames['saleprice'] / 1000).head(3)
 ```
 
-This kind of operation is common in data science. What we’re doing here is applying **vectorized math** — performing arithmetic between a `Series` (a vector of values) and a scalar (a single constant value).
+There's no loop. Arithmetic between a column and a single number runs on every value at once, and gives back a new Series with the same row labels. This is called **vectorized** arithmetic, and it works with `+`, `-`, `*`, `/`, `**` and the rest of the operators from [Python Basics](python-basics.qmd#values-and-types).
 
-Here are a few more examples:
+Arithmetic between two columns works row by row. Price per square foot of living area divides each home's price by that same home's `gr_liv_area`:
 
-```{python}
-# Subtracting a scalar from a Series
-(ames['saleprice'] - 12).head()
-```
+![](images/manipulating-data-vectorized.svg){fig-alt="Left: a column and a single number. ames['saleprice'] / 1000 divides every value by the same 1000: 215000 becomes 215.0, 105000 becomes 105.0, 172000 becomes 172.0. Right: two columns. ames['saleprice'] / ames['gr_liv_area'] pairs the values row by row: 215000 / 1656 is 129.83, 105000 / 896 is 117.19, 172000 / 1329 is 129.42."}
 
-```{python}
-# Multiplying a Series by a scalar
-(ames['saleprice'] * 10).head()
-```
+pandas pairs the values by row label, not by position. In one DataFrame the labels always line up, so you can think of it as "same row".
+
+To keep a result, assign it to a column name in brackets. A new name adds a column at the end:
 
 ```{python}
-# Raising a Series to a power
-(ames['saleprice'] ** 2).head()
-```
-
-Vectorized operations like these are fast, efficient, and more readable than writing explicit loops.
-
-### Removing Columns
-
-Just as easily as we can add columns, we can also remove them. This is helpful when a column is no longer needed or was created only temporarily.
-
-To drop one or more columns from a DataFrame, use the `.drop()` method with the `columns=` argument:
-
-```{python}
-ames = ames.drop(columns=['order', 'sale_price_k'])
-ames.head()
-```
-
-This removes the `"order"` and `"sale_price_k"` columns from the DataFrame. Remember that most `pandas` methods return a **new** DataFrame by default, so you’ll need to reassign the result back to `ames` (or another variable) to make the change permanent.
-
-
-### Knowledge check
-
-::: {.callout}
-## Create a `utility_space` variable
-
-1. Create a new column `utility_space` that is 1/5 of the above ground living space (`gr_liv_area`). 
-2. You will get fractional output with step #1. See if you can figure out how to round this output to the nearest integer.
-3. Now remove this column from your DataFrame
-
-{{< video https://www.youtube.com/embed/9ZKoOjCnxhc?si=KGWb3l9HjvBWjCf2 >}}
-:::
-
-## Overwriting columns
-
-
-What if we discovered a systematic error in our data? Perhaps we find out that the "lot_area" column is not entirely accurate because the recording process includes an extra 50 square feet for every property. We could create a new column, "real_lot_area" but we're not going to need the original "lot_area" column, and leaving it could cause confusion for others looking at our data.
-
-A better solution would be to replace the original column with the new, recalculated, values. We can do so using the same syntax as for creating a new column.
-
-```{python}
-# Subtract 50 from lot area, and then overwrite the original data.
-ames['lot_area'] = ames['lot_area'] - 50
-ames.head()
-```
-
-
-## Calculating with Multiple Columns
-
-Up to this point, we’ve focused on performing calculations between a **column (Series)** and a **scalar** — for example, dividing every value in `saleprice` by 1,000. But `pandas` also allows you to perform operations **between columns** — this is known as **vector-vector arithmetic**.
-
-Let’s look at an example where we calculate a new metric: **price per square foot**. We can compute this by dividing the sale price of each home by its above-ground living area (`gr_liv_area`):
-
-```{python}
-price_per_sqft = ames['saleprice'] / ames['gr_liv_area']
-price_per_sqft.head()
-```
-
-Now that we’ve computed the new values, let’s add them to our DataFrame as a new column:
-
-```{python}
-ames['price_per_sqft'] = price_per_sqft
-ames.head()
-```
-
-As before, you could write this as a one-liner:
-
-```{python}
+#| label: add-column
 ames['price_per_sqft'] = ames['saleprice'] / ames['gr_liv_area']
+ames[['saleprice', 'gr_liv_area', 'price_per_sqft']].head(3)
 ```
 
-### Combining Multiple Operations
+Notice there's no `ames =` here. Assigning to `ames['price_per_sqft']` changes `ames` itself, the way assigning to a dictionary key does. The name goes in quotes on the left, and the calculation on the right.
 
-You can also combine multiple columns and scalars in more complex expressions. For example, the following line combines three columns and a constant:
+An existing name replaces that column instead. Say every `lot_area` turned out to include 50 square feet too many:
 
 ```{python}
-ames['nonsense'] = (ames['yr_sold'] + 12) * ames['gr_liv_area'] + ames['lot_area'] - 50
-ames.head()
+#| label: overwrite-column
+print('Before:', ames.loc[0, 'lot_area'])
+ames['lot_area'] = ames['lot_area'] - 50
+print('After: ', ames.loc[0, 'lot_area'])
 ```
 
-This creates a column called `"nonsense"` using a mix of vector-vector and vector-scalar operations. While this particular example isn’t meaningful analytically, it shows how you can chain together multiple operations in a single expression.
+Run that cell twice and you subtract 100. Changing a column in place is easy to repeat by accident in a notebook, so when you're not sure, make a new column instead.
 
-In practice, you’ll often calculate new variables using a combination of existing columns — for example, calculating cost efficiency, total square footage, or ratios between two quantities. Being comfortable with these kinds of operations is essential for building features and preparing data for analysis or modeling.
-
-
-### Knowledge check
-
-::: {.callout}
-## Create a `price_per_total_sqft` variable
-
-Create a new column `price_per_total_sqft` that is `saleprice` divided by the sum of `gr_liv_area`, `total_bsmt_sf`, `wood_deck_sf`, `open_porch_sf`.
-
-{{< video https://www.youtube.com/embed/Mylku84SjbM?si=9QRNCSD9NppqKgRK >}}
-
-:::
-
-## Working with String Columns
-
-So far, we’ve focused on numeric calculations — things like dividing, multiplying, and creating new variables based on numbers. But many datasets also contain **non-numeric** values, such as names, categories, or descriptive labels.
-
-In `pandas`, string data is stored as **object** or **string** type columns, and you can perform operations on them just like you would with numbers. This is especially useful for cleaning, formatting, or combining text.
-
-### String Concatenation
-
-A common operation with string data is **concatenation** — combining multiple strings together. For example, suppose we want to create a descriptive sentence using the neighborhood and sale condition of each home in the Ames dataset:
+To remove columns, use `.drop()` with `columns=` and a list of names. Like `.rename()`, it gives back a new table, so assign it:
 
 ```{python}
-'Home in ' + ames['neighborhood'] + ' neighborhood sold under ' + ames['sale_condition'] + ' condition'
+#| label: drop-column
+ames = ames.drop(columns=['order', 'price_per_sqft'])
+ames.shape
 ```
 
-This works just like string addition in Python. Each piece of text is combined row by row across the DataFrame to generate a new sentence for each observation.
+81 columns: `price_per_sqft` came and went, and `order`, a row number from the original file, is gone.
 
+The same arithmetic works on text. `+` joins strings, so `ames['neighborhood'] + ' ' + ames['house_style']` gives one label per house, and the `.str` methods you used on the column names work on any text column.
 
-### String Methods with `.str`
+::: {.notebook-only}
+**Try it:** change `/ 1000` to `/ 1_000_000` in the first cell. What are the prices now?
 
-For more advanced string operations, `pandas` provides a powerful set of tools through the `.str` accessor. This gives you access to many string-specific methods like `.lower()`, `.replace()`, `.len()`, and more.
+**Your turn:** add a column `total_sf` that adds `total_bsmt_sf` and `gr_liv_area`. Show the first three rows of those three columns.
 
-Here are a few examples:
-
-```{python}
-# Count the number of characters in each neighborhood name
-ames['neighborhood'].str.len()
+```python
+# Your code here
 ```
 
-```{python}
-# Standardize the format of garage type labels
-ames['garage_type'].str.lower().str.replace('tchd', 'tached')
+::: {.answer}
+```python
+ames['total_sf'] = ames['total_bsmt_sf'] + ames['gr_liv_area']
+ames[['total_bsmt_sf', 'gr_liv_area', 'total_sf']].head(3)
 ```
-
-These methods are especially helpful when cleaning messy or inconsistent text data — for example, fixing capitalization, removing whitespace, or replacing substrings.
-
-::: {.callout-note}
-In this chapter, we’ve only scratched the surface of working with non-numeric data. In later chapters, we’ll take a deeper look at how to clean, transform, and analyze string values, as well as how to work with date and time data — including parsing timestamps, extracting components like month and day, and calculating time differences.
-
-For now, if you want to dig into working with string columns some more, it’s worth exploring the [official Pandas documentation on string methods](https://pandas.pydata.org/pandas-docs/stable/user_guide/text.html) to see the full range of capabilities.
-:::
-
-Whether you’re formatting text for a report, cleaning up inconsistent labels, or preparing inputs for machine learning models, working with string columns is a valuable part of your data wrangling skill set.
-
-```{python}
-ames
-```
-
-## More Complex Column Manipulation
-
-As you become more comfortable working with individual columns, you’ll often find yourself needing to do more than basic math. In this section, we’ll cover a few additional, common column operations:
-
-* Replacing values using a mapping
-* Identifying and handling missing values
-* Applying custom functions
-
-These are core techniques that will serve you in any data cleaning or feature engineering workflow.
-
-### Replacing Values
-
-One fairly common situation in data wrangling is needing to convert one set of values to another, where there is a one-to-one correspondence between the values currently in the column and the new values that should replace them.
-This operation can be described as "mapping one set of values to another".
-
-Let's look at an example of this. In our Ames data the month sold is represented numerically:
-
-```{python}
-ames['mo_sold'].head()
-```
-
-Suppose we want to change this so that values are represented by the month name:
-
-- 1 = 'Jan'
-- 2 = 'Feb'
-- ...
-- 12 = 'Dec'
-
-We can express this *mapping* of old values to new values using a Python dictionary.
-
-```{python}
-# Only specify the values we want to replace; don't include the ones that should stay the same.
-value_mapping = {
-    1: 'Jan',
-    2: 'Feb',
-    3: 'Mar',
-    4: 'Apr',
-    5: 'May',
-    6: 'Jun',
-    7: 'Jul',
-    8: 'Aug',
-    9: 'Sep',
-    10: 'Oct',
-    11: 'Nov',
-    12: 'Dec'
-    }
-```
-
-Pandas provides a handy method on Series, `.replace`, that accepts this value mapping and updates the Series accordingly.
-We can use it to recode our values.
-
-```{python}
-ames['mo_sold'].replace(value_mapping).head()
-```
-
-::: {.callout-note}
-If you are a SQL user, this workflow may look familiar to you;
-it's quite similar to a `CASE WHEN` statement in SQL.
-:::
-
-### Missing values
-
-In real-world datasets, missing values are common. In `pandas`, these are usually represented as `NaN` (Not a Number).
-
-To detect missing values in a DataFrame, use `.isnull()`. This returns a DataFrame of the same shape with `True` where values are missing:
-
-```{python}
-ames.isnull()
-```
-
-We can use this to easily compute the total number of missing values in each column:
-
-```{python}
-ames.isnull().sum()
-```
-
-Recall we also get this information with `.info()`. Actually, we get the inverse as `.info()` tells us how many non-null values exist in each column.
-
-```{python}
-ames.info()
-```
-
-We can use `any()` to identify which columns have missing values. We can use this information for various reasons such as subsetting for just those columns that have missing values.
-
-```{python}
-missing = ames.isnull().any() # identify if missing values exist in each column
-ames[missing[missing].index]  # subset for just those columns that have missing values
-```
-
-#### Dropping Missing Values
-
-When you have missing values, we usually either drop them or impute them.You can drop missing values with `.dropna()`:
-
-```{python}
-ames.dropna()
-```
-
-Whoa! What just happened? Well, this data set actually has a missing value in every single row. `.dropna()` drops every row that contains a missing value so we end up dropping _all_ observations.  Consequently, we probably want to figure out what's going on with these missing values and isolate the column causing the problem and imputing the values if possible.
-
-::: {.callout-tip}
-Another "drop" method is `.drop_duplcates()` which will drop duplicated rows in your DataFrame.
-:::
-
-#### Visualizing Missingness
-
-Sometimes visualizations help identify patterns in missing values. One thing I often do is print a heatmap of my dataframe to get a feel for where my missing values are. We'll get into data visualization in future lessons but for now here is an example using the **searborn** library. We can see that several variables have a lot of missing values (`alley`, `fireplace_qu`, `pool_qc`, `fence`, `misc_feature`).
-
-```{python}
-import seaborn as sns
-sns.set(rc={'figure.figsize':(12, 8)})
-```
-
-```{python}
-ames_missing = ames[missing[missing].index]
-sns.heatmap(ames_missing.isnull(), cmap='viridis', cbar=False);
-```
-
-#### Filling Missing Values (Imputation)
-
-Since we can't drop all missing values in this data set (since it leaves us with no rows), we need to impute ("fill") them in. There are several approaches we can use to do this; one of which uses the `.fillna()` method. This method has various options for filling, you can use a fixed value, the mean of the column, the previous non-nan value, etc:
-
-```{python}
-import numpy as np
-
-# example DataFrame with missing values
-df = pd.DataFrame([[np.nan, 2, np.nan, 0],
-                   [3, 4, np.nan, 1],
-                   [np.nan, np.nan, np.nan, 5],
-                   [np.nan, 3, np.nan, 4]],
-                  columns=list('ABCD'))
-df
-```
-
-```{python}
-df.fillna(0)  # fill with 0
-```
-
-```{python}
-df.fillna(df.mean())  # fill with the mean
-```
-
-```{python}
-df.bfill()  # backward (upwards) fill from non-nan values
-```
-
-```{python}
-df.ffill()  # forward (downward) fill from non-nan values
-```
-
-### Applying custom functions
-
-There will be times when you want to apply a function that is not built-in to Pandas. For this, we have methods:
-
-* `df.apply()`, applies a function column-wise or row-wise across a dataframe (the function must be able to accept/return an array)
-* `df.applymap()`, applies a function element-wise (for functions that accept/return single values at a time)
-* `series.apply()`/`series.map()`, same as above but for Pandas series
-
-For example, say you had the following custom function that defines if a home is considered a luxery home simply based on the price sold.
-
-::: {.callout-note}
-Don't worry, you'll learn more about writing your own functions in future lessons!
-:::
-
-```{python}
-def is_luxery_home(x):
-    if x > 500000:
-        return 'Luxery'
-    else:
-        return 'Non-luxery'
-
-ames['saleprice'].apply(is_luxery_home)
-```
-
-This may have been better as a lambda function, which is just a shorter approach to writing functions. This may be a bit confusing but we'll talk more about lambda functions in the writing functions lesson. For now, just think of it as being able to write a function for single use application on the fly.
-
-```{python}
-ames['saleprice'].apply(lambda x: 'Luxery' if x > 500000 else 'Non-luxery')
-```
-
-You can even use functions that require additional arguments. Just specify the arguments in `.apply()`:
-
-```{python}
-def is_luxery_home(x, price):
-    if x > price:
-        return 'Luxery'
-    else:
-        return 'Non-luxery'
-
-ames['saleprice'].apply(is_luxery_home, price=200000)
-```
-
-Sometimes we may have a function that we want to apply to every element across multiple columns. For example, say we wanted to convert several of the square footage variables to be represented as square meters. For this we can use the [`.applymap()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.applymap.html) method.
-
-```{python}
-def convert_to_sq_meters(x):
-    return x*0.092903
-
-ames[['gr_liv_area', 'garage_area', 'lot_area']].map(convert_to_sq_meters)
-```
-
-## Chapter Summary
-
-In this chapter, you learned how to **manipulate columns in a `pandas` DataFrame** — a foundational skill for any kind of data analysis or modeling. You practiced working with both numeric and non-numeric data and explored common data wrangling tasks that analysts use every day.
-
-Here’s a recap of what you learned:
-
-* How to **rename columns** using `.rename()` or string methods like `.str.lower()` and `.str.replace()`
-* How to **create new columns** by performing arithmetic with scalars or other columns
-* How to **remove columns** using `.drop()`
-* How to **work with text data**, including string concatenation and using the `.str` accessor
-* How to **replace values** using a mapping (via `.replace()`)
-* How to **detect and handle missing values** using `.isnull()`, `.dropna()`, and `.fillna()`
-* How to **apply custom functions** to transform your data using `.apply()` and `.applymap()`
-
-These skills form the building blocks of effective data cleaning and transformation.
-
-In the next few chapters, we’ll build on this foundation and introduce even more essential **data wrangling techniques**, including:
-
-* Computing summary statistics and descriptive analytics
-* Grouping and aggregating data
-* Joining multiple datasets
-* Reshaping data with pivot tables and the `.melt()` and `.pivot()` methods
-
-By the end of these upcoming lessons, you'll be well-equipped to clean, prepare, and explore real-world datasets using `pandas`.
-
-
-## Exercise: Heart Disease Data
-
-In this exercise, you'll apply what you've learned in this chapter to a new dataset on **heart disease**, which includes various patient health indicators that may be predictive of cardiovascular conditions.
-
-Read more about this dataset on [Kaggle](https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset), and you can download copy of the `heart.csv` file [here](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/heart.csv).
-
-Your task is to perform several data wrangling steps to start cleaning and transforming this dataset.
-
-::: {.callout collapse="true"}
-## Import the Data
-
-* Load the dataset into a DataFrame using `pd.read_csv()`.
-* Preview the first few rows with `.head()`.
-:::
-
-::: {.callout collapse="true"}
-## Clean the Column Names
-
-Check out the column names and think how you would standardize these names.  Use `.columns` and string methods to:
-
-* Convert all column names to **lowercase**
-* Replace any spaces or dashes with **underscores**
-* Remove any trailing or leading whitespace
-:::
-
-::: {.callout collapse="true"}
-## Handle Missing Values
-
-* Check for missing values using `.isnull().sum()`.
-* If any columns contain missing values:
-     * Identify the **mode** (most frequent value) for those columns
-     * Fill the missing values using `.fillna()`
-
-::: {.callout-tip}
-The mode can be accessed with `.mode().iloc[0]` to retrieve the most frequent value.
-:::
-
-:::
-
-::: {.callout collapse="true"}
-## Create a New Column
-
-Create a new column called `risk`, calculated as:
-
-$$
-     \text{risk} = \frac{\text{age}}{\text{rest\_bp} + \text{chol} + \text{max\_hr}}
-$$
-
-::: {.callout-tip}
-Be sure to use parentheses in your formula to ensure proper order of operations.
 :::
 :::
 
-::: {.callout collapse="true"}
-## Replace Values in a Categorical Column
+## Replacing values
 
-The `rest_ecg` column contains several text categories. Recode the values using `.replace()` and the following mapping:
+Sometimes a column holds codes you'd rather read as words. `mo_sold` stores the month of the sale as a number:
 
-| Original Value               | New Value     |
-| ---------------------------- | ------------- |
-| normal                       | normal        |
-| left ventricular hypertrophy | lvh           |
-| ST-T wave abnormality        | stt\_wav\_abn |
+```{python}
+#| label: mo-sold
+ames['mo_sold'].head(3)
+```
 
-::: {.callout-tip}
-Make sure to overwrite the existing column with the updated values.
+A dictionary says what each old value becomes, and `.replace()` swaps them in:
+
+```{python}
+#| label: replace-months
+months = {1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr', 5: 'May', 6: 'Jun',
+          7: 'Jul', 8: 'Aug', 9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dec'}
+ames['mo_sold'].replace(months).head(3)
+```
+
+Values that aren't in the dictionary stay as they are. That makes `.replace()` safe for a partial mapping, such as spelling out two of the six garage types:
+
+```{python}
+#| label: replace-partial
+garage_words = {'Attchd': 'Attached', 'Detchd': 'Detached'}
+ames['garage_type'].replace(garage_words).value_counts()
+```
+
+`BuiltIn`, `Basment` and the others are untouched. `.map()` looks similar, and you'll see it in other people's code and in AI answers. The difference is what happens to a value the dictionary doesn't list: `.map()` turns it into a missing value.
+
+```{python}
+#| label: map-partial
+print('Missing before:', ames['garage_type'].isna().sum())
+print('Missing after .map():', ames['garage_type'].map(garage_words).isna().sum())
+```
+
+That's 417 missing, up from 157. `.map()` wiped out 260 garage types it had no entry for, with no warning. Use `.map()` only when your dictionary covers every value, and count missing values before and after.
+
+Text has to match exactly here too, capitals and spaces included, as it did for filters in [Subsetting Data](subsetting-data.qmd#filtering-rows). Run `.unique()` on the column first and copy the values from what it prints.
+
+::: {.notebook-only}
+**Try it:** in the `garage_words` cell, change `'Attchd'` to `'attchd'`. How many `Attchd` values get replaced now?
+
+**Your turn:** `central_air` holds `'Y'` and `'N'`. Replace them with `'Yes'` and `'No'` and count each with `.value_counts()`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+ames['central_air'].replace({'Y': 'Yes', 'N': 'No'}).value_counts()   # Yes 2734, No 196
+```
 :::
 :::
+
+## Missing values
+
+A missing value in pandas shows as `NaN`, short for "not a number", whatever the column's type. pandas turns empty cells and markers such as `NA` in a CSV into `NaN` when it reads the file. `.isna()` asks every cell "are you missing?", and `.sum()` counts the `True` answers in each column, since Python counts `True` as 1:
+
+```{python}
+#| label: count-missing
+missing = ames.isna().sum()
+missing[missing > 0].sort_values(ascending=False).head(8)
+```
+
+27 columns have gaps, and some are nearly empty: `pool_qc` is missing for 2,917 of 2,930 homes. Before you do anything about it, ask what a missing value *means* in each column. The [data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) answers it for `pool_qc`:
+
+> Pool QC (Ordinal): Pool quality ... NA No Pool
+
+So in `pool_qc`, `NaN` isn't missing information at all. It says "this house has no pool". `alley`, `fence`, `fireplace_qu` and `garage_type` work the same way. `lot_frontage` (the length of street along the lot) is different. The documentation gives no meaning for a blank one, so those 490 values just weren't recorded.
+
+![](images/manipulating-data-two-nans.svg){fig-alt="Two kinds of NaN in the Ames data. Left, pool_qc: NaN for 2,917 houses, and the data documentation says NA means No Pool. The value is known, so fill it with a label such as 'No pool'. Right, lot_frontage: NaN for 490 houses, and the documentation gives no meaning for it. The value wasn't recorded, so leave it, drop those rows, or fill an estimate such as the median, and say that you did."}
+
+Let's see the tools on six houses, small enough to see whole. `.loc` picks them by label, as in [Subsetting Data](subsetting-data.qmd#rows-and-columns-together):
+
+```{python}
+#| label: homes6
+cols = ['neighborhood', 'lot_frontage', 'garage_type', 'pool_qc', 'saleprice']
+homes6 = ames.loc[[0, 1, 11, 27, 213, 1940], cols]
+homes6
+```
+
+`.dropna()` drops every row with a missing value in any column. Only one of the six survives:
+
+```{python}
+#| label: dropna-all
+homes6.dropna()
+```
+
+The one house with a pool. The other five are each missing *something*, mostly because they have no pool. On the full data, `ames.dropna()` keeps 0 rows. To drop only the rows missing a value you need, name that column with `subset=`:
+
+```{python}
+#| label: dropna-subset
+homes6.dropna(subset=['lot_frontage'])
+```
+
+`.fillna()` writes a value into each gap instead. Give it a dictionary to fill each column with its own value. For "no pool" and "no garage", the right value is a label that says so:
+
+```{python}
+#| label: fillna-dict
+homes6.fillna({'garage_type': 'No garage', 'pool_qc': 'No pool'})
+```
+
+For a number that wasn't recorded, any fill is a guess. A common one is the column's median:
+
+```{python}
+#| label: fillna-median
+homes6['lot_frontage'].fillna(homes6['lot_frontage'].median())
+```
+
+Houses 11 and 213 now show 77.5 feet, the median of the four recorded values. That's a reasonable stand-in for some analyses, but it isn't their real frontage, so say in your write-up that you filled it.
+
+Try each line in the explorer below, on the same six houses. Missing values show as `NaN`. The ones a line acts on light up, and the rows a `.dropna()` drops are crossed out. Before you click, predict how many rows each `.dropna()` keeps. Then look at what `homes6.fillna(0)` does to `garage_type`.
+
+```{=html}
+<link rel="stylesheet" href="widgets/missing-explorer.css">
+<div class="missing-explorer"></div>
+<script src="widgets/missing-explorer.js"></script>
+```
+
+`.fillna(0)` puts a 0 in every gap: a lot frontage of 0 feet, and a garage type of `0`. One fill value is rarely right for every column, which is why the dictionary form is the usual one.
+
+::: {.callout-ai title="Asking AI to handle missing values"}
+Tell the assistant what a missing value means in each column, or paste the lines of the data's documentation that say so. Without that, a common answer fills text columns with the most common value and number columns with the mean or median. In `pool_qc`, the most common value is `'Ex'` (tied with `'Gd'`), so that would give 2,917 houses without a pool an excellent one. After any fill, compare counts that should agree, such as homes with `pool_area` of 0 against homes with `'No pool'`.
+:::
+
+::: {.notebook-only}
+**Try it:** run `homes6.dropna(subset=['garage_type'])`. Predict the number of rows first.
+
+**Your turn:** in `homes6`, fill the missing `lot_frontage` values with 0 instead of the median. Which houses change?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+homes6['lot_frontage'].fillna(0)   # houses 11 and 213, which had NaN
+```
+:::
+:::
+
+## Putting it together
+
+Let's prepare the full data for a question about price: add price per square foot, and fill the columns where `NaN` means "doesn't have one". The names are already clean:
+
+```{python}
+#| label: together
+ames['price_per_sqft'] = ames['saleprice'] / ames['gr_liv_area']
+ames = ames.fillna({'pool_qc': 'No pool', 'garage_type': 'No garage'})
+ames['pool_qc'].value_counts()
+```
+
+2,917 homes now say `'No pool'`. Check that against a column that measures the same thing another way, `pool_area`, the pool's size in square feet:
+
+```{python}
+#| label: together-check
+print('No pool label:', (ames['pool_qc'] == 'No pool').sum())
+print('Pool area of 0:', (ames['pool_area'] == 0).sum())
+```
+
+The two counts agree, so the fill matches the data. Two independent columns telling the same story is a better check than the code running without an error. `lot_frontage` still has its 490 gaps, on purpose: they're unknown, and a later step can decide how to handle them.
+
+::: {.notebook-only}
+**Try it:** do the same check for garages. Compare `(ames['garage_type'] == 'No garage').sum()` with `(ames['garage_area'] == 0).sum()`.
+:::
+
+## AI in practice
+
+Let's ask an AI assistant to fill every missing value in the Ames data, then check what it did. The data is public, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+
+::: {.callout-note title="Try it: open the file yourself"}
+Download `ames_raw.csv` from the [Datasets page](../../resources/datasets.qmd#ames-housing) and open it in Excel or Google Sheets. Filter the `Neighborhood` column to `GrnHill` and look at `Lot Frontage`. You'll need what you see there in a minute.
+:::
+
+::: {.notebook-only}
+**Try it: open the file yourself.** Download `ames_raw.csv` from the [Datasets page](../../resources/datasets.qmd#ames-housing) and open it in Excel or Google Sheets. Filter the `Neighborhood` column to `GrnHill` and look at `Lot Frontage`.
+:::
+
+**The task.** Here's the prompt, written the way a beginner might write it:
+
+> I'm learning pandas. I loaded the Ames housing data and cleaned up the column names like this:
+>
+> ```python
+> import pandas as pd
+> ames = pd.read_csv('data/ames_raw.csv')
+> ames.columns = ames.columns.str.lower().str.replace(' ', '_')
+> ```
+>
+> ames.isna().sum() shows missing values in 27 columns. The biggest are pool_qc (2917 of 2930 rows), misc_feature (2824), alley (2732), fence (2358), mas_vnr_type (1775), fireplace_qu (1422) and lot_frontage (490), and there are smaller ones like garage_type (157). ames.dropna() gives me 0 rows, so I can't just drop them. Write me code to fill in all the missing values so I can use the data.
+
+**What came back.** The response, recorded from Claude Sonnet 5.5 on 2026-11-30, started well. It said most of these `NaN`s mean "this house doesn't have that feature", and that filling them with the most common value "would invent pools and fireplaces". That's the point this lesson made. Then it gave this code:
+
+```python
+import pandas as pd
+
+ames = pd.read_csv('data/ames_raw.csv')
+ames.columns = ames.columns.str.lower().str.replace(' ', '_')
+
+# 1. Categorical columns where NaN means "the house doesn't have this"
+none_cols = [
+    'alley', 'fence', 'misc_feature', 'pool_qc', 'fireplace_qu',
+    'mas_vnr_type',
+    'garage_type', 'garage_finish', 'garage_qual', 'garage_cond',
+    'bsmt_qual', 'bsmt_cond', 'bsmt_exposure',
+    'bsmtfin_type_1', 'bsmtfin_type_2',
+]
+ames[none_cols] = ames[none_cols].fillna('None')
+
+# 2. Numeric columns where NaN means "none of this" -> 0
+zero_cols = [
+    'mas_vnr_area', 'bsmtfin_sf_1', 'bsmtfin_sf_2', 'bsmt_unf_sf',
+    'total_bsmt_sf', 'bsmt_full_bath', 'bsmt_half_bath',
+    'garage_cars', 'garage_area',
+]
+ames[zero_cols] = ames[zero_cols].fillna(0)
+
+# 3. Truly missing: lot_frontage. Impute with the neighborhood median,
+#    since lots in the same neighborhood tend to be similar.
+ames['lot_frontage'] = ames['lot_frontage'].fillna(
+    ames.groupby('neighborhood')['lot_frontage'].transform('median')
+)
+
+# 4. Garage year built: no garage means no year. Keep it NaN and add a flag,
+#    because 0 would look like a very old garage.
+ames['has_garage'] = ames['garage_type'].ne('None')
+
+# 5. Any stragglers (e.g. the single missing `electrical`): fill with the mode
+ames['electrical'] = ames['electrical'].fillna(ames['electrical'].mode()[0])
+
+# Check what's left
+print(ames.isna().sum()[lambda s: s > 0])
+```
+
+It said it expected only `garage_yr_blt` to be left at the end, and that the gaps there were on purpose.
+
+::: {.callout-note title="What are groupby and lambda?"}
+Step 3 fills each house's gap with the median of *its own neighborhood*. `ames.groupby('neighborhood')` splits the rows by neighborhood, and `.transform('median')` gives each row its group's median. [Summarizing Data](aggregating-data.qmd) teaches grouping. The last line's `lambda s: s > 0` is a small unnamed function: it keeps the counts above 0, like `missing[missing > 0]` earlier. [Functions](functions.qmd) covers it.
+:::
+
+::: {.notebook-only}
+**What are groupby and lambda?** Step 3 fills each gap with the median of that house's own neighborhood: `groupby('neighborhood')` splits the rows by neighborhood, and `.transform('median')` gives each row its group's median. [Summarizing Data](aggregating-data.qmd) teaches grouping. `lambda s: s > 0` is a small unnamed function that keeps the counts above 0.
+:::
+
+**The check.** Run the code from the top, the way a fresh session would:
+
+```{python}
+#| label: ai-check-run
+import pandas as pd
+
+ames = pd.read_csv('data/ames_raw.csv')
+ames.columns = ames.columns.str.lower().str.replace(' ', '_')
+
+none_cols = [
+    'alley', 'fence', 'misc_feature', 'pool_qc', 'fireplace_qu',
+    'mas_vnr_type',
+    'garage_type', 'garage_finish', 'garage_qual', 'garage_cond',
+    'bsmt_qual', 'bsmt_cond', 'bsmt_exposure',
+    'bsmtfin_type_1', 'bsmtfin_type_2',
+]
+ames[none_cols] = ames[none_cols].fillna('None')
+
+zero_cols = [
+    'mas_vnr_area', 'bsmtfin_sf_1', 'bsmtfin_sf_2', 'bsmt_unf_sf',
+    'total_bsmt_sf', 'bsmt_full_bath', 'bsmt_half_bath',
+    'garage_cars', 'garage_area',
+]
+ames[zero_cols] = ames[zero_cols].fillna(0)
+
+ames['lot_frontage'] = ames['lot_frontage'].fillna(
+    ames.groupby('neighborhood')['lot_frontage'].transform('median')
+)
+ames['has_garage'] = ames['garage_type'].ne('None')
+ames['electrical'] = ames['electrical'].fillna(ames['electrical'].mode()[0])
+
+print(ames.isna().sum()[lambda s: s > 0])
+```
+
+It ran without an error, but `lot_frontage` still has 3 gaps that the assistant didn't expect. Look at which houses they are:
+
+```{python}
+#| label: ai-check-which
+ames.loc[ames['lot_frontage'].isna(), ['neighborhood', 'lot_frontage']]
+```
+
+All three are in `GrnHill` or `Landmrk`. Your spreadsheet shows why: no house in `GrnHill` has a lot frontage recorded, so there's no neighborhood median to fill with. A median of nothing is `NaN`, and filling a gap with `NaN` leaves it a gap.
+
+**The fix.** The follow-up reports what the check found, and asks for code at a beginner's level:
+
+> I ran it. The last line printed lot_frontage 3 as well as garage_yr_blt 159, so lot_frontage still has 3 missing values. Also, I haven't learned groupby, transform or lambda yet. Can you fix lot_frontage using only things I know: brackets, .loc, isna, fillna and simple stats like .median()?
+
+The reply, recorded from the same conversation, guessed the cause correctly: neighborhoods where every value is missing. It suggested looking at the three rows, as above. Then it filled the rest with the median of the whole column, and swapped the `lambda` for the two-step version:
+
+```{python}
+#| label: ai-fix
+median_frontage = ames['lot_frontage'].median()
+ames['lot_frontage'] = ames['lot_frontage'].fillna(median_frontage)
+
+missing = ames.isna().sum()
+print(missing[missing > 0])
+```
+
+Only `garage_yr_blt` is left, as intended. The three houses got the overall median as an estimate, so note that in your write-up, as you would for any guess.
+
+::: {.callout-note title="My take"}
+The assistant got the hard part right: what a missing value means in this data. The part it got wrong was a plain count it could have predicted and didn't run. That's the usual pattern. AI is good at knowing the standard way to treat a famous dataset, and it can't see your data, so the counting is your job.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You run `ames.rename(columns={'SalePrice': 'price'})` on its own line. What does `ames.columns` show afterwards?
+
+   - [x] `SalePrice`, unchanged
+   - [ ] `price` in place of `SalePrice`
+   - [ ] Both `SalePrice` and `price`
+   - [ ] An error about the old name
+
+   `.rename()` gives back a new DataFrame and leaves `ames` alone. Write `ames = ames.rename(...)` to keep it.
+
+2. What does `ames.rename({'SalePrice': 'price'})`, without `columns=`, do?
+
+   - [x] Changes nothing, with no error
+   - [ ] Renames the column to `price`
+   - [ ] Raises a `KeyError`
+   - [ ] Renames every matching value
+
+   Without `columns=`, pandas renames row labels. No row is labeled `'SalePrice'`, so nothing happens, silently.
+
+3. What does `ames['saleprice'] / ames['gr_liv_area']` give?
+
+   - [x] Each home's price divided by its own living area
+   - [ ] The total price divided by the total area
+   - [ ] Every price divided by the first home's area
+   - [ ] An error, since you can't divide two columns
+
+   Arithmetic between two columns pairs the values row by row, by label.
+
+4. A dictionary lists two of the six garage types. What happens to the other four?
+
+   - [x] `.replace()` keeps them, `.map()` makes them `NaN`
+   - [ ] `.replace()` makes them `NaN`, `.map()` keeps them
+   - [ ] Both keep them unchanged
+   - [ ] Both raise an error for the missing keys
+
+   `.map()` turned 260 unlisted garage types into missing values. `.replace()` only touches what the dictionary names.
+
+5. `pool_qc` is `NaN` for 2,917 houses. What's the right fill?
+
+   - [x] A label such as `'No pool'`, since NA means no pool
+   - [ ] The most common pool quality, `'Ex'`
+   - [ ] Drop those rows, since the value is unknown
+   - [ ] Leave them, since quality can't be estimated
+
+   The documentation says NA means "No Pool", so the value is known. Filling with the most common quality would invent 2,917 pools.
+
+6. In AI in practice, why did 3 `lot_frontage` values stay missing?
+
+   - [x] Their neighborhoods had no recorded values, so the median was `NaN`
+   - [ ] The code skipped houses with no garage
+   - [ ] `.fillna()` only fills the first 487 gaps
+   - [ ] Those houses had a frontage of 0
+
+   No house in `GrnHill` or `Landmrk` has a frontage recorded. Filling with a `NaN` median leaves the gap.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the file by its GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/heart.csv`. It's the [heart disease data](../../resources/datasets.qmd#heart-disease): one row per patient, with measurements such as age, resting blood pressure (`rest BP`) and cholesterol (`Chol`).
+
+1. **Clean the names.** Import pandas and load the file as `heart`. Print its column names, then make them all lowercase with underscores in place of both spaces and hyphens. You should end up with `rest_bp`, `rest_ecg` and `max_hr`.
+2. **Rename one.** Rename `chol` to `cholesterol`, and keep the change.
+3. **A new column.** Add a column `risk` equal to `age` divided by the sum of `rest_bp`, `cholesterol` and `max_hr`. The first patient's `risk` should be about 0.1193.
+4. **Words for codes.** `disease` holds 0 and 1. Replace them with `'no'` and `'yes'` in a new column, `disease_label`, and count each.
+5. **Missing values.** Count the missing values in each column. Then drop the rows missing `ca` or `thal`, and print how many rows are left.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+heart = pd.read_csv('data/heart.csv')
+print(heart.columns)
+heart.columns = heart.columns.str.lower().str.replace(' ', '_').str.replace('-', '_')
+print(heart.columns)
+```
+:::
+
+::: {.answer}
+```python
+heart = heart.rename(columns={'chol': 'cholesterol'})
+heart.columns
+```
+:::
+
+::: {.answer}
+```python
+heart['risk'] = heart['age'] / (heart['rest_bp'] + heart['cholesterol'] + heart['max_hr'])
+heart['risk'].head(1)   # 0.119318: 63 / (145 + 233 + 150)
+```
+
+Without the parentheses, Python divides `age` by `rest_bp` first and adds the rest after.
+:::
+
+::: {.answer}
+```python
+heart['disease_label'] = heart['disease'].replace({0: 'no', 1: 'yes'})
+heart['disease_label'].value_counts()   # no 164, yes 139
+```
+:::
+
+::: {.answer}
+```python
+print(heart.isna().sum())   # ca 4, thal 2
+complete = heart.dropna(subset=['ca', 'thal'])
+print(len(complete))        # 297 of 303
+```
+:::
+:::
+
+Once your recoding works, hand a messier one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: short codes for an ECG column"}
+After you clean the names, `rest_ecg` holds three long labels: normal, left ventricular hypertrophy, and ST-T wave abnormality. Ask your AI assistant for code that recodes them as `'normal'`, `'lvh'` and `'stt'`. Tell it the file's address and the three labels as you'd type them. Run what it gives you, then check it:
+
+- [ ] `heart['rest_ecg'].value_counts()` shows exactly three values: `normal` 151, `lvh` 148 and `stt` 4.
+- [ ] The counts add up to 303, the number of rows.
+- [ ] `heart['rest_ecg'].isna().sum()` is 0.
+- [ ] No long label is left: `heart['rest_ecg'].str.len().max()` is 6.
+
+The `lvh` check is the one most likely to fail. Run `heart['rest_ecg'].unique()` and look closely at the second label: the file stores it with a space at the end. A dictionary written from the description has no space, so `.replace()` leaves those 148 rows unchanged, and `.map()` turns them into `NaN`. Both run without an error.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+heart = pd.read_csv('data/heart.csv')
+heart.columns = heart.columns.str.lower().str.replace(' ', '_').str.replace('-', '_')
+print(heart['rest_ecg'].unique())   # 'left ventricular hypertrophy ' ends with a space
+
+codes = {'normal': 'normal', 'left ventricular hypertrophy ': 'lvh', 'ST-T wave abnormality': 'stt'}
+heart['rest_ecg'] = heart['rest_ecg'].replace(codes)
+
+print(heart['rest_ecg'].value_counts())   # normal 151, lvh 148, stt 4
+print(heart['rest_ecg'].isna().sum())     # 0
+```
+
+Another fix is to remove the space first with `heart['rest_ecg'].str.strip()`, then use a dictionary without it.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"Calling a method changes my DataFrame."* `.rename()`, `.drop()`, `.replace()` and `.fillna()` give back a new table, and `ames` kept `SalePrice` until you wrote `ames = ames.rename(...)`. Assigning to a column, `ames['new'] = ...`, is the one that changes `ames` itself.
+- *"A missing value means bad data, so fill it with the mean or the most common value."* In `pool_qc`, `NaN` means no pool, and the most common value would have given 2,917 houses an excellent one. Read the documentation, then fill with what the gap means.
+- *"`.replace()` and `.map()` do the same thing."* For values the dictionary doesn't list, `.replace()` keeps them and `.map()` makes them `NaN`: 260 garage types vanished above. Count missing values before and after any recode.
+
+## Going deeper
+
+- **[Summarizing Data](aggregating-data.qmd)**: the next lesson, on summary statistics and the `groupby` the AI used to fill by neighborhood.
+- **[Method Chaining](method-chaining.qmd)**: writing this lesson's steps as one expression, without reassigning `ames` each time.
+- **[Manipulating data cheat sheet](../../resources/cheatsheets/manipulating-data.qmd)**: renaming, new columns and missing values on one page.
+- **[Functions](functions.qmd)**: writing your own functions, which `.apply()` runs on every value of a column when no built-in method does the job.
+- **Text and dates**: the pandas guide to [working with text](https://pandas.pydata.org/docs/user_guide/text.html) lists every `.str` method.
+
+## Sources
+
+- [pandas API reference](https://pandas.pydata.org/docs/reference/frame.html): `DataFrame.rename` (`columns=`, and the index as the default target), `fillna` with a dictionary, `dropna` with `subset=`, `Series.replace` and `Series.map` (unmatched values become `NaN`), read 2026-11-30.
+- [pandas `read_csv`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html): the default strings read as `NaN`, including `NA` and `None`, read 2026-11-30.
+- [Ames Housing data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) (Dean De Cock): what each column holds, and that NA means "No Pool", "No Garage" and so on, read 2026-11-30.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-30.
