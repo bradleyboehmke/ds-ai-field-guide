@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets notebook test-notebooks test-widgets check-freeze widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-widgets check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -32,6 +32,12 @@ test-notebooks:
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
 	python3 scripts/check_freeze.py
+
+# List each lesson's prose words, against the 2,000-3,000 target, and flag em dashes
+# and banned words. Compare one lesson with main:
+#   python3 scripts/word_count.py --base main paths/wrangling/joining-data.qmd
+word-count:
+	python3 scripts/word_count.py
 
 # Test the widgets' logic with Node's built-in test runner (no npm install needed).
 test-widgets:

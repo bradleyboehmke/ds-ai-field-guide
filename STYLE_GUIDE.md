@@ -228,8 +228,16 @@ Only when the lesson cites facts that change, such as library behavior that diff
 
 ## Voice
 
+The lessons are written in the author's voice: a data scientist and ML engineer who leads an engineering team at 84.51° and teaches data science and machine learning at the University of Cincinnati. The voice is plain, a little funny, and never assumes the reader finds this easy. The rules below say how, and [Sounding like a person](#sounding-like-a-person) and [Length budget for voice](#length-budget-for-voice) keep it from turning into padding.
+
 - **Write to the reader as "you".** Use "Let's" to start a walkthrough. Avoid "we" for the author ("we encourage you to follow along" becomes "Follow along in the notebook").
-- **Short sentences, about 15 words on average.** Mix in a short one for emphasis ("It's the part of the budget you didn't have to spend.").
+- **Short sentences, a median of 13–15 words, and none over about 30.** Vary the length: mix in a short one for emphasis ("It's the part of the budget you didn't have to spend."), but not one per paragraph (see the tells below).
+- **Never call it easy.** Don't write "simple", "simply", "easy", "easily", "obvious", "obviously", or "just" in the sense of "just do X". What's easy for the author isn't easy for someone seeing it for the first time, and a reader who finds it hard now also feels slow. `make word-count` flags these words for a person to check.
+- **Explain every technical term in plain words**, right where it's used. A PhD-sized word is fine; leaving it unexplained isn't. "Statisticians call data like this **skewed**: a few values far out on one side pull the average toward them."
+- **Use the field's sayings, then translate them.** "There's no free lunch", "garbage in, garbage out", "all models are wrong, but some are useful": students will hear these at work, so name them, then say in plain English what they mean here. Use at most one per lesson.
+- **Show a hard idea from a second angle.** After the mechanism, give an analogy, a different reading ("read `=` as 'gets'"), or the consequence. Rephrasing that helps is welcome; rephrasing that repeats is padding. Spend this on the lesson's two or three hardest ideas, not every paragraph.
+- **Humor and a little sarcasm, aimed at the situation, never at the reader.** "That isn't the database team being difficult." At most one aside per section.
+- **"I" for real experience, anywhere it helps.** The author's work at 84.51° and in the classroom is what makes a risk feel real ("I've reviewed analyses where…"). It must be true: when drafting, never invent the author's experience. Leave a `[your story: …]` placeholder instead, for the author to fill or cut. Opinions still go in "My take".
 - **Use contractions** (it's, doesn't, you'll). The model pages use about 20 per 1,000 words.
 - **No em dashes.** Use a colon, a period, parentheses, or a comma. The model pages have none.
 - **No emoji** in headings, callout titles, or prose.
@@ -255,6 +263,35 @@ Only when the lesson cites facts that change, such as library behavior that diff
 - one new idea per subsection
 - every code block run and shown
 - no step that skips "how would I know that"
+
+### Sounding like a person
+
+Some habits mark text as machine-written, whoever wrote it. This list is adapted from the community [humanizer skill](https://github.com/blader/humanizer), which draws on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). Check a draft for them before it's done. The strongest are the first five: one sighting is worth an edit.
+
+- **A run-up before the point.** "Here's the uncomfortable truth about joins:" Start with the point: "pandas almost never complains about a join."
+- **Dramatic one-line fragments.** "That should bother you." "Read that again." One per section can carry an argument; one per paragraph is a tic.
+- **"Not X, but Y" for weight.** "That's a safety feature, not a bug." Keep it when it corrects a real misreading (see "Say what a term isn't"); otherwise state the claim.
+- **Lines that only sound wise.** A generic line that sounds deep and says nothing. A field saying followed by what it means here is fine; a made-up aphorism isn't.
+- **Arguing with no one.** Rebutting an approach nobody in the lesson suggested.
+- **Forced threes.** "No error, no warning, no clue." Use three only when there are three things.
+- **The same opening, sentence after sentence.** Vary how sentences start.
+- **Stock words.** "Delve", "crucial", "pivotal", "showcase", "testament", "landscape", "robust", "seamless", "leverage" (as a verb).
+- **"Serves as", "boasts", "features"** where "is" or "has" would do.
+- **A bolted-on "-ing" clause.** "…, highlighting the importance of checking your joins." Cut it, or make it its own sentence with a real claim.
+- **A first sentence that repeats the heading.**
+
+**The cure is a specific, true detail, not a cleverer phrase.** A real number from the data, the author's experience, a named saying with its meaning. When no true detail is at hand, write a plainer sentence.
+
+Our conventions win over the list: bold lead-ins on bullets and in AI in practice stay, because readers scan them.
+
+### Length budget for voice
+
+Most lessons are already over the 3,000-word target, so voice has to come at no net cost in length.
+
+- **Rewrite, don't add.** Most of the voice comes from saying the same sentence differently. A joke replaces a flat sentence; it doesn't sit next to it.
+- **Elaborate only where readers struggle:** the two or three hardest ideas in a lesson, usually the risks its Objective names. Everything else stays tight.
+- **Pay for additions with cuts.** A voice pass may make a lesson at most 5% longer, and should aim for no change. Repeated boilerplate is the first place to cut.
+- **Measure it.** `make word-count` lists every lesson's prose words, and `python3 scripts/word_count.py --base main <lesson>` compares a lesson with main.
 
 ## Length and splitting
 
@@ -393,3 +430,9 @@ Recorded 2026-12-01 from the review of wrangling stage 4:
 14. **Lessons open with an Objective callout,** saying what the reader can do by the end, in tasks rather than functions, replacing the In short summary. Every wrangling lesson uses it.
 15. **Every topic section gets an illustration and a widget** unless it would only add clutter. Stage 4 has one in each section, with the exceptions explained in the review.
 16. **Putting it together answers a business question,** opening with who asks and why, and ending with the answer in their terms and a caveat.
+
+Recorded 2026-12-01 from the voice review:
+
+17. **Lessons are written in the author's voice** (see [Voice](#voice)): plain words with every term explained, field sayings translated, humor aimed at the situation, and never "easy" or "simple".
+18. **"I" is for the author's real experience,** anywhere it helps. Opinions stay in "My take". Drafts never invent experience; they leave a placeholder.
+19. **Voice doesn't make lessons longer.** A voice pass may add at most 5%, checked with `make word-count`, and a draft is checked for the [tells of machine-written text](#sounding-like-a-person).
