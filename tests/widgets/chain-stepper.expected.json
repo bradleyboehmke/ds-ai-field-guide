@@ -1,0 +1,1619 @@
+{
+ "name": "homes",
+ "csv": "Order,PID,Lot Frontage,Year Built,Sale Condition,SalePrice\n1,526301100,141.0,1960,Normal,215000\n2,526350040,80.0,1961,Normal,105000\n7,527127150,41.0,2001,Normal,213500\n12,527165230,,1992,Normal,185000\n16,527216070,47.0,2003,Normal,538000\n18,527258010,88.0,2010,Partial,394432\n23,527368020,,2000,Normal,216000\n25,527402250,,1971,Normal,149900\n",
+ "dtypes": [
+  "int64",
+  "int64",
+  "float64",
+  "int64",
+  "object",
+  "int64"
+ ],
+ "chains": {
+  "steps": [
+   {
+    "label": "the chain",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ],
+  "order": [
+   {
+    "label": "flag, then filter",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "assign_above",
+      "name": "above_median",
+      "column": "SalePrice",
+      "stat": "median"
+     },
+     {
+      "op": "loc",
+      "column": "Year Built",
+      "cmp": ">=",
+      "value": 2000
+     }
+    ]
+   },
+   {
+    "label": "filter, then flag",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Year Built",
+      "cmp": ">=",
+      "value": 2000
+     },
+     {
+      "op": "assign_above",
+      "name": "above_median",
+      "column": "SalePrice",
+      "stat": "median"
+     }
+    ]
+   }
+  ],
+  "check": [
+   {
+    "label": "as written",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Sale Condition",
+      "cmp": "==",
+      "value": "normal"
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   },
+   {
+    "label": "fixed",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Sale Condition",
+      "cmp": "==",
+      "value": "Normal"
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "results": {
+  "steps": [
+   {
+    "label": "the chain",
+    "steps": [
+     {
+      "code": "homes",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Order",
+       "PID",
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "1",
+        "526301100",
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "2",
+        "526350040",
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "7",
+        "527127150",
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "12",
+        "527165230",
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "16",
+        "527216070",
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "18",
+        "527258010",
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "23",
+        "527368020",
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "25",
+        "527402250",
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 6)"
+     },
+     {
+      "code": ".drop(columns=['Order', 'PID'])",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 4)",
+      "rows_removed": [],
+      "cols_removed": [
+       "Order",
+       "PID"
+      ],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".dropna(subset=['Lot Frontage'])",
+      "index": [
+       0,
+       1,
+       2,
+       4,
+       5
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ]
+      ],
+      "shape": "(5, 4)",
+      "rows_removed": [
+       3,
+       6,
+       7
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".rename(columns={'SalePrice': 'price'})",
+      "index": [
+       0,
+       1,
+       2,
+       4,
+       5
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "price"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ]
+      ],
+      "shape": "(5, 4)",
+      "rows_removed": [],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ],
+  "order": [
+   {
+    "label": "flag, then filter",
+    "steps": [
+     {
+      "code": "homes",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Order",
+       "PID",
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "1",
+        "526301100",
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "2",
+        "526350040",
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "7",
+        "527127150",
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "12",
+        "527165230",
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "16",
+        "527216070",
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "18",
+        "527258010",
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "23",
+        "527368020",
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "25",
+        "527402250",
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 6)"
+     },
+     {
+      "code": ".drop(columns=['Order', 'PID'])",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 4)",
+      "rows_removed": [],
+      "cols_removed": [
+       "Order",
+       "PID"
+      ],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".assign(above_median=lambda d: d['SalePrice'] > d['SalePrice'].median())",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice",
+       "above_median"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000",
+        "True"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000",
+        "False"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500",
+        "False"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000",
+        "False"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000",
+        "True"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432",
+        "True"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000",
+        "True"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900",
+        "False"
+       ]
+      ],
+      "shape": "(8, 5)",
+      "rows_removed": [],
+      "cols_removed": [],
+      "cols_added": [
+       "above_median"
+      ],
+      "renamed": {},
+      "stat": "214250.0"
+     },
+     {
+      "code": ".loc[lambda d: d['Year Built'] >= 2000]",
+      "index": [
+       2,
+       4,
+       5,
+       6
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice",
+       "above_median"
+      ],
+      "cells": [
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500",
+        "False"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000",
+        "True"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432",
+        "True"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000",
+        "True"
+       ]
+      ],
+      "shape": "(4, 5)",
+      "rows_removed": [
+       0,
+       1,
+       3,
+       7
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     }
+    ]
+   },
+   {
+    "label": "filter, then flag",
+    "steps": [
+     {
+      "code": "homes",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Order",
+       "PID",
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "1",
+        "526301100",
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "2",
+        "526350040",
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "7",
+        "527127150",
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "12",
+        "527165230",
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "16",
+        "527216070",
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "18",
+        "527258010",
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "23",
+        "527368020",
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "25",
+        "527402250",
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 6)"
+     },
+     {
+      "code": ".drop(columns=['Order', 'PID'])",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 4)",
+      "rows_removed": [],
+      "cols_removed": [
+       "Order",
+       "PID"
+      ],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".loc[lambda d: d['Year Built'] >= 2000]",
+      "index": [
+       2,
+       4,
+       5,
+       6
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ]
+      ],
+      "shape": "(4, 4)",
+      "rows_removed": [
+       0,
+       1,
+       3,
+       7
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".assign(above_median=lambda d: d['SalePrice'] > d['SalePrice'].median())",
+      "index": [
+       2,
+       4,
+       5,
+       6
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice",
+       "above_median"
+      ],
+      "cells": [
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500",
+        "False"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000",
+        "True"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432",
+        "True"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000",
+        "False"
+       ]
+      ],
+      "shape": "(4, 5)",
+      "rows_removed": [],
+      "cols_removed": [],
+      "cols_added": [
+       "above_median"
+      ],
+      "renamed": {},
+      "stat": "305216.0"
+     }
+    ]
+   }
+  ],
+  "check": [
+   {
+    "label": "as written",
+    "steps": [
+     {
+      "code": "homes",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Order",
+       "PID",
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "1",
+        "526301100",
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "2",
+        "526350040",
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "7",
+        "527127150",
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "12",
+        "527165230",
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "16",
+        "527216070",
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "18",
+        "527258010",
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "23",
+        "527368020",
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "25",
+        "527402250",
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 6)"
+     },
+     {
+      "code": ".drop(columns=['Order', 'PID'])",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 4)",
+      "rows_removed": [],
+      "cols_removed": [
+       "Order",
+       "PID"
+      ],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".dropna(subset=['Lot Frontage'])",
+      "index": [
+       0,
+       1,
+       2,
+       4,
+       5
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ]
+      ],
+      "shape": "(5, 4)",
+      "rows_removed": [
+       3,
+       6,
+       7
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".loc[lambda d: d['Sale Condition'] == 'normal']",
+      "index": [],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [],
+      "shape": "(0, 4)",
+      "rows_removed": [
+       0,
+       1,
+       2,
+       4,
+       5
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".rename(columns={'SalePrice': 'price'})",
+      "index": [],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "price"
+      ],
+      "cells": [],
+      "shape": "(0, 4)",
+      "rows_removed": [],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   },
+   {
+    "label": "fixed",
+    "steps": [
+     {
+      "code": "homes",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Order",
+       "PID",
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "1",
+        "526301100",
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "2",
+        "526350040",
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "7",
+        "527127150",
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "12",
+        "527165230",
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "16",
+        "527216070",
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "18",
+        "527258010",
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "23",
+        "527368020",
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "25",
+        "527402250",
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 6)"
+     },
+     {
+      "code": ".drop(columns=['Order', 'PID'])",
+      "index": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "NaN",
+        "1992",
+        "Normal",
+        "185000"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ],
+       [
+        "NaN",
+        "2000",
+        "Normal",
+        "216000"
+       ],
+       [
+        "NaN",
+        "1971",
+        "Normal",
+        "149900"
+       ]
+      ],
+      "shape": "(8, 4)",
+      "rows_removed": [],
+      "cols_removed": [
+       "Order",
+       "PID"
+      ],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".dropna(subset=['Lot Frontage'])",
+      "index": [
+       0,
+       1,
+       2,
+       4,
+       5
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ],
+       [
+        "88.0",
+        "2010",
+        "Partial",
+        "394432"
+       ]
+      ],
+      "shape": "(5, 4)",
+      "rows_removed": [
+       3,
+       6,
+       7
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".loc[lambda d: d['Sale Condition'] == 'Normal']",
+      "index": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "SalePrice"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ]
+      ],
+      "shape": "(4, 4)",
+      "rows_removed": [
+       5
+      ],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {}
+     },
+     {
+      "code": ".rename(columns={'SalePrice': 'price'})",
+      "index": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "columns": [
+       "Lot Frontage",
+       "Year Built",
+       "Sale Condition",
+       "price"
+      ],
+      "cells": [
+       [
+        "141.0",
+        "1960",
+        "Normal",
+        "215000"
+       ],
+       [
+        "80.0",
+        "1961",
+        "Normal",
+        "105000"
+       ],
+       [
+        "41.0",
+        "2001",
+        "Normal",
+        "213500"
+       ],
+       [
+        "47.0",
+        "2003",
+        "Normal",
+        "538000"
+       ]
+      ],
+      "shape": "(4, 4)",
+      "rows_removed": [],
+      "cols_removed": [],
+      "cols_added": [],
+      "renamed": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

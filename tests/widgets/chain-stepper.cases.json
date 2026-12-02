@@ -1,0 +1,152 @@
+{
+ "name": "homes",
+ "csv": "Order,PID,Lot Frontage,Year Built,Sale Condition,SalePrice\n1,526301100,141.0,1960,Normal,215000\n2,526350040,80.0,1961,Normal,105000\n7,527127150,41.0,2001,Normal,213500\n12,527165230,,1992,Normal,185000\n16,527216070,47.0,2003,Normal,538000\n18,527258010,88.0,2010,Partial,394432\n23,527368020,,2000,Normal,216000\n25,527402250,,1971,Normal,149900\n",
+ "dtypes": [
+  "int64",
+  "int64",
+  "float64",
+  "int64",
+  "object",
+  "int64"
+ ],
+ "chains": {
+  "steps": [
+   {
+    "label": "the chain",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ],
+  "order": [
+   {
+    "label": "flag, then filter",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "assign_above",
+      "name": "above_median",
+      "column": "SalePrice",
+      "stat": "median"
+     },
+     {
+      "op": "loc",
+      "column": "Year Built",
+      "cmp": ">=",
+      "value": 2000
+     }
+    ]
+   },
+   {
+    "label": "filter, then flag",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Year Built",
+      "cmp": ">=",
+      "value": 2000
+     },
+     {
+      "op": "assign_above",
+      "name": "above_median",
+      "column": "SalePrice",
+      "stat": "median"
+     }
+    ]
+   }
+  ],
+  "check": [
+   {
+    "label": "as written",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Sale Condition",
+      "cmp": "==",
+      "value": "normal"
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   },
+   {
+    "label": "fixed",
+    "steps": [
+     {
+      "op": "drop",
+      "columns": [
+       "Order",
+       "PID"
+      ]
+     },
+     {
+      "op": "dropna",
+      "subset": [
+       "Lot Frontage"
+      ]
+     },
+     {
+      "op": "loc",
+      "column": "Sale Condition",
+      "cmp": "==",
+      "value": "Normal"
+     },
+     {
+      "op": "rename",
+      "columns": {
+       "SalePrice": "price"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,55 @@
+/* Join explorer (widgets/join-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Row tints match the
+   lesson's join diagram: green where the key is in both tables, orange only in
+   purchases, pink only in the right table. Dropped rows are crossed out. */
+.join-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+  --je-both: rgba(25, 135, 84, .16);
+  --je-left: rgba(232, 89, 12, .16);
+  --je-right: rgba(214, 51, 108, .16);
+}
+body.quarto-dark .join-explorer { --je-both: rgba(25, 135, 84, .32); --je-left: rgba(232, 89, 12, .3); --je-right: rgba(214, 51, 108, .32); }
+.join-explorer .je-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.join-explorer .je-controls { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .8rem; }
+.join-explorer .je-group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.join-explorer button.je-choice {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .76rem; overflow-wrap: anywhere;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .65rem;
+}
+.join-explorer button.je-choice:hover,
+.join-explorer button.je-choice:focus-visible { border-color: var(--bs-primary); outline: none; }
+.join-explorer button.je-choice[aria-pressed="true"] { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.join-explorer .je-check { display: inline-flex; gap: .35rem; align-items: center; margin-right: .8rem; cursor: pointer; }
+.join-explorer .je-check code { background: transparent; padding: 0; color: var(--bs-body-color); font-size: .8rem; }
+.join-explorer .je-inputs { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
+.join-explorer .je-scroll { overflow-x: auto; margin: .3rem 0 .6rem; }
+.join-explorer .je-table { border-collapse: collapse; font-size: .8rem; margin: 0; width: auto; }
+.join-explorer .je-table th,
+.join-explorer .je-table td { padding: .2rem .55rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; text-align: left; }
+.join-explorer .je-table thead th { font-weight: 700; }
+.join-explorer .je-table .je-num { text-align: right; }
+.join-explorer .je-table .je-idx { font-weight: 700; color: var(--bs-secondary-color); }
+.join-explorer .je-table td.je-nan { color: var(--bs-secondary-color); font-style: italic; }
+.join-explorer .je-table td.je-tag { font-size: .72rem; font-weight: 600; color: var(--bs-secondary-color); border-bottom: 0; background: var(--bs-body-bg); }
+.join-explorer tr.je-both > * { background: var(--je-both); }
+.join-explorer tr.je-left > * { background: var(--je-left); }
+.join-explorer tr.je-right > * { background: var(--je-right); }
+.join-explorer tr.je-drop > :not(.je-tag) { opacity: .45; text-decoration: line-through; }
+.join-explorer tr.je-dup td.je-tag { color: var(--bs-danger); }
+.join-explorer .je-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0 0 .4rem; font-size: .78rem; color: var(--bs-secondary-color); }
+.join-explorer .je-legend:empty { display: none; }
+.join-explorer .je-key { display: inline-flex; align-items: center; gap: .35rem; }
+.join-explorer .je-swatch { width: .8rem; height: .8rem; border-radius: 3px; display: inline-block; }
+.join-explorer .je-both .je-swatch { background: #198754; }
+.join-explorer .je-left .je-swatch { background: #e8590c; }
+.join-explorer .je-right .je-swatch { background: #d6336c; }
+.join-explorer .je-out { margin-top: .6rem; border-top: 1px solid var(--bs-border-color); padding-top: .6rem; }
+.join-explorer .je-in { display: flex; gap: .5rem; align-items: baseline; }
+.join-explorer .je-in code { min-width: 0; white-space: normal; background: transparent; padding: 0; color: var(--bs-body-color); overflow-wrap: anywhere; font-size: .85rem; }
+.join-explorer .je-note { margin: .4rem 0 .1rem; font-size: .82rem; color: var(--bs-secondary-color); }
+.join-explorer .je-error { margin: .25rem 0 0; padding: .45rem .7rem; font-size: .8rem; color: var(--bs-danger); background: rgba(134, 142, 150, .15);  /* --bs-secondary-bg stays light in dark mode */ border: 0; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
