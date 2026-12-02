@@ -10,6 +10,15 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **Practice:** the file-name task now builds a month's path and checks that month's decline rate (November, 12.13%), and a new "fix this code" task has a chain with its tests in the wrong order. The fee-lookup and `np.where()` discount tasks are cut. The recorded AI in practice is kept.
 - **Word count:** 2,990 → 2,722, with zero em dashes and zero voice flags.
 
+## 2026-12-02: Stage 6 restructure: Repeating Work with Loops
+
+- **Renamed and narrowed** from Controlling Repetition with Iteration Statements (slug `iteration-statements` kept, so the old URL works). Now core lesson 3 of the stage, after Conditional Statements and Writing Your Own Functions, both listed as prerequisites. Four topic sections: `for` loops (running total, new list, the reset-inside-the-loop bug, with the simplified loop stepper only), collecting results (a list of dictionaries turned into a DataFrame), looping over files with `check_month()` and `.items()`, and reading comprehensions (one example, rewritten as the loop it stands for). `break`, `continue`, `while` and the second stepper (the one with the `if` controls) move to the More Control Flow extension, linked from Going deeper.
+- **Running example shared with the other two core lessons:** `check_month(path, threshold=12)` is redefined here so the lesson runs on its own. Putting it together loops it over all 11 monthly files: 698,159 rows, three months flagged (February, March, November). The trap: February, March and October all display 12.0, but October is 11.981 and not flagged, because the function compares before rounding.
+- **AI in practice** keeps the distinct-accounts recording unchanged.
+- **Practice is all data tasks,** including a "fix this code" task with a total reset inside the loop. Fibonacci, the random walk and the names list are gone. The AI challenge asks for declines "for every month of the year", where a `range(1, 13)` loop hits a `Month-12.csv` that doesn't exist.
+- **SVGs:** new `iteration-statements-collect.svg` (list of dictionaries to DataFrame); `iteration-statements-comprehension.svg` redrawn on the flagged-months example. The break/continue and while SVGs stay in `images/` for More Control Flow.
+- **Word count:** 2,088 → 2,800, with zero em dashes and zero voice flags.
+
 ## 2026-12-02: Stage 6 renamed to Automating repeated work
 
 - **Stage 6 is now "Automating repeated work"** (was "Writing efficient code", which suggested the lessons were about speed). The new intent: make decisions with `if`, wrap a check in a function, and loop it over many files. Renamed in `_quarto.yml`, `paths/wrangling/_metadata.yml`, both course pages, the control-flow cheat sheet and MIGRATION_PLAN.md.
