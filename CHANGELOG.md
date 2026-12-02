@@ -2,6 +2,14 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 restructure: Conditional Statements
+
+- **Lesson 1 of the restructured stage (#48), and the start of its running example.** The `if` section now states the stage rule in a callout: `if`, loops and functions are for things such as files, months and settings, and rows inside a DataFrame get column tools. Applying a rule to every row explains the "ambiguous" error with that rule.
+- **New Putting it together:** a payments team lead asks whether a month's card decline rate went over 12%. It loads `data/monthly_data/Month-01.csv`, computes the rate with a column mask (11.79%, checked against 6,430 declines in 54,535 rows), labels it `'alert'`, `'watch'` or `'ok'` with an `if`/`elif`/`else` chain (January is `watch`), then repeats the steps for February (12.01%, `alert`). Copying the steps for each month is the hand-off to Writing Your Own Functions. The coupon-share example is gone.
+- **Moved to More Control Flow:** the dictionary lookup section, `.get()` and `match`. The elif section links there instead. The truthy-values paragraph is cut, and `.apply()` is now named as a per-row tool that breaks the stage rule, with no promise that Functions teaches it.
+- **Practice:** the file-name task now builds a month's path and checks that month's decline rate (November, 12.13%), and a new "fix this code" task has a chain with its tests in the wrong order. The fee-lookup and `np.where()` discount tasks are cut. The recorded AI in practice is kept.
+- **Word count:** 2,990 → 2,702, with zero em dashes and zero voice flags.
+
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections: `for` loops (one pass per item, `range()`, the running-total accumulator and the reset-inside-the-loop bug, then what a loop can walk through: strings, dictionary keys, `.items()`, a DataFrame's column names), skipping and stopping with `continue` and `break`, list and dictionary comprehensions, and `while` loops (three heads in a row, infinite loops and a cap on passes). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Think About It callout, objectives list, three videos, `__iter__`/`next()` walkthrough, Summary and the five "Try it yourself" video exercises are gone; the `os.chdir("paths")` workaround and `glob` reads are replaced by `data/` paths that the notebook points at GitHub. Section anchors used by the control-flow cheat sheet are kept.

@@ -1,6 +1,6 @@
 ---
 title: "Conditional Statements"
-description: "Make code choose what to do with if, elif and else, look values up with a dictionary, and label every row of a DataFrame by a rule."
+description: "Make code choose what to do with if, elif and else, label every row of a DataFrame by a rule, and check whether one month of card payments needs a second look."
 tier: "core"
 stage: 6
 order: 1
@@ -17,7 +17,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can make code choose with `if`, `elif` and `else`, look values up in a dictionary, and label every DataFrame row by a rule. You'll also catch two silent mistakes: tests in the wrong order, and a value exactly on a boundary.
+By the end you can make code choose with `if`, `elif` and `else`, and label every DataFrame row by a rule. You'll use them to check whether one month of card payments had too many declines.
 :::
 
 ```{python}
@@ -30,7 +30,7 @@ By the end you can make code choose with `if`, `elif` and `else`, look values up
 
 ## Making one decision with `if`
 
-So far, every line of code you've written runs, top to bottom, every time. Real rules aren't like that. "Flag the purchase if it's over \$10" means do something for some values and nothing for others. A **conditional statement** is code that runs only when a test is `True`, and it starts with `if`.
+So far, every line of code you've written runs, top to bottom, every time. Real rules aren't like that: "flag the purchase if it's over \$10" acts on some values and not others. A **conditional statement** is code that runs only when a test is `True`, and it starts with `if`.
 
 The test is any comparison you met in [Python Basics](python-basics.qmd#comparisons). The line ends with a colon, and the lines that belong to the `if` are indented four spaces underneath it. That indented group is called a **block**:
 
@@ -58,7 +58,7 @@ Only the second line printed. Python skipped the indented line, because the test
 
 ![](images/control-statements-if.svg){fig-alt="How an if statement runs, for two values. The code is: if sales_value > 10, colon, then an indented line print('large purchase'), then an unindented line print('done checking'). With sales_value = 12.5 the test is True, so both lines print. With 3.49 the test is False, the indented line is skipped, and only done checking prints. The indented block belongs to the if; the unindented line runs either way."}
 
-Many languages mark a block with curly braces. Python uses the indentation itself, so the spaces aren't decoration: they decide which lines the `if` controls. Leave them out and Python refuses to run the cell:
+Those four spaces aren't decoration: they decide which lines the `if` controls. Leave them out and Python refuses to run the cell:
 
 ```{python}
 #| label: if-indent-error
@@ -66,12 +66,6 @@ Many languages mark a block with curly braces. Python uses the indentation itsel
 if sales_value > 10:
 print('large purchase')
 ```
-
-Notebooks indent for you after a line that ends in a colon, which is a good hint that you typed the colon.
-
-::: {.notebook-only}
-**Try it:** indent `print('done checking')` too, then run the cell with `3.49`. What prints now, and why?
-:::
 
 To do one thing when the test is `True` and something else when it's `False`, add `else`. It has no test of its own: it catches everything the `if` didn't.
 
@@ -83,7 +77,7 @@ else:
     print('not a large purchase')
 ```
 
-Now try it yourself in the runner below. Pick a value, change the test, and turn the `else` on and off. Then indent `print('done checking')` and pick `3.49`: which lines get skipped now?
+Try it in the runner below. Pick a value, change the test, and turn the `else` on and off. Then indent `print('done checking')` and pick `3.49`: what gets skipped now?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/if-runner.css">
@@ -102,7 +96,13 @@ if sales_value == 0 and quantity == 0:
     print('not a real purchase')
 ```
 
-Other people's code often leans on a shortcut: Python treats some values as `False` in a test even though they aren't booleans: `0`, an empty string `''`, and an empty list `[]`. So `if my_list:` means "if the list has anything in it". It's handy, but spell the test out (`if len(my_list) > 0:`) until reading the short form is second nature.
+Every test in this section looked at one number. That's the job `if` is built for, and it's the rule for this whole stage:
+
+::: {.callout-note title="The rule for this stage"}
+`if` statements, loops and functions are for things you have a handful of: files, stores, months, settings. For the rows inside a DataFrame, use column tools, such as the masks from [Subsetting Data](subsetting-data.qmd).
+:::
+
+Across three lessons, you'll check every month of a payments team's card transactions for too many declines. A month is a thing, so it gets an `if`. The transactions inside it are rows, so they get column tools.
 
 ::: {.notebook-only}
 **Your turn:** set `quantity = 3`. Write an `if`/`else` that prints `'multi-pack'` when `quantity` is more than 1, and `'single item'` otherwise. Then try `quantity = 1`.
@@ -140,7 +140,7 @@ else:
     print('small')
 ```
 
-Python checks the tests from the top. It runs the block under the first test that's `True`, then skips everything else in the chain, including any later tests that would also have been `True`. You can have as many `elif` lines as you need, and the `else` at the end is optional. Without it, a value that passes no test does nothing at all.
+Python checks the tests from the top. It runs the block under the first test that's `True`, then skips the rest of the chain, even later tests that would also have been `True`. The `else` is optional. Without it, a value that passes no test does nothing.
 
 The "first `True` wins" rule is why order matters. Here's the same chain with its two tests swapped, run on a \$12.50 purchase:
 
@@ -162,7 +162,7 @@ No error, and the wrong answer. 12.5 is over 5, so the first test catches it, an
 
 When tests are thresholds on the same number, put the strictest one first: the biggest cutoff for `>`, or the smallest for `<`.
 
-The tracer below runs a chain on six values: three from the top of `transactions.csv`, and three picked to sit on or past a boundary. Each test gets a mark: `True`, `False`, or "not checked" when an earlier test already won. Click a row to see its code. Before you click "Tiers out of order", predict which values change label. Then switch the `>` tests to `>=` and watch what happens to `10.0`.
+The tracer below runs a chain on six purchase values. Each test gets a mark: `True`, `False`, or "not checked" when an earlier test already won. Click a row to see its code. Before you click "Tiers out of order", predict which values change label. Then switch the `>` tests to `>=` and watch what happens to `10.0`.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/branch-tracer.css">
@@ -171,6 +171,8 @@ The tracer below runs a chain on six values: three from the top of `transactions
 ```
 
 Notice `10.0` in the first preset. "Over \$10" means `> 10`, so a purchase of exactly \$10 is medium. If the team meant "\$10 or more", the test is `>= 10`. Python can't tell you which they meant, so ask before you write the line.
+
+Some chains don't test a range. They match one exact value after another: `'standard'` delivery costs 5.99, `'express'` costs 12.99, and so on. A dictionary lookup does that job in fewer lines, and [More Control Flow](more-control-flow.qmd) shows how.
 
 ::: {.notebook-only}
 **Your turn:** a store labels a week's temperature as `'hot'` over 85, `'mild'` from 60 to 85, and `'cold'` below 60. Write the chain, then test it with `temperature` set to 90, 85, 60 and 59.
@@ -194,60 +196,9 @@ else:
 :::
 :::
 
-## Looking a value up with a dictionary
-
-Some chains don't test a range. They match one exact value after another: if the delivery option is `'standard'`, the fee is 5.99; if it's `'express'`, 12.99; and so on. Other languages have a `switch` statement for this. In Python, a [dictionary](data-structures.qmd) usually does the job in fewer lines, because looking up a key already is "find the matching value":
-
-![](images/control-statements-lookup.svg){fig-alt="Two ways to turn a delivery option into its fee. On the left, an if/elif/else chain of eight lines tests option == 'standard', 'express' and 'pickup' in turn, with an else for anything else. On the right, a dictionary maps 'standard' to 5.99, 'express' to 12.99 and 'pickup' to 0.0, and fees.get(option, 'unknown option') looks the option up, giving the default when the key isn't there. Square brackets, fees[option], raise a KeyError for a missing key instead."}
-
-```{python}
-#| label: dict-lookup
-fees = {'standard': 5.99, 'express': 12.99, 'pickup': 0.0}
-
-option = 'express'
-fees[option]
-```
-
-The chain's `else` needs a replacement, though, and square brackets don't have one. Ask for a key that isn't there and Python stops with a `KeyError`:
-
-```{python}
-#| label: dict-keyerror
-#| error: true
-option = 'drone'
-fees[option]
-```
-
-The `.get()` method takes the key and a default, and gives back the default when the key is missing. It's the dictionary version of `else`:
-
-```{python}
-#| label: dict-get
-print(fees.get('express', 'unknown option'))
-print(fees.get('drone', 'unknown option'))
-```
-
-A dictionary also keeps the rule in one place. When the express fee goes up, you change one number, and nobody has to read through a chain of tests to find it.
-
-Since version 3.10, Python does have its own matching statement, `match` with `case`. You'll see it in newer code, but for "look this value up" a dictionary is shorter, and it's what most data code uses.
-
-::: {.notebook-only}
-**Your turn:** make a dictionary that maps the department codes `'PRODUCE'`, `'MEAT'` and `'GROCERY'` to the aisle numbers 1, 7 and 12. Use `.get()` to look up `'MEAT'`, then `'PHARMACY'`, with `'ask at the desk'` as the default.
-
-```python
-# Your code here
-```
-
-::: {.answer}
-```python
-aisles = {'PRODUCE': 1, 'MEAT': 7, 'GROCERY': 12}
-print(aisles.get('MEAT', 'ask at the desk'))       # 7
-print(aisles.get('PHARMACY', 'ask at the desk'))   # ask at the desk
-```
-:::
-:::
-
 ## Applying a rule to every row
 
-Everything so far tests one value. In data work you usually want to label every row of a column: all 100,000 purchases, not one. This lesson uses [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), a 100,000-row sample of the [Complete Journey](../../resources/datasets.qmd#grocery-transactions) grocery data from 84.51°, with one row per product bought:
+Everything so far tests one value. Often you want to label every row of a column instead. This section uses [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), a 100,000-row sample of the [Complete Journey](../../resources/datasets.qmd#grocery-transactions) grocery data from 84.51°, with one row per product bought:
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/transactions.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
@@ -273,7 +224,7 @@ if transactions['sales_value'] > 10:
 
 `transactions['sales_value'] > 10` isn't one `True` or `False`. It's 100,000 of them, one per row, the same kind of mask you filtered rows with in [Subsetting Data](subsetting-data.qmd). An `if` needs a single answer, and pandas won't guess whether you meant "any row" or "every row". The error's word for that is **ambiguous**.
 
-`np.where()` from NumPy is built for this. It takes the mask, a value for the `True` rows and a value for the `False` rows, and gives one label per row:
+This is the stage rule at work. A column is rows inside a DataFrame, so it needs a column tool, and `np.where()` from NumPy is built for this. It takes the mask, a value for the `True` rows and a value for the `False` rows, and gives one label per row:
 
 ![](images/control-statements-where.svg){fig-alt="np.where on five example values of sales_value: 5.99, 1.0, 4.0, 12.5 and 0.0. The test sales_value > 10 gives one True or False per row: False, False, False, True, False. np.where then picks 'large' for the True row and 'not large' for the others. The True or False column is a mask, the same kind used to filter rows."}
 
@@ -283,7 +234,7 @@ transactions['is_large'] = np.where(transactions['sales_value'] > 10, 'large', '
 transactions['is_large'].value_counts()
 ```
 
-For more than two outcomes, use `np.select()`. You give it a list of masks, a list of labels in the same order, and a `default` for rows no mask catches. It follows the same rule as `elif`: each row gets the label of the first mask that's `True` for it. So order matters here too:
+For more than two outcomes, use `np.select()`. You give it a list of masks, a list of labels in the same order, and a `default` for rows no mask catches. Like `elif`, each row gets the label of its first `True` mask, so order matters here too:
 
 ```{python}
 #| label: np-select
@@ -302,67 +253,84 @@ transactions['size'].value_counts()
 
 The `default` is the `else`. Leave it out and `np.select()` fills unmatched rows with `0`. A column of text labels can't hold a `0` next to them, so NumPy stops with a `TypeError`.
 
-The tracer below runs `np.select()` on six values, starting from the boundaries in this lesson's AI example. Unlike an `if` chain, it works out every mask for every row, so every mark shows, and the first `True` in each row decides its label.
+Here's the tracer again, running `np.select()` with the tests from this lesson's AI example. Unlike an `if` chain, it works out every mask for every row, so every mark shows. The first `True` in each row still decides its label.
 
 ```{=html}
 <div class="branch-tracer" data-mode="select" data-values="5.0,1.0,4.99,10.0,10.01,0.0" data-preset="assistant"></div>
 ```
 
-You'll also see `.apply()` with a function used for this: it runs your `if`/`elif` code once per row. It reads well for complicated rules, and it's much slower on big tables. [Writing Your Own Functions](functions.qmd) covers it. For thresholds on a column, `np.where()` and `np.select()` are the usual tools.
+You'll also see code that runs an `if`/`elif` chain once per row, with `.apply()` or a loop. It breaks the stage rule, and on a big table it's much slower. For thresholds on a column, reach for `np.where()` and `np.select()`.
 
 ::: {.callout-ai title="Ask for the boundaries in words"}
-When you ask your AI assistant for labeling code, state each boundary in words ("exactly \$10 counts as medium") and ask which rows land on one. Assistants usually get the order of `np.select()` right. The boundaries are where "under \$5" and "\$5 to \$10" can be read two ways, and the assistant picks one without telling you. Check one value on each boundary yourself.
+When you ask your AI assistant for labeling code, state each boundary in words: "exactly \$10 counts as medium". "Under \$5" and "\$5 to \$10" can be read two ways, and the assistant picks one without telling you. Check one value on each boundary yourself.
 :::
 
 ## Putting it together
 
-**The team that runs digital coupons asks: how much of our sales comes through a coupon, compared with a store discount or full price?** They're deciding whether coupons deserve more of next year's marketing budget, so they want each purchase in one group, and the dollars in each.
+**A payments team lead asks: did January's card decline rate go over 12%?** A month over 12% gets flagged, so someone looks into why more cards were turned down. For early warning, they want three labels: `'alert'` over 12%, `'watch'` over 11.5%, and `'ok'` for anything else.
 
-Start from the raw file. Each row has a `retail_disc` (the store's own markdown, in dollars) and a `coupon_disc` (the coupon's value), and either can be 0. Some rows have both. The team counts a purchase as "coupon" when a coupon was used, whatever else happened, so the coupon test goes first:
+The data is the [monthly transactions](../../resources/datasets.qmd#monthly-transactions) set: one file per month, [`Month-01.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/monthly_data/Month-01.csv) to `Month-11.csv`, with one row per card transaction. Start from January's raw file:
 
 ```{python}
-#| label: pit-label
-transactions = pd.read_csv('data/transactions.csv')
-
-conditions = [
-    transactions['coupon_disc'] > 0,
-    transactions['retail_disc'] > 0,
-]
-choices = ['coupon', 'store discount']
-transactions['paid_with'] = np.select(conditions, choices, default='full price')
+#| label: pit-load
+jan = pd.read_csv('data/monthly_data/Month-01.csv')
+jan[['Month', 'Transaction_Status']].head()
 ```
 
-Check before you answer. Every row should be in exactly one group, and the coupon group should hold every row with a coupon, including the ones that also had a store discount:
+`Transaction_Status` is `'Approved'` or `'Declined'`. The decline rate is a question about rows, so it gets a column tool. Comparing the column with `'Declined'` gives a mask. Python counts `True` as 1 and `False` as 0, so `.mean()` of a mask is the share of rows that are `True`. Times 100, it's a percentage:
+
+```{python}
+#| label: pit-rate
+decline_pct = 100 * (jan['Transaction_Status'] == 'Declined').mean()
+print('January decline rate:', round(decline_pct, 2))
+```
+
+Check before you label. The rate should match the counts it came from:
 
 ```{python}
 #| label: pit-check
-print('Rows labeled:', transactions['paid_with'].value_counts().sum())
-print('Rows with a coupon:', (transactions['coupon_disc'] > 0).sum())
-print('Coupon rows that also had a store discount:',
-      ((transactions['coupon_disc'] > 0) & (transactions['retail_disc'] > 0)).sum())
-print('Labeled coupon:', (transactions['paid_with'] == 'coupon').sum())
+print('Transactions:', len(jan))
+print('Declined:', (jan['Transaction_Status'] == 'Declined').sum())
 ```
 
-All 100,000 rows have a label, and all 1,507 coupon rows are in the coupon group. More than half of them, 816, also had a store discount. With the tests the other way round, those 816 would have been labeled "store discount", and the coupon count would have shrunk to 691. No error would have told you.
-
-Now the rows and the dollars in each group, with each as a share of the total:
+6,430 divided by 54,535 is 0.1179, or 11.79%, so it matches. Now `decline_pct` is one number about one month, so it gets an `if`. The strictest test goes first:
 
 ```{python}
-#| label: pit-answer
-summary = (
-    transactions
-    .groupby('paid_with')
-    .agg(rows=('sales_value', 'size'), sales=('sales_value', 'sum'))
-)
-summary['share_of_sales'] = (summary['sales'] / summary['sales'].sum()).round(3)
-summary
+#| label: pit-jan
+if decline_pct > 12:
+    status = 'alert'
+elif decline_pct > 11.5:
+    status = 'watch'
+else:
+    status = 'ok'
+
+print('January:', status)
 ```
 
-**The answer, for the coupon team:** in this sample, coupon purchases are about 1.5% of rows and 1.8% of sales dollars. Store discounts and full-price purchases each carry about half. The caveat: this is a 100,000-row sample of one year, so treat the shares as estimates. A coupon's share that small doesn't settle the budget question by itself: it says what coupons bring in now, not what more coupons would.
+January is under the line, but close enough to watch. Now February. Same steps, new file:
+
+```{python}
+#| label: pit-feb
+feb = pd.read_csv('data/monthly_data/Month-02.csv')
+decline_pct = 100 * (feb['Transaction_Status'] == 'Declined').mean()
+
+if decline_pct > 12:
+    status = 'alert'
+elif decline_pct > 11.5:
+    status = 'watch'
+else:
+    status = 'ok'
+
+print('February:', status, round(decline_pct, 2))
+```
+
+**The answer, for the payments team:** January's decline rate was 11.79%, so it's on watch but not flagged. February's was 12.01%, so it gets an alert. The caveat: February is over the line by less than a hundredth of a point. Whether a month that close deserves the same alarm as a bad one is the team's call, so tell them how close it was.
+
+Two months, and the same nine lines are already here twice. Eleven months would mean eleven copies, and moving the 12% line would mean eleven edits. The next lesson, [Writing Your Own Functions](functions.qmd), writes the check once and runs it on any file.
 
 ## AI in practice
 
-Let's ask an AI assistant to label every purchase as small, medium or large, then check its boundaries against the data. The file is [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+Let's ask an AI assistant to label every purchase as small, medium or large, then check its boundaries against the data. The file is [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv). It's public data, so it's fine to paste into an AI tool. Customer or company data isn't.
 
 Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
@@ -389,7 +357,7 @@ transactions['size'] = np.select(conditions, labels, default='large')
 transactions['size'].value_counts()
 ```
 
-The response explained that `np.select` takes the first true condition, so putting `<= 10` second makes exactly \$10.00 medium, and `< 5` first makes exactly \$5.00 medium too. It warned against naming the column with a dot (`transactions.size` is a built-in count of cells), and said it hadn't run the code.
+The response explained that `np.select` takes the first true condition, so putting `<= 10` second makes exactly \$10.00 medium, and `< 5` first makes exactly \$5.00 medium too. It said it hadn't run the code.
 
 **The check.** Run it from the top:
 
@@ -406,7 +374,7 @@ transactions['size'] = np.select(conditions, labels, default='large')
 transactions['size'].value_counts()
 ```
 
-The groups add up to 100,000. Now check the boundaries, the part the prompt was vague about. "\$5 to \$10" includes both ends, so rows at exactly \$5 and \$10 should be medium:
+The groups add up to 100,000. Now the boundaries: "\$5 to \$10" includes both ends, so rows at exactly \$5 and \$10 should be medium:
 
 ```{python}
 #| label: ai-check-boundaries
@@ -414,7 +382,7 @@ on_a_boundary = transactions['sales_value'].isin([5, 10])
 transactions[on_a_boundary].groupby('sales_value')['size'].value_counts()
 ```
 
-All 1,120 rows at \$5 and all 251 at \$10 are medium. The assistant read the prompt the way it was meant. Now the other end of the scale. "Under \$5" includes \$0, and a \$0 purchase is odd:
+All 1,120 rows at \$5 and all 251 at \$10 are medium, as the prompt meant. Now the bottom of the scale. "Under \$5" includes \$0, and a \$0 purchase is odd:
 
 ```{python}
 #| label: ai-check-zero
@@ -423,7 +391,7 @@ print('Rows with sales_value of 0:', no_sale.sum())
 print('...of which quantity is also 0:', (no_sale & (transactions['quantity'] == 0)).sum())
 ```
 
-772 rows cost nothing, and 608 of them bought nothing either. The code ran, and every one of them is labeled as a small purchase. That's what the prompt asked for, but it isn't what anyone means by "small".
+772 rows cost nothing, and 608 of them bought nothing either. Every one is labeled a small purchase. That's what the prompt asked for, but it isn't what anyone means by "small".
 
 ::: {.callout-note title="Try it: open the file yourself"}
 Download `transactions.csv` from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page, open it in Excel or Google Sheets, and sort by `sales_value`. The \$0 rows are at the top. Look at their `quantity`, `retail_disc` and `coupon_disc` before you decide what they are.
@@ -449,9 +417,9 @@ transactions['size'] = np.select(conditions, labels, default='large')
 transactions['size'].value_counts().reindex(['no sale', 'small', 'medium', 'large'])
 ```
 
-`.reindex()` puts the counts in the order you list, instead of largest first. The 772 rows now have their own group, and small has shrunk by exactly 772. The reply also noted that `== 0` has to come first, because 0 is also less than 5: the same order rule as the rest of this lesson. It ended by saying the right choice depends on the question: drop or separate the \$0 rows to study how much people buy, and keep them to count line items.
+`.reindex()` puts the counts in the order you list. The 772 rows now have their own group, and small has shrunk by exactly 772. The reply noted that `== 0` has to come first, because 0 is also less than 5. It ended by saying the right choice depends on the question: drop or separate the \$0 rows to study how much people buy, and keep them to count line items.
 
-The first answer was correct for the prompt. What it couldn't do was look at the data, and the \$0 rows only turned up because you checked the bottom of the range as well as the middle.
+The first answer was correct for the prompt. It couldn't look at the data, though, and the \$0 rows only turned up because you checked the bottom of the range.
 
 ::: {.callout-note title="My take"}
 Every labeling rule has an edge somebody didn't think about: a \$0 row, a value exactly on the cutoff, a blank. So before I'd trust any rule like this, I'd want the count of rows at each boundary and at each end of the range. It's a two-line check, and it's where the surprises are.
@@ -486,14 +454,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Python runs the first `True` test and skips the rest. 12.5 is over 5, so the `> 10` test is never checked.
 
-3. `fees` has no key `'drone'`. What does `fees.get('drone', 'unknown')` give?
+3. Which of these is a job for an `if` statement?
 
-   - [x] `'unknown'`
-   - [ ] A `KeyError`
-   - [ ] `None`
-   - [ ] `False`
+   - [x] Flagging one month whose rate is over 12%
+   - [ ] Labeling every purchase in a column by size
+   - [ ] Counting the rows where a column is over 10
+   - [ ] Marking each declined row in a month's file
 
-   `.get()` returns the default when the key is missing. Square brackets, `fees['drone']`, raise the `KeyError`.
+   A month's decline rate is one value, about one thing. The other three are about rows inside a DataFrame, so they need column tools.
 
 4. Why does `if transactions['sales_value'] > 10:` raise an error?
 
@@ -527,32 +495,62 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 Work these in the companion notebook. Write the code yourself rather than copying it from above.
 
-1. **File names by month.** The `data/monthly_data` folder holds `Month-01.csv` to `Month-11.csv`. Set `month = 4` and write an `if`/`elif`/`else` that prints the file's path. Months 1 to 9 need a leading zero (`data/monthly_data/Month-04.csv`), months 10 to 12 don't (`data/monthly_data/Month-10.csv`), and anything else prints `Invalid month`. Test it with 6, 10 and 13.
-2. **A fee lookup.** Make a dictionary of delivery fees: `'standard'` is 5.99, `'express'` is 12.99 and `'pickup'` is 0. Use `.get()` to print the fee for `'pickup'` and for `'overnight'`, with `'not offered'` as the default.
-3. **Discounted or not.** Import NumPy and pandas, and load `data/transactions.csv` as `transactions`. Use `np.where()` to add a column `discounted` that's `'yes'` when `retail_disc` is more than 0 and `'no'` otherwise. How many rows are in each group?
-4. **Discount levels.** Add a column `total_disc` that adds `retail_disc` and `coupon_disc`. Then use `np.select()` to add `disc_level`: `'none'` when `total_disc` is 0, `'small'` under \$1, `'medium'` from \$1 to \$3, and `'large'` over \$3. Count each level, and count the rows at exactly \$1 and \$3 to check they landed in medium.
+1. **Pick a month's file.** The `data/monthly_data` folder holds `Month-01.csv` to `Month-11.csv`. Set `folder` to the folder part of the path you loaded January from (everything before `Month-01.csv`), and `month = 4`. Write an `if`/`elif`/`else` that stores the file's path, `folder` plus the file name, in `path` and prints it. Months 1 to 9 need a leading zero (`Month-04.csv`), months 10 and 11 don't, and anything else prints `No file for that month`. Test it with 6, 10 and 13. Then set `month = 11`, load `path`, and print whether November's decline rate is over 12%.
+2. **Fix this code.** A teammate wrote this check, and it never prints `alert`, even for a month at 12.3%. Without running it, say why. Then fix it, and test it with 12.3, 11.8 and 11.0.
+
+   ```python
+   decline_pct = 12.3
+   if decline_pct > 11.5:
+       status = 'watch'
+   elif decline_pct > 12:
+       status = 'alert'
+   else:
+       status = 'ok'
+   print(status)
+   ```
+
+3. **Discount levels.** Import NumPy and pandas, and load `data/transactions.csv` as `transactions`. Add a column `total_disc` that adds `retail_disc` and `coupon_disc`. Then use `np.select()` to add `disc_level`: `'none'` when `total_disc` is 0, `'small'` under \$1, `'medium'` from \$1 to \$3, and `'large'` over \$3. Count each level, and count the rows at exactly \$1 and \$3 to check they landed in medium.
 
 ::: {.notebook-only}
 ::: {.answer}
 ```python
-month = 4
+import pandas as pd
+
+folder = 'data/monthly_data/'
+month = 11
 if 1 <= month <= 9:
-    print('data/monthly_data/Month-0' + str(month) + '.csv')
-elif 10 <= month <= 12:
-    print('data/monthly_data/Month-' + str(month) + '.csv')
+    path = folder + 'Month-0' + str(month) + '.csv'
+    print(path)
+elif 10 <= month <= 11:
+    path = folder + 'Month-' + str(month) + '.csv'
+    print(path)
 else:
-    print('Invalid month')
+    print('No file for that month')
+
+data = pd.read_csv(path)
+decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+if decline_pct > 12:
+    print('Over 12%:', round(decline_pct, 2))
+else:
+    print('Not over 12%:', round(decline_pct, 2))
 ```
 
-`str(month)` turns the number into text so `+` can join it to the rest of the path. `1 <= month <= 9` is Python's short way to write `month >= 1 and month <= 9`. Without the lower limit, `month = 0` would print `Month-00.csv`.
+`str(month)` turns the number into text so `+` can join it to the path. `1 <= month <= 9` is short for `month >= 1 and month <= 9`. November is over 12%, at 12.13%.
 :::
 
 ::: {.answer}
 ```python
-fees = {'standard': 5.99, 'express': 12.99, 'pickup': 0}
-print(fees.get('pickup', 'not offered'))      # 0
-print(fees.get('overnight', 'not offered'))   # not offered
+decline_pct = 12.3
+if decline_pct > 12:
+    status = 'alert'
+elif decline_pct > 11.5:
+    status = 'watch'
+else:
+    status = 'ok'
+print(status)
 ```
+
+Anything over 12 is also over 11.5, so in the old order the `> 11.5` test caught every high month first, and the `> 12` test was never checked. With the strictest test first, 12.3 is `alert`, 11.8 is `watch` and 11.0 is `ok`.
 :::
 
 ::: {.answer}
@@ -561,13 +559,6 @@ import numpy as np
 import pandas as pd
 
 transactions = pd.read_csv('data/transactions.csv')
-transactions['discounted'] = np.where(transactions['retail_disc'] > 0, 'yes', 'no')
-transactions['discounted'].value_counts()
-```
-:::
-
-::: {.answer}
-```python
 transactions['total_disc'] = transactions['retail_disc'] + transactions['coupon_disc']
 conditions = [
     transactions['total_disc'] == 0,
@@ -582,7 +573,7 @@ on_a_boundary = transactions['total_disc'].isin([1, 3])
 print(transactions[on_a_boundary].groupby('total_disc')['disc_level'].value_counts())
 ```
 
-`== 0` goes first because 0 is also under 1. Adding two decimals can land a hair off a round number (0.1 + 0.2 isn't exactly 0.3). A total that should be 1 could come out as 0.9999999999999999 and land in small. If the boundary counts look short, `.round(2)` the total first.
+`== 0` goes first because 0 is also under 1. Adding two decimals can land a hair off a round number: 0.1 + 0.2 isn't exactly 0.3. If the boundary counts look short, `.round(2)` the total first.
 :::
 :::
 
@@ -593,10 +584,9 @@ Ask your AI assistant for code that labels each row of `transactions` by how muc
 
 - [ ] Every one of the 100,000 rows gets exactly one label.
 - [ ] A row with `sales_value` 3.00 and `retail_disc` 1.00 (exactly 25% off) is `'25% off or more'`. There are 80 rows at exactly 25%; count where they landed.
-- [ ] A row with `sales_value` 1.00 and `retail_disc` 0.19 is `'under 25% off'`.
 - [ ] The 627 rows where both `sales_value` and `retail_disc` are 0 don't crash the code and don't land silently in a group they don't belong in.
 
-The last check is the one most likely to fail. 0 divided by 0 isn't a number, so pandas gives `NaN`. Comparisons such as `<` and `==` with `NaN` are `False`, and the row falls through to whatever the default is. Decide what those rows should be called, and make the code say so on purpose.
+The last check is the one most likely to fail. 0 divided by 0 gives `NaN` (not a number), every comparison with `NaN` is `False`, and the row falls through to the default. Decide what those rows should be called, and make the code say so on purpose.
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -630,13 +620,13 @@ The `shelf_price == 0` test goes first, so the `NaN` rows get their own label in
 
 ## Going deeper
 
-- **[Iteration Statements](iteration-statements.qmd)**: the next lesson repeats code with `for` and `while` loops, often with an `if` inside.
-- **[Writing Your Own Functions](functions.qmd)**: wraps a rule in a function you can reuse, and shows `.apply()` for running it on every row.
+- **[Writing Your Own Functions](functions.qmd)**: the next lesson wraps this month check in a function you can run on any month's file.
+- **[Repeating Work with Loops](iteration-statements.qmd)**: runs that function on all eleven months and collects the answers in one table.
+- **[More Control Flow](more-control-flow.qmd)**: looks values up with a dictionary instead of a long `elif` chain, and covers `match`.
 - **[Subsetting Data](subsetting-data.qmd)**: the masks that `np.where()` and `np.select()` take are the same ones you filter rows with.
-- **[Data Structures](data-structures.qmd)**: more on dictionaries, the lookup tables behind `.get()`.
 
 ## Sources
 
-- [Python tutorial: `if` statements and `match` statements](https://docs.python.org/3/tutorial/controlflow.html): `if`/`elif`/`else`, and `match` added in Python 3.10, read 2026-12-02.
+- [Python tutorial: `if` statements](https://docs.python.org/3/tutorial/controlflow.html): `if`, `elif` and `else`, read 2026-12-02.
 - [`numpy.select` documentation](https://numpy.org/doc/stable/reference/generated/numpy.select.html): the first true condition wins, and `default` is 0 unless you set it, read 2026-12-02.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
