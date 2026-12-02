@@ -2,6 +2,14 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 restructure: More Control Flow (new extension)
+
+- **New extension lesson, `paths/wrangling/more-control-flow.qmd`,** extending Repeating Work with Loops (`tier: extension`, `order: 9`, `courses: []`). It takes the material the core lessons dropped (#48): `continue` and `break` and the second loop stepper (the one with `if` controls) from Iteration Statements, and the dictionary lookup, `.get()` and `match` from Conditional Statements. Everything runs on the stage's running example, `check_month()` over the 11 monthly files.
+- **Four topic sections:** `continue` and `break` (three flagged months reported; `break` stops after two files at February), `while` with the stop-condition trap (300,000 transactions takes six months; a target of a million runs off the end of `paths` with an `IndexError` until a second test caps it), dictionary lookups (`[]` raises `KeyError`, `.get()` gives a default, `match`, and `.map(dict)` on a column, where a missing key leaves a silent `NaN` in six months), and dictionary comprehensions, read next to the loop they replace.
+- **AI in practice** asks for a loop that stops at the first month over 12%. The recorded code is right (February, 12.008%) but prints "12.0%" next to "over 12%"; asked to make the printout consistent, the follow-up rounds before comparing and stops at November. The lesson keeps the unrounded comparison. Recordings are in `notes/wrangling/more-control-flow/`.
+- **Three SVG illustrations** (`continue` versus `break` over the 11 months, the guarded `while` cycle, three ways a missing key behaves) and the existing loop stepper. No widget change.
+- **Word count:** 2,043 prose words, zero em dashes and zero voice flags.
+
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections: `for` loops (one pass per item, `range()`, the running-total accumulator and the reset-inside-the-loop bug, then what a loop can walk through: strings, dictionary keys, `.items()`, a DataFrame's column names), skipping and stopping with `continue` and `break`, list and dictionary comprehensions, and `while` loops (three heads in a row, infinite loops and a cap on passes). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Think About It callout, objectives list, three videos, `__iter__`/`next()` walkthrough, Summary and the five "Try it yourself" video exercises are gone; the `os.chdir("paths")` workaround and `glob` reads are replaced by `data/` paths that the notebook points at GitHub. Section anchors used by the control-flow cheat sheet are kept.
