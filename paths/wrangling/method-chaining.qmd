@@ -162,7 +162,7 @@ ames = (
 ames[['neighborhood', 'saleprice', 'price_per_sqft']].head(3)
 ```
 
-`.assign()` never changes the table it's called on, the same as `.rename()`. To keep the result, assign the whole chain to a name, as `ames = (...)` does here. [Functions](functions.qmd) covers `lambda` and writing your own functions in full.
+`.assign()` never changes the table it's called on, the same as `.rename()`. To keep the result, assign the whole chain to a name, as `ames = (...)` does here. [Writing Your Own Functions](functions.qmd) covers writing your own functions in full.
 
 ::: {.callout-ai title="Asking AI for a chain"}
 Paste the step-by-step code that already works and ask for the same steps as a chain, rather than describing the steps in words. Then ask for no reordering, or for every move to be explained. Assistants sometimes move a filter earlier "for speed", which can change the answer, as the next section shows.
@@ -279,7 +279,7 @@ ames = (
 )
 ```
 
-`def` makes a named function: `peek` takes a table, prints its shape, and hands the same table back, so the chain carries on as if it weren't there. [Functions](functions.qmd) teaches `def`. The printout shows the filter kept 2,413 of 2,930 sales and the `.assign()` added one column. If the filter's line had said `0`, you'd know which line to fix.
+`def` makes a named function: `peek` takes a table, prints its shape, and hands the same table back, so the chain carries on as if it weren't there. [Writing Your Own Functions](functions.qmd) teaches `def`. The printout shows the filter kept 2,413 of 2,930 sales and the `.assign()` added one column. If the filter's line had said `0`, you'd know which line to fix.
 
 The stepper below shows that shape, rows and columns, under each table. This chain on the eight homes gives back an empty table. Click down its lines, as written, and find the line where the homes disappear. Then switch to the fixed version and see what changed in the code.
 
@@ -655,7 +655,7 @@ print(top_counties['share'].sum())     # about 0.62
 
 - **[Manipulating Data](manipulating-data.qmd)**: the core lesson this extends, with the renaming, new columns and missing values that the chains here put in a row.
 - **[Summarizing Data](aggregating-data.qmd)**: `.groupby()` and `.agg()`, the usual last steps of a chain.
-- **[Functions](functions.qmd)**: `def` and `lambda` in full, for writing your own steps to put in `.pipe()`.
+- **[Writing Your Own Functions](functions.qmd)**: `def`, parameters and `return` in full, for writing your own steps to put in `.pipe()`.
 - **[pandas: DataFrame.pipe](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pipe.html)**: the official reference, including passing extra arguments to your function.
 
 ## Sources
