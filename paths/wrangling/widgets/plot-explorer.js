@@ -18,7 +18,7 @@
 // It isn't pandas. Its data is the lesson's data, summarized: every distinct
 // sales_value with its row count, the department counts, and total
 // sales per day in cents. The DATA block is written by
-// scripts/build_plot_explorer.py from tests/widgets/plot-explorer.expected.json,
+// scripts/build_widget_data.py from tests/widgets/plot-explorer.expected.json,
 // which real pandas records (`make widget-fixtures`). histogram(), bars() and
 // resample() are exported and tested in tests/widgets/plot-explorer.test.js.
 (function () {

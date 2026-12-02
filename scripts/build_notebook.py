@@ -54,6 +54,7 @@ WIDGET_NAMES = {
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
     "plot-explorer": "plot explorer",
+    "figure-explorer": "figure explorer",
 }
 
 

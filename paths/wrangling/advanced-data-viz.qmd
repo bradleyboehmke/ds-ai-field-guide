@@ -1,6 +1,6 @@
 ---
 title: "Advanced Data Visualization"
-description: "Go beyond pandas plotting with seaborn, matplotlib's figure and axes, and interactive bokeh charts."
+description: "Go beyond pandas plotting: statistical charts with seaborn, full control with Matplotlib's figure and axes, and interactive charts with Bokeh."
 tier: "core"
 stage: 5
 order: 2
@@ -9,57 +9,44 @@ prerequisites:
     href: data-viz-pandas.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/advanced-data-viz.ipynb"
+resources:
+  - widgets/figure-explorer.js
+  - widgets/figure-explorer.css
 ---
 
-::: {.callout-note}
-## Scenario: From Exploration to Communication
-
-You've been analyzing shopper data and have a clear finding: spending patterns differ sharply by household income and day of the week. Your manager asks for something she can put in a slide deck for the executive team. The quick Pandas plots you used to explore the data aren't quite right — they're functional but rough. You need something polished, and you want to let the audience interact with the data themselves.
-
-This is exactly where the broader Python visualization ecosystem comes in.
+::: {.callout-tip title="Objective"}
+By the end you can turn a quick chart into one you'd put in front of someone else: compare groups with seaborn in one call, change any part of a chart through Matplotlib, and build an interactive chart readers can hover over and zoom. You'll also know what seaborn's bar chart is quietly computing for you, and how to tell when a polished bar rests on too few households to mean anything.
 :::
 
-In the previous chapter, you learned how to create quick, useful visualizations directly from Pandas DataFrames. Those exploratory plots are powerful for understanding data — but they are intentionally minimal. When the goal shifts from exploration to *communication*, or when you need to reveal statistical patterns, layer in interactivity, or produce a chart suitable for a presentation or publication, you need more.
+## Picking a library
 
-Python's visualization ecosystem is rich. The [PyViz](https://pyviz.org/) project maintains a helpful landscape overview of the many available tools. Three libraries stand out for the most common needs you will encounter as an analyst:
+The charts in [Intro to Data Visualization with Pandas](data-viz-pandas.qmd) were for you: rough, fast, and thrown away once they'd answered a question. A chart for someone else has to explain itself, because your manager won't know that the last bar is a partial month.
 
-- **Seaborn** — statistical visualization with beautiful defaults and minimal code
-- **Matplotlib** — full control over every element of a figure; the foundation everything else builds on
-- **Bokeh** — interactive, web-ready charts that let your audience explore the data themselves
+Python has dozens of plotting libraries ([PyViz](https://pyviz.org/) keeps a map). This lesson uses three that cover most of what an analyst needs. Here's how they fit together:
 
-This chapter introduces you to three libraries that each offer distinct advantages — and that is the point. As your data science work evolves, so does the way you need to communicate findings. A quick exploratory chart for your own analysis calls for something different than an annotated figure in a stakeholder report, which calls for something different again than an interactive dashboard that lets an executive drill into the numbers themselves. There is no single best visualization library, and part of becoming an effective data scientist is knowing how to evaluate your options and reach for the right tool for the moment.
+![](images/advanced-data-viz-libraries.svg){fig-alt="What draws a chart in each library. pandas .plot and seaborn both hand the drawing to Matplotlib, which makes a picture (a PNG) for slides and reports, so every Matplotlib ax method also works on pandas and seaborn charts. Bokeh draws separately, as a web page of HTML and JavaScript that readers can hover over, zoom and pan."}
 
-Equally important is the skill of *learning new libraries*. The Python ecosystem moves quickly, and the tools you use today may not be the ones you reach for in five years. This chapter is as much about building the habit of exploring new libraries — reading documentation, working through examples, and adapting code to your own data — as it is about any specific plotting syntax. Those habits will serve you long after the details of any one API fade.
+- **seaborn** makes statistical charts in one call: you hand it a whole DataFrame, name the columns, and it does the grouping and summarizing.
+- **Matplotlib** draws everything pandas and seaborn make. It's verbose, but every part of a chart is yours to change.
+- **Bokeh** makes charts that run in a web browser, so readers can hover for exact values and zoom in.
 
-::: {.callout-tip}
-## Challenge: Explore a Library on Your Own
+There's no single best one, which is the field's version of "no free lunch": every library buys you something by costing you something else. seaborn buys speed with less control, Matplotlib buys control with more code, and Bokeh buys interactivity at the cost of a chart that can't go in a printed report.
 
-The three libraries in this chapter are a starting point, not a complete picture. Visit [PyViz](https://pyviz.org/) and browse the landscape of Python visualization tools. Find one library that looks interesting to you — something not covered in this chapter — and try it out.
+The data is Complete Journey again. This time most questions are about households, so build one row per household with its total spend and number of trips, and join on the demographics. Only 801 of the 2,469 households have demographics, so the table has 801 rows.
 
-Pick a question about the Complete Journey data, find an example in that library's gallery or documentation, and adapt it to your data. You do not need to fully master the library. The goal is to practice the process: read the docs, run an example, break something, fix it, and produce something that answers your question.
+::: {.notebook-only}
+Colab doesn't come with the `completejourney_py` package. This cell installs it if it's missing; it takes a few seconds.
 
-Come to class ready to share: what library did you explore, what did you make, and what surprised you about it?
+```python
+try:
+    import completejourney_py
+except ImportError:
+    %pip install completejourney_py
+```
 :::
-
-By the end of this chapter, you will be able to:
-
-* Explain when to reach for Seaborn, Matplotlib, or Bokeh instead of Pandas `.plot()`
-* Create and customize common visualizations with each library using real retail data
-* Navigate each library's documentation and gallery to self-direct further learning
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/advanced-data-viz.ipynb) in Google Colab (or other editor of choice).
-
-👉 Open the [Advanced Data Viz Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/advanced-data-viz.ipynb).
-:::
-
-## Prerequisites
-
-We will use the merged Complete Journey dataset throughout this chapter. Run this setup block once and all subsequent sections will have access to `df`.
 
 ```{python}
+#| label: load
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -67,707 +54,652 @@ from completejourney_py import get_data
 
 cj_data = get_data()
 transactions = cj_data['transactions']
-products     = cj_data['products']
 demographics = cj_data['demographics']
 
-df = (
+households = (
     transactions
-    .merge(products, on='product_id', how='left')
-    .merge(demographics, on='household_id', how='left')
+    .groupby('household_id', as_index=False)
+    .agg(spend=('sales_value', 'sum'), trips=('basket_id', 'nunique'))
+    .merge(demographics, on='household_id')
 )
-
-df.head()
+households.shape
 ```
 
----
+## Seaborn: statistical charts in one call
 
-## Seaborn
+With pandas you summarize first, then plot the summary. seaborn works the other way around: you give it the rows, name a column for each part of the chart, and it groups and summarizes them itself.
 
-### Why Seaborn?
+![](images/advanced-data-viz-mapping.svg){fig-alt="How seaborn maps columns to a chart. A table with marital_status, household_size and spend columns goes into sns.barplot(data=households, x='household_size', y='spend', hue='marital_status'). household_size becomes the groups along the bottom, spend becomes the bar heights, and marital_status becomes the colour, with one bar per value side by side in each group."}
 
-[Seaborn](https://seaborn.pydata.org/) is a statistical visualization library built directly on top of Matplotlib. It is designed to make exploring relationships in data faster and more visually appealing — without requiring you to manually configure every aspect of a plot.
-
-Its main advantages over Pandas `.plot()`:
-
-- **Statistical orientation.** Functions like `boxplot`, `violinplot`, and `histplot` are built specifically for distributional and relational analysis, with sensible statistical defaults.
-- **Works natively with DataFrames.** Pass a DataFrame and column names — no need to extract Series manually.
-- **Built-in group handling.** The `hue`, `col`, and `row` parameters let you add extra dimensions (color, facets) with a single argument.
-- **Beautiful defaults.** Seaborn's default color palettes and styles are production-quality without any extra styling code.
-
-Think of Seaborn as the natural next step after Pandas plotting. You already know how to produce quick charts with `.plot()` — Seaborn gives you more chart types, more analytical depth, and better-looking output, while still requiring far less code than writing the equivalent chart in raw Matplotlib. When you want a bit more flexibility than Pandas can offer but do not want to wrestle with Matplotlib's full API, Seaborn is the right middle ground.
-
-Seaborn is the go-to choice when you want to quickly understand **how variables relate to each other** — especially when a third categorical or continuous dimension is involved.
+`hue=` is the part pandas makes hard: it splits each group by a third column and gives each value its own colour. Here's spend by household size, split by marital status:
 
 ```{python}
-import seaborn as sns
+#| label: hue
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.barplot(data=households, x='household_size', y='spend', hue='marital_status',
+            order=['1', '2', '3', '4', '5+'], errorbar=None, ax=ax);
 ```
 
-### Example 1: Visualizing Distributions
+One call, three columns, and a legend for free. `order=` sets the order of the groups; without it, seaborn uses the order they first appear in the data. Single-person households have no married bar, which is what you'd hope. `fig, ax = plt.subplots()` makes an empty chart, and `ax=ax` tells seaborn to draw on it; the Matplotlib section explains why that's worth the extra line. seaborn also quietly left out the 137 households with no marital status, since a blank has no colour.
 
-A natural first step in any analysis is understanding how a variable is distributed. Seaborn's `histplot` produces a publication-quality histogram with an optional kernel density estimate (KDE) overlay — and does it in one line.
+Look at what seaborn computed, though: you never asked for a total or an average. **`sns.barplot()` averages each group by default**, and adds a whisker called a **confidence interval** (`errorbar=('ci', 95)`): a range where the group's true average probably sits, found by resampling the households many times. A short whisker means the bar is pinned down. A long one means a few households could move it a lot.
 
-Here we look at the distribution of basket-level spending. We first aggregate transactions to one row per shopping trip, then plot the result.
+That matters most when groups are small. Below are the 27 households in the three highest income groups, one dot each. Switch between the estimators and error bars, and predict first: which bar's whisker will be longest?
+
+```{=html}
+<link rel="stylesheet" href="widgets/figure-explorer.css">
+<div class="figure-explorer" data-mode="estimator"></div>
+<script src="widgets/figure-explorer.js"></script>
+```
+
+The 200–249K bar stands on five households, and its whisker says so. When the bars are for someone else, pass `estimator=` and `errorbar=` on purpose rather than taking the defaults, and say in the title which one you chose.
+
+A **box plot** shows each group's whole spread instead of one summary: the box is the middle half of the households, the line is the median. Pass `order=` to put the income groups in order, since seaborn would otherwise sort the labels as text:
 
 ```{python}
-basket_spend = (
+#| label: box
+income_order = ['Under 15K', '15-24K', '25-34K', '35-49K', '50-74K', '75-99K',
+                '100-124K', '125-149K', '150-174K', '175-199K', '200-249K', '250K+']
+
+fig, ax = plt.subplots(figsize=(8, 5))
+sns.boxplot(data=households, x='spend', y='income', order=income_order, ax=ax);
+```
+
+Spend creeps up with income, but every box overlaps its neighbours: plenty of low-income households outspend high-income ones. That's the comparison an average bar hides.
+
+::: {.notebook-only}
+**Your turn:** make a box plot of `spend` by `age`. Which age group has the highest median?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.boxplot(data=households, x='spend', y='age', ax=ax);
+households.groupby('age')['spend'].median()   # 35-44, at about $3,038
+```
+:::
+:::
+
+## Matplotlib: figure and axes
+
+Every pandas and seaborn chart is a Matplotlib chart underneath, so learning Matplotlib once lets you fix any of them. It has two main objects. The **figure** is the whole canvas, and an **axes** is one chart on it, with its own title, labels and ticks:
+
+![](images/advanced-data-viz-figure-axes.svg){fig-alt="A Matplotlib figure with two axes side by side, made with fig, axes = plt.subplots(1, 2). The figure, fig, is the whole canvas, and fig.suptitle() puts a title over it: Sales overview. Each axes is one chart inside it, axes[0] and axes[1], with its own title set by ax.set_title(), and its own y-axis label set by ax.set_ylabel()."}
+
+`fig, ax = plt.subplots()` makes a figure with one axes. You then change the chart by calling methods on `ax`, one part per call. Here are 2017's sales per month. `.strftime('%b')` turns each date into a short month name for the labels:
+
+```{python}
+#| label: monthly
+monthly = (
     transactions
-    .groupby('basket_id', as_index=False)['sales_value']
+    .set_index('transaction_timestamp')['sales_value']
+    .resample('MS')
     .sum()
+    .loc[:'2017-12']
 )
 
 fig, ax = plt.subplots(figsize=(8, 4))
-sns.histplot(
-    basket_spend['sales_value'],
-    bins=60,
-    kde=True,
-    ax=ax
-)
-ax.set_xlabel('Basket Spend ($)')
-ax.set_title('Distribution of Basket-Level Spending')
-plt.tight_layout()
+ax.bar(monthly.index.strftime('%b'), monthly);
 ```
 
-Notice how the distribution is strongly right-skewed — most trips are low-dollar, but a long tail of high-spend baskets exists. The KDE overlay makes the shape easier to read than bars alone.
+That's a fine chart for you. For a slide it needs a title, a label, dollar signs, and a reason to look at it. Switch on one call at a time below and watch which part each one changes. Before you click the dollar axis, predict: does it change the numbers, or only how they're written?
 
-::: {.callout-tip}
-Compare this to creating the same plot with Pandas `plot.hist()`. Seaborn adds the KDE, better default styling, and axis labels — all with similar or less code.
-:::
+```{=html}
+<div class="figure-explorer" data-mode="anatomy"></div>
+```
 
-### Example 2: Comparing Groups
-
-Seaborn excels at comparing a numeric variable across categories. The `boxplot` function accepts a DataFrame directly and handles the grouping for you.
-
-Here we compare total household spending across income ranges, which immediately surfaces whether higher-income households spend more overall.
+Here's the chart with all six. `'${x:,.0f}'` is a format: a dollar sign, then the value with commas and no decimals.
 
 ```{python}
-household_spend = (
-    df
-    .groupby(['household_id', 'income'], as_index=False)['sales_value']
-    .sum()
-    .dropna(subset=['income'])
-)
-
-income_order = [
-    'Under 15K', '15-24K', '25-34K', '35-49K',
-    '50-74K', '75-99K', '100-124K', '125-149K',
-    '150-174K', '175-199K', '200-249K', '250K+'
-]
-
-fig, ax = plt.subplots(figsize=(11, 5))
-sns.boxplot(
-    data=household_spend,
-    x='income',
-    y='sales_value',
-    order=income_order,
-    ax=ax
-)
-ax.set_xlabel('Income Range')
-ax.set_ylabel('Total Household Spend ($)')
-ax.set_title('Annual Household Spending by Income Range')
-plt.xticks(rotation=45, ha='right')
-plt.tight_layout()
+#| label: monthly-polished
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(monthly.index.strftime('%b'), monthly)
+ax.set_title('Sales per month, 2017')
+ax.set_ylabel('Sales')
+ax.yaxis.set_major_formatter('${x:,.0f}')
+ax.axhline(monthly.mean(), color='gray', linestyle='--')
+ax.spines[['top', 'right']].set_visible(False)
+ax.annotate('Busiest month', xy=(11, monthly.iloc[11]), xytext=(5, 425000), arrowprops={'arrowstyle': '->'});
 ```
 
-The `order` parameter controls how income brackets appear on the x-axis. Producing this grouped comparison with raw Matplotlib would require significantly more code.
+The dashed line is the average month, and the **spines** are the lines framing the chart; dropping two of them makes it look less like a spreadsheet. The arrow points at December, even though it's a day short (Christmas, when the stores were closed).
 
-### Example 3: Exploring Relationships
-
-Seaborn's `scatterplot` function adds a `hue` parameter that maps a third variable to color — making it easy to see whether a pattern differs across groups.
-
-Here we look at store-level totals: total quantity sold vs. total sales value, colored by whether the store is above or below the median in number of shopping trips.
+The same `ax` methods work on pandas and seaborn charts, because both hand you the axes they drew on. `plt.subplots(1, 2)` makes a figure with two axes side by side, and `ax=` tells each library which one to draw on:
 
 ```{python}
-store_summary = (
-    df
-    .groupby('store_id', as_index=False)
-    .agg(
-        sales_value=('sales_value', 'sum'),
-        quantity=('quantity', 'sum'),
-        n_trips=('basket_id', 'nunique')
-    )
-)
-store_summary['traffic'] = (
-    store_summary['n_trips']
-    .gt(store_summary['n_trips'].median())
-    .map({True: 'Above Median', False: 'Below Median'})
-)
-
-fig, ax = plt.subplots(figsize=(8, 5))
-sns.scatterplot(
-    data=store_summary,
-    x='quantity',
-    y='sales_value',
-    hue='traffic',
-    palette={'Above Median': '#e63946', 'Below Median': '#457b9d'},
-    s=80,
-    ax=ax
-)
-ax.set_xscale('log')
-ax.set_yscale('log')
-ax.set_xlabel('Total Quantity Sold (log scale)')
-ax.set_ylabel('Total Sales (log scale)')
-ax.set_title('Store-Level Sales vs. Quantity (by Traffic Tier)')
-plt.tight_layout()
+#| label: two-panels
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+monthly.plot.line(ax=axes[0], title='Sales per month')
+sns.histplot(data=households, x='spend', bins=30, ax=axes[1])
+axes[1].set_title('Spend per household')
+for ax in axes:
+    ax.spines[['top', 'right']].set_visible(False)
+fig.suptitle('Complete Journey, 2017');
 ```
 
-The log scales spread the points across the full plotting area, making the two tiers much easier to distinguish. The `hue` separation confirms that high-traffic stores cluster toward the upper right — more items sold and higher revenue — while the log transformation reveals that this pattern holds consistently across the full range of store sizes.
+A pandas line on the left, a seaborn histogram on the right, and one loop that tidies both.
 
-### Example 4: Heatmap
-
-Heatmaps are ideal for revealing patterns across two categorical dimensions simultaneously. `sns.heatmap` takes a pivot table — rows are one category, columns are another, and cell values are encoded as color intensity — and produces a rich, immediately readable visualization that would take considerable Matplotlib code to replicate manually.
-
-Here we build a day-of-week × hour-of-day grid showing when shoppers are most active. Each cell's color represents the number of unique shopping trips during that day-hour combination.
+Matplotlib also has whole **styles**, sets of colours and fonts that change every chart at once. `plt.style.use('fivethirtyeight')` switches one on for the rest of your session, so every later chart changes too. `with plt.style.context(...)` applies a style only to the charts drawn inside the indented block:
 
 ```{python}
-day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-heatmap_data = (
-    transactions
-    .assign(
-        day_of_week=transactions['transaction_timestamp'].dt.day_name(),
-        hour_of_day=transactions['transaction_timestamp'].dt.hour
-    )
-    .groupby(['day_of_week', 'hour_of_day'])['basket_id']
-    .nunique()
-    .unstack(fill_value=0)
-    .reindex(day_order)
-)
-
-fig, ax = plt.subplots(figsize=(14, 5))
-sns.heatmap(
-    heatmap_data,
-    cmap='YlOrRd',
-    ax=ax,
-    cbar_kws={'label': 'Number of Trips'}
-)
-ax.set_xlabel('Hour of Day')
-ax.set_ylabel('')
-ax.set_title('Shopping Traffic: Day × Hour of Day', fontsize=14, fontweight='bold')
-ax.set_yticklabels(ax.get_yticklabels(), rotation=0)
-plt.tight_layout()
+#| label: style
+with plt.style.context('fivethirtyeight'):
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.bar(monthly.index.strftime('%b'), monthly)
+    ax.set_title('Sales per month, 2017');
 ```
 
-The pattern emerges clearly: morning hours are consistently quiet across every day of the week, and shopping traffic builds toward a peak in the evening hours regardless of the day. What really stands out, though, is the weekend afternoon effect — Saturday and Sunday see considerably heavier traffic during the afternoon hours than any weekday, a pattern that would be easy to miss in a table of numbers but is unmistakable here. This is exactly the kind of story a well-chosen visualization tells — not just summarizing data, but revealing the shape of behavior in a way that drives real decisions. More advanced plots like this heatmap are worth the extra setup precisely because the insight they communicate is so much richer.
+When a chart's defaults are almost right, fix the last 10% through `ax`, whichever library drew it.
 
-### Video: Seaborn Introduction
-
-::: {.callout-note collapse="true"}
-## 📺 Video Tutorial
-
-{{< video https://youtu.be/rLVCSmtoA7U?si=SSEugkcs64CfayBR >}}
-
-Looking for more? Here are additional Seaborn tutorials worth watching:
-
-- [Seaborn Tutorial for Beginners](https://youtu.be/ooqXQ37XHMM?si=8dtfnhw6XTv0ye_W)
-- [Seaborn Full Course](https://youtu.be/6GUZXDef2U0?si=mUM7j34YDudKwsOo)
-- [Seaborn Data Visualization](https://youtu.be/vaf4ir8eT38?si=Apz-wtKbH_uZB6T5)
-:::
-
-### Where to Go from Here
-
-::: {.callout-note}
-The [Seaborn gallery](https://seaborn.pydata.org/examples/) is the best starting point — every example includes runnable code. The [Seaborn API reference](https://seaborn.pydata.org/api.html) documents all available plot types and parameters. For a guided tour of statistical visualization concepts, the [Seaborn tutorial series](https://seaborn.pydata.org/tutorial.html) is excellent.
-:::
-
-### Your Turn
-
-::: {.callout}
-## Try This!
-
-Using the Complete Journey data, try the following challenges with Seaborn:
-
-1. Create a `sns.histplot` (with KDE) showing the distribution of **item quantities per basket** (total `quantity` per `basket_id`). How does this distribution compare in shape to basket-level spending?
-
-2. Use `sns.boxplot` to compare basket-level spending across **income brackets** (`income`). Does spending tend to increase with income?
-
-3. Use `sns.scatterplot` with the `hue` parameter to plot total `sales_value` vs. total `quantity` at the **household level**, coloring points by `marital_status`. Do you notice any separation between groups?
-
-**Bonus:** Try replacing `sns.boxplot` in challenge 2 with `sns.violinplot`. What additional information does the violin shape communicate compared to the box?
-:::
-
----
-
-## Matplotlib
-
-### Why Matplotlib?
-
-[Matplotlib](https://matplotlib.org/) is the foundational plotting library in the Python ecosystem. Pandas `.plot()` is a wrapper around it. Seaborn is built on top of it. Nearly every other Python visualization library either uses Matplotlib under the hood or borrows its design patterns.
-
-**When is Matplotlib the right choice?** Reach for it when you need complete control over how a figure looks and behaves. Seaborn and Pandas get you most of the way there with far less code, but they make decisions on your behalf — default colors, tick spacing, font sizes, legend placement. When those defaults are not good enough, Matplotlib lets you override every one of them. This matters most in professional contexts where presentation quality is non-negotiable:
-
-- An **academic publication** where the journal specifies exact font sizes, line weights, figure dimensions, and color requirements
-- A **slide deck for a senior executive** where every label, annotation, and color choice needs to direct the viewer's eye to the right insight
-- A **report or dashboard** where multiple charts need to share a consistent visual style and layout that no library default produces automatically
-
-The tradeoff is code verbosity — Matplotlib requires more lines to produce the same basic chart. But when the output needs to be exactly right, that control is worth it.
-
-**Why learning Matplotlib pays dividends across the entire ecosystem.** Because Pandas and Seaborn are built on top of Matplotlib, the components you learn here carry over directly. The `ax` object returned by `plt.subplots()` is the same object that Pandas and Seaborn hand back to you after creating a plot — which means you can use any Matplotlib method to refine a chart that started life in either of those libraries. Want to rotate tick labels on a Seaborn boxplot? Add a reference line to a Pandas bar chart? Format the y-axis as currency on a grouped bar chart? All of that is done through Matplotlib, regardless of which library drew the original chart. Learning Matplotlib's components once gives you a customization layer that applies everywhere.
-
-The key mental model is the **Figure → Axes hierarchy**:
-
-::: {#fig-axes-hierarchy}
-![](images/figax.png){width="85%" fig-align="center"}
-
-The Figure is the outer container; the Axes is the actual plotting surface where data appears.
-:::
-
-The standard starting pattern you will use in almost every Matplotlib chart:
+::: {.notebook-only}
+**Your turn:** take the seaborn box plot of spend by income from the previous section, and use `ax` to add a title, format the x-axis in dollars, and remove the top and right spines.
 
 ```python
-fig, ax = plt.subplots(figsize=(width, height))
-# ... build the plot on ax ...
+# Your code here
 ```
 
-`plt.subplots()` returns a Figure and one or more Axes objects. You then call methods on `ax` to add data, set titles, format tick labels, add annotations, and so on.
-
-### Example 1: Annotated Line Chart
-
-One of Matplotlib's most powerful capabilities is adding context directly to a visualization — arrows, text labels, reference lines — that guide the reader's attention to what matters.
-
-Here we plot daily total sales across the year and annotate a notable spike.
-
-```{python}
-import matplotlib.ticker as mtick
-from datetime import date as dt
-
-daily_sales = (
-    df
-    .set_index('transaction_timestamp')['sales_value']
-    .resample('D')
-    .sum()
-    .reset_index()
-)
-
-fig, ax = plt.subplots(figsize=(11, 4))
-
-ax.plot(
-    'transaction_timestamp', 'sales_value',
-    data=daily_sales,
-    color='steelblue',
-    linewidth=1.5
-)
-
-ax.set_title('Total Daily Sales Across All Stores', size=14)
-ax.set_ylabel('Total Sales')
-ax.yaxis.set_major_formatter(mtick.StrMethodFormatter('${x:,.0f}'))
-ax.grid(linestyle='dashed', alpha=0.4)
-
-ax.annotate(
-    'Christmas Eve',
-    xy=([dt(2017, 12, 20), 24000]),
-    xytext=([dt(2017, 9, 1), 23500]),
-    arrowprops={'color': 'crimson', 'width': 1.5},
-    color='crimson',
-    size=10
-)
-plt.tight_layout()
+::: {.answer}
+```python
+fig, ax = plt.subplots(figsize=(8, 5))
+sns.boxplot(data=households, x='spend', y='income', order=income_order, ax=ax)
+ax.set_title('Spend per household by income')
+ax.xaxis.set_major_formatter('${x:,.0f}')
+ax.spines[['top', 'right']].set_visible(False);
 ```
+:::
+:::
 
-The `ax.annotate()` call places an arrow and label directly on the chart — a capability that requires significant workarounds in Pandas or Seaborn. Notice the object-oriented pattern: `ax.set_title()`, `ax.set_ylabel()`, `ax.grid()` are all method calls on the same `ax` object.
+## Bokeh: charts readers can explore
 
-### Example 2: Multi-Panel Figures
+A Matplotlib chart is a picture: the reader sees what you chose, and nothing more. A **Bokeh** chart is a small web page, where readers can hover over a point to read its exact value, drag to zoom into a month, and pan along.
 
-When you have multiple related charts to show side by side, Matplotlib's `subplots` layout system handles it cleanly. Here we create a two-panel figure — a bar chart and a histogram — and tie them together with a shared title.
+Bokeh connects a chart to its data through a **ColumnDataSource**, a wrapper around your DataFrame. Each shape on the chart (Bokeh calls them **glyphs**) reads columns from it by name, and so does the hover tool, with an `@` in front:
+
+![](images/advanced-data-viz-bokeh.svg){fig-alt="How a Bokeh chart finds its data. A DataFrame called daily goes into a ColumnDataSource called source. A glyph, p.line(source=source), draws from it, and a HoverTool with '@sales_value' looks up the sales_value column by name. Hovering over December 23, 2017 shows Date: 2017-12-23 and Sales: $24,994.47."}
+
+`output_notebook()` tells Bokeh to show charts in the notebook rather than open a browser tab:
 
 ```{python}
-dept_sales = (
-    df
-    .groupby('department', as_index=False)['sales_value']
-    .sum()
-    .nlargest(10, 'sales_value')
-    .sort_values('sales_value')
-)
-
-basket_spend = (
-    transactions
-    .groupby('basket_id')['sales_value']
-    .sum()
-)
-
-fig, axes = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
-
-# Left panel: top departments
-axes[0].barh(dept_sales['department'], dept_sales['sales_value'], color='steelblue')
-axes[0].set_title('Top 10 Departments by Revenue')
-axes[0].set_xlabel('Total Sales')
-axes[0].xaxis.set_major_formatter(mtick.StrMethodFormatter('${x:,.0f}'))
-
-# Right panel: basket spend distribution
-axes[1].hist(basket_spend.clip(upper=100), bins=50, color='coral', edgecolor='white')
-axes[1].set_title('Distribution of Basket Spend')
-axes[1].set_xlabel('Basket Spend ($, clipped at $100)')
-axes[1].set_ylabel('Number of Baskets')
-
-fig.suptitle('Complete Journey — Sales Overview', fontsize=15, fontweight='bold');
-
-```
-
-The `axes` array gives you independent control over each panel. `constrained_layout=True` automatically adjusts spacing so panels don't overlap.
-
-::: {.callout-tip}
-## See It in Practice
-
-For a great real-world example of multi-panel figures, check out the [Demographic Shopping Patterns](https://cunningjames.github.io/completejourney_py/cookbook/demographic-product-analysis/#visualization-demographic-shopping-patterns) section of the Complete Journey cookbook. It uses a multi-panel Matplotlib layout to show spending patterns across several demographic dimensions side by side — a good model for how to structure a figure when you have multiple related comparisons to communicate at once. It also gives you an honest look at how much code goes into producing a polished Matplotlib figure — the control Matplotlib offers comes with real verbosity, and seeing a full working example helps set the right expectations.
-:::
-
-### Example 3: Publication-Ready Styling
-
-Matplotlib ships with a collection of built-in style sheets and formatting utilities that can transform a functional chart into something presentation-ready.
-
-Here we apply the `fivethirtyeight` style and format the y-axis as currency.
-
-```{python}
-import matplotlib.ticker as mtick
-
-plt.style.use('fivethirtyeight')
-
-day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-median_by_day = (
-    df
-    .assign(day_of_week=df['transaction_timestamp'].dt.day_name())
-    .groupby('day_of_week')['sales_value']
-    .median()
-    .reindex(day_order)
-)
-
-fig, ax = plt.subplots(figsize=(10, 4.5))
-ax.bar(median_by_day.index, median_by_day.values, color='steelblue')
-ax.set_title('Median Transaction Value by Day of Week')
-ax.set_xlabel('')
-ax.yaxis.set_major_formatter(mtick.StrMethodFormatter('${x:,.2f}'))
-plt.xticks(rotation=0)
-plt.tight_layout()
-
-# Reset to default style so it doesn't affect later plots
-plt.style.use('default')
-```
-
-::: {.callout-tip}
-`plt.style.use()` applies globally to all subsequent plots in the session. Always reset to `'default'` at the end of a styled block to avoid unintended side effects on later charts.
-:::
-
-### Video: Matplotlib Introduction
-
-::: {.callout-note collapse="true"}
-## 📺 Video Tutorial
-
-{{< video https://youtu.be/UO98lJQ3QGI?si=Kdmm820oZeIOP17e >}}
-
-Looking for more? Here are additional Matplotlib tutorials worth watching:
-
-- [Corey Schafer's Full Matplotlib Series](https://www.youtube.com/playlist?list=PL-osiE80TeTvipOqomVEeZ1HRrcEvtZB_) *(highly recommended)*
-- [Matplotlib Tutorial for Beginners](https://youtu.be/OZOOLe2imFo?si=9EiVq-RpmZgI4SkB)
-- [Matplotlib Crash Course](https://youtu.be/7Lc2AxiM17o?si=mpb_9rNLTXXm-raD)
-- [Matplotlib Full Tutorial](https://youtu.be/D4VlmL3G4_o?si=2y719OBORKQQZIrD)
-:::
-
-### Where to Go from Here
-
-::: {.callout-note}
-The [Matplotlib gallery](https://matplotlib.org/stable/gallery/) is searchable by chart type and includes ready-to-run code for virtually any plot. The [official tutorials](https://matplotlib.org/stable/tutorials/) provide a structured path through the Figure/Axes API. For video learning, the [Corey Schafer Matplotlib playlist](https://www.youtube.com/playlist?list=PL-osiE80TeTvipOqomVEeZ1HRrcEvtZB_) is one of the most thorough free resources available.
-:::
-
-### Your Turn
-
-::: {.callout}
-## Try This!
-
-Using the Complete Journey data, try the following with Matplotlib:
-
-1. Create a polished bar chart showing the **top 10 product departments by total quantity sold**. Add a descriptive title, a formatted x-axis label, and a vertical reference line at the median department quantity.
-
-2. Build a **two-panel figure** (side by side): on the left, a scatter plot of household-level total `sales_value` vs. total `quantity`; on the right, a histogram of the same household-level `sales_value`. Give both panels titles and add a shared figure title.
-
-**Bonus:** Apply a Matplotlib style of your choice (try `'ggplot'` or `'seaborn-v0_8'`) to one of your charts. See the full list with `plt.style.available`.
-:::
-
----
-
-## Bokeh
-
-### Why Bokeh?
-
-[Bokeh](https://bokeh.org/) produces interactive visualizations that run in a web browser. Unlike Matplotlib and Seaborn — which output static images — a Bokeh chart lets users zoom, pan, hover for details, and filter data themselves. This interactivity fundamentally changes the relationship between the analyst and the audience: instead of the analyst deciding in advance exactly what the viewer sees, the viewer can explore the data on their own terms.
-
-Think about the difference between handing a stakeholder a static bar chart and handing them an interactive scatter plot where they can hover over individual points to see details, zoom into clusters, or filter to a specific segment. The static chart communicates one specific insight. The interactive chart invites the stakeholder to ask their own questions — and often surfaces follow-up questions the analyst never anticipated. That kind of engagement is especially valuable in business settings where decisions are made collaboratively.
-
-::: {.callout-tip}
-## When Bokeh Is the Right Tool
-
-Reach for Bokeh when one or more of these is true:
-
-- **Your audience needs to explore, not just observe.** If stakeholders will want to filter, drill down, or ask "what about just this segment?" — a static chart will generate a flood of follow-up requests. An interactive chart lets them answer their own questions.
-- **You are embedding output in a web page, report, or notebook.** Bokeh renders to self-contained HTML, making it easy to share without requiring Python on the recipient's machine.
-- **Your data is too dense for a static view.** A scatter plot with thousands of points becomes navigable when users can zoom into regions of interest. A time series spanning years becomes readable when users can pan to a specific quarter.
-- **You want hover tooltips.** The ability to hover over a point and immediately see the exact values — store ID, revenue, trip count — is one of the highest-value features in any analyst's toolkit for communicating nuance without cluttering the chart.
-:::
-
-Bokeh's mental model is similar to Matplotlib's Figure/Axes pattern: you create a `figure`, then add visual elements (called *glyphs*) to it, then call `show()` to render it. The added concepts — `ColumnDataSource`, `HoverTool`, color mappers — are Bokeh's way of connecting your data to the interactive layer.
-
-::: {.callout-note}
-Bokeh renders to HTML and JavaScript. The interactive plots below are embedded directly in this page — you can zoom, pan, and hover over data points without leaving the book. For the fullest experience, run the code in your companion notebook where you can also modify and re-render the charts.
-:::
-
-```{python}
+#| label: bokeh-setup
 #| warning: false
 from bokeh.plotting import figure, show
-from bokeh.models import HoverTool, ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.io import output_notebook
 
 output_notebook()
 ```
 
-### Example 1: Interactive Line Chart with Hover
-
-The most immediate demonstration of Bokeh's value is a time series chart where you can hover to read exact values, zoom in on specific periods, and pan along the x-axis.
+Here are daily sales. Hover over the tallest spike, then use the box-zoom tool in the toolbar to drag across December:
 
 ```{python}
-daily_sales = (
-    df
-    .set_index('transaction_timestamp')['sales_value']
-    .resample('D')
+#| label: bokeh-line
+daily = transactions.set_index('transaction_timestamp')['sales_value'].resample('D').sum().reset_index()
+source = ColumnDataSource(daily)
+
+p = figure(title='Sales per day, 2017', x_axis_type='datetime', sizing_mode='stretch_width', height=320,
+           tools='pan,box_zoom,wheel_zoom,reset')
+p.line(x='transaction_timestamp', y='sales_value', source=source, line_width=2)
+p.add_tools(HoverTool(tooltips=[('Date', '@transaction_timestamp{%F}'), ('Sales', '@sales_value{$0,0.00}')],
+                      formatters={'@transaction_timestamp': 'datetime'}))
+show(p)
+```
+
+`sizing_mode='stretch_width'` makes the chart as wide as the page. `{%F}` writes the date as year-month-day and `{$0,0.00}` writes dollars with commas. The tallest spike is Saturday, December 23, at $24,994: the last big shop before Christmas.
+
+Hover earns its keep on a scatter plot, where you can't label every dot. Each household is a dot, and hovering tells you which one:
+
+```{python}
+#| label: bokeh-scatter
+source = ColumnDataSource(households)
+
+p = figure(title='Trips and spend per household', x_axis_label='trips', y_axis_label='spend',
+           sizing_mode='stretch_width', height=400, tools='pan,box_zoom,wheel_zoom,reset')
+p.scatter(x='trips', y='spend', source=source, size=7, alpha=0.5)
+p.add_tools(HoverTool(tooltips=[('Household', '@household_id'), ('Income', '@income'),
+                                ('Trips', '@trips'), ('Spend', '@spend{$0,0}')]))
+show(p)
+```
+
+For readers who'll ask their own questions, use Bokeh. For a printed report or a slide, a Matplotlib picture is still the better choice.
+
+## Putting it together
+
+**A store operations manager asks: when should we add staff at the registers?** They want the busiest day and hour of the week, to schedule extra cashiers.
+
+A trip is one `basket_id`, so count the different baskets in each day-and-hour slot. `.unstack()` turns the inner level of the result, the hour, into columns, giving a grid with one row per day and one column per hour:
+
+```{python}
+#| label: pit-counts
+when = transactions['transaction_timestamp']
+trip_counts = (
+    transactions
+    .groupby([when.dt.day_name(), when.dt.hour])['basket_id']
+    .nunique()
+    .unstack(fill_value=0)
+)
+trip_counts.shape
+```
+
+Before comparing days, check how many of each there are. 2017 began on a Sunday, so it has 53 Sundays and 52 of every other day; Christmas fell on a Monday, with no trips, and four hours of a 2018 Monday are at the end. `.drop_duplicates()` keeps one copy of each date, so this counts days, not trips:
+
+```{python}
+#| label: pit-days
+days_with_trips = when.dt.normalize().drop_duplicates().dt.day_name().value_counts()
+days_with_trips
+```
+
+Total trips would give Sunday an extra day's head start, so divide each row by its number of days. `.div(..., axis=0)` divides each row by the matching value, and `.reindex(day_order)` puts the rows in calendar order:
+
+```{python}
+#| label: pit-heatmap
+day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+trips_per_day = trip_counts.div(days_with_trips, axis=0).reindex(day_order)
+
+fig, ax = plt.subplots(figsize=(12, 4))
+sns.heatmap(trips_per_day, cmap='YlOrRd', ax=ax, cbar_kws={'label': 'average trips'})
+ax.set_title('Average shopping trips by day and hour')
+ax.set_xlabel('hour of day (as recorded)')
+ax.set_ylabel('');
+```
+
+A **heatmap** colours each cell of a grid by its value, so the pattern shows before you read a number. Read at face value, the busiest slot is Sunday at 9 p.m., with about 45 trips on an average Sunday, every evening is busy from 8 p.m. to midnight, and weekend afternoons are busier than weekday ones.
+
+::: {.callout-warning title="Which clock are these hours on?"}
+The documentation for this data doesn't say what time zone `transaction_timestamp` is in, and it doesn't say where the stores are. The chart above assumes local store time. But almost no trips between 7 and 10 a.m. and a rush at 10 p.m. would be strange for a grocery store, and that pattern is what you'd see if the times were recorded in UTC, the world's reference clock, which runs four or five hours ahead of US Eastern time.
+:::
+
+If the times are UTC, `tz_localize('UTC')` labels them as UTC, and `tz_convert()` moves them to another zone. Here's the same chart in US Eastern time, which is an assumption too:
+
+```{python}
+#| label: pit-eastern
+eastern = when.dt.tz_localize('UTC').dt.tz_convert('America/New_York')
+eastern_days = eastern.dt.normalize().drop_duplicates().dt.day_name().value_counts()
+eastern_trips = (
+    transactions
+    .groupby([eastern.dt.day_name(), eastern.dt.hour])['basket_id']
+    .nunique()
+    .unstack(fill_value=0)
+    .div(eastern_days, axis=0)
+    .reindex(day_order)
+)
+
+fig, ax = plt.subplots(figsize=(12, 4))
+sns.heatmap(eastern_trips, cmap='YlOrRd', ax=ax, cbar_kws={'label': 'average trips'})
+ax.set_title('Average shopping trips by day and hour, if the times are UTC')
+ax.set_xlabel('hour of day (US Eastern)')
+ax.set_ylabel('');
+```
+
+Now the shape looks like a grocery store: quiet overnight, building through the afternoon, and busiest from 4 to 8 p.m., with the single busiest slot on Monday at 5 p.m.
+
+**The answer:** add cashiers for the evening rush, the four busiest hours of each day, and expect weekend afternoons to be busy too. Which four hours depends on the clock: 8 p.m. to midnight if the times are local, 4 to 8 p.m. if they're UTC. Before anyone builds a schedule on this, someone needs to confirm the time zone with the people who collected the data.
+
+## AI in practice
+
+Let's ask an assistant for a chart that's going on a slide, then check it. The Complete Journey data is public, so it's fine to paste details of it into an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning pandas and seaborn. I'm using the Complete Journey grocery data, loaded like this:
+>
+> ```python
+> import pandas as pd
+> from completejourney_py import get_data
+>
+> cj_data = get_data()
+> transactions = cj_data['transactions']
+> demographics = cj_data['demographics']
+> ```
+>
+> transactions has one row per product bought, with household_id, basket_id, sales_value and transaction_timestamp. demographics has one row per household, with household_id and an income column (ranges like 'Under 15K', '35-49K', '250K+').
+>
+> My manager wants a slide comparing how much households in each income group spend at our stores. Write the code for a clean seaborn bar chart for the slide.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-02, without its final `plt.savefig()` line, which saves the chart to a file:
+
+```{python}
+#| label: ai-check-run
+from matplotlib.ticker import FuncFormatter
+
+# 1. Total spend per household (transactions are one row per product)
+household_spend = (
+    transactions
+    .groupby('household_id', as_index=False)['sales_value']
     .sum()
+    .rename(columns={'sales_value': 'total_spend'})
+)
+
+# 2. Attach income group (inner join: only households with demographics)
+spend_income = household_spend.merge(
+    demographics[['household_id', 'income']], on='household_id', how='inner'
+)
+
+# 3. Put income groups in their natural order, not alphabetical
+income_order = [
+    'Under 15K', '15-24K', '25-34K', '35-49K', '50-74K', '75-99K',
+    '100-124K', '125-149K', '150-174K', '175-199K', '200-249K', '250K+',
+]
+income_order = [i for i in income_order if i in spend_income['income'].unique()]
+spend_income['income'] = pd.Categorical(
+    spend_income['income'], categories=income_order, ordered=True
+)
+
+# 4. Average spend per household by income group
+avg_spend = (
+    spend_income
+    .groupby('income', observed=True, as_index=False)['total_spend']
+    .mean()
+)
+
+# 5. Plot
+sns.set_theme(style='white', context='talk')
+fig, ax = plt.subplots(figsize=(12, 6))
+
+sns.barplot(
+    data=avg_spend, x='income', y='total_spend',
+    order=income_order, color='#2E6F9E', ax=ax,
+)
+
+ax.bar_label(ax.containers[0], labels=[f'${v:,.0f}' for v in avg_spend['total_spend']],
+             padding=3, fontsize=11)
+ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f'${v:,.0f}'))
+ax.set_title('Average Household Spend by Income Group', loc='left', weight='bold')
+ax.set_xlabel('Household income')
+ax.set_ylabel('Average spend per household')
+plt.xticks(rotation=45, ha='right')
+sns.despine(left=True)
+ax.yaxis.grid(True, alpha=0.3)
+ax.set_axisbelow(True)
+
+plt.tight_layout()
+plt.show()
+```
+
+It's a careful answer: it averages per household, sets the income order (`pd.Categorical()` stores labels with a fixed order), and its notes warn that the inner join keeps only households with demographics.
+
+**The check.** It ran, and it looks ready for a slide: spend mostly climbs with income, dips at 200–249K, and peaks at 250K+. Before you put a dip on a slide, count what's behind each bar:
+
+```{python}
+#| label: ai-check-counts
+spend_income['income'].value_counts().reindex(income_order)
+```
+
+The dip is five households, and the tallest bar is eleven, against 192 in the 50–74K group. One unusual household can move a five-household average by hundreds of dollars, so the dip may be nothing at all, and the chart gives the reader no way to tell.
+
+**The fix.** Tell it what you found:
+
+> I ran it and all 12 income labels matched. The chart mostly climbs with income, but 200-249K dips to about \$3,074, and 250K+ is the tallest bar at about \$6,143. Then I counted households per group: 200-249K has only 5 households, and 250K+ and 175-199K have 11 each, while 50-74K has 192. My manager will read that dip as a real finding. How should I change the chart so it doesn't overstate what a handful of households show?
+
+The reply, recorded from the same conversation, called the dip "probably noise" and suggested three changes: merge the three top groups into one, "175K+", show 95% confidence intervals, and put the number of households under each label with lighter bars for groups under 30. Here's its code, again without `plt.savefig()`. It hands seaborn the household rows rather than the averages, so seaborn can compute the intervals:
+
+```{python}
+#| label: ai-fix
+collapse = {'175-199K': '175K+', '200-249K': '175K+', '250K+': '175K+'}
+spend_income['income_grp'] = spend_income['income'].astype(str).replace(collapse)
+
+order = [i for i in income_order if i not in collapse] + ['175K+']
+
+stats = (
+    spend_income.groupby('income_grp')['total_spend']
+    .agg(mean='mean', n='size')
+    .reindex(order)
+)
+
+labels = [f'{g}\n(n={int(stats.loc[g, "n"])})' for g in order]
+colors = ['#2E6F9E' if stats.loc[g, 'n'] >= 30 else '#A9C4D9' for g in order]
+
+sns.set_theme(style='white', context='talk')
+fig, ax = plt.subplots(figsize=(12, 6.5))
+
+sns.barplot(
+    data=spend_income, x='income_grp', y='total_spend', order=order,
+    hue='income_grp', hue_order=order, palette=colors, legend=False,
+    estimator='mean', errorbar=('ci', 95), seed=0,
+    capsize=0.15, err_kws={'linewidth': 1.5, 'color': '#333333'}, ax=ax,
+)
+
+ax.set_xticks(range(len(order)), labels)
+ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f'${v:,.0f}'))
+ax.set_title('Average Household Spend by Income Group', loc='left', weight='bold')
+ax.set_xlabel('Household income')
+ax.set_ylabel('Average spend per household')
+ax.yaxis.grid(True, alpha=0.3)
+ax.set_axisbelow(True)
+sns.despine(left=True)
+
+fig.text(0.01, 0.01,
+         'Bars show mean spend; whiskers are 95% confidence intervals. '
+         'Lighter bars have fewer than 30 households. '
+         'Households with demographic data only.',
+         fontsize=10, color='gray')
+
+plt.tight_layout(rect=(0, 0.04, 1, 1))
+plt.show()
+```
+
+Now each bar carries its own warning label: the 175K+ bar is light, says it rests on 27 households, and has a long whisker. The reply suggested the slide say spend "rises with income, with high-income groups too small to separate", rather than that the top group spends the most.
+
+One side effect to undo: `sns.set_theme()` changed the style of every chart drawn after it in this session, the same way `plt.style.use()` does. `sns.reset_defaults()` puts things back:
+
+```{python}
+#| label: ai-reset
+sns.reset_defaults()
+```
+
+The first chart was correct arithmetic, carefully labelled. What it didn't show was how little stood behind three of its bars, and only counting the households could tell you.
+
+::: {.callout-note title="My take"}
+A polished chart borrows trust from its polish. The cleaner it looks, the more readers believe every bar, so the more it owes them a count, an interval, or a footnote saying what it can't show.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `sns.barplot(data=households, x='income', y='spend')` draw for each income group?
+
+   - [x] The average spend, with a 95% confidence interval
+   - [ ] The total spend, with no whisker
+   - [ ] The number of households in the group
+   - [ ] The median spend, with the range of values
+
+   seaborn summarizes the rows itself, and its defaults are `estimator='mean'` and `errorbar=('ci', 95)`. Pass both on purpose when the chart is for someone else.
+
+2. A bar's confidence interval whisker is very long. What does that usually mean?
+
+   - [x] Few or very different rows stand behind the bar
+   - [ ] The group spends more than the others
+   - [ ] The chart has a bug
+   - [ ] The bar is a total, not an average
+
+   The interval is a range for the true average, found by resampling the rows. With five households, it's wide, because one household can move the average a lot.
+
+3. Your seaborn chart needs a title and a dollar axis. Where do you change them?
+
+   - [x] On the `ax` it drew on, with Matplotlib methods
+   - [ ] Only with seaborn's own arguments
+   - [ ] You redraw the chart in Matplotlib
+   - [ ] In the DataFrame, before plotting
+
+   seaborn draws with Matplotlib and hands you the axes, so `ax.set_title()` and `ax.yaxis.set_major_formatter()` work on it.
+
+4. You ran `plt.style.use('fivethirtyeight')` for one chart. What happens to the next chart?
+
+   - [x] It gets the same style
+   - [ ] It goes back to the default
+   - [ ] It raises an error
+   - [ ] Only seaborn charts keep the style
+
+   A style stays on for the rest of the session. `with plt.style.context(...)` limits it to the block, and `sns.set_theme()` behaves the same way.
+
+5. When is a Bokeh chart a better choice than a Matplotlib one?
+
+   - [x] When readers will hover or zoom to explore it
+   - [ ] When it's going in a printed report
+   - [ ] When you need it to load fastest
+   - [ ] When the data has fewer than 10 rows
+
+   Bokeh draws a small web page, so readers can ask their own questions of it. A picture is still better on paper or a slide.
+
+6. In AI in practice, why was the dip at 200–249K not worth reporting?
+
+   - [x] Only 5 households stood behind it
+   - [ ] The code averaged the wrong column
+   - [ ] The income labels were in the wrong order
+   - [ ] seaborn dropped half of the group
+
+   The arithmetic was right. Counting the households showed the bar rested on five of them, too few to tell a real difference from noise.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Each one starts from the `households` table built at the top of the lesson.
+
+1. **seaborn groups.** Make a box plot of `spend` by `household_size`. Which size has the highest median spend?
+2. **Choose the estimator.** Make a bar chart of `spend` by `age` with `estimator='median'` and no error bars. Then make it again with the defaults. Which age group is highest in each, and why do the bars change height?
+3. **Fix it through `ax`.** Plot sales per day as a pandas line chart, then use `ax` to add a title, format the y-axis in dollars, and annotate the day that drops to $0.
+4. **Two panels.** Make a figure with two axes side by side: on the left, the number of trips per week as a pandas line chart; on the right, a seaborn histogram of `trips` per household. Give the figure one overall title.
+5. **Interactive.** Make a Bokeh bar chart of the 10 departments with the most sales, with a hover tool showing the department and its sales. You'll need the `products` table. Bars that run sideways use `p.hbar()`, and `figure(y_range=...)` takes the list of department names.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.boxplot(data=households, x='spend', y='household_size', order=['1', '2', '3', '4', '5+'], ax=ax);
+households.groupby('household_size')['spend'].median()   # 4: about $3,494
+```
+:::
+
+::: {.answer}
+```python
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.barplot(data=households, x='age', y='spend', estimator='median', errorbar=None, ax=ax);
+
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.barplot(data=households, x='age', y='spend', ax=ax);
+```
+
+35–44 is highest both times: a median of about $3,038 and a mean of about $3,734. The means are taller because a few big spenders in each group pull an average up but don't move the middle household.
+:::
+
+::: {.answer}
+```python
+daily_sales = transactions.set_index('transaction_timestamp')['sales_value'].resample('D').sum()
+ax = daily_sales.plot.line(figsize=(10, 4))
+ax.set_title('Sales per day, 2017')
+ax.yaxis.set_major_formatter('${x:,.0f}')
+ax.annotate('Christmas: stores closed', xy=(pd.Timestamp('2017-12-25'), 0),
+            xytext=(pd.Timestamp('2017-09-01'), 3000), arrowprops={'arrowstyle': '->'});
+```
+:::
+
+::: {.answer}
+```python
+weekly_trips = transactions.set_index('transaction_timestamp')['basket_id'].resample('W').nunique()
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+weekly_trips.plot.line(ax=axes[0], title='Trips per week')
+sns.histplot(data=households, x='trips', bins=30, ax=axes[1])
+axes[1].set_title('Trips per household')
+fig.suptitle('How often households shop');
+```
+:::
+
+::: {.answer}
+```python
+products = cj_data['products']
+top10 = (
+    transactions
+    .merge(products, on='product_id', how='left')
+    .groupby('department')['sales_value']
+    .sum()
+    .nlargest(10)
+    .sort_values()
     .reset_index()
 )
+source = ColumnDataSource(top10)
 
-source = ColumnDataSource(daily_sales)
-
-p = figure(
-    title='Total Daily Sales (Hover to Explore)',
-    x_axis_type='datetime',
-    width=750, height=350,
-    tools='pan,wheel_zoom,box_zoom,reset'
-)
-
-p.line(
-    'transaction_timestamp', 'sales_value',
-    source=source,
-    line_width=2,
-    color='steelblue',
-    legend_label='Daily Sales'
-)
-
-hover = HoverTool(tooltips=[
-    ('Date',  '@transaction_timestamp{%F}'),
-    ('Sales', '@sales_value{$0,0.00}')
-], formatters={'@transaction_timestamp': 'datetime'})
-p.add_tools(hover)
-
-p.legend.location = 'top_left'
-p.xaxis.axis_label = 'Date'
-p.yaxis.axis_label = 'Total Sales ($)'
-
+p = figure(y_range=list(top10['department']), title='Sales by department', width=650, height=350)
+p.hbar(y='department', right='sales_value', height=0.8, source=source)
+p.add_tools(HoverTool(tooltips=[('Department', '@department'), ('Sales', '@sales_value{$0,0}')]))
 show(p)
 ```
-
-The `HoverTool` configuration controls what appears in the tooltip. `ColumnDataSource` is Bokeh's data container — it links your DataFrame to the chart so the hover tool can access column values by name.
-
-::: {.callout-tip}
-## Try It: Explore the Chart
-
-This chart is fully interactive — give it a try:
-
-- **Hover** over the tall spikes near the end of the year. How do sales on the days *leading up to* Christmas Eve compare to Christmas Eve itself? What about the days immediately after?
-- **Use the box zoom tool** (the dotted rectangle in the toolbar) to zoom into the fall months — September through November. Can you spot any patterns around Thanksgiving or other holidays?
-- **Pan** left and right after zooming to move along the timeline without losing your zoom level.
-
-Notice how much easier it is to answer these questions interactively than it would be to stare at a static image.
+:::
 :::
 
+Once your charts work, hand an interactive one to your AI assistant.
 
-### Example 2: Interactive Scatter with Color Encoding
+::: {.callout-ai-challenge title="AI challenge: an interactive staffing chart"}
+Ask your AI assistant for Bokeh code that turns the Putting it together question into an interactive heatmap: one cell per day of the week and hour of the day, coloured by the *average* number of shopping trips on that day, with a hover tool that shows the day, the hour and the average. Give it the loading code and the column names. Run what it gives you, then check it:
 
-Color encoding a third variable works in Bokeh much like the `hue` parameter in Seaborn — but the resulting chart is interactive: users can zoom in on clusters, hover to see store details, and pan to compare regions.
+- [ ] The heatmap has 168 cells: 7 days by 24 hours.
+- [ ] The days run Monday to Sunday, not alphabetically.
+- [ ] Hovering over Sunday at 21:00 shows about 45.3 trips.
+- [ ] Hovering over Tuesday at 8:00 shows about 0.4 trips.
+- [ ] The code divides by the number of each weekday in the data, so Sunday's total of 2,401 trips is divided by 53, not 52.
 
-```{python}
-from bokeh.transform import factor_cmap
-from bokeh.palettes import Category10
+The averages are where the code goes wrong. Counting rows instead of different baskets inflates every cell, since a trip has a row per product. Dividing every day by 52 makes Sunday about 46.2. And it may not mention the time zone at all, so ask it which clock the hours are on.
 
-store_summary = (
-    df
-    .groupby('store_id', as_index=False)
-    .agg(
-        sales_value=('sales_value', 'sum'),
-        quantity=('quantity', 'sum'),
-        n_trips=('basket_id', 'nunique')
-    )
+::: {.notebook-only}
+::: {.answer}
+```python
+from bokeh.transform import linear_cmap
+
+when = transactions['transaction_timestamp']
+days = when.dt.normalize().drop_duplicates().dt.day_name().value_counts()
+grid = (
+    transactions
+    .groupby([when.dt.day_name().rename('day'), when.dt.hour.rename('hour')])['basket_id']
+    .nunique()
+    .reset_index(name='trips')
 )
-store_summary['traffic'] = (
-    store_summary['n_trips']
-    .gt(store_summary['n_trips'].median())
-    .map({True: 'Above Median', False: 'Below Median'})
-)
-store_summary['store_id'] = store_summary['store_id'].astype(str)
-
-source = ColumnDataSource(store_summary)
-tiers = store_summary['traffic'].unique().tolist()
-
-p = figure(
-    title='Store-Level Sales vs. Quantity',
-    x_axis_label='Total Quantity Sold (log scale)',
-    y_axis_label='Total Sales (log scale)',
-    x_axis_type='log',
-    y_axis_type='log',
-    width=650, height=420,
-    tools='pan,wheel_zoom,box_zoom,reset,save'
-)
-
-p.scatter(
-    x='quantity', y='sales_value',
-    source=source,
-    size=9,
-    color=factor_cmap('traffic', palette=Category10[3][:2], factors=tiers),
-    legend_field='traffic',
-    alpha=0.7,
-    line_color='white',
-    line_width=0.5
-)
-
-hover = HoverTool(tooltips=[
-    ('Store',    '@store_id'),
-    ('Sales',    '@sales_value{$0,0}'),
-    ('Quantity', '@quantity{0,0}'),
-    ('Trips',    '@n_trips{0,0}')
-])
-p.add_tools(hover)
-
-p.legend.location = 'top_left'
-show(p)
-```
-
-::: {.callout-tip}
-## Try It: Explore the Chart
-
-We plotted this same store-level data in the Seaborn section earlier — but that was a static image. Here you have the interactive version. Use the **box zoom** tool to draw a rectangle around one of the clusters or outliers, then **hover** over individual points to see exactly which store it is, how many trips it logged, and what its total sales were. Try zooming into the upper-right cluster of high-traffic stores — are there any that punch above or below their expected sales given their trip count? The tooltip tells you everything you need to answer that question in seconds.
-:::
-
-### Example 3: Interactive Heatmap
-
-Earlier in this chapter we built a static heatmap in Seaborn showing shopping traffic by day and hour. It communicated the overall pattern clearly — but once the image was rendered, the reader was done. A store manager looking at that chart had to squint at the colors to compare specific cells.
-
-Here we rebuild the same visualization in Bokeh. The result is an interactive heatmap where hovering over any cell reveals the exact trip count for that day-hour combination — turning a visual pattern into a precise, queryable tool.
-
-```{python}
-from bokeh.models import LinearColorMapper, ColorBar
-from bokeh.transform import transform
-from bokeh.palettes import YlOrRd9
+grid['avg_trips'] = grid['trips'] / grid['day'].map(days)
+grid['hour'] = grid['hour'].astype(str)
 
 day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-hours = [str(h) for h in range(24)]
-
-heatmap_df = (
-    transactions
-    .assign(
-        day_of_week=transactions['transaction_timestamp'].dt.day_name(),
-        hour_of_day=transactions['transaction_timestamp'].dt.hour.astype(str)
-    )
-    .groupby(['day_of_week', 'hour_of_day'])['basket_id']
-    .nunique()
-    .reset_index()
-    .rename(columns={'basket_id': 'n_trips'})
-)
-heatmap_df['hour_label'] = heatmap_df['hour_of_day'].astype(int).apply(lambda h: f'{h}:00')
-
-source = ColumnDataSource(heatmap_df)
-
-mapper = LinearColorMapper(
-    palette=YlOrRd9[::-1],
-    low=heatmap_df['n_trips'].min(),
-    high=heatmap_df['n_trips'].max()
-)
-
-p = figure(
-    title='Shopping Traffic: Day × Hour of Day',
-    x_range=hours,
-    y_range=day_order[::-1],
-    x_axis_label='Hour of Day',
-    width=800, height=320,
-    tools='hover,save,reset',
-    tooltips=[
-        ('Day',   '@day_of_week'),
-        ('Hour',  '@hour_label'),
-        ('Trips', '@n_trips{0,0}')
-    ]
-)
-
-p.rect(
-    x='hour_of_day', y='day_of_week',
-    width=1, height=1,
-    source=source,
-    fill_color=transform('n_trips', mapper),
-    line_color=None
-)
-
-color_bar = ColorBar(color_mapper=mapper, label_standoff=8, title='Trips')
-p.add_layout(color_bar, 'right')
-
-p.xaxis.major_label_overrides = {str(h): f'{h}:00' for h in range(0, 24, 3)}
-
+source = ColumnDataSource(grid)
+p = figure(x_range=[str(h) for h in range(24)], y_range=day_order[::-1], width=800, height=300,
+           title='Average trips by day and hour (hours as recorded)')
+p.rect(x='hour', y='day', width=1, height=1, source=source,
+       fill_color=linear_cmap('avg_trips', 'YlOrRd9', low=grid['avg_trips'].max(), high=0), line_color=None)
+p.add_tools(HoverTool(tooltips=[('Day', '@day'), ('Hour', '@hour'), ('Average trips', '@avg_trips{0.0}')]))
 show(p)
+
+print(len(grid))                                               # 168
+grid.loc[(grid['day'] == 'Sunday') & (grid['hour'] == '21')]   # trips 2401, avg_trips about 45.3
 ```
-
-A store manager looking at this chart can immediately see the big-picture pattern — quiet mornings, busy evenings, heavy weekend afternoons — but can also hover over any individual cell to get the precise trip count for that slot. That combination of overview and detail is exactly what makes interactive visualizations so much more useful than static images in an operational context.
-
-::: {.callout-tip}
-## Try It: Compare Traffic Across the Week
-
-Hover over the Tuesday morning cells (around 8:00–10:00) and note the trip counts. Then hover over the Tuesday evening cells (around 17:00–20:00). How different is the traffic? Now do the same comparison for Saturday — how does Saturday morning compare to Saturday evening, and how does it compare to Tuesday at the same hours?
-
-A store manager can use exactly this kind of interaction to make staffing decisions: when should extra registers be open? Which morning slots are slow enough to schedule training? The answers are all in the chart — you just have to hover.
+:::
+:::
 :::
 
-### Video: Bokeh Introduction
+## What to avoid
 
-::: {.callout-note collapse="true"}
-## 📺 Video Tutorial
+- *"A seaborn bar is the total."* `sns.barplot()` averages each group unless you pass `estimator=`. Say which one the bars show, in the title or the axis label.
+- *"A polished bar is a solid finding."* The 200–249K dip stood on five households. Count the rows behind each bar, and show a confidence interval or the count when they're few.
+- *"`plt.style.use()` changes one chart."* It changes every chart after it in the session, and so does `sns.set_theme()`. Use `with plt.style.context(...)`, or reset with `sns.reset_defaults()`.
+- *"An hour in a timestamp is local time."* Complete Journey doesn't say what zone its times are in, and reading them as UTC moved the rush from 10 p.m. to 5 p.m. Check, or say which you assumed.
 
-{{< video https://youtu.be/GUEYt9adD8s?si=GAN7iorxCH3UUUE4 >}}
+## Going deeper
 
-Looking for more? Here are additional Bokeh tutorials worth watching:
+- **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: the next lesson, a complete analysis of Complete Journey that puts these charts to work.
+- **[Intro to Data Visualization with Pandas](data-viz-pandas.qmd)**: the quick exploratory charts this lesson builds on.
+- **[Summarizing Data](aggregating-data.qmd)**: `count` and `size` next to a summary, the habit that caught the five-household bar.
+- **[seaborn gallery](https://seaborn.pydata.org/examples/)** and **[tutorial](https://seaborn.pydata.org/tutorial.html)**: every chart type with runnable code, and the ideas behind them.
+- **[Matplotlib gallery](https://matplotlib.org/stable/gallery/)**: ready-to-run code for almost any chart, searchable by type.
+- **[Bokeh gallery](https://docs.bokeh.org/en/latest/docs/gallery.html)**: live interactive examples with their source.
+- **[Plotly](https://plotly.com/python/)**, **[Altair](https://altair-viz.github.io/)** and **[hvPlot](https://hvplot.holoviz.org/)**: other libraries worth a look; Plotly and hvPlot make interactive charts with less code than Bokeh.
 
-- [Bokeh for Beginners](https://youtu.be/HDvxYoRadcA?si=i-eqmFX7zN4kRGbC)
-- [Bokeh Full Tutorial Playlist](https://youtube.com/playlist?list=PL5OP55-3Qbiz_1kwSTprsfkMWQJzUGixG&si=GSL2d9TK7iyf7Qb3)
-:::
+## Sources
 
-### Where to Go from Here
-
-::: {.callout-note}
-The [Bokeh gallery](https://docs.bokeh.org/en/latest/docs/gallery.html) has live interactive examples across every chart type with full source code. The [Bokeh user guide](https://docs.bokeh.org/en/latest/docs/user_guide.html) is the authoritative reference for the full API. If you find yourself wanting Bokeh-style interactivity but prefer a simpler API, [Plotly](https://plotly.com/python/) is a popular alternative — see the next section.
-:::
-
-### Your Turn
-
-::: {.callout}
-## Try This!
-
-Using Bokeh in your companion notebook:
-
-1. Create an interactive **bar chart** showing total sales by department (top 10). Add a `HoverTool` that displays the department name and exact total sales on hover.
-
-2. **Modify the scatter chart** from Example 2 to color stores by a different dimension — try splitting by whether the store's average basket size is above or below the median.
-:::
-
----
-
-## Other Packages Worth Knowing
-
-The three libraries covered in this chapter address the most common visualization needs in data analysis. But Python's ecosystem goes further. Here are a few others worth knowing about as you develop your skills:
-
-**[Plotly](https://plotly.com/python/)** produces interactive charts similar to Bokeh, but with a simpler API and tighter integration with [Dash](https://dash.plotly.com/) for building full web dashboards. Plotly is arguably the most popular library for production-grade interactive visualization in Python today. Its [express API](https://plotly.com/python/plotly-express/) (`import plotly.express as px`) gives you Seaborn-like conciseness with interactive output.
-
-**[Altair](https://altair-viz.github.io/)** takes a declarative approach based on the grammar of graphics: you describe *what* you want to show (which columns map to which visual channels), and Altair figures out *how* to draw it. If you have experience with R's ggplot2, Altair will feel familiar. Its [example gallery](https://altair-viz.github.io/gallery/) shows the breadth of chart types available.
-
-**[hvPlot](https://hvplot.holoviz.org/)** provides a high-level `.hvplot()` accessor that works almost identically to Pandas `.plot()` — but produces interactive Bokeh or Plotly output instead of static images. It is a low-friction on-ramp to interactivity for analysts who are comfortable with Pandas plotting but want more.
-
-::: {.callout-note}
-There is no single "best" visualization library. The right choice depends on your output format (static vs. interactive), your audience, and your tolerance for API complexity. The mental model you've built with Matplotlib transfers across all of them — understanding Figure/Axes makes every library easier to learn.
-:::
-
----
-
-## What's Next?
-
-You now have a working toolkit that spans quick exploration (Pandas), statistical depth (Seaborn), full customization (Matplotlib), and interactivity (Bokeh). The next step is putting it all to work on a real problem.
-
-In the final chapter of this module, we will walk through a complete **exploratory data analysis** of the Complete Journey dataset from start to finish. Starting from a business question, we will use data wrangling, aggregation, and visualization together to uncover patterns, build segments, and tell a coherent data story — the same workflow you will use for your midterm project.
+- [seaborn: barplot](https://seaborn.pydata.org/generated/seaborn.barplot.html) and [Statistical estimation and error bars](https://seaborn.pydata.org/tutorial/error_bars.html): the default `estimator='mean'` and `errorbar=('ci', 95)`, bootstrapped intervals and `seed`, read 2026-12-02.
+- [Matplotlib: Quick start guide](https://matplotlib.org/stable/users/explain/quick_start.html): figures, axes and spines, read 2026-12-02.
+- [Matplotlib: Customizing with style sheets](https://matplotlib.org/stable/users/explain/customizing.html): `plt.style.use()` changing later charts, and `plt.style.context()` for one block, read 2026-12-02.
+- [Bokeh user guide: Data sources](https://docs.bokeh.org/en/latest/docs/user_guide/basic/data.html) and [Hover tools](https://docs.bokeh.org/en/latest/docs/user_guide/interaction/tools.html#hovertool): `ColumnDataSource`, `@` column names in tooltips, and tooltip formats, read 2026-12-02.
+- [completejourney_py: Dataset overview](https://cunningjames.github.io/completejourney_py/user-guide/datasets/): `transaction_timestamp` described as the "date and time of purchase", with no time zone given, read 2026-12-02.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

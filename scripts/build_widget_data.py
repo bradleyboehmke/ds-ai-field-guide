@@ -1,0 +1,51 @@
+"""Write a widget's data line from its recorded fixtures.
+
+Usage (from the repo root, after `make widget-fixtures`):
+    python3 scripts/build_widget_data.py plot-explorer
+    python3 scripts/build_widget_data.py figure-explorer
+
+Some widgets draw the lesson's real data, summarized. Each holds that data on
+one line that starts `const DATA =`. This replaces the line with values real
+pandas, seaborn or Matplotlib recorded in tests/widgets/<widget>.expected.json,
+so the widget and its tests can't drift apart. Standard library only.
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def plot_explorer(x):
+    return {
+        "histValues": x["hist_values"], "histCounts": x["hist_counts"],
+        "departments": x["departments"], "departmentCounts": x["department_counts"],
+        "departmentBlank": x["department_blank"],
+        "dailyStart": x["daily_start"], "dailyCents": x["daily_cents"],
+    }
+
+
+def figure_explorer(x):
+    ci = {r["estimator"]: r["whiskers"] for r in x["estimator"]["results"] if isinstance(r["errorbar"], list)}
+    return {
+        "groups": x["estimator"]["groups"], "households": x["households"], "ci": ci,
+        "months": x["months"], "monthly": x["monthly"], "ticks": x["anatomy"]["ticks"],
+    }
+
+
+WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer}
+
+
+def main(name):
+    x = json.loads((ROOT / f"tests/widgets/{name}.expected.json").read_text())
+    widget = ROOT / f"paths/wrangling/widgets/{name}.js"
+    line = "  const DATA = " + json.dumps(WIDGETS[name](x), separators=(",", ":")) + ";"
+    lines = widget.read_text().split("\n")
+    i = next(n for n, l in enumerate(lines) if l.startswith("  const DATA ="))
+    lines[i] = line
+    widget.write_text("\n".join(lines))
+    print(f"wrote {len(line):,} characters of data to {widget.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

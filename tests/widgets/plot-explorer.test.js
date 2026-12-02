@@ -4,7 +4,7 @@
 // edges np.histogram gives (what .plot.hist() draws), the department Series
 // .plot.barh() draws, and the resampled totals with their .head() repr.
 // Re-record it with `make widget-fixtures`, then rebuild the widget's data line
-// with `python3 scripts/build_plot_explorer.py`.
+// with `python3 scripts/build_widget_data.py plot-explorer`.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const pe = require("../../paths/wrangling/widgets/plot-explorer.js");
