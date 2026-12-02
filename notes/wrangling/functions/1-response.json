@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-02",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport numpy as np\n\n\ndef sales_pct_change(df, store_id, week_start, week_end):\n    \"\"\"Percent change in one store's total sales from week_start to week_end.\"\"\"\n    store = df[df[\"store_id\"] == store_id]\n    weekly_sales = store.groupby(\"week\")[\"sales_value\"].sum()\n\n    start = weekly_sales.get(week_start, 0.0)\n    end = weekly_sales.get(week_end, 0.0)\n\n    if start == 0:\n        return np.nan  # percent change from zero is undefined\n\n    return (end - start) / start * 100\n```\n\nExample call:\n\n```python\nsales_pct_change(transactions, store_id=367, week_start=10, week_end=11)\n# e.g. 12.4  -> sales rose 12.4% from week 10 to week 11\n```\n\n**How it works**\n\n1. `df[df[\"store_id\"] == store_id]` keeps only that store's rows.\n2. `groupby(\"week\")[\"sales_value\"].sum()` collapses the one-row-per-product data into one total per week. The result is a Series indexed by week number.\n3. `.get(week, 0.0)` looks up a week's total. If the store had no transactions that week, it returns 0 instead of raising a `KeyError`.\n4. The formula is `(new - old) / old * 100`. A result of `-25.0` means sales fell 25%.\n\n**Edge case**\n\nIf the starting week has no sales, the percent change is undefined (you'd be dividing by zero). The function returns `NaN` in that case rather than crashing or returning a misleading number. If you'd rather get an error, replace the `return np.nan` line with `raise ValueError(\"No sales in the starting week\")`.\n\nIf the same week number can appear in more than one year, you'd also need to filter by year first. Otherwise the function would add both years together."
+}
