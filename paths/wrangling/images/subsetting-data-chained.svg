@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 330" role="img" aria-label="Left, chained assignment: planes[wrong_seats]['seats'] = 60. The first brackets, planes[wrong_seats], build a new table holding only plane N10156. The second brackets set its seats to 60, in that new table, which is then thrown away, so planes still says 55. Right: planes.loc[wrong_seats, 'seats'] = 60 does it in one step, on planes itself, so planes now says 60." font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15">
+<title>Chained assignment changes a copy that's thrown away; one .loc call changes the DataFrame itself.</title>
+<g font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#868e96">
+<text x="20" y="28">planes[wrong_seats]['seats'] = 60</text>
+<text x="400" y="28">planes.loc[wrong_seats, 'seats'] = 60</text>
+</g>
+<g font-size="13" fill="#868e96">
+<text x="20" y="54">planes</text>
+<text x="400" y="54">planes</text>
+<text x="20" y="168">planes[wrong_seats]: a new table</text>
+</g>
+<g font-family="'SF Mono', Menlo, Consolas, monospace" font-size="14" text-anchor="middle">
+<!-- left: planes, unchanged -->
+<rect x="20" y="64" width="110" height="30" rx="6" fill="#868e96"/><text x="75" y="84" fill="#fff">N10156</text>
+<rect x="134" y="64" width="70" height="30" rx="6" fill="#868e96"/><text x="169" y="84" fill="#fff">55</text>
+<rect x="20" y="98" width="110" height="30" rx="6" fill="#868e96" opacity=".45"/><text x="75" y="118" fill="#fff">N102UW</text>
+<rect x="134" y="98" width="70" height="30" rx="6" fill="#868e96" opacity=".45"/><text x="169" y="118" fill="#fff">182</text>
+<!-- left: the copy -->
+<rect x="20" y="178" width="110" height="30" rx="6" fill="#e8590c" opacity=".55"/><text x="75" y="198" fill="#fff">N10156</text>
+<rect x="134" y="178" width="70" height="30" rx="6" fill="#198754" opacity=".55"/><text x="169" y="198" fill="#fff">60</text>
+<!-- right: planes, changed -->
+<rect x="400" y="64" width="110" height="30" rx="6" fill="#e8590c"/><text x="455" y="84" fill="#fff">N10156</text>
+<rect x="514" y="64" width="70" height="30" rx="6" fill="#198754"/><text x="549" y="84" fill="#fff">60</text>
+<rect x="400" y="98" width="110" height="30" rx="6" fill="#868e96" opacity=".45"/><text x="455" y="118" fill="#fff">N102UW</text>
+<rect x="514" y="98" width="70" height="30" rx="6" fill="#868e96" opacity=".45"/><text x="549" y="118" fill="#fff">182</text>
+</g>
+<g stroke-width="2.5" fill="none">
+<path d="M 75 132 L 75 150" stroke="#868e96" stroke-dasharray="5 4"/>
+<path d="M 240 193 L 212 193" stroke="#198754"/>
+<path d="M 620 79 L 592 79" stroke="#198754"/>
+</g>
+<g font-size="13" fill="#868e96">
+<text x="248" y="190">['seats'] = 60 changes</text><text x="248" y="206">this copy, which is</text><text x="248" y="222">then thrown away</text>
+<text x="214" y="84">still 55</text>
+<text x="628" y="76">.loc changes</text><text x="628" y="92">planes itself</text>
+<text x="20" y="262">Two sets of brackets: the first makes a new table, so the second changes the new one.</text>
+<text x="20" y="282">pandas 2.3 warns with SettingWithCopyWarning; pandas 3.0 never changes planes this way.</text>
+<text x="20" y="310">To change values in a subset, use one .loc call: .loc[rows, column] = value.</text>
+</g>
+</svg>

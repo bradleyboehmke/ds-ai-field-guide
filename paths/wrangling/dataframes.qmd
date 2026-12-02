@@ -14,8 +14,8 @@ resources:
   - widgets/dataframe-explorer.css
 ---
 
-::: {.callout-tip title="In short"}
-A DataFrame is a table: rows going down, columns going across, with a label on each. The column names run across the top, and the **index** labels each row down the left side. Pull out one column with `df['name']` and you get a **Series**, one run of values that keeps the index as its labels. Pull out one row with `df.loc[label]`, using the row's index label, and you get a Series too. A Series has methods such as `.min()`, `.max()` and `.mean()` that boil a whole column down to one number, which is often the first question you ask of new data.
+::: {.callout-tip title="Objective"}
+By the end you can name the parts of a table in pandas, pull out one of its columns or one of its rows, look a row up by a label you choose, and boil a column down to its smallest, largest and average values. You'll also know that a row's label is a name, not its position, and to check what a column means in the data's documentation before you add or combine columns.
 :::
 
 ```{python}
@@ -233,7 +233,9 @@ print(sizes.idxmax())             # 3
 
 ## Putting it together
 
-Six houses are easy to check by eye. The real Ames file has 2,930. Here's the question a buyer might ask first: what do houses in Ames sell for? Load the file and save the sale price column as a Series:
+Six houses are easy to check by eye. The real Ames file has 2,930. Say a relocation company, moving an employee to Ames, asks: **what should they budget for a house there?** The company wants a typical price, and the range from cheapest to most expensive, so the employee knows what to expect.
+
+Start from the raw file and save the sale price column as a Series, since every part of the question is about prices:
 
 ```{python}
 #| label: putting-it-together
@@ -242,7 +244,14 @@ sale_prices = ames['SalePrice']
 sale_prices.shape
 ```
 
-That's 2,930 prices, one for each house. Start with the average. `print()` can show several things separated by commas, so a short label in quotes says what the number is, and `round(..., 2)` keeps two decimal places, as for dollars and cents:
+That's 2,930 prices, one for each house. Before summarizing, check that every house has a price. `.count()` counts the values that aren't missing, so it should match the shape:
+
+```{python}
+#| label: putting-it-together-check
+print('Prices recorded:', sale_prices.count())
+```
+
+All 2,930, so the summaries below cover every house rather than quietly skipping blanks. Start with the average. `print()` can show several things separated by commas, so a short label in quotes says what the number is, and `round(..., 2)` keeps two decimal places, as for dollars and cents:
 
 ```{python}
 #| label: putting-it-together-mean
@@ -259,10 +268,25 @@ print('Highest sale price:', sale_prices.max())
 
 Houses in Ames sold for between $12,789 and $755,000, and about $180,796 on average.
 
-The average sits much closer to the cheapest house than to the most expensive one. A few very expensive houses stretch the top end, while most prices bunch together lower down. That's worth knowing before you describe "a typical house" with the mean alone, and [Exploratory Data Analysis](exploratory-data-analysis.qmd) shows how to look at the whole spread.
+The average sits much closer to the cheapest house than to the most expensive one. A few very expensive houses stretch the top end, while most prices bunch together lower down. That's worth knowing before you describe "a typical house" with the mean alone, and [Exploratory Data Analysis](exploratory-data-analysis.qmd) shows how to look at the whole spread. The median, the middle price, isn't stretched by those few houses:
+
+```{python}
+#| label: putting-it-together-median
+print('Median sale price:', sale_prices.median())
+```
+
+Half the houses sold for less than $160,000 and half for more, about $21,000 below the average.
+
+So the answer for the relocation company: a typical house in Ames sold for about $160,000, the average was about $181,000 because of a few expensive ones, and prices ran from about $13,000 to $755,000. The caveat they need is the dates. The data covers sales from 2006 to 2010, so these are past prices, not what a house costs today:
+
+```{python}
+#| label: putting-it-together-years
+print('First year of sales:', ames['Yr Sold'].min())
+print('Last year of sales:', ames['Yr Sold'].max())
+```
 
 ::: {.notebook-only}
-**Try it:** add `print(sale_prices.median())`. Is the middle price above or below the mean?
+**Try it:** find the row label of the most expensive house with `sale_prices.idxmax()`, then look at its row with `ames.loc[...]`. Which neighborhood is it in?
 :::
 
 ## AI in practice

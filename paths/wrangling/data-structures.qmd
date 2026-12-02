@@ -14,8 +14,8 @@ resources:
   - widgets/python-playground.css
 ---
 
-::: {.callout-tip title="In short"}
-A data structure holds many values under one name, so you don't need a separate variable for every exam score or every house. Python has three you'll use constantly. A list keeps items in order and lets you change them. A tuple keeps items in order and never changes. A dictionary looks each value up by a label, called a key, instead of by position. The catch is that positions start at 0, not 1, and many list methods change the list itself instead of giving you a new one.
+::: {.callout-tip title="Objective"}
+By the end you can keep many values under one name, get any one of them back by its position or by a label, and choose the structure that fits the job. You can also avoid two quiet mistakes: counting positions from 1 instead of 0, and losing a list by saving what a sorting method gives back.
 :::
 
 Prefer video? This short walkthrough introduces all three structures in this lesson.
@@ -196,7 +196,11 @@ print(lat)
 print(year)
 ```
 
-If the counts don't match, Python raises a `ValueError` that says how many values it expected. You'll see unpacking again whenever a function hands back more than one value.
+Python matches the names to the items by position, so the counts have to agree. If they don't, it raises a `ValueError` that says how many values it expected:
+
+![](images/data-structures-unpack.svg){fig-alt="Unpacking a tuple, two ways. Left, month, day, year = birthday: the tuple (7, 14, 1998) has three items and there are three names, so month gets 7, day gets 14 and year gets 1998. Right, lat, lon, alt = coordinates: the tuple (39.10, -84.51) has two items but there are three names, so alt gets nothing and Python raises ValueError: not enough values to unpack (expected 3, got 2)."}
+
+You'll see unpacking again whenever a function hands back more than one value.
 
 Try tuples in the playground. It has already made `coordinates` and `birthday`. See which lines work and which ones Python refuses, and read each error's message:
 
@@ -358,7 +362,17 @@ house["price"]</code></pre>
 
 Two questions settle most choices. Do you find things by position or by label? If by label, use a dictionary. If by position, will the values change? If they will, use a list, and if they shouldn't, a tuple.
 
-The structures also nest: a dictionary's value can be a list, and a list can hold dictionaries. A list of dictionaries, one per row, all with the same keys, is how a table looks in plain Python. The pandas DataFrames you'll meet in the next stage are built for exactly that shape.
+The structures also nest: a dictionary's value can be a list, and a list can hold dictionaries. A list of dictionaries, one per row, all with the same keys, is how a table looks in plain Python. The pandas DataFrames you'll meet in the next stage are built for exactly that shape. To get one value out, read the brackets left to right, one at a time:
+
+![](images/data-structures-records.svg){fig-alt="A list of dictionaries read as a table. Left, the list houses holds two dictionaries: at index 0, neighborhood NAmes and price 215000; at index 1, neighborhood Gilbert and price 189900. Right, the same data as a table with rows 0 and 1 and columns neighborhood and price. houses[1]['price'] is read in two steps: houses[1] picks the row at index 1, and ['price'] picks the price column in that row, giving 189900."}
+
+Try it in the playground, which has already made `houses`. Before each line, say what the first bracket gives, then the second. Three of the lines fail, each with a different error: which bracket went wrong in each?
+
+```{=html}
+<div class="python-playground" data-setup='houses = [{"neighborhood": "NAmes", "price": 215000}, {"neighborhood": "Gilbert", "price": 189900}]' data-try='houses[1]|houses[1]["price"]|houses[0]["neighborhood"]|houses["price"]|houses[2]|houses[1]["Price"]|houses[1]["price"] = 195000|houses.append({"neighborhood": "OldTown", "price": 125000})|houses[-1]["price"]|len(houses)'></div>
+```
+
+`houses["price"]` fails because `houses` is a list, and a list wants a position, not a key. `houses[2]` asks for a third house that isn't there, and `"Price"` with a capital P isn't a key. When code gets a value out of nested structures, each bracket should give something you can name.
 
 ::: {.notebook-only}
 **The rule of thumb:** find things by label? Use a dictionary. By position, and the values change? A list. By position, and they shouldn't change? A tuple.
@@ -382,43 +396,64 @@ print(houses[1]["price"])   # 189900: index the list for the row, then the key f
 
 ## Putting it together
 
-Let's use all three structures to keep one student's record. The scores change over the term, so they're a list. The term is fixed, so it's a tuple. The whole record has labeled parts, so it's a dictionary:
+Say a real estate agent in Ames asks: **what price range should I quote for a three-bedroom house in North Ames?** A seller wants to know what their house might fetch, and the agent would rather quote recent sales than a guess. Answering it takes all three structures.
+
+Start with what the agent is searching for. The neighborhood code and the number of bedrooms shouldn't change halfway through, so they go in a tuple, unpacked into names you can print:
 
 ```{python}
-#| label: putting-it-together
-record = {
-    "name": "Jordan",
-    "scores": [85, 90, 88, 92],
-    "term": ("Spring", 2027),
-}
-
-record["scores"].append(95)   # a new exam score
-average = sum(record["scores"]) / len(record["scores"])
-season, year = record["term"]
-
-print(record["name"], "has", len(record["scores"]), "scores in", season, year)
-print("Average:", round(average, 1))
+#| label: together-search
+search = ("NAmes", 3)
+neighborhood, bedrooms = search
+print("Searching:", neighborhood, "with", bedrooms, "bedrooms")
 ```
 
-Read `record["scores"].append(95)` from left to right. `record["scores"]` looks up the list, and `.append(95)` changes that list in place, inside the dictionary. One line of Python, two structures.
+The sales come from the raw [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) ([Datasets entry](../../resources/datasets.qmd#ames-housing)). You'll load files with code in [Importing Data](importing-data.qmd). For now, open the file in a spreadsheet and filter it: `Neighborhood` is `NAmes`, `Bedroom AbvGr` is `3`, and `Yr Sold` is 2010, the last year in the data, with `Mo Sold` of 6 (June). That leaves five sales. Each one needs to stay traceable to its row, so store them in a dictionary keyed by `PID`, the house's ID:
+
+```{python}
+#| label: together-sales
+sales = {
+    526351010: 172000,
+    535152250: 145000,
+    535179020: 159500,
+    535302200: 122500,
+    535457090: 148000,
+}
+```
+
+Two more sales closed in July, the last month in the data. Assigning to a new key adds each one:
+
+```{python}
+#| label: together-add
+sales[527403020] = 142000
+sales[535125010] = 180000
+```
+
+Before going further, check the count. A dictionary keeps each key only once, so if a PID had been typed twice, the second sale would have replaced the first instead of adding to it. The filtered spreadsheet shows seven rows:
+
+```{python}
+#| label: together-check
+print("Sales stored:", len(sales))
+```
+
+Seven, so nothing was overwritten. Now the range. `sorted()` gives the prices as a new list, lowest first, and indexing picks out what the agent needs. With seven prices, the middle one, called the **median**, is the 4th, at index 3:
+
+```{python}
+#| label: together-answer
+prices = sorted(sales.values())
+print(prices)
+print("Lowest:", prices[0])
+print("Highest:", prices[-1])
+print("Middle:", prices[3])
+print("Average:", round(sum(prices) / len(prices)))
+```
+
+Recent three-bedroom sales in North Ames ran from \$122,500 to \$180,000, with a typical (middle) price of \$148,000. That's the range the agent can quote. The average, about \$152,700, sits above the middle because the two dearest sales pull it up.
+
+One caveat to pass on: seven sales is a thin basis, and the houses aren't alike. In the spreadsheet, their living area (`Gr Liv Area`) runs from 972 to 2,207 square feet, and the \$180,000 house is the largest. Where a seller's house falls in the range depends on its size and condition, and the prices are from 2010, so they're a guide to how houses compare, not to what one sells for today.
 
 ::: {.notebook-only}
-**Try it:** add a `"major"` key to `record` and print it. Then try `record["term"][0] = "Fall"`. Which structure refuses, and why?
+**Try it:** add a made-up eighth sale with a PID that's already in `sales`, such as `sales[535302200] = 130000`. What does `len(sales)` say now, and what happened to the \$122,500 sale?
 :::
-
-To keep a whole class, put one record per student in a list. Each item is a dictionary, so you index the list for a row and use a key for a column:
-
-```{python}
-#| label: gradebook
-gradebook = [
-    {"name": "Jordan", "average": 90.0},
-    {"name": "Taylor", "average": 84.5},
-    {"name": "Sam", "average": 88.0},
-]
-print(gradebook[1]["name"], gradebook[1]["average"])
-```
-
-When code gets a value out of nested structures, read it one bracket at a time. Each step should give a structure you can name.
 
 ## AI in practice
 

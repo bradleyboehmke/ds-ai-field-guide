@@ -16,10 +16,12 @@ resources:
   - widgets/string-slicer.css
   - widgets/compare-playground.js
   - widgets/compare-playground.css
+  - widgets/python-playground.js
+  - widgets/python-playground.css
 ---
 
-::: {.callout-tip title="In short"}
-Every piece of data in Python is a value, and every value has a type: a number, a piece of text, or `True`/`False`. You store values in variables so you can name them and reuse them. You compare values with operators like `>` and `==`, and each comparison gives back `True` or `False`. Every lesson after this one builds on these three ideas. The type matters more than it looks: Python won't join text and a number unless you convert one of them, and decimal math isn't always exact.
+::: {.callout-tip title="Objective"}
+By the end you can store numbers and text under names you choose, do math with them, pull pieces out of text, and compare values to answer a yes-or-no question. You'll also know the two places this most often goes wrong: mixing text with numbers, and a value that lands exactly on the limit you're comparing it with.
 :::
 
 ## Values and types
@@ -231,6 +233,18 @@ Variables earn their keep when a value appears more than once. Change a ticket p
 - **Avoid Python's own words.** `if`, `True`, and `print` already mean something.
 - **Describe the value.** `student_name` tells the next reader (often you, a week later) what's inside. `x2` doesn't.
 
+Try it below. The playground has already run `x = 5`. Click a line to run it, or type your own and press Enter. You'll see the line and its output, the way a notebook cell shows them, and a Variables panel with every name, its value and its type. The names the line changed are marked.
+
+Predict before each click. Does `y` change when you run `y = x`, then `x = x * 2`? Does `gpa + 1` work both before and after `gpa = "3.85"`? The last three lines each break a naming rule, so read the last line of each error. The playground runs simple lines like these. For anything else, it says to try your notebook.
+
+```{=html}
+<link rel="stylesheet" href="widgets/python-playground.css">
+<div class="python-playground" data-show="vars" data-setup="x = 5" data-try='x = x + 1|y = x|x = x * 2|gpa = 3.85|gpa + 1|gpa = "3.85"|type(gpa)|ticket price = 12.5|2nd_price = 10|True = 5'></div>
+<script src="widgets/python-playground.js"></script>
+```
+
+Moving one label never moves another. After `y = x`, both names sit on the same value, and `x = x * 2` moves only `x`, to a new one.
+
 ## Comparisons
 
 A comparison asks a yes-or-no question about two values, and Python answers with a boolean. This is how code makes decisions. "Did we hit the revenue goal?" is a comparison, and so is "Is this house cheaper per square foot?"
@@ -284,27 +298,42 @@ Now try your own. Type any two values, putting text in quotes, and pick a compar
 
 ## Putting it together
 
-Let's use all three ideas on a small, realistic task. You're running registration for a student club event, and you want the total revenue and whether it met the goal.
+**Your student club's treasurer asks: did last Friday's event qualify for matching funds?** The student activities office matches the ticket revenue of any club event that brings in at least \$600, and the treasurer has to say yes or no on the request form.
+
+Start from what the registration sheet says: 48 people bought tickets at \$12.50 each. Variables hold those numbers and the office's rule, and arithmetic turns them into revenue:
 
 ```{python}
 #| label: putting-it-together
 attendees = 48
 ticket_price = 12.50
-total_revenue = attendees * ticket_price
-revenue_goal = 600
+revenue_goal = 600   # the office's rule: at least $600
 
+total_revenue = attendees * ticket_price
 print("Total revenue: $" + str(total_revenue))
+```
+
+Before answering, check the revenue by hand: 48 tickets at \$12 is \$576, and 48 at 50 cents is \$24, so \$600. That's exactly the goal, which means the answer depends on which operator you use. One comparison confirms it lands on the boundary:
+
+```{python}
+#| label: putting-it-together-check
+print("Exactly on the goal? " + str(total_revenue == revenue_goal))
+```
+
+"At least \$600" includes \$600 itself, so the question needs `>=`, not `>`:
+
+```{python}
+#| label: putting-it-together-answer
 goal_met = total_revenue >= revenue_goal
-print("Did we meet our revenue goal? " + str(goal_met))
+print("Qualifies for the match? " + str(goal_met))
 ```
 
 ::: {.notebook-only}
-**Try it:** change `attendees` to `47`, then `49`. At what number does `goal_met` flip? Then change `>=` to `>` with `48` attendees.
+**Try it:** change `attendees` to `47`, then `49`, and rerun all three cells. At what number does `goal_met` flip? Then change `>=` to `>` with `48` attendees.
 :::
 
-Variables hold the inputs, arithmetic turns them into revenue, `str()` makes the numbers joinable with text, and a comparison answers the question.
+**The answer:** yes, the event brought in exactly \$600, which meets the office's "at least \$600", so the club qualifies. The caveat for the treasurer: there's no room to spare. One refund would have left 47 tickets, or \$587.50, and no match.
 
-Notice that revenue is exactly \$600, the same as the goal. The code uses `>=`, so hitting the goal exactly counts. With `>`, the same numbers give `False`. Try it below: change the numbers, switch the comparison, and watch which answer you get. The code updates as you go, with each result shown the way Python prints it.
+Try it below: change the numbers, switch the comparison, and watch which answer you get. The code updates as you go, with each result shown the way Python prints it.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/goal-checker.css">

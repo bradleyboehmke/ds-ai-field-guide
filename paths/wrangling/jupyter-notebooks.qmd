@@ -16,8 +16,8 @@ resources:
   - widgets/markdown-practice.css
 ---
 
-::: {.callout-tip title="In short"}
-A Jupyter notebook is a document made of cells: code cells that run Python and show the result underneath, and text cells written in Markdown that explain what the code is doing. Together they let you tell the story of an analysis in one file, which is why data scientists use notebooks to explore data, learn, and share results. Behind every notebook is a kernel, the running Python that remembers every variable you've created. The catch is that the kernel remembers what you *ran*, in the order you ran it, not what's on the page. A notebook that works for you can fail for the next person, so restart and run everything from the top before you share it.
+::: {.callout-tip title="Objective"}
+By the end you can build a notebook that mixes code with formatted text and reads like a short report, and decide when code belongs in a `.py` script instead. You can also spot a notebook that works only because of the order you happened to run its cells, and prove it works by restarting it and running everything from the top.
 :::
 
 ## Code cells and text cells
@@ -43,6 +43,16 @@ calories / price  # calories per dollar
 :::
 
 Notice that only the division shows. The first two lines ran, but only the last line's value is displayed. To show more than one value, wrap each in `print()`.
+
+Try it on the same cell below. Each checkbox changes one line: wrap line 3 or line 4 in `print()`, or add a last line that's just `price`. Before you tick each one, predict what will show under the cell. Each line is marked with whether it shows anything.
+
+```{=html}
+<link rel="stylesheet" href="widgets/run-order.css">
+<div class="run-order" data-mode="display"></div>
+<script src="widgets/run-order.js"></script>
+```
+
+Look at the case with both lines printed and `price` added: three values show, two from `print()` and one because `price` is last. A line that's only an assignment, like `price = 7.50`, never shows anything, even when it's last.
 
 ```{python}
 #| label: last-line-part-duo
@@ -111,12 +121,14 @@ That freedom causes two kinds of trouble. A cell can work only because you ran a
 Try it below. The notebook has three cells. Run them one at a time, in any order, and watch the kernel's memory and the `In [ ]` numbers. Before you click each preset, predict what cell 2 will print.
 
 ```{=html}
-<link rel="stylesheet" href="widgets/run-order.css">
 <div class="run-order"></div>
-<script src="widgets/run-order.js"></script>
 ```
 
-Look at the third preset. Cell 2 shows `77.78`, but cell 1 still says `price = 7.50` on the page. The kernel used the `9.00` that cell 3 set. Anyone reading that notebook would believe the wrong numbers.
+Look at the third preset. Cell 2 shows `77.78`, but cell 1 still says `price = 7.50` on the page. The kernel used the `9.00` that cell 3 set. Anyone reading that notebook would believe the wrong numbers. Here's that run laid out next to the page:
+
+![](images/jupyter-notebooks-run-order.svg){fig-alt="The same notebook seen two ways. Left, the page: cell 1 sets price = 7.50 and calories = 500, cell 2 divides calories by price and prints 77.78, cell 3 sets price = 9.00 and calories = 700. Their numbers read In [1], In [4] and In [3]. Right, the order the kernel ran them: cell 1, cell 2, cell 3, then cell 2 again. By the fourth run the kernel's memory holds price = 9.0 and calories = 700, so cell 2 printed 700 / 9.0 = 77.78, even though the page shows price = 7.50 above it."}
+
+The `In [ ]` numbers are the clue. They read 1, 4, 3 down the page, so the cells didn't run top to bottom.
 
 The cure is to start over. **Restarting** the kernel wipes its memory, as if you'd just opened the notebook. **Restart and run all** then runs every cell from the top, which is exactly what the next person will do. In Colab, it's **Runtime > Restart session and run all**. In JupyterLab, it's **Kernel > Restart Kernel and Run All Cells**. In VS Code, click **Restart**, then **Run All**, in the notebook toolbar. Colab also deletes the machine behind an idle notebook after a while, so a notebook you left open overnight may have lost its memory anyway.
 
@@ -159,6 +171,8 @@ print("Loaded snack prices")
 It prints `Writing movie_snacks.py`, or `Overwriting` if the file was already there. Lines that start with `%` or `%%` are **magic commands**: notebook shortcuts that aren't Python. They work in a notebook cell, but not inside a `.py` file.
 
 To run a script, use `%run`. It runs every line of the file, and the variables it creates land in the kernel's memory, as if you'd typed them into a cell:
+
+![](images/jupyter-notebooks-writefile.svg){fig-alt="A script moving from a notebook cell to the kernel in three steps. Step 1, a cell that starts with %%writefile movie_snacks.py saves the next three lines to a file instead of running them. Step 2, the file movie_snacks.py sits next to the notebook, holding popcorn_price = 6.25, drink_price = 4.75 and a print line. Step 3, %run movie_snacks.py runs every line of the file, prints Loaded snack prices, and puts popcorn_price = 6.25 and drink_price = 4.75 in the kernel's memory."}
 
 ```{python}
 #| label: run-script
@@ -208,7 +222,7 @@ Notebooks shine when you're exploring a dataset, learning, trying an idea, or ex
 
 They get harder to manage as a project grows:
 
-- **Hidden state.** Run order can leave a notebook that only works on your machine, as the widget above showed. A script runs top to bottom every time.
+- **Hidden state.** Run order can leave a notebook that only works on your machine, as the run-order explorer in [The kernel and run order](#the-kernel-and-run-order) showed. A script runs top to bottom every time.
 - **Hard to reuse and test.** Code that several notebooks need ends up copied into each one. A script can be imported once and tested on its own.
 - **Hard to track changes.** A `.ipynb` file stores your code, its outputs and extra settings together in one long file. Tools that track changes line by line, like Git, show a small edit as a wall of changes. A `.py` file is plain text, so they show exactly what changed.
 
@@ -444,7 +458,7 @@ print(combo_3_calories / combo_3_price)   # 85.71428571428571
 
 ## What to avoid
 
-- *"If every cell shows an output, the notebook works."* Outputs stay on the page from earlier runs. In the widget above, cell 2 showed `77.78` while cell 1 said `price = 7.50`. Restart and run all to know.
+- *"If every cell shows an output, the notebook works."* Outputs stay on the page from earlier runs. In the run-order explorer, cell 2 showed `77.78` while cell 1 said `price = 7.50`. Restart and run all to know.
 - *"Cells run from top to bottom."* They run in the order you click them. The `In [ ]` numbers show the real order.
 - *"Notebooks are always the right tool."* They're great for exploring and explaining. Code you'll reuse, test or run on a schedule belongs in a `.py` file.
 

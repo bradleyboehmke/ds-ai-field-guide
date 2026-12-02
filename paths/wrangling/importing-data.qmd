@@ -9,10 +9,13 @@ prerequisites:
     href: libraries.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/importing-data.ipynb"
+resources:
+  - widgets/import-explorer.js
+  - widgets/import-explorer.css
 ---
 
-::: {.callout-tip title="In short"}
-Most analysis starts with a file someone hands you. pandas reads it into a DataFrame, a table that lives in your Python session's memory, with one line such as `pd.read_csv('data/planes.csv')`. The string in that line is a path, and a relative path is looked up from your working directory, which is a different folder in Colab than on your own computer. Once it's loaded, a few short lines show you the table's size, columns and types. The catch is that a read that runs isn't always a read that worked: pandas guesses, so check what it gave you.
+::: {.callout-tip title="Objective"}
+By the end you can load a CSV or Excel file into pandas, from a folder or a web address, write the path that finds the file from where your code runs, and take a first look at the table's size, columns and types. You'll also know that a read that runs isn't always a read that worked, and how to catch the two ways it goes wrong quietly: an empty sheet, and a column whose type pandas guessed wrong.
 :::
 
 ```{python}
@@ -135,6 +138,16 @@ pd.read_csv('planes.csv')
 
 The last line repeats the path pandas tried. Read it against your folders: is the file there, from where you're working, under exactly that name?
 
+Try it below, with the folders from the picture and Colab's `/content`. Pick a working directory and a path, then press Run. The working directory is marked in orange, and the file the path finds in green. Below them are the path joined onto the working directory, as `os.path` works it out, and what `pd.read_csv()` gives. Before each one, predict whether pandas finds the file. Start with `'data/planes.csv'` from `notebooks/`, then switch the working directory to `project/`.
+
+```{=html}
+<link rel="stylesheet" href="widgets/import-explorer.css">
+<div class="import-explorer" data-mode="paths"></div>
+<script src="widgets/import-explorer.js"></script>
+```
+
+The explorer only knows the files drawn in it, and matches names exactly, capitals included, as Colab does. A Mac or Windows computer usually ignores capitals in file names, so `'Data/planes.csv'` may work there and fail in Colab.
+
 ::: {.callout-ai title="Using AI to fix a FileNotFoundError"}
 Give your AI assistant the path you used, where your notebook runs (Colab, or a folder on your computer), and how your folders are laid out. Without them, it can only guess, and a common guess is an absolute path from its own example, like `/Users/yourname/Downloads/planes.csv`, which exists on no one's computer. In Colab, ask it to use `/content` or a relative path from there.
 :::
@@ -165,6 +178,8 @@ pd.read_csv('https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/
 ```
 
 pandas read the page's HTML and found lines with different numbers of commas. On a GitHub file page, the **Raw** button opens the file itself. Its address starts with `raw.githubusercontent.com`, and that's the one to use.
+
+![](images/importing-data-url.svg){fig-alt="Two addresses for planes.csv on GitHub. Left: github.com/.../blob/main/data/planes.csv is a web page, HTML with the file's rows shown inside it, so pd.read_csv() raises a ParserError. Right: raw.githubusercontent.com/.../main/data/planes.csv is the file itself, the plain text starting tailnum,year,type, so pd.read_csv() gives a DataFrame of 3,322 rows and 9 columns."}
 
 ## A first look at a DataFrame
 
@@ -273,6 +288,14 @@ ames['PID'].head(3)
 
 Now each ID keeps all ten digits.
 
+Try the guessing yourself below, on a few lines of an Ames-like file. The box on the left is the file as text: edit it, or click a button to change it. Tick a column to read it as text with `dtype=`. On the right are `df.dtypes` and the DataFrame, with every value pandas shows differently from the file marked. Before each button, predict which dtypes change. Two of the buttons are surprises: pandas reads some words, such as `n/a` and `NA`, as missing values, even in a column you asked for as text.
+
+```{=html}
+<div class="import-explorer" data-mode="dtypes"></div>
+```
+
+When a column has a value like `NA` that really is text, `keep_default_na=False` turns that off, for blanks too, which then read as empty text; the [`read_csv` documentation](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html) lists the words pandas treats as missing. The explorer reads values without quotes or spaces around them; try anything else in the notebook.
+
 ::: {.callout-tip title="Read IDs as text"}
 If you'd never do math with a column, read it as text, even when every value is made of digits. Nobody adds up house IDs, ZIP codes or phone numbers, and reading them as text keeps their leading zeros.
 :::
@@ -292,7 +315,11 @@ pandas has a `read_` function for each common format, and they all return a Data
 - `read_parquet` A compact format for large tables `.parquet`
 :::
 
-An Excel file can hold several sheets, so `read_excel()` needs to know which one. It reads the first sheet unless you say otherwise. `pd.ExcelFile()` opens a workbook so you can see its sheet names first. `products.xlsx` holds products from a grocery chain:
+An Excel file can hold several sheets, so `read_excel()` needs to know which one. It reads the first sheet unless you say otherwise:
+
+![](images/importing-data-sheets.svg){fig-alt="The workbook products.xlsx has three sheets, in this order: metadata at position 0, which is empty; products data at position 1, with 151,141 products; and grocery list at position 2, which is empty. pd.read_excel('data/products.xlsx') with no sheet_name reads position 0, the empty metadata sheet, and gives shape (0, 0). With sheet_name='products data' it reads the products and gives shape (151141, 5)."}
+
+`pd.ExcelFile()` opens a workbook so you can see its sheet names first. `products.xlsx` holds products from a grocery chain:
 
 ```{python}
 #| label: excel-sheets
@@ -309,6 +336,48 @@ products.shape
 ```
 
 That's 151,141 products in 5 columns. `read_excel()` needs a third-party package called openpyxl to read `.xlsx` files. Colab has it installed; on your own computer, install it once with `pip install openpyxl` if pandas asks for it.
+
+`sheet_name=` also takes a sheet's position, counting from 0 like a list. Pick a `sheet_name` below and predict the shape before you look. A name has to match exactly, capitals and spaces included.
+
+```{=html}
+<div class="import-explorer" data-mode="sheets"></div>
+```
+
+## Putting it together
+
+Say the grocery chain's marketing team asks: **how many households do we have demographic details for, and can we tell which ones own their home?** They're planning a mailing for homeowners and want to know how many households the data could reach before they set a budget.
+
+The answer is in `demographics.csv`, one row per household (it's on the [Datasets page](../../resources/datasets.qmd#grocery-transactions)). Start from the raw file. `household_id` is an ID nobody will do math with, so read it as text:
+
+```{python}
+#| label: together-read
+households = pd.read_csv('data/demographics.csv', dtype={'household_id': str})
+households.shape
+```
+
+Check the read before using it. The Datasets page describes the file as demographics for 801 households, and the shape says 801 rows and 8 columns: one row per household, so nothing was lost in the read. Now `info()` shows how complete each column is:
+
+```{python}
+#| label: together-info
+households.info()
+```
+
+Two lines answer the question. `home_ownership` has 568 values that aren't missing, so 801 - 568 = 233 households have it blank. And two columns that sound like counts, `household_size` and `kids_count`, are `object`, text. The first rows show why:
+
+```{python}
+#| label: together-head
+households.head(10)
+```
+
+Look at the household labeled 5: its size is `5+` and its kids count `3+`. Those are groups, not numbers, so pandas read the whole column as text, and that's the right guess here.
+
+So the answer for the marketing team: there are demographic details for 801 households, and home ownership is filled in for 568 of them, about 71%. A homeowner mailing chosen from this data can only draw on those 568. Household size is there for all 801, but as groups with `5+` at the top, so use it to pick groups, not to average.
+
+The caveat they need: a blank isn't a "no". The column has its own values for renters, `Renter` and `Probable Renter`, which you'll see if you open the file in a spreadsheet. The 233 blanks are households whose ownership nobody recorded, so they're unknown, not renters.
+
+::: {.notebook-only}
+**Try it:** read the file again without `dtype=`. What dtype does `household_id` get, and does anything about the IDs change?
+:::
 
 ## AI in practice
 
