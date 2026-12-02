@@ -53,6 +53,7 @@ WIDGET_NAMES = {
     "missing-explorer": "missing-values explorer",
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
+    "plot-explorer": "plot explorer",
 }
 
 
