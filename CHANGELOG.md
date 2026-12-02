@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 renamed to Automating repeated work
+
+- **Stage 6 is now "Automating repeated work"** (was "Writing efficient code", which suggested the lessons were about speed). The new intent: make decisions with `if`, wrap a check in a function, and loop it over many files. Renamed in `_quarto.yml`, `paths/wrangling/_metadata.yml`, both course pages, the control-flow cheat sheet and MIGRATION_PLAN.md.
+- **New order:** Conditional Statements, Writing Your Own Functions, Repeating Work with Loops, then two extensions, Functions Other People Can Use (`reusable-functions`) and More Control Flow (`more-control-flow`). Functions now comes before loops so the loop lesson can run `check_month` over every file. `iteration-statements` keeps its slug, so the old URL still works under the new title.
+- **Course pages** list the three core lessons in the new order, with week 6 objectives rewritten to match (`while` and type hints moved to the unassigned extensions). The extensions aren't course readings; they show on the path index from their front matter, as Method Chaining does.
+- **Links updated** in Data Structures, Importing Data, Manipulating Data and Method Chaining to the new titles. Method Chaining no longer says the functions lesson covers `lambda`. The cheat sheet's headings now link to the lesson that teaches each topic, including the two extensions, without section anchors the rewrites may not keep.
+
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections: `for` loops (one pass per item, `range()`, the running-total accumulator and the reset-inside-the-loop bug, then what a loop can walk through: strings, dictionary keys, `.items()`, a DataFrame's column names), skipping and stopping with `continue` and `break`, list and dictionary comprehensions, and `while` loops (three heads in a row, infinite loops and a cap on passes). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Think About It callout, objectives list, three videos, `__iter__`/`next()` walkthrough, Summary and the five "Try it yourself" video exercises are gone; the `os.chdir("paths")` workaround and `glob` reads are replaced by `data/` paths that the notebook points at GitHub. Section anchors used by the control-flow cheat sheet are kept.
