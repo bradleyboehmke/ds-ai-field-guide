@@ -41,7 +41,7 @@ def segment_explorer(x):
 
 
 def call_binder(x):
-    return {"totals": x["totals"], "storeIds": x["store_ids"], "columns": x["all_columns"]}
+    return {"names": x["names"]}
 
 
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,

@@ -1,12 +1,12 @@
 ---
 title: "Writing Your Own Functions"
-description: "Turn code you keep copying into functions with parameters, defaults, type hints, docstrings and input checks."
+description: "Turn a check you keep pasting into a function, call it with the right values, and use the answer it hands back."
 tier: "core"
 stage: 6
-order: 3
+order: 2
 prerequisites:
-  - text: "Controlling Repetition with Iteration Statements"
-    href: iteration-statements.qmd
+  - text: "Conditional Statements"
+    href: control-statements.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/functions.ipynb"
 resources:
@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can turn pasted code into a function, call it with the right values in the right places, and document and check it. You'll also see two quiet failures: arguments in the wrong order, and bad input that returns a believable zero.
+By the end you can turn pasted code into a function, call it with the right values in the right places, and use the answer it hands back. You'll also catch two quiet failures: a function that prints instead of returning, and arguments in the wrong order.
 :::
 
 ```{python}
@@ -28,68 +28,62 @@ By the end you can turn pasted code into a function, call it with the right valu
 
 ## Why write a function
 
-A good rule of thumb: once you've pasted the same block of code three times, make it a function. The code below totals one store's sales for three weeks, using the [100,000-row sample of grocery transactions](../../resources/datasets.qmd#grocery-transactions) from 84.51°:
+In [Conditional Statements](control-statements.qmd) you checked January's card transactions: 11.8% were declined, under the payments team's 12% line. Now the team lead wants all eleven files in the [monthly transactions data](../../resources/datasets.qmd#monthly-transactions) checked.
+
+::: {.callout-tip title="Functions are for things, not rows"}
+Loops, ifs and functions are for things, such as files, months and settings. For the rows inside a DataFrame, use the column tools.
+:::
+
+::: {.notebook-only}
+**The stage rule:** loops, ifs and functions are for things, such as files, months and settings. For the rows inside a DataFrame, use the column tools.
+:::
+
+A function that checks a month fits that rule: it runs once per file, and the column tools work inside it. Here's January's check, then the same check pasted for February and March:
 
 ```{python}
 #| label: load
 import pandas as pd
 
-transactions = pd.read_csv('data/transactions.csv')
+jan = pd.read_csv('data/monthly_data/Month-01.csv')
+print('Jan:', round(100 * (jan['Transaction_Status'] == 'Declined').mean(), 2))
 ```
 
 ::: {.callout-note title="Following along in the companion notebook"}
-This lesson's code reads files from a `data` folder, such as `'data/transactions.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+This lesson's code reads files from a `data` folder, such as `'data/monthly_data/Month-01.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
 :::
 
 ```{python}
 #| label: copy-paste
-in_week = (transactions['store_id'] == 367) & (transactions['week'] == 48)
-print('Week 48:', transactions.loc[in_week, 'sales_value'].sum())
+feb = pd.read_csv('data/monthly_data/Month-02.csv')
+print('Feb:', round(100 * (feb['Transaction_Status'] == 'Declined').mean(), 2))
 
-in_week = (transactions['store_id'] == 367) & (transactions['week'] == 49)
-print('Week 49:', transactions.loc[in_week, 'sales_value'].sum())
-
-in_week = (transactions['store_id'] == 367) & (transactions['week'] == 49)
-print('Week 50:', transactions.loc[in_week, 'sales_value'].sum())
+mar = pd.read_csv('data/monthly_data/Month-03.csv')
+print('Mar:', round(100 * (feb['Transaction_Status'] == 'Declined').mean(), 2))
 ```
 
-Did you spot the bug? The third copy still says `49`, so "Week 50" is week 49's total again. Nothing complained, and \$222.36 looks like a perfectly reasonable number. Copy-and-paste bugs are like that: the code runs, and only the person who reads every line catches them.
+Did you spot the bug? The March copy reads March's file, then checks `feb` anyway, so "Mar" is February's rate again. Nothing complained, and 12.01% looks like a perfectly reasonable March. Copy-and-paste bugs run fine, and only someone who reads every line catches them.
 
-A **function** is a named block of code you write once and run as often as you like, each time with different inputs. You create one with `def`:
+A **function** is a named block of code you write once and run as often as you like, each time with a different input. You create one with `def`:
 
-![](images/functions-anatomy.svg){fig-alt="The parts of a function definition. def starts it, store_sales is its name, and data, store and week in parentheses are its parameters: the names its inputs get. The indented lines are the body, which runs each time the function is called. return hands the result back to the line that called it."}
+![](images/functions-anatomy.svg){fig-alt="The parts of a function definition. def starts it, decline_rate is its name, and path in parentheses is its parameter: the name its input gets. The indented lines are the body, which runs each time the function is called. return hands the result back to the line that called it. Calling decline_rate with February's file gives about 12.0077, February's decline rate."}
 
 ```{python}
 #| label: define
-def store_sales(data, store, week):
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, 'sales_value'].sum()
+def decline_rate(path):
+    data = pd.read_csv(path)
+    return 100 * (data['Transaction_Status'] == 'Declined').mean()
 
-print('Week 48:', store_sales(transactions, 367, 48))
-print('Week 49:', store_sales(transactions, 367, 49))
-print('Week 50:', store_sales(transactions, 367, 50))
+print('Jan:', round(decline_rate('data/monthly_data/Month-01.csv'), 2))
+print('Feb:', round(decline_rate('data/monthly_data/Month-02.csv'), 2))
+print('Mar:', round(decline_rate('data/monthly_data/Month-03.csv'), 2))
 ```
 
-Now the week number appears once per line, right where you can see it, and week 50 gets its own total, \$165.09. The colon and the indented lines work the way they do in an `if` or a `for`. The names in parentheses are **parameters**: placeholders that get filled in each time someone calls the function.
-
-`return` hands the result back to whoever called the function, so you can store it, print it or add it to something. A function without `return` hands back `None`, Python's word for "nothing". It's a common slip when you test a function with `print()`, because it looks like it works:
-
-```{python}
-#| label: no-return
-def store_sales_printed(data, store, week):
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    print(data.loc[rows, 'sales_value'].sum())
-
-week_48 = store_sales_printed(transactions, 367, 48)
-print('What came back:', week_48)
-```
-
-The total printed, but `week_48` holds `None`. Try adding it to another week and you get a `TypeError`. If a function's job is to work something out, `return` it.
+Now only the file changes from line to line, and March gets its own rate, 12.04%. `path` is a **parameter**: a placeholder that gets filled in each time someone calls the function. The colon and the indented lines work the way they do in an `if`. Inside the function the file is always `data`, so there's no `feb` to grab by mistake.
 
 ::: {.notebook-only}
-**Try it:** fix the third copy in the copy-and-paste cell so it says `50`, and check it matches the function's answer.
+**Try it:** fix the March copy in the copy-and-paste cell so it checks `mar`, and see whether it matches the function's answer.
 
-**Your turn:** write a function `price_per_unit(sales, quantity)` that returns sales divided by quantity. Call it with `5.99` and `2`.
+**Your turn:** call `decline_rate()` on October's file, `'data/monthly_data/Month-10.csv'`, and round the answer to 2 places.
 
 ```python
 # Your code here
@@ -97,269 +91,224 @@ The total printed, but `week_48` holds `None`. Try adding it to another week and
 
 ::: {.answer}
 ```python
-def price_per_unit(sales, quantity):
-    return sales / quantity
+round(decline_rate('data/monthly_data/Month-10.csv'), 2)   # 11.98
+```
+:::
+:::
 
-price_per_unit(5.99, 2)   # 2.995
+## Getting the answer back with return
+
+`return` ends the function and hands a value back to the line that called it, which can store it, compare it or print it:
+
+```{python}
+#| label: return
+jan_pct = decline_rate('data/monthly_data/Month-01.csv')
+feb_pct = decline_rate('data/monthly_data/Month-02.csv')
+print('Jan over 12:', jan_pct > 12)
+print('Feb over 12:', feb_pct > 12)
+```
+
+The most common slip with functions is using `print()` where `return` belongs. While you're testing, the number shows up on screen, so the function looks like it works. But `print()` only shows a value. It doesn't hand anything back:
+
+![](images/functions-return.svg){fig-alt="Two versions of the same function called on January's file. The one that ends with return hands back 11.790593, so jan_pct holds the number and jan_pct > 12 gives False. The one that ends with print() shows the number on screen but hands back None, so jan_pct holds None and jan_pct > 12 raises a TypeError."}
+
+```{python}
+#| label: no-return
+#| error: true
+def decline_rate_printed(path):
+    data = pd.read_csv(path)
+    print(100 * (data['Transaction_Status'] == 'Declined').mean())
+
+jan_printed = decline_rate_printed('data/monthly_data/Month-01.csv')
+print('What came back:', jan_printed)
+jan_printed > 12
+```
+
+The rate printed, and then `jan_printed` held `None`, Python's word for "nothing". A function that reaches its end without a `return` hands back `None`. The `TypeError` is the lucky outcome: it says `None` can't be compared with 12. Worse is a `None` that slips quietly into a list or a report. If a function's job is to work something out, `return` it.
+
+A function can have more than one `return`, and the first one Python reaches ends the call. Here are the labels from Conditional Statements as a function:
+
+```{python}
+#| label: label-function
+def month_label(decline_pct):
+    if decline_pct > 12:
+        return 'alert'
+    elif decline_pct > 11.5:
+        return 'watch'
+    return 'ok'
+
+print('Jan:', month_label(jan_pct))
+print('Feb:', month_label(feb_pct))
+```
+
+January gets `'watch'` and February `'alert'`, the same labels the `if` chain gave. Once a `return` runs, nothing below it does, so the last line needs no `else`: Python only gets there when both tests were `False`.
+
+::: {.notebook-only}
+**Try it:** call `month_label(11.5)` and predict the label first. Is 11.5 over 11.5?
+
+**Your turn:** write `is_large(count)` that returns `True` when `count` is over 50,000 and `False` otherwise. Call it on `len(jan)` and `len(feb)`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+def is_large(count):
+    return count > 50000
+
+print(is_large(len(jan)), is_large(len(feb)))   # True False
 ```
 :::
 :::
 
 ## Arguments and parameters
 
-**Parameters** are the names in the `def` line. **Arguments** are the values you pass when you call the function. When you call `store_sales(transactions, 367, 48)`, Python matches arguments to parameters by position: first to first, second to second. That's convenient, and it's also where the quietest bug in this lesson lives. Swap two arguments and Python happily obeys:
+**Parameters** are the names in the `def` line. **Arguments** are the values you pass when you call the function. This one has two parameters, the rate and the line to check it against:
+
+```{python}
+#| label: two-params
+def is_flagged(decline_pct, threshold):
+    return decline_pct > threshold
+
+print(is_flagged(feb_pct, 12))
+```
+
+Python matches arguments to parameters by position: first to first, second to second. That's convenient, and it's also where the quietest bug in this lesson lives. Swap the two and Python happily obeys:
 
 ```{python}
 #| label: swapped
-print('store 367, week 48:', store_sales(transactions, 367, 48))
-print('store 48, week 367:', store_sales(transactions, 48, 367))
+print(is_flagged(12, feb_pct))
 ```
 
-There's no store 48 and no week 367, so no rows match, and the sum of no rows is `0.0`. A zero from a sales function looks like a store that sold nothing, not like a mistake.
+That asks whether 12 is over 12.0077, so the answer is `False`. February went from flagged to fine without a word of complaint.
 
-**Keyword arguments** fix that. Name the parameter in the call, `store=367`, and the order stops mattering:
+**Keyword arguments** prevent that. Name the parameter in the call, `threshold=12`, and the order stops mattering:
 
-![](images/functions-binding.svg){fig-alt="Two calls matched to the parameters data, store and week. By position, store_sales(transactions, 48, 367) puts 48 into store and 367 into week, which is backwards. By keyword, store_sales(transactions, week=48, store=367) puts each value into the parameter it names, whatever the order."}
+![](images/functions-binding.svg){fig-alt="Two calls matched to the parameters decline_pct and threshold. By position, is_flagged(12, feb_pct) puts 12 into decline_pct and February's rate into threshold, which is backwards, and it still runs and returns False. By keyword, is_flagged(threshold=12, decline_pct=feb_pct) puts each value into the parameter it names, whatever the order, and returns True."}
 
 ```{python}
 #| label: keywords
-print(store_sales(data=transactions, week=48, store=367))
+print(is_flagged(threshold=12, decline_pct=feb_pct))
 ```
 
-A **default** is a value a parameter uses when the call leaves it out. You write it in the `def` line with `=`. Here `column` defaults to `'sales_value'`, so the function still totals sales unless you ask for another column, such as the retail discount:
+A **default** is the value a parameter uses when the call leaves it out, written in the `def` line with `=`. The team's line is usually 12, so make that the default:
 
 ```{python}
 #| label: defaults
-def store_sales(data, store, week, column='sales_value'):
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, column].sum()
+def is_flagged(decline_pct, threshold=12):
+    return decline_pct > threshold
 
-print('Sales:', store_sales(transactions, 367, 48))
-print('Retail discount:', store_sales(transactions, 367, 48, column='retail_disc'))
+print('Jan, usual line:', is_flagged(jan_pct))
+print('Jan, line at 11.5:', is_flagged(jan_pct, threshold=11.5))
 ```
 
 Parameters with defaults go after the ones without, so Python knows which values are optional.
 
-Try your own calls below. The table shows which argument each parameter gets, and whether it arrived by position, by keyword or from the default. Before you click each preset, predict: does it run, and if so, what does it return? The last four end in errors, so read the last line of each.
+Try your own calls below. The table shows which argument each parameter gets, and how it got there. Before you click each preset, predict whether it runs and what it returns. The last five end in errors.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/call-binder.css">
-<div class="call-binder" data-call="store_sales(transactions, 367, 48)"></div>
+<div class="call-binder" data-call="is_flagged(feb_pct, 12)"></div>
 <script src="widgets/call-binder.js"></script>
 ```
 
-A keyword can't come before a positional argument, and no parameter can get two values. When a function takes more than two or three arguments, use keywords for everything after the first. The call gets longer, and it's much harder to get backwards.
+A keyword can't come before a positional argument, and no parameter can get two values. When a function takes more than two arguments, use keywords for everything after the first. The call gets longer, and much harder to put backwards.
 
-::: {.notebook-only}
-**Try it:** call `store_sales(transactions, week=48, store=367, column='coupon_disc')`. Then move `store=367` to the front, before `transactions`, and read the error.
-:::
+Parameters only exist while the function runs. Each call gets its own workspace: its parameters and anything it creates, such as `data` in `decline_rate()`, live there and disappear when it returns. A function can still *read* your notebook's variables without being handed them, but don't lean on that: a function that quietly uses `feb` changes its answer whenever `feb` does. Pass in everything it needs.
 
-Parameters only exist while the function runs. Each call gets its own workspace: its parameters and any variable it creates inside, such as `rows`, live there and disappear when it returns. That's why you can use `rows` inside a dozen functions without them stepping on each other:
-
-![](images/functions-scope.svg){fig-alt="A notebook's variables, such as transactions, sit outside. Each call to store_sales gets its own workspace holding data, store, week, column and rows. Arguments go in, the return value comes out, and the workspace is cleared when the function returns, so rows doesn't exist outside it."}
+![](images/functions-scope.svg){fig-alt="A notebook's variables, such as jan and feb_pct, sit outside. A call to decline_rate gets its own workspace holding path and data. The argument goes in, the return value comes out, and the workspace is cleared when the function returns, so asking for data in the notebook gives a NameError."}
 
 ```{python}
 #| label: scope
 #| error: true
-store_sales(transactions, 367, 48)
-rows
+decline_rate('data/monthly_data/Month-01.csv')
+data
 ```
 
-The function ran, and its `rows` went with it. Python looks for a name inside the function first and then outside it, so a function can *read* your notebook's variables without being given them. Don't lean on that. A function that quietly uses `transactions` instead of its `data` parameter gives different answers whenever `transactions` changes, and nothing in the call shows why. Pass in everything the function needs.
-
 ::: {.notebook-only}
-**Try it:** add `rows = 'mine'` above the call, and run the cell again. Does calling the function change your `rows`?
+**Try it:** call `is_flagged(jan_pct, threshold=11.5)`, then move `threshold=11.5` to the front, before `jan_pct`, and read the error.
 :::
 
 ## Running a function on every row
 
-`store_sales()` takes a whole DataFrame. Many functions take one value instead, such as one purchase's `sales_value`. A column's `.apply()` method calls a one-value function for every value in the column and collects the answers. Here's the size rule from [Conditional Statements](control-statements.qmd), written as a function:
+`decline_rate()` takes a whole file. Some functions take one value instead, such as one transaction's timestamp. A column's `.apply()` method calls such a function for every value in the column and collects the answers.
+
+That's a loop over rows, which the stage rule says to avoid, so `.apply()` is the slow path: keep it for rules too tangled for the column tools. This rule takes two steps, pulling the hour out of a timestamp and picking a label:
+
+![](images/functions-apply.svg){fig-alt="Three timestamps from January's Transaction_Timestamp column go one at a time into day_part. Hour 00 gives 'night', hour 22 gives 'evening' and hour 13 gives 'afternoon', and the answers form a new day_part column. For all of January that's 54,535 calls, one per row."}
 
 ```{python}
 #| label: apply
-def size_label(sales):
-    if sales > 10:
-        return 'large'
-    elif sales > 5:
-        return 'medium'
-    else:
-        return 'small'
+def day_part(timestamp):
+    hour = int(timestamp[11:13])
+    if hour < 6:
+        return 'night'
+    elif hour < 12:
+        return 'morning'
+    elif hour < 18:
+        return 'afternoon'
+    return 'evening'
 
-transactions['size'] = transactions['sales_value'].apply(size_label)
-transactions['size'].value_counts()
+jan['day_part'] = jan['Transaction_Timestamp'].apply(day_part)
+jan['day_part'].value_counts()
 ```
 
-Pass the function's name without parentheses: `.apply()` does the calling, once per row. The counts match the ones `np.select()` gave in that lesson. `.apply()` runs your Python 100,000 times, though, while `np.select()` works on the whole column at once, so on big tables `.apply()` is much slower. Use it when a rule is too tangled for `np.select()`.
+Pass the function's name without parentheses: `.apply()` does the calling, once per row, which is 54,535 times for January. `timestamp[11:13]` is a string slice, characters 11 and 12, which hold the hour in `'2009-01-08T00:16:41Z'`. The `Z` on the end means the time is in UTC, so "night" is night in London, not necessarily where the card was used.
 
-## Type hints, docstrings and checks
-
-Somebody else, or you in three months, will call this function without reading its body. Two things tell them how.
-
-A **type hint** says what type each parameter expects and what the function returns. `store: int` means "pass a whole number", and `-> float` after the parentheses means "you'll get a decimal back". Editors such as VS Code and Colab show the hints when you start typing a call.
-
-A **docstring** is a string in triple quotes on the first line of the body. It says what the function does, what each parameter means and what comes back. `help()` prints it. Most data science libraries, pandas included, use the NumPy layout below:
-
-![](images/functions-docstring.svg){fig-alt="The store_sales definition with type hints and a docstring. The hints pd.DataFrame, int, int and str say what each parameter expects, and -> float says what comes back. The docstring under the def line says what the function does, what each parameter means and what it returns; help(store_sales) prints it, and editors show the hints and docstring as you type a call. Python checks neither when the code runs: store_sales(transactions, '367', 48), with the store as text, returns 0.0."}
-
-```{python}
-#| label: docstring
-def store_sales(data: pd.DataFrame, store: int, week: int,
-                column: str = 'sales_value') -> float:
-    """
-    Total one column for one store in one week.
-
-    Parameters
-    ----------
-    data : DataFrame
-        Transactions, one row per product bought.
-    store : int
-        The store_id to total, such as 367.
-    week : int
-        The week number, 1 to 53.
-    column : str, default 'sales_value'
-        The column to add up.
-
-    Returns
-    -------
-    float
-        The total. 0.0 when no rows match.
-    """
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, column].sum()
-
-help(store_sales)
-```
-
-Python doesn't check type hints when the code runs. They're notes for people and editors, not rules. Pass the store as text and nothing stops you:
-
-```{python}
-#| label: hints-not-enforced
-print(store_sales(transactions, '367', 48))
-```
-
-`'367'` in quotes is text, and text never equals the number 367, so no rows match. The hint said `int`, the docstring said `int`, and the function still handed back a zero. To stop bad input, the function has to check it.
+The column tools work on a whole column at once, and on big tables they're much faster. Save `.apply()` for rules you can only say readably as a function.
 
 ::: {.notebook-only}
-**Try it:** in Colab, start typing `store_sales(` in a new cell and pause. The hints and docstring pop up.
-:::
-
-`raise` stops a function and reports an error, with a message you write. Put the checks at the top of the body, before the work. Two kinds of error fit most checks: `TypeError` for a value of the wrong type, and `ValueError` for the right type with a value that doesn't make sense.
-
-![](images/functions-checks.svg){fig-alt="Three calls to store_sales going through the checks at the top of the function. Store 367 in week 48 passes both checks and returns 191.96. Store '367', as text, fails the store check and raises ValueError: no store '367' in the data. Week 54 fails the week check and raises ValueError: no week 54 in the data."}
-
-```{python}
-#| label: checks
-#| error: true
-def store_sales(data: pd.DataFrame, store: int, week: int,
-                column: str = 'sales_value') -> float:
-    """Total one column for one store in one week."""
-    if store not in data['store_id'].values:
-        raise ValueError('No store ' + repr(store) + ' in the data.')
-    if week not in data['week'].values:
-        raise ValueError('No week ' + repr(week) + ' in the data.')
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, column].sum()
-
-store_sales(transactions, '367', 48)
-```
-
-`.values` holds a column's values, so `in` asks whether the store appears anywhere in it. `repr()` writes a value the way Python would type it, so text keeps its quotes. That's how the message shows `'367'` was text. A wrong week now fails loudly too, instead of returning a zero.
-
-Sometimes you'd rather handle an error than stop. `try` runs a block, and if it raises the named error, `except` runs instead. Here a loop keeps going past a store ID that doesn't exist:
-
-```{python}
-#| label: try-except
-for store in [367, 43, 406]:
-    try:
-        print(store, store_sales(transactions, store, 48))
-    except ValueError as error:
-        print(store, 'skipped:', error)
-```
-
-`as error` gives the error a name, so you can print its message. Name the error you expect, `ValueError` here, rather than catching everything. A bare `except:` also swallows the typo you didn't expect, and then you're back to wrong answers with no complaint.
-
-::: {.notebook-only}
-**Your turn:** add a check that raises a `ValueError` when `column` isn't one of the DataFrame's columns. `data.columns` lists them.
-
-```python
-# Your code here
-```
-
-::: {.answer}
-```python
-def store_sales(data, store, week, column='sales_value'):
-    if store not in data['store_id'].values:
-        raise ValueError('No store ' + repr(store) + ' in the data.')
-    if week not in data['week'].values:
-        raise ValueError('No week ' + repr(week) + ' in the data.')
-    if column not in data.columns:
-        raise ValueError('No column ' + repr(column) + ' in the data.')
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, column].sum()
-
-try:
-    store_sales(transactions, 367, 48, column='sales')
-except ValueError as error:
-    print(error)   # No column 'sales' in the data.
-```
-:::
-:::
-
-::: {.callout-ai title="Asking AI to write a function"}
-Give your assistant the function's name, its parameters in order, what each one holds (with column names and types), and what it should return. Then ask what it does with a bad input: an ID that isn't in the data, a week out of range, a number passed as text. Assistants tend to write the happy path, and a function that returns `0` or `NaN` for bad input looks fine until someone believes it.
+**Try it:** call `day_part('2009-01-08T06:00:00Z')` before you run it. Which label does exactly 6 a.m. get?
 :::
 
 ## Putting it together
 
-**A regional manager asks: over the holiday weeks, 48 to 52, which of our three busiest stores sold the most?** They're deciding where to send extra staff next December, so they want the stores ranked.
+**The payments team lead asks: can you give me a check I can run on any month's file, and is February over the line?** A new file arrives every month, and they want each answer in a form that can go into a table later.
 
-Start from the raw file, the way you would on a new question. "Busiest" needs a definition first: here it means the most purchases, so the most rows in the file.
-
-```{python}
-#| label: pit-busiest
-transactions = pd.read_csv('data/transactions.csv')
-transactions['store_id'].value_counts().head(3)
-```
-
-Then use the checked `store_sales()` from the last section. A loop calls it once per store and week, and collects one dictionary per call:
+Start from the raw file. The function reads it, works out the rate, and hands back what the team needs in one dictionary. It compares the unrounded rate with the line, and rounds only the copy it stores for display:
 
 ```{python}
-#| label: pit-loop
-results = []
-for store in [367, 406, 356]:
-    for week in range(48, 53):
-        sales = store_sales(transactions, store=store, week=week)
-        results.append({'store': store, 'week': week, 'sales': sales})
-
-holiday = pd.DataFrame(results)
-holiday.groupby('store')['sales'].sum().sort_values(ascending=False)
+#| label: pit-define
+def check_month(path, threshold=12):
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
 ```
 
-Check before you answer. Filtering the same rows directly, with no function, should give the same three totals:
+Test it on a month whose answer you already know. Conditional Statements found January's 54,535 transactions had an 11.8% decline rate, under the line. Wrapping the dictionary in `pd.Series()` prints one key per line:
+
+```{python}
+#| label: pit-jan
+pd.Series(check_month('data/monthly_data/Month-01.csv'))
+```
+
+It matches, so run it on February:
+
+```{python}
+#| label: pit-feb
+pd.Series(check_month('data/monthly_data/Month-02.csv'))
+```
+
+Check before you answer. Count February's declines directly, with no function. The count should be a little over 12% of 44,380:
 
 ```{python}
 #| label: pit-check
-in_scope = (transactions['store_id'].isin([367, 406, 356])
-            & transactions['week'].between(48, 52))
-transactions[in_scope].groupby('store_id')['sales_value'].sum()
+feb = pd.read_csv('data/monthly_data/Month-02.csv')
+print('Declined:', (feb['Transaction_Status'] == 'Declined').sum())
+print('12% of the month:', round(0.12 * len(feb), 1))
 ```
 
-They match. Store 367 sold the most, \$1,009.35, but store 406 is only about \$11 behind, and store 356 sold about half as much as either.
-
-How steady was each store from week to week? `.agg()` takes a function, and a [lambda](method-chaining.qmd) is a function written in one line with no name. This one gives the gap between each store's best and worst week:
-
-```{python}
-#| label: pit-range
-holiday.groupby('store')['sales'].agg(lambda s: s.max() - s.min()).round(2)
-```
-
-Store 367's best and worst weeks are about \$102 apart, against about \$75 to \$78 for the other two.
-
-**The answer:** stores 367 and 406 are the busiest over the holidays, nearly tied at about \$1,000 each in this sample. Store 367 swings a little more from week to week. Store 356 sold about half as much. The caveat: this file is a 100,000-row sample of a year with about 1.47 million rows, so the dollars are a slice of each store's real sales. An \$11 gap in a sample isn't a real difference. Treat 367 and 406 as tied until the full data says otherwise.
+**The answer:** yes, February is over the line, at 12.0% of 44,380 transactions, and `check_month()` checks any month's file the same way. The caveat: it's over by 4 declines, 5,329 against the 5,325.6 that 12% would be. The rounded 12.0% looks like it sits on the line, but the flag is right, because it compares the unrounded rate.
 
 ## AI in practice
 
-Let's ask an AI assistant to write a function, then test it with inputs it might not expect. The file is [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+Let's ask an AI assistant to write a function, then test it with inputs it might not expect. The file is a 100,000-row sample of 84.51° grocery transactions, [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
 Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
@@ -388,19 +337,21 @@ def sales_pct_change(df, store_id, week_start, week_end):
     return (end - start) / start * 100
 ```
 
-The response explained each step. `.get(week, 0.0)` looks up a week's total, and gives 0 if the store had no sales that week. It also pointed out the edge case: if the first week has no sales, the function returns `NaN` (not a number) instead of dividing by zero. Its example call, for store 367 from week 10 to 11, guessed "e.g. 12.4".
+The response explained each step. `.get(week, 0.0)` looks up a week's total, and gives 0 if the store had no sales that week. If the first week has no sales, the function returns `NaN` (not a number) instead of dividing by zero. Its example call, for store 367 from week 10 to 11, guessed "e.g. 12.4".
 
-**The check.** Run it on a week you know, then on input it shouldn't accept. The data's weeks run from 1 to 53, so week 54 doesn't exist:
+**The check.** Load the file, then run the function on a week you know, and on input it shouldn't accept. The data's weeks run from 1 to 53, so week 54 doesn't exist:
 
 ```{python}
 #| label: ai-check
+transactions = pd.read_csv('data/transactions.csv')
+
 print('Week 48 to 49:', sales_pct_change(transactions, 367, 48, 49))
 print('Week 10 to 11:', sales_pct_change(transactions, 367, 10, 11))
 print('Week 48 to 54:', sales_pct_change(transactions, 367, 48, 54))
 print('Store as text:', sales_pct_change(transactions, '367', 48, 49))
 ```
 
-The first is right: \$191.96 to \$222.36 is a rise of \$30.40, which is about 16% of \$191.96. Weeks 10 to 11 rose 26%, not the 12.4 the example guessed, which is a reminder that an example in a reply isn't a result. The last two are the problem. Week 54 doesn't exist, and the function says sales fell 100%. A store ID typed as text returns `NaN`, the same answer as a store that sold nothing. Both run without an error, and both would end up in a report.
+The first is right: \$191.96 to \$222.36 is a rise of \$30.40, which is about 16% of \$191.96. Weeks 10 to 11 rose 26%, not the 12.4 the example guessed, which is a reminder that an example in a reply isn't a result. The last two are the problem. Week 54 doesn't exist, and the function says sales fell 100%. A store ID typed as text returns `NaN`, the same answer as a store that sold nothing in the first week. Both run without an error, and both would end up in a report.
 
 ::: {.callout-note title="Try it: open the file yourself"}
 Download `transactions.csv` from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page and open it in Excel or Google Sheets. Filter `store_id` to 367 and `week` to 48, and add up `sales_value`: you should get \$191.96. Then filter `week` to 54 and see what's there to add up.
@@ -410,7 +361,7 @@ Download `transactions.csv` from the [Datasets](../../resources/datasets.qmd#gro
 
 > I ran it. sales_pct_change(transactions, 367, 48, 54) returned -100.0, but the weeks only go up to 53, so there is no week 54 and sales didn't fall 100%. Also, sales_pct_change(transactions, '367', 48, 49) with the store ID as text returned nan, the same thing it returns for a store with no sales. Can you change the function so it raises a clear error when the store or a week isn't in the data, instead of returning a number?
 
-The reply, recorded from the same conversation, named the cause: the function "treated 'not in the data' as 'zero sales'". Its new version checks first, the way the last section's checks did:
+The reply, recorded from the same conversation, named the cause: the function "treated 'not in the data' as 'zero sales'". Its new version checks the store and both weeks before it calculates anything. Each check uses `raise`, which stops the function with an error and a message you write; [Functions Other People Can Use](reusable-functions.qmd) covers it.
 
 ```{python}
 #| label: ai-fix
@@ -449,21 +400,25 @@ def sales_pct_change(df, store_id, week_start, week_end):
 ```
 
 ::: {.callout-note title="What's an f-string?"}
-A string with `f` before the quote fills in anything in curly braces with its value: `f"week {week}"` gives `"week 54"`. Adding `!r` uses `repr()`, so text keeps its quotes. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
+A string with `f` before the quote fills in anything in curly braces with its value: `f"week {week}"` gives `"week 54"`. Adding `!r` writes the value the way Python would type it, so text keeps its quotes. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
 :::
 
-Run the same four calls again, catching each error so you can read it:
+::: {.notebook-only}
+An f-string, a string with `f` before the quote, fills in anything in curly braces with its value: `f"week {week}"` gives `"week 54"`. `!r` keeps the quotes on text.
+:::
+
+Run the two bad calls again. `try` and `except` catch each error so you can read its message and keep going; Functions Other People Can Use covers those too:
 
 ```{python}
 #| label: ai-fix-check
-for store, start, end in [(367, 48, 49), (367, 10, 11), (367, 48, 54), ('367', 48, 49)]:
+for store, start, end in [(367, 48, 49), (367, 48, 54), ('367', 48, 49)]:
     try:
         print(store, start, end, sales_pct_change(transactions, store, start, end))
     except ValueError as error:
         print(store, start, end, 'ValueError:', error)
 ```
 
-The good calls give the same answers as before, and the bad ones now say what's wrong. The reply also made a judgement call worth noticing. If the store sold nothing in the ending week, the function still returns -100%, because that's a real result: "a store could have been closed that week." No sales in the starting week raises a `ValueError` instead, since a change from zero is undefined.
+The good call gives the same answer as before, and the bad ones now say what's wrong. The reply also made a judgement call: a week in the data with no sales at this store is a real result, since "a store could have been closed that week." So no sales in the ending week still returns -100%, while no sales in the starting week raises a `ValueError`.
 
 ::: {.callout-note title="My take"}
 Before you trust an assistant's function, test what it does with input it shouldn't accept. The happy path is usually right. What hurts is the function that turns a typo into a believable number.
@@ -474,43 +429,34 @@ Before you trust an assistant's function, test what it does with input it should
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. A function computes a total and uses `print()` instead of `return`. What does `x = f()` store?
+1. A function works out a rate and uses `print()` instead of `return`. What does `x = f()` store?
 
    - [x] `None`
-   - [ ] The printed total
-   - [ ] The total as text
+   - [ ] The printed rate
+   - [ ] The rate as text
    - [ ] An error message
 
-   Without `return`, a function hands back `None`. The total is printed, but nothing is stored.
+   Without `return`, a function hands back `None`. The rate is printed, but nothing is stored, and `x > 12` then raises a `TypeError`.
 
-2. What does `store_sales(transactions, 48, 367)` give, with parameters `data, store, week`?
+2. With `def is_flagged(decline_pct, threshold=12)`, what does `is_flagged(12, feb_pct)` give?
 
-   - [x] `0.0`, with no error
-   - [ ] Store 367's week 48 total
+   - [x] `False`, with no error
+   - [ ] `True`, February's flag
    - [ ] A `TypeError` about order
-   - [ ] A `ValueError` for store 48
+   - [ ] A `SyntaxError` for the swap
 
-   Arguments match parameters by position, so store gets 48 and week gets 367. No rows match, and the sum of no rows is 0.0. Keywords would have prevented it.
+   Arguments match parameters by position, so `decline_pct` gets 12 and `threshold` gets February's rate. 12 isn't over 12.0077. Keywords would have prevented it.
 
-3. Which call puts `column` back to its default?
+3. Which call uses the default `threshold` of 12?
 
-   - [x] `store_sales(transactions, 367, 48)`
-   - [ ] `store_sales(transactions, 367, column=48)`
-   - [ ] `store_sales(transactions, column, 367, 48)`
-   - [ ] `store_sales(column=None, transactions, 367)`
+   - [x] `is_flagged(jan_pct)`
+   - [ ] `is_flagged(jan_pct, 11.5)`
+   - [ ] `is_flagged(threshold=jan_pct)`
+   - [ ] `is_flagged(jan_pct, threshold=0)`
 
-   Leaving a parameter out of the call uses its default. The others put a value in `column` or break the rules for keywords.
+   Leaving a parameter out of the call uses its default. The others put a value in `threshold`, and one leaves `decline_pct` empty.
 
-4. A parameter has the type hint `store: int`. What happens when you pass `'367'`?
-
-   - [x] It runs with the text, no error
-   - [ ] Python raises a `TypeError` first
-   - [ ] Python turns it into the number 367
-   - [ ] The editor refuses to run the cell
-
-   Python doesn't check type hints. The function ran with `'367'` and returned 0.0. Only a check with `raise` stops bad input.
-
-5. A variable `rows` is created inside a function. After the function returns, where can you use it?
+4. `decline_rate()` creates `data` inside its body. After it returns, where can you use `data`?
 
    - [x] Nowhere: it's gone
    - [ ] Anywhere in the notebook
@@ -518,6 +464,15 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
    - [ ] Only in other functions
 
    Each call gets its own workspace, cleared when it returns. Hand values out with `return`.
+
+5. How often does `jan['Transaction_Timestamp'].apply(day_part)` call `day_part`?
+
+   - [x] Once for each row
+   - [ ] Once for the whole column
+   - [ ] Once for each distinct value
+   - [ ] Never: pandas rewrites it
+
+   `.apply()` calls the function once per value, 54,535 times for January. That's why it's the slow path, for rules the column tools can't say.
 
 6. An assistant's function returns -100% for a week that isn't in the data. What went wrong?
 
@@ -535,9 +490,16 @@ Work these in the companion notebook. Write the code yourself rather than copyin
 
 1. **A first function.** Write `percent_change(old, new)` that returns the change from `old` to `new` as a percent. Check that `percent_change(200, 250)` gives `25.0`.
 2. **A default.** Add a `digits` parameter, defaulting to `1`, and round the result to that many places. Predict `percent_change(3, 4)`, then call it with `digits=2`. Then call it with all three as keywords, in reverse order.
-3. **Document it.** Add type hints and a NumPy-style docstring, and read it back with `help(percent_change)`.
-4. **Check its input.** Make it raise a `ValueError` with a clear message when `old` is 0. Then loop over the pairs `(200, 250)`, `(0, 5)` and `(3, 4)`, printing each result, or the error's message when there is one.
-5. **Use it on data.** Load `'data/companies.csv'`. Write `is_incorporated(name)` that returns `True` when the name contains `'Inc'`. Make a new column with `companies['Name'].apply(is_incorporated)`, and count how many companies are `True`.
+3. **Fix this code.** This function should return a decline rate, but the last line raises a `TypeError`. Run it, read the error, and fix the function so the last line prints `Over 12? True`.
+
+   ```python
+   def decline_share(declined, total):
+       print(100 * declined / total)
+
+   feb_share = decline_share(5329, 44380)
+   print('Over 12?', feb_share > 12)
+   ```
+4. **Use it on data.** Load `'data/companies.csv'`. Write `is_incorporated(name)` that returns `True` when the name contains `'Inc'`. Make a new column with `companies['Name'].apply(is_incorporated)`, and count how many companies are `True`.
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -562,44 +524,14 @@ print(percent_change(digits=2, new=4, old=3))     # 33.33
 
 ::: {.answer}
 ```python
-def percent_change(old: float, new: float, digits: int = 1) -> float:
-    """
-    Percent change from old to new.
+def decline_share(declined, total):
+    return 100 * declined / total
 
-    Parameters
-    ----------
-    old : float
-        The starting value.
-    new : float
-        The ending value.
-    digits : int, default 1
-        Decimal places to round to.
-
-    Returns
-    -------
-    float
-        The change as a percent of old.
-    """
-    return round((new - old) / old * 100, digits)
-
-help(percent_change)
+feb_share = decline_share(5329, 44380)
+print('Over 12?', feb_share > 12)   # Over 12? True
 ```
-:::
 
-::: {.answer}
-```python
-def percent_change(old: float, new: float, digits: int = 1) -> float:
-    """Percent change from old to new, rounded to digits places."""
-    if old == 0:
-        raise ValueError('old is 0, so the percent change is undefined.')
-    return round((new - old) / old * 100, digits)
-
-for old, new in [(200, 250), (0, 5), (3, 4)]:
-    try:
-        print(old, new, percent_change(old, new))
-    except ValueError as error:
-        print(old, new, error)
-```
+The function printed the rate but handed back `None`, and `None > 12` is the `TypeError`. `return` hands the number back instead.
 :::
 
 ::: {.answer}
@@ -631,8 +563,7 @@ Cincinnati is the one to watch. A check that lowercases the name and looks for `
 ::: {.notebook-only}
 ::: {.answer}
 ```python
-def is_incorporated(name: str) -> bool:
-    """True when the name has the word Inc or Incorporated, any capitalization."""
+def is_incorporated(name):
     words = name.lower().replace('.', '').split()
     return 'inc' in words or 'incorporated' in words
 
@@ -648,19 +579,17 @@ companies['Name'].apply(is_incorporated).sum()   # 129
 
 ## What to avoid
 
-- *"If the function runs, its answer is right."* `store_sales(transactions, 48, 367)` ran and returned 0.0. Use keywords for anything past the first argument, and test a call whose answer you know.
-- *"Type hints make Python check my inputs."* They're notes. The hinted function took `'367'` and returned 0.0. Only a check with `raise` stops bad input.
-- *"Catch every error so the code keeps running."* A bare `except:` hides the mistakes you didn't expect. Catch the error you planned for, by name.
+- *"It printed the right number, so the function works."* `decline_rate_printed()` showed January's rate and handed back `None`. If the answer is meant to be used, `return` it.
+- *"If the function runs, its answer is right."* `is_flagged(12, feb_pct)` ran and quietly unflagged February. Use keywords for anything past the first argument, and test a call whose answer you already know.
+- *"`.apply()` is how you run a rule on every row."* It's the slow path, one Python call per row. Use the column tools first, and keep `.apply()` for rules they can't say.
 
 ## Going deeper
 
-- **[Method Chaining](method-chaining.qmd)**: where `lambda` first appeared, as a function handed to `.assign()`.
-- **[Controlling Repetition with Iteration Statements](iteration-statements.qmd)**: the loops that call a function once per store, week or file.
+- **[Functions Other People Can Use](reusable-functions.qmd)**: type hints, docstrings, `raise` for bad input, and `try`/`except` so one bad file doesn't stop the rest.
+- **[Repeating Work with Loops](iteration-statements.qmd)**: the next lesson, which runs `check_month()` over all eleven files and collects the answers in one table.
+- **[Method Chaining](method-chaining.qmd)**: where `lambda`, a one-line function with no name, first appeared.
 - **`*args` and `**kwargs`**: parameters that accept any number of positional or keyword arguments, common in library code that passes options through to another function.
-- **Writing tests**: small functions that call yours with known inputs and check the answers, so a later change can't quietly break them. pytest is the usual tool.
 
 ## Sources
 
-- [typing, Python documentation](https://docs.python.org/3/library/typing.html): "The Python runtime does not enforce function and variable type annotations", read 2026-12-02.
-- [numpydoc docstring guide](https://numpydoc.readthedocs.io/en/latest/format.html): the NumPy docstring layout (summary, Parameters, Returns), read 2026-12-02.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

@@ -5,16 +5,13 @@ Usage: python tests/widgets/call_reference.py tests/widgets/call-binder.cases.js
 
 Defines the Writing Your Own Functions lesson's function,
 
-    def store_sales(data, store, week, column='sales_value'):
-        rows = (data['store_id'] == store) & (data['week'] == week)
-        return data.loc[rows, column].sum()
+    def is_flagged(decline_pct, threshold=12):
+        return decline_pct > threshold
 
-with `transactions` read from data/transactions.csv. Records:
+with the lesson's variables jan_pct, feb_pct and mar_pct: each month's decline
+rate, worked out with pandas from data/monthly_data/. Records:
 
-- totals: for each store in `stores`, each week 1 to 53 and each column in
-  `columns`, what print(store_sales(transactions, store, week, column)) shows
-  (the widget's data).
-- store_ids: every store_id in the data, and all_columns: every column name.
+- names: each variable's value (the widget's data).
 - results: for each call, how Python matched the arguments to the parameters
   (each parameter's argument as written, and whether it came by position, by
   keyword or from the default), then what print() shows for the result, or the
@@ -28,12 +25,19 @@ import sys
 import pandas as pd
 
 cases = json.load(open(sys.argv[1]))
-transactions = pd.read_csv("data/transactions.csv")
 
 
-def store_sales(data, store, week, column='sales_value'):
-    rows = (data['store_id'] == store) & (data['week'] == week)
-    return data.loc[rows, column].sum()
+def decline_rate(path):
+    data = pd.read_csv(path)
+    return 100 * (data['Transaction_Status'] == 'Declined').mean()
+
+
+def is_flagged(decline_pct, threshold=12):
+    return decline_pct > threshold
+
+
+names = {name: decline_rate(f"data/monthly_data/Month-{month}.csv")
+         for name, month in cases["names"].items()}
 
 
 def error_text(e):
@@ -45,14 +49,13 @@ def error_text(e):
 def binding(call_text):
     """Each parameter's argument as written and how it arrived, using Python's own binding."""
     node = ast.parse(call_text, mode="eval").body
-    sig = inspect.signature(store_sales)
-    names = list(sig.parameters)
+    sig = inspect.signature(is_flagged)
     # Bind position markers and keyword markers, so Python decides where each argument goes.
     pos = [("pos", i) for i in range(len(node.args))]
     kw = {k.arg: ("kw", k.arg) for k in node.keywords}
     bound = sig.bind(*pos, **kw)
     rows = []
-    for name in names:
+    for name in sig.parameters:
         if name in bound.arguments:
             how, key = bound.arguments[name]
             if how == "pos":
@@ -66,17 +69,8 @@ def binding(call_text):
     return rows
 
 
-out = {"stores": cases["stores"], "columns": cases["columns"],
-       "store_ids": sorted(int(s) for s in transactions["store_id"].unique()),
-       "all_columns": list(transactions.columns),
-       "totals": {}, "results": []}
-for store in cases["stores"]:
-    out["totals"][str(store)] = {
-        col: [str(store_sales(transactions, store, week, col)) for week in range(1, 54)]
-        for col in cases["columns"]
-    }
-
-env = {"store_sales": store_sales, "transactions": transactions}
+out = {"names": {k: float(v) for k, v in names.items()}, "results": []}
+env = {"is_flagged": is_flagged, **names}
 for call in cases["calls"]:
     try:
         code = compile(call, "<call>", "eval")
