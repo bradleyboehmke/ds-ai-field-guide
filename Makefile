@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets notebook test-notebooks test-widgets widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-widgets check-freeze widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -28,6 +28,10 @@ test-notebooks:
 	@for p in $$(ls -d paths/*/notebooks | cut -d/ -f2); do \
 	  uv run --locked --project paths/$$p --group test pytest --nbmake paths/$$p/notebooks || exit 1; \
 	done
+
+# Check that every lesson's frozen results match its text, as the PR check does.
+check-freeze:
+	python3 scripts/check_freeze.py
 
 # Test the widgets' logic with Node's built-in test runner (no npm install needed).
 test-widgets:
