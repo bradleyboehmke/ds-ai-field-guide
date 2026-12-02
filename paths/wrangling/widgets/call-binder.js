@@ -27,6 +27,13 @@
   const PARAMS = ["data", "store", "week", "column"];
   const REQUIRED = ["data", "store", "week"];
   const DEFAULTS = { column: "'sales_value'" };
+  // The columns the widget holds totals for, the same for every store.
+  const HELD_COLUMNS = Object.keys(DATA.totals[Object.keys(DATA.totals)[0]]);
+
+  // a, a and b, or a, b and c.
+  function andList(items) {
+    return items.length < 2 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
+  }
   const NOTE = "The widget only runs calls to store_sales() whose arguments are names, numbers or quoted text. Try this one in the notebook.";
 
   function note(text, bound) {
@@ -140,7 +147,9 @@
       slots[a.keyword] = { arg: a, how: "keyword" };
     }
     if (positional.length > PARAMS.length) {
-      return fail("TypeError: store_sales() takes from 3 to 4 positional arguments but " + positional.length + " were given");
+      const takes = REQUIRED.length === PARAMS.length ? String(PARAMS.length)
+        : "from " + REQUIRED.length + " to " + PARAMS.length;
+      return fail("TypeError: store_sales() takes " + takes + " positional arguments but " + positional.length + " were given");
     }
     const missing = REQUIRED.filter(function (p) { return !slots[p]; });
     if (missing.length) {
@@ -168,11 +177,12 @@
     const noRows = store === null || DATA.storeIds.indexOf(store) < 0 || week === null || week < 1 || week > 53;
     const stored = DATA.totals[String(store)];
     if (!stored || !stored[column.v]) {
-      if (noRows && ["sales_value", "retail_disc", "coupon_disc"].indexOf(column.v) >= 0) {
+      if (noRows && HELD_COLUMNS.indexOf(column.v) >= 0) {
         return { bound: bound, output: "0.0", error: null, note: null };
       }
       return note("Python matches these arguments as shown. The widget only holds totals for stores " +
-                  Object.keys(DATA.totals).join(", ") + " and the sales_value, retail_disc and coupon_disc columns, so run this call in the notebook to see its result.", bound);
+                  Object.keys(DATA.totals).join(", ") + " and the " + andList(HELD_COLUMNS) +
+                  " columns, so run this call in the notebook to see its result.", bound);
     }
     return { bound: bound, output: noRows ? "0.0" : stored[column.v][week - 1], error: null, note: null };
   }

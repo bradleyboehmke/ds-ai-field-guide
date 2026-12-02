@@ -38,10 +38,11 @@
       branches: [[">", "10", "large"], [">", "5", "medium"]] },
   };
 
-  // A number as Python would read it from the line, or "0" when it isn't one.
-  function cleanNumber(text) {
-    const t = String(text).trim();
-    return /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(t) ? t : "0";
+  const NOTE = "The tracer reads numbers like 10, 4.99 or -1. Try anything else in your notebook.";
+
+  // True when Python would read the text as a number on the line.
+  function isNumber(text) {
+    return /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(String(text).trim());
   }
   // Labels go inside '...', so keep letters, digits, spaces and hyphens.
   function cleanLabel(text) {
@@ -62,16 +63,21 @@
   // spec: {mode: "if" | "select", branches: [{op, value, label}], elseLabel
   // (string, or null for no else), values: [text], selected: index}.
   // Returns {code: [line], rows: [{value, tests, branch, label}], prints,
-  // chosenLines: [line index]}. tests[i] is true, false, or null when Python
+  // chosenLines: [line index], note}. note is null, or, when a value or a test's
+  // number isn't one Python would read, a short message (and nothing else is
+  // filled in). tests[i] is true, false, or null when Python
   // never checks it; branch is the index of the test that ran, "else", or null.
   function compute(spec) {
     const isSelect = spec.mode === "select";
+    const readable = spec.values.every(isNumber) &&
+      spec.branches.every(function (b) { return isNumber(b.value); });
+    if (!readable) return { code: [], rows: [], prints: [], chosenLines: [], note: NOTE };
     const branches = spec.branches.map(function (b) {
-      return { op: OPS.includes(b.op) ? b.op : ">", value: cleanNumber(b.value), label: cleanLabel(b.label) };
+      return { op: OPS.includes(b.op) ? b.op : ">", value: String(b.value).trim(), label: cleanLabel(b.label) };
     });
     const elseLabel = isSelect ? cleanLabel(spec.elseLabel || "other")
       : spec.elseLabel === null || spec.elseLabel === undefined ? null : cleanLabel(spec.elseLabel);
-    const values = spec.values.map(cleanNumber);
+    const values = spec.values.map(function (v) { return String(v).trim(); });
 
     const rows = values.map(function (v) {
       const x = Number(v);
@@ -95,7 +101,7 @@
       code.push("]");
       code.push("choices = [" + branches.map(function (b) { return "'" + b.label + "'"; }).join(", ") + "]");
       code.push("transactions['size'] = np.select(conditions, choices, default='" + elseLabel + "')");
-      return { code: code, rows: rows, prints: [], chosenLines: chosenLines };
+      return { code: code, rows: rows, prints: [], chosenLines: chosenLines, note: null };
     }
     code.push("sales_value = " + values[sel]);
     const picked = rows[sel].branch;
@@ -109,7 +115,8 @@
       code.push("    print('" + elseLabel + "')");
       if (picked === "else") chosenLines.push(code.length - 1);
     }
-    return { code: code, rows: rows, prints: rows[sel].label === null ? [] : [rows[sel].label], chosenLines: chosenLines };
+    return { code: code, rows: rows, prints: rows[sel].label === null ? [] : [rows[sel].label],
+             chosenLines: chosenLines, note: null };
   }
 
   // A branch that some value passes, but never first: an earlier test always
@@ -118,7 +125,7 @@
     const out = [];
     spec.branches.forEach(function (b, i) {
       const passes = result.rows.some(function (r) {
-        return test(Number(r.value), b.op, Number(cleanNumber(b.value)));
+        return test(Number(r.value), b.op, Number(b.value));
       });
       const wins = result.rows.some(function (r) { return r.branch === i; });
       if (passes && !wins) out.push(cleanLabel(b.label));
@@ -214,13 +221,19 @@
       const spec = { mode: isSelect ? "select" : "if", branches: state.branches, elseLabel: state.elseLabel,
                      values: values, selected: state.selected };
       const r = compute(spec);
+      table.hidden = codeHead.hidden = code.hidden = output.hidden = !!r.note;
+      if (r.note) {
+        verdict.textContent = r.note;
+        verdict.className = "bt-verdict bad";
+        return;
+      }
 
       // The values, a mark per test, and the label each one gets.
       table.replaceChildren();
       const head = el("tr");
       head.append(el("th", null, "sales_value"));
       state.branches.forEach(function (b, i) {
-        head.append(el("th", null, (isSelect ? "" : i ? "elif " : "if ") + b.op + " " + cleanNumber(b.value)));
+        head.append(el("th", null, (isSelect ? "" : i ? "elif " : "if ") + b.op + " " + String(b.value).trim()));
       });
       head.append(el("th", null, isSelect ? "size" : "prints"));
       const thead = el("thead"); thead.append(head);

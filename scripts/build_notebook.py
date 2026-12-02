@@ -18,8 +18,11 @@ The lesson is the single source. The notebook gets:
 - the AI challenge with its checklist and an empty code cell;
 - a closing cell pointing to the lesson's Check yourself quiz.
 
-A {python} chunk labelled `site-only` (or `site-only-<name>`) is render setup for
-the website, such as `%xmode Minimal`, and is left out of the notebook.
+A {python} chunk labelled `site-only` (or `site-only-<name>`) runs only when the
+website renders and is left out of the notebook. Use it for render setup, such
+as `%xmode Minimal`, or for lesson code the notebook can't run, such as a
+recorded AI reply whose file paths can't be pointed at GitHub (pair that one
+with `#| echo: false` when the page already shows the code as a listing).
 
 Widgets are pointed to with a link, since they only run on the site. The
 website drops notebook-only blocks (filters/notebook-only.lua).

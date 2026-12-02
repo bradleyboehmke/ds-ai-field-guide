@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can turn code you keep copying and pasting into a function, and call it with the right values in the right places. You can also document it so the next person can use it. You'll also know how functions go quietly wrong: values passed in the wrong order, and bad input that runs anyway and hands back a believable zero.
+By the end you can turn pasted code into a function, call it with the right values in the right places, and document and check it. You'll also see two quiet failures: arguments in the wrong order, and bad input that returns a believable zero.
 :::
 
 ```{python}
@@ -28,7 +28,7 @@ By the end you can turn code you keep copying and pasting into a function, and c
 
 ## Why write a function
 
-A good rule of thumb: once you've pasted the same block of code three times, make it a function. Here's why. This code totals one store's sales for three weeks, using the [100,000-row sample of grocery transactions](../../resources/datasets.qmd#grocery-transactions) from 84.51°:
+A good rule of thumb: once you've pasted the same block of code three times, make it a function. The code below totals one store's sales for three weeks, using the [100,000-row sample of grocery transactions](../../resources/datasets.qmd#grocery-transactions) from 84.51°:
 
 ```{python}
 #| label: load
@@ -154,9 +154,7 @@ A keyword can't come before a positional argument, and no parameter can get two 
 **Try it:** call `store_sales(transactions, week=48, store=367, column='coupon_disc')`. Then move `store=367` to the front, before `transactions`, and read the error.
 :::
 
-## What a function can see
-
-A function gets its own workspace each time it runs. Its parameters and any variable it creates inside, such as `rows`, live there and disappear when it returns. That's why you can use `rows` inside a dozen functions without them stepping on each other:
+Parameters only exist while the function runs. Each call gets its own workspace: its parameters and any variable it creates inside, such as `rows`, live there and disappear when it returns. That's why you can use `rows` inside a dozen functions without them stepping on each other:
 
 ![](images/functions-scope.svg){fig-alt="A notebook's variables, such as transactions, sit outside. Each call to store_sales gets its own workspace holding data, store, week, column and rows. Arguments go in, the return value comes out, and the workspace is cleared when the function returns, so rows doesn't exist outside it."}
 
@@ -173,13 +171,35 @@ The function ran, and its `rows` went with it. Python looks for a name inside th
 **Try it:** add `rows = 'mine'` above the call, and run the cell again. Does calling the function change your `rows`?
 :::
 
-## Type hints and docstrings
+## Running a function on every row
+
+`store_sales()` takes a whole DataFrame. Many functions take one value instead, such as one purchase's `sales_value`. A column's `.apply()` method calls a one-value function for every value in the column and collects the answers. Here's the size rule from [Conditional Statements](control-statements.qmd), written as a function:
+
+```{python}
+#| label: apply
+def size_label(sales):
+    if sales > 10:
+        return 'large'
+    elif sales > 5:
+        return 'medium'
+    else:
+        return 'small'
+
+transactions['size'] = transactions['sales_value'].apply(size_label)
+transactions['size'].value_counts()
+```
+
+Pass the function's name without parentheses: `.apply()` does the calling, once per row. The counts match the ones `np.select()` gave in that lesson. `.apply()` runs your Python 100,000 times, though, while `np.select()` works on the whole column at once, so on big tables `.apply()` is much slower. Use it when a rule is too tangled for `np.select()`.
+
+## Type hints, docstrings and checks
 
 Somebody else, or you in three months, will call this function without reading its body. Two things tell them how.
 
 A **type hint** says what type each parameter expects and what the function returns. `store: int` means "pass a whole number", and `-> float` after the parentheses means "you'll get a decimal back". Editors such as VS Code and Colab show the hints when you start typing a call.
 
 A **docstring** is a string in triple quotes on the first line of the body. It says what the function does, what each parameter means and what comes back. `help()` prints it. Most data science libraries, pandas included, use the NumPy layout below:
+
+![](images/functions-docstring.svg){fig-alt="The store_sales definition with type hints and a docstring. The hints pd.DataFrame, int, int and str say what each parameter expects, and -> float says what comes back. The docstring under the def line says what the function does, what each parameter means and what it returns; help(store_sales) prints it, and editors show the hints and docstring as you type a call. Python checks neither when the code runs: store_sales(transactions, '367', 48), with the store as text, returns 0.0."}
 
 ```{python}
 #| label: docstring
@@ -210,7 +230,7 @@ def store_sales(data: pd.DataFrame, store: int, week: int,
 help(store_sales)
 ```
 
-Here's the catch. Python doesn't check type hints when the code runs. They're notes for people and editors, not rules. Pass the store as text and nothing stops you:
+Python doesn't check type hints when the code runs. They're notes for people and editors, not rules. Pass the store as text and nothing stops you:
 
 ```{python}
 #| label: hints-not-enforced
@@ -222,8 +242,6 @@ print(store_sales(transactions, '367', 48))
 ::: {.notebook-only}
 **Try it:** in Colab, start typing `store_sales(` in a new cell and pause. The hints and docstring pop up.
 :::
-
-## Checking the inputs
 
 `raise` stops a function and reports an error, with a message you write. Put the checks at the top of the body, before the work. Two kinds of error fit most checks: `TypeError` for a value of the wrong type, and `ValueError` for the right type with a value that doesn't make sense.
 
@@ -295,12 +313,18 @@ Give your assistant the function's name, its parameters in order, what each one 
 
 **A regional manager asks: over the holiday weeks, 48 to 52, which of our three busiest stores sold the most?** They're deciding where to send extra staff next December, so they want the stores ranked.
 
-Start from the raw file, the way you would on a new question, and use the checked `store_sales()` from the last section. A loop calls it once per store and week, and collects one dictionary per call:
+Start from the raw file, the way you would on a new question. "Busiest" needs a definition first: here it means the most purchases, so the most rows in the file.
+
+```{python}
+#| label: pit-busiest
+transactions = pd.read_csv('data/transactions.csv')
+transactions['store_id'].value_counts().head(3)
+```
+
+Then use the checked `store_sales()` from the last section. A loop calls it once per store and week, and collects one dictionary per call:
 
 ```{python}
 #| label: pit-loop
-transactions = pd.read_csv('data/transactions.csv')
-
 results = []
 for store in [367, 406, 356]:
     for week in range(48, 53):
@@ -335,7 +359,7 @@ Store 367's best and worst weeks are about \$102 apart, against about \$75 to \$
 
 ## AI in practice
 
-Let's ask an AI assistant to write a function, then test it with inputs it might not expect. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+Let's ask an AI assistant to write a function, then test it with inputs it might not expect. The file is [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
 Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
@@ -377,6 +401,10 @@ print('Store as text:', sales_pct_change(transactions, '367', 48, 49))
 ```
 
 The first is right: \$191.96 to \$222.36 is a rise of \$30.40, which is about 16% of \$191.96. Weeks 10 to 11 rose 26%, not the 12.4 the example guessed, which is a reminder that an example in a reply isn't a result. The last two are the problem. Week 54 doesn't exist, and the function says sales fell 100%. A store ID typed as text returns `NaN`, the same answer as a store that sold nothing. Both run without an error, and both would end up in a report.
+
+::: {.callout-note title="Try it: open the file yourself"}
+Download `transactions.csv` from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page and open it in Excel or Google Sheets. Filter `store_id` to 367 and `week` to 48, and add up `sales_value`: you should get \$191.96. Then filter `week` to 54 and see what's there to add up.
+:::
 
 **The fix.** Tell it what you found:
 
@@ -435,10 +463,10 @@ for store, start, end in [(367, 48, 49), (367, 10, 11), (367, 48, 54), ('367', 4
         print(store, start, end, 'ValueError:', error)
 ```
 
-The good calls give the same answers as before, and the bad ones now say what's wrong. The reply also made a judgement call worth noticing. A week that's in the data but had no sales at this store still returns -100%, because "a store could have been closed that week."
+The good calls give the same answers as before, and the bad ones now say what's wrong. The reply also made a judgement call worth noticing. If the store sold nothing in the ending week, the function still returns -100%, because that's a real result: "a store could have been closed that week." No sales in the starting week raises a `ValueError` instead, since a change from zero is undefined.
 
 ::: {.callout-note title="My take"}
-When I ask an assistant for a function, the first thing I test is what it does with input it shouldn't accept. The happy path is usually right. What hurts is the function that turns a typo into a believable number.
+Before you trust an assistant's function, test what it does with input it shouldn't accept. The happy path is usually right. What hurts is the function that turns a typo into a believable number.
 :::
 
 ## Check yourself
@@ -603,18 +631,17 @@ Cincinnati is the one to watch. A check that lowercases the name and looks for `
 ::: {.notebook-only}
 ::: {.answer}
 ```python
-import re
-
 def is_incorporated(name: str) -> bool:
     """True when the name has the word Inc or Incorporated, any capitalization."""
-    return re.search(r'\b(inc|incorporated)\b', name, flags=re.IGNORECASE) is not None
+    words = name.lower().replace('.', '').split()
+    return 'inc' in words or 'incorporated' in words
 
 print(is_incorporated('AbbVie Inc.'), is_incorporated('Iron Mountain Incorporated'))
 print(is_incorporated('Incyte'), is_incorporated('Cincinnati Financial'))
 companies['Name'].apply(is_incorporated).sum()   # 129
 ```
 
-`re` is Python's regular expression module. `\b` marks a word boundary, so `inc` can't be part of a longer word.
+`.split()` breaks a string into a list of its words, so `in` checks whole words, and `'inc'` can't match part of "Cincinnati".
 :::
 :::
 :::
@@ -623,7 +650,6 @@ companies['Name'].apply(is_incorporated).sum()   # 129
 
 - *"If the function runs, its answer is right."* `store_sales(transactions, 48, 367)` ran and returned 0.0. Use keywords for anything past the first argument, and test a call whose answer you know.
 - *"Type hints make Python check my inputs."* They're notes. The hinted function took `'367'` and returned 0.0. Only a check with `raise` stops bad input.
-- *"Printing a result is the same as returning it."* A function that prints hands back `None`, and the next line that uses it breaks.
 - *"Catch every error so the code keeps running."* A bare `except:` hides the mistakes you didn't expect. Catch the error you planned for, by name.
 
 ## Going deeper

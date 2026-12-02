@@ -5,7 +5,7 @@ tier: "core"
 stage: 6
 order: 2
 prerequisites:
-  - text: "Controlling Program Flow with Conditional Statements"
+  - text: "Conditional Statements"
     href: control-statements.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/iteration-statements.ipynb"
@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can repeat a step for every item in a list, every key in a dictionary or every file in a folder, collect the results as you go, and skip or stop on a condition. You'll also know the two ways loops most often go wrong: a result that's reset inside the loop, so only the last pass survives, and a `while` loop whose condition never turns false.
+By the end you can repeat a step for every item in a list, dictionary or folder of files, collect the results, and skip or stop on a condition. You'll also spot the two classic loop bugs: a total reset inside the loop, and a `while` loop that never ends.
 :::
 
 ## `for` loops {#for-loop}
@@ -30,7 +30,7 @@ for month in months:
     print('Reading', month)
 ```
 
-The first line says what to walk through (`months`) and gives each item a name (`month`). The indented lines under it are the loop's **body**, and they run once per item. Each run is called a **pass**, or an iteration. The name `month` is a variable like any other, from [Python Basics](python-basics.qmd#variables): on each pass, Python moves the label to the next item. Indentation decides what's inside the loop, the same way it does for `if` in [Control Statements](control-statements.qmd). A line that isn't indented runs once, after the loop finishes.
+The first line says what to walk through (`months`) and gives each item a name (`month`). The indented lines under it are the loop's **body**, and they run once per item. Each run is called a **pass**, or an iteration. The name `month` is a variable like any other, from [Python Basics](python-basics.qmd#variables): on each pass, Python moves the label to the next item. Indentation decides what's inside the loop, the same way it does for `if` in [Conditional Statements](control-statements.qmd). A line that isn't indented runs once, after the loop finishes.
 
 When you need a count rather than a collection, `range()` makes one. `range(3)` gives 0, 1 and 2. Like a slice, it stops before the number you give it, so `range(3)` has three numbers and never reaches 3:
 
@@ -44,8 +44,6 @@ for number in range(3):
 **Try it:** change `range(3)` to `range(1, 4)`. Predict the first and last number before you run it.
 :::
 
-### Keeping a running total
-
 Printing is useful for seeing a loop work, but most loops build a result. The pattern has three steps: create the result before the loop, update it inside, and use it after. These are the row counts of the first three monthly files in the [monthly transactions data](../../resources/datasets.qmd#monthly-transactions), typed in so you can see them whole:
 
 ```{python}
@@ -53,24 +51,24 @@ Printing is useful for seeing a loop work, but most loops build a result. The pa
 monthly_rows = [54535, 44380, 53259]
 
 total = 0
-for rows in monthly_rows:
-    total = total + rows
+for row_count in monthly_rows:
+    total = total + row_count
 
 print('Rows in the first quarter:', total)
 ```
 
-![](images/iteration-statements-for-pass.svg){fig-alt="A for loop over three monthly row counts. On pass 1 the label rows sits on 54535 and total becomes 54535. On pass 2 rows moves to 44380 and total becomes 98915. On pass 3 rows moves to 53259 and total becomes 152174."}
+![](images/iteration-statements-for-pass.svg){fig-alt="A for loop over three monthly row counts. On pass 1 the label row_count sits on 54535 and total becomes 54535. On pass 2 row_count moves to 44380 and total becomes 98915. On pass 3 row_count moves to 53259 and total becomes 152174."}
 
-`total = total + rows` reads as "total gets its old value plus this month's rows". You'll also see it written `total += rows`, which means the same thing. The result is called an **accumulator**, because it accumulates something on every pass. It works like a tally on a whiteboard at the door of an event: you write 0 before anyone arrives and add one for each person. Wipe the board after every guest and you'll report one person, however full the room is.
+`total = total + row_count` reads as "total gets its old value plus this month's count". You'll also see it written `total += row_count`, which means the same thing. The result is called an **accumulator**, because it accumulates something on every pass. It works like a tally on a whiteboard at the door of an event: you write 0 before anyone arrives and add one for each person. Wipe the board after every guest and you'll report one person, however full the room is.
 
 Now move `total = 0` one line down, inside the loop. The code still runs, with no error:
 
 ```{python}
 #| label: reset-inside
 total = 0
-for rows in monthly_rows:
+for row_count in monthly_rows:
     total = 0
-    total = total + rows
+    total = total + row_count
 
 print('Rows in the first quarter:', total)
 ```
@@ -95,14 +93,12 @@ Step through it yourself. The stepper holds the first six months' row counts. Pi
 ::: {.answer}
 ```python
 rows_in_thousands = []
-for rows in monthly_rows:
-    rows_in_thousands.append(rows / 1000)
+for row_count in monthly_rows:
+    rows_in_thousands.append(row_count / 1000)
 print(rows_in_thousands)   # [54.535, 44.38, 53.259]
 ```
 :::
 :::
-
-### What a loop can walk through
 
 Anything Python can hand over one item at a time can go after `in`. Python calls these **iterables**. Lists and `range()` are two. A string gives its characters, and a dictionary gives its keys. Wrapping one in `list()` shows exactly what a loop would see:
 
@@ -157,9 +153,9 @@ Sometimes one item shouldn't get the full treatment. Two words, each used inside
 
 Said aloud, `continue` means "not this one" and `break` means "that's enough".
 
-The same test, `rows < 50000`, does very different things with each:
+The same test, `row_count < 50000`, does very different things with each:
 
-![](images/iteration-statements-break-continue.svg){fig-alt="The same six monthly row counts with the test rows < 50000. With continue, 44380 is skipped and the other five run. With break, 54535 runs, the loop ends at 44380, and the last four values are never reached."}
+![](images/iteration-statements-break-continue.svg){fig-alt="The same six monthly row counts with the test row_count < 50000. With continue, 44380 is skipped and the other five run. With break, 54535 runs, the loop ends at 44380, and the last four values are never reached."}
 
 Here's `continue` skipping the short month:
 
@@ -167,20 +163,20 @@ Here's `continue` skipping the short month:
 #| label: continue
 monthly_rows = [54535, 44380, 53259, 51033, 55079, 59666]
 
-for rows in monthly_rows:
-    if rows < 50000:
+for row_count in monthly_rows:
+    if row_count < 50000:
         continue
-    print(rows)
+    print(row_count)
 ```
 
 And `break`, with the same test, stopping at it:
 
 ```{python}
 #| label: break
-for rows in monthly_rows:
-    if rows < 50000:
+for row_count in monthly_rows:
+    if row_count < 50000:
         break
-    print(rows)
+    print(row_count)
 ```
 
 One line printed, because the loop ended on its second pass. That's what you want when the rest of the list doesn't matter, such as looking for the first month over a target. It's a bug when you meant "skip this one". The two words get swapped often, and both versions run without complaint.
@@ -200,9 +196,9 @@ Try both in the stepper. Predict how many items get a pass before you click Run 
 
 ::: {.answer}
 ```python
-for rows in monthly_rows:
-    if rows > 55000:
-        print(rows)   # 55079
+for row_count in monthly_rows:
+    if row_count > 55000:
+        print(row_count)   # 55079
         break
 ```
 :::
@@ -214,19 +210,19 @@ The "start empty, loop, append" pattern is so common that Python has a one-line 
 
 ```{python}
 #| label: list-comprehension
-rows_in_thousands = [rows / 1000 for rows in monthly_rows]
+rows_in_thousands = [row_count / 1000 for row_count in monthly_rows]
 print(rows_in_thousands)
 ```
 
-Read it as "`rows / 1000`, for each `rows` in `monthly_rows`". An `if` at the end keeps only some items:
+Read it as "`row_count / 1000`, for each `row_count` in `monthly_rows`". An `if` at the end keeps only some items:
 
 ```{python}
 #| label: comprehension-if
-busy_thousands = [rows / 1000 for rows in monthly_rows if rows > 55000]
+busy_thousands = [row_count / 1000 for row_count in monthly_rows if row_count > 55000]
 print(busy_thousands)
 ```
 
-![](images/iteration-statements-comprehension.svg){fig-alt="A loop that builds a list next to the list comprehension that builds the same list. The value to keep, rows / 1000, is orange in both; the for clause is green; the optional if clause is pink. In the comprehension, the value comes first, then the for clause, then the if clause."}
+![](images/iteration-statements-comprehension.svg){fig-alt="A loop that builds a list next to the list comprehension that builds the same list. The value to keep, row_count / 1000, is orange in both; the for clause is green; the optional if clause is pink. In the comprehension, the value comes first, then the for clause, then the if clause."}
 
 The odd part is the order. The loop says what to keep last, and the comprehension says it first. Curly braces and a `key: value` pair make a **dictionary comprehension**, which builds a dictionary the same way. This one turns the three DataFrames from earlier into row counts:
 
@@ -247,7 +243,7 @@ A comprehension isn't faster to read when it holds three conditions and a calcul
 
 ::: {.answer}
 ```python
-short_months = [month for month, rows in rows_by_month.items() if rows < 50000]
+short_months = [month for month, row_count in rows_by_month.items() if row_count < 50000]
 print(short_months)   # ['Feb']
 ```
 :::
@@ -332,7 +328,7 @@ print('Declined share, lowest:', monthly_summary['declined_pct'].min())
 print('Declined share, highest:', monthly_summary['declined_pct'].max())
 ```
 
-**The answer:** no. Volume more than doubled, from 44,380 transactions in February to 94,315 in November, but the declined share stayed between 10.8% and 12.1% every month. Declines grew in number because volume did, not as a share. The caveat for the team lead: the data covers January to November only, so it says nothing yet about December. It also can't say why a transaction was declined, so a steady share could still hide a change in the reasons.
+**The answer:** no. Volume more than doubled, from 44,380 transactions in February to 94,315 in November, but the declined share stayed between 10.8% and 12.1% every month. Declines grew in number because volume did, not as a share. The caveat for the team lead: the data covers January to November only, so it says nothing yet about December.
 
 ::: {.notebook-only}
 **Try it:** add `'declined': declined` to the dictionary in the loop and rerun both cells. Which month had the most declines, and is it the month with the highest share?
@@ -340,7 +336,7 @@ print('Declined share, highest:', monthly_summary['declined_pct'].max())
 
 ## AI in practice
 
-Let's ask an assistant for a loop over the same files, then check its answer. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+Let's ask an assistant for a loop over the same files, then check its answer. The files are in the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data), from the [Datasets](../../resources/datasets.qmd#monthly-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
 Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
@@ -369,10 +365,11 @@ print(f"\nDifferent accounts across all 11 months: {len(all_accounts)}")
 
 It saw the trap. Adding up the 11 monthly counts would be wrong, it said, "because an account active in several months would be counted several times". So it used a **set**, a collection that keeps one copy of each value, to count each account once. It also suggested a check: the total should be at least the biggest monthly count and no more than the sum of all 11.
 
-**The check.** Running the code as written:
+**The check.** Running the code as written prints:
 
 ```{python}
 #| label: site-only-ai-run
+#| echo: false
 all_accounts = set()          # every account seen so far, across all months
 
 for month in range(1, 12):    # 1 through 11 (range stops before 12)
@@ -402,6 +399,10 @@ print('January accounts that also shop in February:', repeat_accounts)
 ```
 
 4,638 accounts shop in both months, and adding January's count to February's counts each of them twice. The set version is right, and the sum would overstate the answer by 66,098 accounts.
+
+::: {.callout-note title="Try it: open the files yourself"}
+Download `Month-01.csv` and `Month-02.csv` from the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data) and open them in Excel or Google Sheets. Sort both by `Account_ID` and find account 150. It shops in both months, so a sum of the monthly counts includes it twice. Most of the accounts near it appear in only one file.
+:::
 
 **The fix.** The answer is correct, but two of its tools, sets and f-strings, aren't ones this path has taught. You can't check code you can't read, so the follow-up asks for what you know:
 
@@ -450,7 +451,7 @@ The assistant got the hard part right without being asked, and I still wouldn't 
 Answer from memory, without scrolling up.
 
 ::: {.check-yourself}
-1. A loop's body is `total = 0` then `total = total + rows`, over `[5, 3, 4]`. What is `total` after the loop?
+1. A loop's body is `total = 0` then `total = total + row_count`, over `[5, 3, 4]`. What is `total` after the loop?
 
    - [x] `4`
    - [ ] `12`
@@ -459,7 +460,7 @@ Answer from memory, without scrolling up.
 
    The reset runs on every pass, so each pass throws away the last one. Only the final item, 4, survives. Create the accumulator before the loop.
 
-2. A loop over `[54535, 44380, 53259]` has `if rows < 50000: break` before `print(rows)`. What prints?
+2. A loop over `[54535, 44380, 53259]` has `if row_count < 50000: break` before `print(row_count)`. What prints?
 
    - [x] Only `54535`
    - [ ] `54535` and `53259`
@@ -477,14 +478,14 @@ Answer from memory, without scrolling up.
 
    A loop over a DataFrame walks its column names. To work down rows, use column operations instead of a loop.
 
-4. Which list does `[rows for rows in [3, 8, 1] if rows > 2]` give?
+4. Which list does `[row_count for row_count in [3, 8, 1] if row_count > 2]` give?
 
    - [x] `[3, 8]`
    - [ ] `[8]`
    - [ ] `[True, True, False]`
    - [ ] `[3, 8, 1]`
 
-   The `if` at the end keeps only the items that pass the test, and `rows` before `for` keeps each one as it is.
+   The `if` at the end keeps only the items that pass the test, and `row_count` before `for` keeps each one as it is.
 
 5. A `while` loop's body never changes anything its condition tests. What happens?
 
@@ -635,7 +636,7 @@ if not found:
 ## Going deeper
 
 - **[Writing Your Own Functions](functions.qmd)**: the next lesson packages a loop's body as a named, reusable step, so the same check runs on any file.
-- **[Control Statements](control-statements.qmd)**: the `if` statements that `break` and `continue` sit inside.
+- **[Conditional Statements](control-statements.qmd)**: the `if` statements that `break` and `continue` sit inside.
 - **[Manipulating Data](manipulating-data.qmd)**: vectorized column operations, the faster alternative to looping over a DataFrame's rows.
 - **[Importing Data](importing-data.qmd)**: its AI challenge stacks the same monthly files into one DataFrame with `pd.concat()`.
 - **[Control flow and functions cheat sheet](../../resources/cheatsheets/control-flow-functions.qmd)**: loop, `break`, `continue` and comprehension syntax on one page.

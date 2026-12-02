@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can make your code act differently depending on a value, choose among several outcomes, and look a value up in a dictionary instead of writing a chain of tests. You can also label every row of a DataFrame by a business rule. You'll know the two places this goes wrong without an error: tests in the wrong order, and a value that sits exactly on a boundary.
+By the end you can make code choose with `if`, `elif` and `else`, look values up in a dictionary, and label every DataFrame row by a rule. You'll also catch two silent mistakes: tests in the wrong order, and a value exactly on a boundary.
 :::
 
 ```{python}
@@ -28,7 +28,7 @@ By the end you can make your code act differently depending on a value, choose a
 
 ## Making one decision with `if`
 
-So far, every line of code you've written runs, top to bottom, every time. Real rules aren't like that. "Flag the purchase if it's over \$10" means do something for some values and nothing for others. A **conditional statement** is code that runs only when a test is `True`, and `if` is the simplest one.
+So far, every line of code you've written runs, top to bottom, every time. Real rules aren't like that. "Flag the purchase if it's over \$10" means do something for some values and nothing for others. A **conditional statement** is code that runs only when a test is `True`, and it starts with `if`.
 
 The test is any comparison you met in [Python Basics](python-basics.qmd#comparisons). The line ends with a colon, and the lines that belong to the `if` are indented four spaces underneath it. That indented group is called a **block**:
 
@@ -92,7 +92,7 @@ if sales_value == 0 and quantity == 0:
     print('not a real purchase')
 ```
 
-One more thing you'll see in other people's code. Python treats some values as `False` in a test even though they aren't booleans: `0`, an empty string `''`, and an empty list `[]`. So `if my_list:` means "if the list has anything in it". It's handy, but spell the test out (`if len(my_list) > 0:`) until reading the short form is second nature.
+Other people's code often leans on a shortcut: Python treats some values as `False` in a test even though they aren't booleans: `0`, an empty string `''`, and an empty list `[]`. So `if my_list:` means "if the list has anything in it". It's handy, but spell the test out (`if len(my_list) > 0:`) until reading the short form is second nature.
 
 ::: {.notebook-only}
 **Your turn:** set `quantity = 3`. Write an `if`/`else` that prints `'multi-pack'` when `quantity` is more than 1, and `'single item'` otherwise. Then try `quantity = 1`.
@@ -348,7 +348,7 @@ summary['share_of_sales'] = (summary['sales'] / summary['sales'].sum()).round(3)
 summary
 ```
 
-**The answer, for the coupon team:** in this sample, coupon purchases are about 1.5% of rows and 1.8% of sales dollars. Store discounts and full-price purchases each carry about half. Two caveats. This is a 100,000-row sample of one year, so treat the shares as estimates. And a "coupon" row may have had a store discount too. A coupon's share that small doesn't settle the budget question by itself: it says what coupons bring in now, not what more coupons would.
+**The answer, for the coupon team:** in this sample, coupon purchases are about 1.5% of rows and 1.8% of sales dollars. Store discounts and full-price purchases each carry about half. The caveat: this is a 100,000-row sample of one year, so treat the shares as estimates. A coupon's share that small doesn't settle the budget question by itself: it says what coupons bring in now, not what more coupons would.
 
 ## AI in practice
 
@@ -527,14 +527,14 @@ Work these in the companion notebook. Write the code yourself rather than copyin
 ```python
 month = 4
 if 1 <= month <= 9:
-    print(f'data/monthly_data/Month-0{month}.csv')
+    print('data/monthly_data/Month-0' + str(month) + '.csv')
 elif 10 <= month <= 12:
-    print(f'data/monthly_data/Month-{month}.csv')
+    print('data/monthly_data/Month-' + str(month) + '.csv')
 else:
     print('Invalid month')
 ```
 
-`1 <= month <= 9` is Python's short way to write `month >= 1 and month <= 9`. Without the lower limit, `month = 0` would print `Month-00.csv`.
+`str(month)` turns the number into text so `+` can join it to the rest of the path. `1 <= month <= 9` is Python's short way to write `month >= 1 and month <= 9`. Without the lower limit, `month = 0` would print `Month-00.csv`.
 :::
 
 ::: {.answer}

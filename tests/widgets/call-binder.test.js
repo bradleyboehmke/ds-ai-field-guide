@@ -63,3 +63,9 @@ test("a store that's in the data but outside the widget's totals still matches",
   assert.deepEqual(got.bound.map((b) => b.how), ["position 1", "keyword", "keyword", "default"]);
   assert.ok(got.note);
 });
+
+test("the note for a total it doesn't hold names the stores and columns it does hold", () => {
+  const got = W.run("store_sales(transactions, 367, 48, 'quantity')");
+  for (const store of X.stores) assert.match(got.note, new RegExp("\\b" + store + "\\b"));
+  for (const col of X.columns) assert.match(got.note, new RegExp("\\b" + col + "\\b"));
+});

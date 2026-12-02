@@ -7,7 +7,7 @@ Each case is the widget's control settings and the code those settings should
 build. The code runs as one notebook cell, with sys.settrace watching which
 lines run. A line is matched by its text, so the reference doesn't depend on
 how the widget numbers them. For each pass of the loop it records:
-- item: the value of `rows` on that pass;
+- item: the value of `row_count` on that pass;
 - cond: whether the `if` test was True or False (None when there's no `if`);
 - status: "ran" (the body's work line ran), "skipped" (`continue` ran) or
   "stopped" (`break` ran);
@@ -54,7 +54,7 @@ for case in cases:
                 current["acc"] = acc_repr(loc)
                 current = None
         elif current is None and frame.f_lineno > for_line and lines[frame.f_lineno - 1].startswith("    "):
-            current = {"item": loc["rows"], "cond": None, "status": None, "acc": None}
+            current = {"item": loc["row_count"], "cond": None, "status": None, "acc": None}
             passes.append(current)
         if current is not None and lines[frame.f_lineno - 1].startswith("    "):
             if t.startswith("if "):

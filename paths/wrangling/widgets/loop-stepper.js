@@ -10,7 +10,7 @@
 // value) and, optionally, an `if` with `continue` or `break`. The widget builds
 // the Python, then steps through the loop one pass at a time: each item is
 // marked as run, skipped or stopped (items after a break are greyed out), with
-// the value of `rows`, the `if` test, the accumulator after the pass, and what
+// the value of `row_count`, the `if` test, the accumulator after the pass, and what
 // print() has written so far. Lists of whole numbers only; anything else gets
 // a note to try it in the notebook.
 //
@@ -23,6 +23,22 @@
   function pyList(values) {
     return "[" + values.join(", ") + "]";
   }
+
+  // What each choice of body writes and does. before: lines above the loop;
+  // inside: the body's lines after any if; after: the line below the loop;
+  // start: the accumulator before the loop (undefined until Python assigns it);
+  // step: the accumulator after a pass that runs the body; accName: the
+  // accumulator's name (null when there is none); prints: whether each pass prints.
+  const BODIES = {
+    total: { before: ["total = 0"], inside: ["total = total + row_count"], after: "print(total)",
+             start: 0, step: function (acc, item) { return acc + item; }, accName: "total", prints: false },
+    reset: { before: [], inside: ["total = 0", "total = total + row_count"], after: "print(total)",
+             start: undefined, step: function (acc, item) { return item; }, accName: "total", prints: false },
+    collect: { before: ["kept = []"], inside: ["kept.append(row_count)"], after: "print(kept)",
+               start: [], step: function (acc, item) { return acc.concat([item]); }, accName: "kept", prints: false },
+    print: { before: [], inside: ["print(row_count)"], after: null,
+             start: undefined, step: function (acc) { return acc; }, accName: null, prints: true },
+  };
 
   // Builds the code for one set of controls and what Python does with it.
   // s: {items: "1, 2, 3" as typed, body: total|reset|collect|print,
@@ -40,20 +56,15 @@
     if (s.control !== "none" && !INT.test(limitText)) return empty;
     const limit = Number(limitText);
 
-    const code = ["monthly_rows = " + pyList(items)];
-    if (s.body === "total") code.push("total = 0");
-    if (s.body === "collect") code.push("kept = []");
-    code.push("for rows in monthly_rows:");
+    const body = BODIES[s.body];
+    const code = ["monthly_rows = " + pyList(items)].concat(body.before);
+    code.push("for row_count in monthly_rows:");
     if (s.control !== "none") {
-      code.push("    if rows " + s.op + " " + limit + ":");
+      code.push("    if row_count " + s.op + " " + limit + ":");
       code.push("        " + s.control);
     }
-    if (s.body === "reset") code.push("    total = 0");
-    if (s.body === "total" || s.body === "reset") code.push("    total = total + rows");
-    if (s.body === "collect") code.push("    kept.append(rows)");
-    if (s.body === "print") code.push("    print(rows)");
-    if (s.body === "total" || s.body === "reset") code.push("print(total)");
-    if (s.body === "collect") code.push("print(kept)");
+    body.inside.forEach(function (line) { code.push("    " + line); });
+    if (body.after) code.push(body.after);
 
     const test = {
       ">": function (a, b) { return a > b; }, "<": function (a, b) { return a < b; },
@@ -61,9 +72,8 @@
       "<=": function (a, b) { return a <= b; },
     }[s.op];
 
-    // The accumulator: a number for the totals, a list for collect, undefined
-    // until Python first assigns it.
-    let acc = s.body === "total" ? 0 : s.body === "collect" ? [] : undefined;
+    // The accumulator, undefined until Python first assigns it.
+    let acc = body.start;
     const accRepr = function () {
       if (acc === undefined) return null;
       return Array.isArray(acc) ? pyList(acc) : String(acc);
@@ -81,17 +91,15 @@
       if (cond && s.control === "continue") status = "skipped";
       else if (cond && s.control === "break") { status = "stopped"; stopped = true; }
       else {
-        if (s.body === "reset") acc = 0;
-        if (s.body === "total" || s.body === "reset") acc = acc + item;
-        if (s.body === "collect") acc = acc.concat([item]);
-        if (s.body === "print") prints.push(String(item));
+        acc = body.step(acc, item);
+        if (body.prints) prints.push(String(item));
       }
       passes.push({ item: item, cond: cond, status: status, acc: accRepr(), printed: prints.slice() });
     });
 
     let error = null;
-    if (s.body === "total" || s.body === "reset" || s.body === "collect") {
-      if (acc === undefined) error = "NameError: name 'total' is not defined";
+    if (body.accName) {
+      if (acc === undefined) error = "NameError: name '" + body.accName + "' is not defined";
       else prints.push(accRepr());
     }
     return { code: code, items: items, passes: passes, prints: prints, error: error, note: null };
@@ -175,7 +183,7 @@
         return;
       }
       outLabel.hidden = false; nav.hidden = false;
-      const reached = r.passes.filter(function (p) { return p.status !== "unreached"; }).length;
+      const reached = reachedCount();
       const done = at >= reached;
       code.textContent = r.code.join("\n");
 
@@ -190,8 +198,7 @@
 
       let printed = [];
       let msg;
-      const hasAcc = body.value !== "print";
-      const accName = body.value === "collect" ? "kept" : "total";
+      const accName = BODIES[body.value].accName;
       if (at < 0) {
         msg = r.items.length ? "Before the loop. Press Next pass to run the body for the first item."
                              : "The list is empty, so the body never runs.";
@@ -209,12 +216,12 @@
       } else {
         const p = r.passes[at];
         printed = p.printed;
-        msg = "Pass " + (at + 1) + ": rows is " + p.item + ". ";
-        if (p.cond !== null) msg += "rows " + op.value + " " + limit.value.trim() + " is " + (p.cond ? "True" : "False") + ", so ";
+        msg = "Pass " + (at + 1) + ": row_count is " + p.item + ". ";
+        if (p.cond !== null) msg += "row_count " + op.value + " " + limit.value.trim() + " is " + (p.cond ? "True" : "False") + ", so ";
         if (p.status === "ran") msg += (p.cond !== null ? "the body runs. " : "The body runs. ");
         if (p.status === "skipped") msg += "continue jumps straight to the next item. ";
         if (p.status === "stopped") msg += "break ends the whole loop here. ";
-        if (hasAcc) msg += p.acc === null ? accName + " doesn't exist yet." : accName + " is now " + p.acc + ".";
+        if (accName) msg += p.acc === null ? accName + " doesn't exist yet." : accName + " is now " + p.acc + ".";
       }
       status.textContent = msg;
       status.className = "ls-status" + (done && (r.error || (body.value === "reset" && reached > 1)) ? " bad" : "");

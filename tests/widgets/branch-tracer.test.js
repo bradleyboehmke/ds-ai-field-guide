@@ -14,6 +14,7 @@ cases.forEach((c, ci) => {
   test(`${c.mode}: ${c.note}`, () => {
     const got = compute(c);
     const want = expected[ci];
+    assert.equal(got.note, null, "no notebook note");
     assert.deepEqual(got.code, c.code, "the code it shows");
     assert.equal(got.rows.length, want.rows.length, "one row per value");
     got.rows.forEach((row, i) => {
@@ -42,13 +43,45 @@ test("the branch index is the first true test, or else", () => {
   assert.deepEqual(got.rows.map((r) => r.branch), [0, 1, "else"]);
 });
 
-test("labels and names are cleaned so the code stays valid Python", () => {
+test("labels are cleaned so the code stays valid Python", () => {
   const got = compute({
-    mode: "if", values: ["abc"], selected: 0, elseLabel: "it's",
-    branches: [{ op: ">", value: "ten", label: "big'one" }],
+    mode: "if", values: ["12.5"], selected: 0, elseLabel: "it's",
+    branches: [{ op: ">", value: "10", label: "big'one" }],
   });
-  assert.equal(got.code[0], "sales_value = 0");
-  assert.equal(got.code[1], "if sales_value > 0:");
+  assert.equal(got.note, null);
+  assert.equal(got.code[0], "sales_value = 12.5");
+  assert.equal(got.code[1], "if sales_value > 10:");
   assert.equal(got.code[2], "    print('bigone')");
   assert.equal(got.code[4], "    print('its')");
+});
+
+test("a number it can't read gets the notebook note, not a made-up 0", () => {
+  for (const mode of ["if", "select"]) {
+    const badThreshold = compute({
+      mode, values: ["12.5"], selected: 0, elseLabel: "small",
+      branches: [{ op: ">", value: "ten", label: "large" }],
+    });
+    assert.match(badThreshold.note, /notebook/, mode + ": threshold");
+    assert.deepEqual(badThreshold.code, [], mode + ": no code shown");
+    assert.deepEqual(badThreshold.rows, [], mode + ": no rows shown");
+    const blankThreshold = compute({
+      mode, values: ["12.5"], selected: 0, elseLabel: "small",
+      branches: [{ op: ">", value: "", label: "large" }],
+    });
+    assert.match(blankThreshold.note, /notebook/, mode + ": blank threshold");
+    const badValue = compute({
+      mode, values: ["abc"], selected: 0, elseLabel: "small",
+      branches: [{ op: ">", value: "10", label: "large" }],
+    });
+    assert.match(badValue.note, /notebook/, mode + ": value");
+  }
+});
+
+test("readable input has no note", () => {
+  const got = compute({
+    mode: "select", values: ["5.0", "-1", ".5", "1e3"], selected: 0, elseLabel: "small",
+    branches: [{ op: ">", value: "10", label: "large" }],
+  });
+  assert.equal(got.note, null);
+  assert.equal(got.rows.length, 4);
 });
