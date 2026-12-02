@@ -2,6 +2,16 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 5 rewrite: Advanced Data Visualization
+
+- **Rewritten to the style guide, in the author's voice.** Topic sections: picking a library, seaborn (one call per statistical chart, `hue=`, what `sns.barplot()` computes by default), Matplotlib (figure and axes, the `ax` methods that fix any chart, side-by-side panels, styles), and Bokeh (`ColumnDataSource`, hover tools). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The three "Try This!" callouts, the three video callouts and the pre-objective "explore a library and share in class" challenge are gone; Plotly, Altair and hvPlot move to Going deeper. Matplotlib styling, cut from the pandas lesson, lands here as `plt.style.context()`.
+- **Putting it together asks when to add register staff:** average trips by weekday and hour, dividing by the number of each weekday (2017 has 53 Sundays). A warning callout says the data's time zone isn't documented. Read as local time, the rush is 8 p.m. to midnight; converted from UTC to US Eastern, it's 4 to 8 p.m. The old lesson read the same chart as "quiet mornings, busy evenings".
+- **AI in practice** asks for a seaborn chart of spend by income group for a slide. The recorded code is correct arithmetic, but its dip at 200–249K rests on 5 households; the follow-up merges the top groups and adds confidence intervals and counts. Recordings are in `notes/wrangling/advanced-data-viz/`.
+- **Four SVG illustrations** (what draws each library's chart, seaborn's column mapping, figure and axes, how Bokeh finds its data) replace `figax.png`, and **one widget, the figure explorer,** has an estimator mode (seaborn's mean, median or sum, with or without error bars, on the 27 highest-income households) and an anatomy mode (one `ax.` call at a time). It's tested against real seaborn and Matplotlib.
+- **`scripts/build_plot_explorer.py` becomes `scripts/build_widget_data.py`,** which writes the data line for both data-backed widgets.
+- **Datasets page:** Complete Journey covers one year, not two, and the page now notes the 801 households with demographics and the undocumented time zone.
+- **Word count:** 3,893 → 3,150 in total; site prose is about 3,000.
+
 ## 2026-12-02: Stage 5 rewrite: Intro to Data Visualization with Pandas
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections, each named for the question its chart answers: how values are spread (histogram, box plot), comparing groups (bar charts, top N plus Other), change over time (`resample()`, line charts) and two numbers together (scatter plots). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Matplotlib styling section moves to Advanced Data Visualization.
