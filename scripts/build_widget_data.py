@@ -4,6 +4,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py plot-explorer
     python3 scripts/build_widget_data.py figure-explorer
     python3 scripts/build_widget_data.py segment-explorer
+    python3 scripts/build_widget_data.py call-binder
 
 Some widgets draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -39,8 +40,12 @@ def segment_explorer(x):
     return {"spend": p["spend"], "trips": p["trips"], "labels": p["labels"]}
 
 
+def call_binder(x):
+    return {"totals": x["totals"], "storeIds": x["store_ids"], "columns": x["all_columns"]}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
-           "segment-explorer": segment_explorer}
+           "segment-explorer": segment_explorer, "call-binder": call_binder}
 
 
 def main(name):

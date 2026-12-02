@@ -1,6 +1,6 @@
 ---
 title: "Writing Your Own Functions"
-description: "Package reusable logic in functions with parameters, defaults, type hints, docstrings, and error handling."
+description: "Turn code you keep copying into functions with parameters, defaults, type hints, docstrings and input checks."
 tier: "core"
 stage: 6
 order: 3
@@ -9,826 +9,632 @@ prerequisites:
     href: iteration-statements.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/functions.ipynb"
+resources:
+  - widgets/call-binder.js
+  - widgets/call-binder.css
 ---
 
-::: {.callout}
-# Think About It 💭
-
-Have you ever found yourself repeating the same lines of code again and again? What if you could bundle up those repeated actions and give them a name—something you could reuse whenever needed?
-
-This is what functions let you do!
+::: {.callout-tip title="Objective"}
+By the end you can turn code you keep copying and pasting into a function, and call it with the right values in the right places. You can also document it so the next person can use it. You'll also know how functions go quietly wrong: values passed in the wrong order, and bad input that runs anyway and hands back a believable zero.
 :::
-
-In data science and data mining, writing your own functions is **critical**. As your analyses grow in complexity, so do your code bases. Functions allow you to:
-
-- Simplify repetitive tasks
-- Increase the clarity of your logic
-- Minimize bugs and errors
-- Make your code easier to test and maintain
-
-This chapter will show you how to write your own functions—from the basics of syntax to more advanced ideas like type hints and anonymous functions. Whether you’re preparing data, building machine learning models, or conducting statistical analyses, writing custom functions will make you a more effective data scientist.
-
-By the end of this lesson you will be able to:
-
-* Explain when to write functions
-* Discuss the difference between functions and methods
-* Define your own functions that includes:
-   - Default arguments
-   - Type hints
-   - Exception handling
-   - Docstrings
-* Discuss how Python scopes for variables to use in functions
-* Apply `lambda` (anonymous) functions
-
-::: {.callout}
-## Video 🎥:
-
-First, check out this video for a simple introduction to writing functions. Then move on to the lesson that follows which will reiterate and build upon these basic concepts.
-
-{{< video https://www.youtube.com/watch?v=9Os0o3wzS_I >}}
-:::
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/functions.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Writing Functions Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/functions.ipynb).
-:::
-
-
-## Prerequisites
 
 ```{python}
-import numpy as np
+#| label: site-only-setup
+#| include: false
+# Show only the last line of each error. pandas' full tracebacks run through its
+# own source files, which would print this machine's install path on the page.
+%xmode Minimal
+```
+
+## Why write a function
+
+A good rule of thumb: once you've pasted the same block of code three times, make it a function. Here's why. This code totals one store's sales for three weeks, using the [100,000-row sample of grocery transactions](../../resources/datasets.qmd#grocery-transactions) from 84.51°:
+
+```{python}
+#| label: load
 import pandas as pd
-from completejourney_py import get_data
 
-df = get_data()['transactions']
+transactions = pd.read_csv('data/transactions.csv')
 ```
 
-## When to write functions
-
-You should consider writing a function whenever you’ve copied and pasted a block of code more than twice (i.e. you now have three copies of the same code). For example, take a look at this code. What does it do?
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/transactions.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
 
 ```{python}
-# array containing 4 sets of 10 random numbers
-x = np.random.random_sample((4, 10))
+#| label: copy-paste
+in_week = (transactions['store_id'] == 367) & (transactions['week'] == 48)
+print('Week 48:', transactions.loc[in_week, 'sales_value'].sum())
 
-x[0] = (x[0] - x[0].min()) / (x[0].max() - x[0].min())
-x[1] = (x[1] - x[1].min()) / (x[1].max() - x[1].min())
-x[2] = (x[2] - x[2].min()) / (x[1].max() - x[2].min())
-x[3] = (x[3] - x[3].min()) / (x[3].max() - x[3].min())
+in_week = (transactions['store_id'] == 367) & (transactions['week'] == 49)
+print('Week 49:', transactions.loc[in_week, 'sales_value'].sum())
+
+in_week = (transactions['store_id'] == 367) & (transactions['week'] == 49)
+print('Week 50:', transactions.loc[in_week, 'sales_value'].sum())
 ```
 
-You might be able to puzzle out that this rescales each array to have a range from 0 to 1. But did you spot the mistake? I made an error when copying-and-pasting the code for the third array: I forgot to change an `x[1]` to an `x[2]`. Writing a function reduces the chance of this error and makes it more explicit regarding our intentions since we can name our action (`rescale`) that we want to perform:
+Did you spot the bug? The third copy still says `49`, so "Week 50" is week 49's total again. Nothing complained, and \$222.36 looks like a perfectly reasonable number. Copy-and-paste bugs are like that: the code runs, and only the person who reads every line catches them.
+
+A **function** is a named block of code you write once and run as often as you like, each time with different inputs. You create one with `def`:
+
+![](images/functions-anatomy.svg){fig-alt="The parts of a function definition. def starts it, store_sales is its name, and data, store and week in parentheses are its parameters: the names its inputs get. The indented lines are the body, which runs each time the function is called. return hands the result back to the line that called it."}
 
 ```{python}
-x = np.random.random_sample((4, 10))
-
-def rescale(array):
-    for index, vector in enumerate(array):
-        array[index] = (vector - vector.min()) / (vector.max() - vector.min())
-
-    return(array)
-
-rescale(x)
-```
-
-## Functions vs methods
-
-Functions and methods are very similar, and beginners to object oriented programming languages such as Python often refer to them synonymously. Although they are very similar, it is always good to distinguish between the two as it will help you explain code situations more explicitly.
-
-A method refers to a function which is part of a class. You access it with an instance or object of the class. A function doesn’t have this restriction: it just refers to a standalone function. This means that all methods are functions, but not all functions are methods. 
-
-```{python}
-# stand alone function
-sum(x)
-```
-
-```{python}
-# method
-x.sum(axis = 0)
-```
-
-As illustrated above, there can be functions and methods that behave in a similar manner. However, often, methods have special parameters that allow them to behave uniquely to the object they are attached to. For example, the `sum()` method for the Numpy array allows you to get the overall sum, sum of each column, and sum of each row. This would take more effort to compute with the stand alone function.
-
-```{python}
-# overall sum
-x.sum()
-```
-
-```{python}
-# sum of each column
-x.sum(axis = 0)
-```
-
-```{python}
-# sum of each row
-x.sum(axis = 1)
-```
-
-Nonetheless, being able to create stand alone functions is a critical task. And, if you delve into building your own object classes down the road, defining methods is a piece of cake if you know how to define stand alone functions.
-
-## Defining functions
-
-There are four main steps to defining a function:
-
-1. Use the keyword `def` to declare the function and follow this up with the function name.
-2. Add parameters to the function: they should be within the parentheses of the function. End your line with a colon.
-3. Add statements that the functions should execute.
-4. End your function with a return statement if the function should output something. Without the return statement, your function will return an object `None`.
-
-```{python}
-def yell(text):
-    new_text = text.upper()
-    return new_text
-
-yell('hello world!')
-```
-
-Of course, your functions will get more complex as you go along: you can add `for` loops, flow control, and more to it to make it more finegrained. Let's build a function that finds the total sales for a store, for a given day. The parameters required for the function are the `data` frame being analyzed, the `store_id`, and the specific `week` for which we need the sales.
-
-```{python}
+#| label: define
 def store_sales(data, store, week):
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    return data.loc[rows, 'sales_value'].sum()
 
-store_sales(data=df, store=309, week=48)
+print('Week 48:', store_sales(transactions, 367, 48))
+print('Week 49:', store_sales(transactions, 367, 49))
+print('Week 50:', store_sales(transactions, 367, 50))
 ```
 
-### Knowledge check
+Now the week number appears once per line, right where you can see it, and week 50 gets its own total, \$165.09. The colon and the indented lines work the way they do in an `if` or a `for`. The names in parentheses are **parameters**: placeholders that get filled in each time someone calls the function.
 
-::: {.callout}
-## Try it yourself:
+`return` hands the result back to whoever called the function, so you can store it, print it or add it to something. A function without `return` hands back `None`, Python's word for "nothing". It's a common slip when you test a function with `print()`, because it looks like it works:
 
-1. Define a function titled `ratio` that takes arguments `x` and `y` and returns their ratio, $\frac{x}{y}$.
-2. Now add a third variable `digits` that allows you to round the output to a specified decimal.
+```{python}
+#| label: no-return
+def store_sales_printed(data, store, week):
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    print(data.loc[rows, 'sales_value'].sum())
 
-Try the above yourself and then see my approach here:
+week_48 = store_sales_printed(transactions, 367, 48)
+print('What came back:', week_48)
+```
 
-{{< video https://www.youtube.com/embed/vcBz0bie3sc?si=7AYXfUT-5uIbdYuG >}}
+The total printed, but `week_48` holds `None`. Try adding it to another week and you get a `TypeError`. If a function's job is to work something out, `return` it.
+
+::: {.notebook-only}
+**Try it:** fix the third copy in the copy-and-paste cell so it says `50`, and check it matches the function's answer.
+
+**Your turn:** write a function `price_per_unit(sales, quantity)` that returns sales divided by quantity. Call it with `5.99` and `2`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+def price_per_unit(sales, quantity):
+    return sales / quantity
+
+price_per_unit(5.99, 2)   # 2.995
+```
+:::
 :::
 
-## Parameters vs arguments
+## Arguments and parameters
 
-People often refer to function parameters and arguments synonymously but, technically, they represent two different things. Parameters are the names used when defining a function or a method, and into which arguments will be mapped. In other words, arguments are the things which are supplied to any function or method call, while the function or method code refers to the arguments by their parameter names.
+**Parameters** are the names in the `def` line. **Arguments** are the values you pass when you call the function. When you call `store_sales(transactions, 367, 48)`, Python matches arguments to parameters by position: first to first, second to second. That's convenient, and it's also where the quietest bug in this lesson lives. Swap two arguments and Python happily obeys:
 
-::: {.callout-tip}
-Being specific about the term _'parameters'_ versus _'arguments'_ can be helpful when discussing specific details regarding a function or inputs, especially during debugging.
+```{python}
+#| label: swapped
+print('store 367, week 48:', store_sales(transactions, 367, 48))
+print('store 48, week 367:', store_sales(transactions, 48, 367))
+```
+
+There's no store 48 and no week 367, so no rows match, and the sum of no rows is `0.0`. A zero from a sales function looks like a store that sold nothing, not like a mistake.
+
+**Keyword arguments** fix that. Name the parameter in the call, `store=367`, and the order stops mattering:
+
+![](images/functions-binding.svg){fig-alt="Two calls matched to the parameters data, store and week. By position, store_sales(transactions, 48, 367) puts 48 into store and 367 into week, which is backwards. By keyword, store_sales(transactions, week=48, store=367) puts each value into the parameter it names, whatever the order."}
+
+```{python}
+#| label: keywords
+print(store_sales(data=transactions, week=48, store=367))
+```
+
+A **default** is a value a parameter uses when the call leaves it out. You write it in the `def` line with `=`. Here `column` defaults to `'sales_value'`, so the function still totals sales unless you ask for another column, such as the retail discount:
+
+```{python}
+#| label: defaults
+def store_sales(data, store, week, column='sales_value'):
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    return data.loc[rows, column].sum()
+
+print('Sales:', store_sales(transactions, 367, 48))
+print('Retail discount:', store_sales(transactions, 367, 48, column='retail_disc'))
+```
+
+Parameters with defaults go after the ones without, so Python knows which values are optional.
+
+Try your own calls below. The table shows which argument each parameter gets, and whether it arrived by position, by keyword or from the default. Before you click each preset, predict: does it run, and if so, what does it return? The last four end in errors, so read the last line of each.
+
+```{=html}
+<link rel="stylesheet" href="widgets/call-binder.css">
+<div class="call-binder" data-call="store_sales(transactions, 367, 48)"></div>
+<script src="widgets/call-binder.js"></script>
+```
+
+A keyword can't come before a positional argument, and no parameter can get two values. When a function takes more than two or three arguments, use keywords for everything after the first. The call gets longer, and it's much harder to get backwards.
+
+::: {.notebook-only}
+**Try it:** call `store_sales(transactions, week=48, store=367, column='coupon_disc')`. Then move `store=367` to the front, before `transactions`, and read the error.
 :::
 
-Python accepts a variety of parameter-argument calls. The following discusses some of the more common implementations you'll see.
+## What a function can see
 
-### Keyword arguments
+A function gets its own workspace each time it runs. Its parameters and any variable it creates inside, such as `rows`, live there and disappear when it returns. That's why you can use `rows` inside a dozen functions without them stepping on each other:
 
-Keyword arguments are simply named arguments in the function call. Consider our `store_sales()` function, we can specify parameter arguments in two different ways. The first is positional, in which we supply our arguments in the same position as the parameter. However, this is less explicit and if we happen to switch our `store` and `week` argument placement then we may get different results then anticipated.
-
-```{python}
-# implicitly computing store sales for store 46 during week 43
-store_sales(df, 46, 43)
-```
+![](images/functions-scope.svg){fig-alt="A notebook's variables, such as transactions, sit outside. Each call to store_sales gets its own workspace holding data, store, week, column and rows. Arguments go in, the return value comes out, and the workspace is cleared when the function returns, so rows doesn't exist outside it."}
 
 ```{python}
-# implicitly computing store sales for store 43 (does not exist) during week 46
-store_sales(df, 43, 46)
+#| label: scope
+#| error: true
+store_sales(transactions, 367, 48)
+rows
 ```
 
-Using keyword, rather than positional, arguments makes your function call more explicit and allows you to specify them in different orders.
+The function ran, and its `rows` went with it. Python looks for a name inside the function first and then outside it, so a function can *read* your notebook's variables without being given them. Don't lean on that. A function that quietly uses `transactions` instead of its `data` parameter gives different answers whenever `transactions` changes, and nothing in the call shows why. Pass in everything the function needs.
 
-::: {.callout-tip}
-Per the [Zen of Python](https://www.python.org/dev/peps/pep-0020/), *'explicit is better than implicit'*.
+::: {.notebook-only}
+**Try it:** add `rows = 'mine'` above the call, and run the cell again. Does calling the function change your `rows`?
 :::
 
-```{python}
-# explicitly computing store sales for store 46 during week 43
-store_sales(data=df, week=43, store=46)
-```
+## Type hints and docstrings
 
-### Default arguments
+Somebody else, or you in three months, will call this function without reading its body. Two things tell them how.
 
-Default arguments are those that take a default value if no argument value is passed during the function call. You can assign this default value by with the assignment operator `=`, just like in the below example. For example, if your analysis routinely analyzes transactions for all quantities but sometimes you only focus on sales for when quantity purchased meets some threshold, you could add a new parameter with a default value.
+A **type hint** says what type each parameter expects and what the function returns. `store: int` means "pass a whole number", and `-> float` after the parentheses means "you'll get a decimal back". Editors such as VS Code and Colab show the hints when you start typing a call.
 
-::: {.callout-note}
-Default arguments should be placed after parameters with no defaults assigned in the function call. 
-:::
+A **docstring** is a string in triple quotes on the first line of the body. It says what the function does, what each parameter means and what comes back. `help()` prints it. Most data science libraries, pandas included, use the NumPy layout below:
 
 ```{python}
-def store_sales(data, store, week, qty_greater_than=0):
-    filt = (data['store_id'] == store) & (data['week'] == week) & (data['quantity'] > qty_greater_than)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
-
-# you do not need to specify an input for qty_greater_than
-store_sales(data=df, store=309, week=48)
-```
-
-```{python}
-# but you can if you want to change it from the default
-store_sales(data=df, store=309, week=48, qty_greater_than=2)
-```
-
-### &#42;args and &#42;&#42;kwargs
-
-&#42;args and &#42;&#42;kwargs allow you to pass a variable number of arguments to a function. This can be usefule when you do not know before hand how many arguments will be passed to your function by the user or if you want to allow users to pass arguments through to an embedded function. 
-
-::: {.callout-tip}
-Just an FYI that it is not necessary to write &#42;args or &#42;&#42;kwargs. Only the &#42; (asterisk) is necessary. You could have also written &#42;var and &#42;&#42;vars. Writing &#42;args and &#42;&#42;kwargs is just a convention established in the Python community.
-:::
-
-&#42;args is used to send a non-keyworded variable length argument list to the function. When the function is called, Python collects the &#42;args values as a tuple, which can be used in a similar manner as any other tuple functionality (i.e. indexing, `for` looped) For example, we can let the user supply as many string inputs to the very useful `yell()` function by using &#42;args.
-
-```{python}
-def yell(*args):
-    new_text = ' '.join(args).upper()
-    return new_text
-
-yell('hello world!', 'I', 'love', 'Python!!')
-```
-
-The special syntax &#42;&#42;kwargs in function definitions in python is used to pass a keyworded, variable-length argument list. The reason is because the double star allows us to pass through keyword arguments (and any number of them). Python collects the &#42;&#42;kwargs into a new dictionary, which can be used for any normal dictionary functionality.
-
-```{python}
-# **kwargs just creates a dictionary
-def students(**kwargs):
-    print(kwargs)
-
-students(student1='John', student2='Robert', student3='Sally')
-```
-
-```{python}
-# we can use this dictionary however necessary
-def print_student_names(**kwargs):
-    for key, value in kwargs.items():
-        print(f'{key} = {value}')
-
-print_student_names(student1='John', student2='Robert', student3='Sally')
-```
-
-### Type hints
-
-Python 3.5 added a new library called typing that adds [***type hinting***](https://docs.python.org/3/library/typing.html) to Python. Type hinting is part of a larger functionality called Type Checking (see [this tutorial](https://realpython.com/python-type-checking/) for a comprehensive Type Checking guide). Type hinting provides a way to help users better understand what type of arguments a function takes and the expected output. 
-
-For example, let's look at a simple function:
-
-```{python}
-def some_function(name, age):
-    return f'{name} is {age} years old'
-
-some_function('Tom', 27)
-```
-
-In the above function we simply expect the user to insert the proper type of arguments and to realize the output will be a string. Now, this isn't that challenging because its a small and simple function but as our functions get more complex it is not always easy to decipher what type of arguments should be passed and what the output will be.
-
-We can hint to the user this information with type hints by re-writing the function as below. Here, we are hinting that the `name` argument should be a string, `age` should be an integer, and the output will be a string (`-> str`).
-
-```{python}
-def some_function(name: str, age: int) -> str:
-    return f'{name} is {age} years old'
-
-some_function('Tom', 27)
-```
-
-Now, when you look at the function documentation, you can quickly see the type hints (we'll see additional ways to improve function documentation in the Docstrings section).
-
-
-```{python}
-help(some_function)
-```
-
-Even better, most IDEs support type hints so that they can give you feedback as you are typing:
-
-::: {#fig-type-hints}
-![](images/type_hints.png){width="65%" fig-align="center"}
-
-Type hints often show up when you hover over the function in most IDEs.
-:::
-
-When declaring types, you can use any of the built-in Python data types. This includes, but is not limited to:
-
-* `int`, `float`, `str`, `bool`
-* `tuple`, `list`, `set`, `dict`, `array`
-* `frozenset`
-* `Optional`
-* `Iterable`, `Iterator`
-* and many more!
-
-You can also declare non-built-in data types such as Pandas and Numpy object types. For example, we can re-write our `store_sales()` function with type hints where we hint that `data` should be a `pd.DataFrame`.
-
-::: {.callout-tip}
-Note that `pd.DataFrame` assumes that you imported the Pandas module with the `pd` alias.
-:::
-
-```{python}
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
-
-store_sales(data=df, store=309, week=48)
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-Build on to your `ratio()` function by:
-
-1. Setting the `digits` parameter to default to 2.
-2. Add type hints that specify `x` and `y` to be numeric, `digits` to be `int` and the output returned to be `float`.
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/7wujc-vDFks?si=TQp8EEMTVSTf8yMg >}}
-:::
-
-## Docstrings
-
-Type hints are great for guiding users; however, they only provide small hints. Python docstrings are a much more robust way to document a Python function (docstrings can also be used to document modules, classes, and methods). Docstrings are used to provide users with descriptive information about the function, required inputs, expected outputs, example usage and more. Also, it is a common practice to generate online (html) documentation automatically from docstrings using tools such as Sphinx.
-
-::: {.callout-tip}
-See the [Pandas API reference](https://pandas.pydata.org/pandas-docs/stable/reference/index.html) for the various Pandas functions/methods/class for example Sphinx documentation that is built from docstrings.
-:::
-
-Docstrings typically consist of a multi-line character string description that follows the header line of a function definition. The following provides an example for a simple addition function. Note how the docstring provides a summary of what the function does, information regarding expected parameter inputs, what the returned output will be, a "see also" section that lets users know about related functions/methods (this can be skipped if not applicable), and some examples of implementing the function.
-
-```{python}
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
+#| label: docstring
+def store_sales(data: pd.DataFrame, store: int, week: int,
+                column: str = 'sales_value') -> float:
     """
-    Compute total store sales.
-
-    This function computes the total sales for a given
-    store and week based on a user supplied DataFrame that
-    contains sales in a column named `sales_value`.
+    Total one column for one store in one week.
 
     Parameters
     ----------
     data : DataFrame
-        Pandas DataFrame
+        Transactions, one row per product bought.
     store : int
-        Integer value representing store number
+        The store_id to total, such as 367.
     week : int
-        Integer value representing week of year
+        The week number, 1 to 53.
+    column : str, default 'sales_value'
+        The column to add up.
 
     Returns
     -------
     float
-        A float object representing total store sales
-
-    See Also
-    --------
-    store_visits : Computes total store visits
-
-    Examples
-    --------
-    >>> store_sales(data=df, store=309, week=48)
-    395.6
-    >>> store_sales(data=df, store=46, week=43)
-    60.39
+        The total. 0.0 when no rows match.
     """
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    return data.loc[rows, column].sum()
+
+help(store_sales)
 ```
 
-::: {.callout-tip}
-There are some typical Pythonic conventions used when writing docstrings. Rather than reiterate them here, we highly suggest using the [Pandas](https://pandas.pydata.org/pandas-docs/stable/development/contributing_docstring.html) and [Numpy](https://numpydoc.readthedocs.io/en/latest/format.html) docstring guide standards when writing your docstrings.
-:::
-
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-Go back to the `ratio` function you created in the last knowledge check and add docstrings. Be sure to include a general description of what the function does, documentation on the parameters and return output, along with including examples.
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/bhp0TNILZTY?si=w8E9o-Z0D-wr4xlC >}}
-:::
-
-## Errors and exceptions
-
-For functions that will be used over and over again, and especially for those used by someone other than the creator of the function, it is good to include procedures to check for errors that may derail function execution. This may include ensuring the user supplies proper argument types, the computation can perform with the values supplied, or even that execution can be performed in a reasonable amount of time. 
-
-This falls under the umbrella of exception handling and is actually far broader than what we can cover here. In this section, we'll demonstrate some of the basics.
-
-
-### Validating arguments
-
-A common problem is when the user supplies invalid argument types or values. Although we have seen how to use type hints and docstrings to inform users, we can also include useful exception calls for when users supply improper argument types and values. For example, the following will check if the arguments of the correct type by using `isinstance` and, if they are not, we `raise` an `Exception` and include an informative error.
+Here's the catch. Python doesn't check type hints when the code runs. They're notes for people and editors, not rules. Pass the store as text and nothing stops you:
 
 ```{python}
+#| label: hints-not-enforced
+print(store_sales(transactions, '367', 48))
+```
+
+`'367'` in quotes is text, and text never equals the number 367, so no rows match. The hint said `int`, the docstring said `int`, and the function still handed back a zero. To stop bad input, the function has to check it.
+
+::: {.notebook-only}
+**Try it:** in Colab, start typing `store_sales(` in a new cell and pause. The hints and docstring pop up.
+:::
+
+## Checking the inputs
+
+`raise` stops a function and reports an error, with a message you write. Put the checks at the top of the body, before the work. Two kinds of error fit most checks: `TypeError` for a value of the wrong type, and `ValueError` for the right type with a value that doesn't make sense.
+
+![](images/functions-checks.svg){fig-alt="Three calls to store_sales going through the checks at the top of the function. Store 367 in week 48 passes both checks and returns 191.96. Store '367', as text, fails the store check and raises ValueError: no store '367' in the data. Week 54 fails the week check and raises ValueError: no week 54 in the data."}
+
+```{python}
+#| label: checks
 #| error: true
+def store_sales(data: pd.DataFrame, store: int, week: int,
+                column: str = 'sales_value') -> float:
+    """Total one column for one store in one week."""
+    if store not in data['store_id'].values:
+        raise ValueError('No store ' + repr(store) + ' in the data.')
+    if week not in data['week'].values:
+        raise ValueError('No week ' + repr(week) + ' in the data.')
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    return data.loc[rows, column].sum()
 
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
-     # argument validation
-    if not isinstance(data, pd.DataFrame): raise Exception('`data` should be a Pandas DataFrame')
-    if not isinstance(store, int): raise Exception('`store` should be an integer')
-    if not isinstance(week, int): raise Exception('`week` should be an integer')
-
-    # computation
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
-
-store_sales(data=df, store='309', week=48)
+store_sales(transactions, '367', 48)
 ```
 
-Note that `Exception()` is used to create a generic exception object/output. Python has [many built-in exception types](https://docs.python.org/3/library/exceptions.html) that can be used to indicate a specific error has occured. For example, we could replace `Exception()` with `TypeError()` in the previous example to make it more specific that the error is due to an invalid argument type.
+`.values` holds a column's values, so `in` asks whether the store appears anywhere in it. `repr()` writes a value the way Python would type it, so text keeps its quotes. That's how the message shows `'367'` was text. A wrong week now fails loudly too, instead of returning a zero.
+
+Sometimes you'd rather handle an error than stop. `try` runs a block, and if it raises the named error, `except` runs instead. Here a loop keeps going past a store ID that doesn't exist:
 
 ```{python}
-#| error: true
-
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
-    # argument validation
-    if not isinstance(data, pd.DataFrame): raise TypeError('`data` should be a Pandas DataFrame')
-    if not isinstance(store, int): raise TypeError('`store` should be an integer')
-    if not isinstance(week, int): raise TypeError('`week` should be an integer')
-
-    # computation
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
-
-store_sales(data=df, store='309', week=48)
+#| label: try-except
+for store in [367, 43, 406]:
+    try:
+        print(store, store_sales(transactions, store, 48))
+    except ValueError as error:
+        print(store, 'skipped:', error)
 ```
 
-We can expand this as much as necessary. For example, say we want to ensure users only use a store value that exists in our data. Currently, if the user supplies a store value that does not exist (i.e. 35), they simply get a return value of 0. 
+`as error` gives the error a name, so you can print its message. Name the error you expect, `ValueError` here, rather than catching everything. A bare `except:` also swallows the typo you didn't expect, and then you're back to wrong answers with no complaint.
 
-```{python}
-store_sales(data=df, store=35, week=48)
-```
-
-We can add an `if` statement to check if the store number exists and supply an error message to the user if it does not:
-
-```{python}
-#| error: true
-
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
-    # argument validation
-    if not isinstance(data, pd.DataFrame): raise TypeError('`data` should be a Pandas DataFrame')
-    if not isinstance(store, int): raise TypeError('`store` should be an integer')
-    if not isinstance(week, int): raise TypeError('`week` should be an integer')
-    if store not in data.store_id.unique():
-        raise ValueError(f'`store` {store} does not exist in the supplied DataFrame')
-
-
-    # computation
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    total_sales = data['sales_value'][filt].sum()
-    return total_sales
-
-store_sales(data=df, store=35, week=48)
-```
-
-### Assert statements
-
-Python’s `assert` statement is a debugging aid that tests a condition. If the condition is true, it does nothing and your program just continues to execute. But if the assert condition evaluates to false, it raises an `AssertionError` exception with an optional error message. This seems very similar to the example in the last section where we checked if the supplied store ID exists. However, the proper use of assertions is to inform users about unrecoverable errors in a program. They’re not intended to signal expected error conditions, like “store ID not found”, where a user can take corrective action or just try again.
-
-::: {.callout-tip}
-Another way to look at it is to say that assertions are internal self-checks for your program. They work by declaring some conditions as impossible in your code. If one of these conditions doesn’t hold that means there’s a bug in the program.
-:::
-
-For example, say you have a program that automatically applies a discount to product and you eventually write the following `apply_discount` function:
-
-```{python}
-def apply_discount(product, discount):
-    price = round(product['price'] * (1.0 - discount), 2)
-    assert 0 <= price <= product['price']
-    return price
-```
-
-Notice the assert statement in there? It will guarantee that, no matter what, discounted prices cannot be lower than \$0 and they cannot be higher than the original price of the product.
-
-Let’s make sure this actually works as intended. You can see that the second example throws an `AssertionError`
-
-```{python}
-# 25% off 3.50 should equal 2.62
-milk = {'name': 'Chocolate Milk', 'price': 3.50}
-apply_discount(milk, 0.25)
-```
-
-```{python}
-#| error: true
-
-# 200% discount is not allowed
-apply_discount(milk, 2.00)
-```
-
-In the above example, we simply got an `AssertionError` but no message to help us understand what caused the error. The assert statement follows the syntax of `assert condition, message` so we can add an informative message at the end of our `assert` statement.
-
-```{python}
-#| error: true
-
-def apply_discount(product, discount):
-    price = round(product['price'] * (1.0 - discount), 2)
-    assert 0 <= price <= product['price'], 'Invalid discount applied'
-    return price
-
-apply_discount(milk, 2.00)
-```
-
-### Try and except
-
-In the prior sections, we looked at ways to identify errors that may occur. The result of our exception handling is to signal an error occurred and stop the program. However, there are often times when we do not want to stop the program. For example, if the program has a database connection that should be closed after execution then we need our program to continue running even if an error occurs to ensure the connection is closed. 
-
-The `try except` procedure allows us to try execute code. If it works, great! If not, rather than just throw an exception error, we define what the program should continue to do. For example, the following tries the `apply_discount()` function with a pre-defined discount value. If it throws and exception then we adjust the discount value (if discount is greater than 100% of product price we adjust it to the largest acceptable value, if its less than 0 we just set it to 0%).
-
-```{python}
-# this discount is created somewhere else in the program
-discount = 2
-
-# if discount causes an error adjust it
-try:
-    apply_discount(milk, discount)
-except Exception:
-    if discount > 1: discount = 0.99
-    if discount < 0: discount = 0
-    apply_discount(milk, discount)
-```
-
-The `try except` procedure allows us to include as many `except` statements as necessary for different types of errors (think of them like `elif`s). For example, the following illustrates how we could have different types of code execution for a `TypeError`, a `ValueError`, and then the final `else` statement captures all other errors.
-
-::: {.callout-warning}
-This procedure will run in order, consequently you want to have the most specific exception handlers first followed by more general exception handlers later on.
-:::
-
-```{python}
-try:
-    store_sales(data=df, store=35, week=48)
-except TypeError:
-    print('do something specific for a `TypeError`')
-except ValueError:
-    print('do something specific for a `ValueError`')
-else:
-    print('do something specific for all other errors')
-```
-
-Lastly, we may have a certain piece of code that we always want to ensure gets ran in a program. For example, we may need to ensure a database connection or file is closed before an error is thrown. The following illustrates how we can add a `finally` at the end of our `try except` procedure. This `finally` will ___always___ be ran. If the code in the `try` clause runs without error, the `finally` code chunk will run _after_ the `try` block. If an error occurse, the `finally` code chunk will run _before_ the relevant `except` code chunk.
-
-```{python}
-#| error: true
-
-try:
-    store_sales(data=df, store=35, week=48)
-except TypeError:
-    raise
-except ValueError:
-    raise
-finally:
-    print('Code to close database connection')
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-Going back to the `ratio` function:
-
-1. Add a procdure to validate that `x` and `y` inputs are numeric and `digits` is an integer.
-2. Add a try and except procedure where if a `TypeError` is thrown for `digits` because it is a float then the `digits` value is rounded to the nearest integer and applied.
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/5bCiJatTtzg?si=L40B2SUHstkSoJh9 >}}
-:::
-
-## Scoping
-
-Scoping refers to the set of rules a programming language uses to lookup the value to variables and/or symbols. The following illustrates the basic concept behind the lexical scoping rules that Python follows. In short, Python follows a nested environment structure and uses what is commonly referred to as the ___LEGB___ search rule:
-
-1. Search **l**ocal scope first,
-2. then the local scopes of **e**nclosing functions,
-3. then the **g**lobal scope,
-4. and finally the **b**uilt-in scope
-
-### Searching for variables
-
-What exactly does this mean?  A function has its own environment and when you assign an argument in the `def` header of the function, the function creates a separate environment that keeps that variable separate from any variable in the global environment. This is why you can have an `x` variable in the global environment that won't be confused with an `x` variable in your function:
-
-```{python}
-x = 84
-
-def func(x):
-  return x + 1
-
-func(x = 50)
-```
-
-However, the function environment is only active when called and all function variables are removed from memory after being called. Consequently, you can continue using `x` that is contained in the global environment.
-
-```{python}
-x
-```
-
-However, if a variable does not exist within the function, Python will look one level up to see if the variable exists. In this case, since `y` is not supplied in the function header, Python will look in the next environment up (global environment in this case) for that variable:
-
-```{python}
-y = 'Boehmke'
-
-def func(x):
-  return x + ' ' + y
-
-func(x = 'Brad')
-```
-
-The same will happen if we have nested functions. Python will search in enclosing functions in a hierarchical fashion until it finds the necessary variables. In this convoluted procedure...
-
-* `y` is a global variable,
-* `x` & `sep` are local variables to the `my_name` function,
-* and `my_paste` has no local variables,
-* the `my_name` function gets `y` from the global environment,
-* and the `my_paste` function gets all its inputs from the `my_name` environment.
-
-::: {.callout-warning}
-We do not recommend that you write functions like this. This is primarily only for explaining how Python searches for information, which can be helpful for debugging.
-:::
-
-```{python}
-y = 'Boehmke'
-
-def my_name(sep):
-    x = 'Brad'
-    def my_paste():
-        return x + sep + y
-    return my_paste()
-
-my_name(sep=' ')
-```
-
-### Changing variables
-
-It is possible to change variable values that are outside of the active environment. This is rarely necessary, and is usually not good practice, but it is good to know about. For example, the following changes the global variable `y` by including the keyword-variable statement `global y` prior to making the assignment of the new value for `y`.
-
-::: {.callout-tip}
-The same can be done with changing values in nested functions; however, you would use the keyword `nonlocal` to change the value of an enclosing function's local variable.
-:::
-
-```{python}
-y = 8451
-
-def convert(x):
-    x = str(x)
-    firstpart, secondpart = x[:len(x)//2], x[len(x)//2:]
-    global y
-    y = firstpart + '.' + secondpart
-    return y
-
-convert(8451)
-```
-
-```{python}
-y
-```
-
-## Anonymous functions
-
-So far we have been discussing defined functions; however, Python allows you to generate _anonymous_ functions on the fly. These are often referred to as __lambdas__.  Lambdas allow for an alternative approach when creating short and simple functions that are only used once or twice. 
-
-For example, the following two functions are equivalent:
+::: {.notebook-only}
+**Your turn:** add a check that raises a `ValueError` when `column` isn't one of the DataFrame's columns. `data.columns` lists them.
 
 ```python
-# defined function
-def func(x, y, z):
-    return x + y + z
-  
-# lambda function  
-lambda x, y, z: x + y + z  
+# Your code here
 ```
 
-Note how the `lambda`'s body is a single expression and not a block statement. This is a requirement, which typically restricts lambdas to very short, concise function calls. The best use case for lambda functions are for when you want a simple function to be anonymously embedded within a larger expressions. For example, say we wanted to loop over each item in a list and apply a simple square function, we could accomplish this by supplying a lambda function to the `map` function. `map` just iterates over each item in an object and applies a given function (you could accomplish the exact same with a list comprehension).
-
-```{python}
-nums = [48, 6, 9, 21, 1]
-
-list(map(lambda x: x ** 2, nums))
-```
-
-Another good example is the following one you already lesson 6a where we apply a lambda function to assign 'high value' for each transaction where `sales_value` is greater than 10 and 'low value' for all other transactions.
-
-```{python}
-(
-    df['sales_value']
-    .apply(lambda x: 'high value' if x > 10 else 'low value')
-)
-```
-
-Here is another example where we group by `basket_id` and then apply a lambda function to compute the average cost per item in each basket.
-
-```{python}
-(
-    df[['basket_id', 'sales_value', 'quantity']]
-    .groupby('basket_id')
-    .apply(lambda x: (x['sales_value'] / x['quantity']).mean())
-)
-```
-
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-Let's focus on the transaction timestamp for each transaction (`df['transaction_timestamp']`). Use the `.apply()` method along with a lambda function to assign each transaction to 'weekday' or 'weekend'. To do this check out the `.day_name()` method (i.e. `df['transaction_timestamp'][0].day_name()`)
-:::
-
-## Summary
-
-Writing your own functions is one of the most essential skills for any data scientist. In this chapter, you learned how to encapsulate your logic, reduce repetition, and build cleaner, more modular code through custom function definitions.
-
-We began by discussing **when and why to write functions**, especially when working on complex data analysis tasks that benefit from reusability and clarity. You saw how functions differ from methods and how they support both simple and advanced programming constructs.
-
-You learned how to:
-
-* Define functions using the `def` keyword, including parameters and return values.
-* Use **keyword arguments** and **default arguments** to make your functions more flexible and explicit.
-* Leverage `*args` and `**kwargs` to support variable-length argument lists for more general-purpose tools.
-* Add **type hints** to clarify what types of inputs a function expects and what it returns—great for documentation and collaboration.
-* Document your functions with **docstrings**, following common Python conventions that enhance readability and support automated documentation tools.
-* Apply **error handling** techniques using `raise`, `try-except`, `assert`, and custom error messages to make your functions more robust and user-friendly.
-* Understand Python’s **variable scoping rules**, including the LEGB rule (Local, Enclosing, Global, Built-in), and how variables are resolved when functions are nested.
-* Create concise **anonymous functions** (a.k.a. `lambda` functions) and apply them within higher-order functions like `map`, `apply`, and `groupby`.
-
-Throughout the chapter, you saw realistic examples related to store sales and transaction data, reinforcing the importance of custom functions in real-world data mining and analysis workflows. Whether you're cleaning data, transforming values, calculating metrics, or building more advanced analytics pipelines, your ability to write well-structured functions will directly improve the quality and maintainability of your work.
-
-In short, functions are foundational to **writing professional, efficient, and reusable Python code**—skills that will serve you across any domain of data science.
-
-
-## Exercise: Practicing Function Writing and Application
-
-In this exercise set, you’ll practice defining and applying custom Python functions, using type hints and docstrings, and leveraging methods like `.apply()` to work with real-world data. These tasks will help solidify your understanding of functions and how to use them in data cleaning, feature engineering, and exploratory analysis workflows.
-
-You can run these exercises in your own Python editor or in the [companion notebook](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/functions.ipynb).
-
-::: {.callout-tip}
-## 💡 Stuck or Unsure?
-
-Use **ChatGPT**, **GitHub Copilot**, or any other AI coding assistant to debug your code or talk through your logic. It’s a great way to reinforce concepts and practice problem solving.
-:::
-
-::: {.callout collapse="true"}
-## 1. Load and Inspect the Data
-
-Download the [`companies.csv` dataset](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/companies.csv) and load it into a DataFrame. This dataset contains company names and financial attributes.
-
-Inspect the first few rows. What columns are available?
-
-:::
-
-::: {.callout collapse="true"}
-## 2. Define the `is_incorporated()` Function
-
-Write a function `is_incorporated(name)` that checks whether the input string `name` contains the substring `"inc"` or `"Inc"`. If either appears in the name, return `True`; otherwise return `False`.
-
-Test it using a few sample strings like:
-
+::: {.answer}
 ```python
-is_incorporated("Acme Inc.")
-is_incorporated("Global Tech")
+def store_sales(data, store, week, column='sales_value'):
+    if store not in data['store_id'].values:
+        raise ValueError('No store ' + repr(store) + ' in the data.')
+    if week not in data['week'].values:
+        raise ValueError('No week ' + repr(week) + ' in the data.')
+    if column not in data.columns:
+        raise ValueError('No column ' + repr(column) + ' in the data.')
+    rows = (data['store_id'] == store) & (data['week'] == week)
+    return data.loc[rows, column].sum()
+
+try:
+    store_sales(transactions, 367, 48, column='sales')
+except ValueError as error:
+    print(error)   # No column 'sales' in the data.
+```
+:::
+:::
+
+::: {.callout-ai title="Asking AI to write a function"}
+Give your assistant the function's name, its parameters in order, what each one holds (with column names and types), and what it should return. Then ask what it does with a bad input: an ID that isn't in the data, a week out of range, a number passed as text. Assistants tend to write the happy path, and a function that returns `0` or `NaN` for bad input looks fine until someone believes it.
+:::
+
+## Putting it together
+
+**A regional manager asks: over the holiday weeks, 48 to 52, which of our three busiest stores sold the most?** They're deciding where to send extra staff next December, so they want the stores ranked.
+
+Start from the raw file, the way you would on a new question, and use the checked `store_sales()` from the last section. A loop calls it once per store and week, and collects one dictionary per call:
+
+```{python}
+#| label: pit-loop
+transactions = pd.read_csv('data/transactions.csv')
+
+results = []
+for store in [367, 406, 356]:
+    for week in range(48, 53):
+        sales = store_sales(transactions, store=store, week=week)
+        results.append({'store': store, 'week': week, 'sales': sales})
+
+holiday = pd.DataFrame(results)
+holiday.groupby('store')['sales'].sum().sort_values(ascending=False)
 ```
 
-:::
+Check before you answer. Filtering the same rows directly, with no function, should give the same three totals:
 
-::: {.callout collapse="true"}
-## 3. Add Type Hints and a Docstring
-
-Now update your `is_incorporated()` function to include:
-
-* A **type hint** for the `name` parameter and the return type
-* A **docstring** describing what the function does, the input parameter, and the return value
-
-Use the `help()` function or hover in your IDE to verify the documentation.
-
-:::
-
-::: {.callout collapse="true"}
-## 4. Apply the Function with a Loop
-
-Use a `for` loop to iterate through the `Name` column of the `companies` DataFrame. For each value, call your `is_incorporated()` function and print the company name along with whether it's incorporated.
-
-Your output might look like:
-
-```
-Acme Inc. → True  
-Global Tech → False  
-Bright Inc. → True
+```{python}
+#| label: pit-check
+in_scope = (transactions['store_id'].isin([367, 406, 356])
+            & transactions['week'].between(48, 52))
+transactions[in_scope].groupby('store_id')['sales_value'].sum()
 ```
 
+They match. Store 367 sold the most, \$1,009.35, but store 406 is only about \$11 behind, and store 356 sold about half as much as either.
+
+How steady was each store from week to week? `.agg()` takes a function, and a [lambda](method-chaining.qmd) is a function written in one line with no name. This one gives the gap between each store's best and worst week:
+
+```{python}
+#| label: pit-range
+holiday.groupby('store')['sales'].agg(lambda s: s.max() - s.min()).round(2)
+```
+
+Store 367's best and worst weeks are about \$102 apart, against about \$75 to \$78 for the other two.
+
+**The answer:** stores 367 and 406 are the busiest over the holidays, nearly tied at about \$1,000 each in this sample. Store 367 swings a little more from week to week. Store 356 sold about half as much. The caveat: this file is a 100,000-row sample of a year with about 1.47 million rows, so the dollars are a slice of each store's real sales. An \$11 gap in a sample isn't a real difference. Treat 367 and 406 as tied until the full data says otherwise.
+
+## AI in practice
+
+Let's ask an AI assistant to write a function, then test it with inputs it might not expect. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning Python and pandas. I have a DataFrame called `transactions` with one row per product bought. Its columns include `store_id` (int), `week` (int, 1 to 53) and `sales_value` (dollars). Write a function that takes the DataFrame, a store ID and two week numbers, and returns the percent change in that store's total sales from the first week to the second.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet on 2026-12-02:
+
+```{python}
+#| label: ai-response
+import numpy as np
+
+
+def sales_pct_change(df, store_id, week_start, week_end):
+    """Percent change in one store's total sales from week_start to week_end."""
+    store = df[df["store_id"] == store_id]
+    weekly_sales = store.groupby("week")["sales_value"].sum()
+
+    start = weekly_sales.get(week_start, 0.0)
+    end = weekly_sales.get(week_end, 0.0)
+
+    if start == 0:
+        return np.nan  # percent change from zero is undefined
+
+    return (end - start) / start * 100
+```
+
+The response explained each step. `.get(week, 0.0)` looks up a week's total, and gives 0 if the store had no sales that week. It also pointed out the edge case: if the first week has no sales, the function returns `NaN` (not a number) instead of dividing by zero. Its example call, for store 367 from week 10 to 11, guessed "e.g. 12.4".
+
+**The check.** Run it on a week you know, then on input it shouldn't accept. The data's weeks run from 1 to 53, so week 54 doesn't exist:
+
+```{python}
+#| label: ai-check
+print('Week 48 to 49:', sales_pct_change(transactions, 367, 48, 49))
+print('Week 10 to 11:', sales_pct_change(transactions, 367, 10, 11))
+print('Week 48 to 54:', sales_pct_change(transactions, 367, 48, 54))
+print('Store as text:', sales_pct_change(transactions, '367', 48, 49))
+```
+
+The first is right: \$191.96 to \$222.36 is a rise of \$30.40, which is about 16% of \$191.96. Weeks 10 to 11 rose 26%, not the 12.4 the example guessed, which is a reminder that an example in a reply isn't a result. The last two are the problem. Week 54 doesn't exist, and the function says sales fell 100%. A store ID typed as text returns `NaN`, the same answer as a store that sold nothing. Both run without an error, and both would end up in a report.
+
+**The fix.** Tell it what you found:
+
+> I ran it. sales_pct_change(transactions, 367, 48, 54) returned -100.0, but the weeks only go up to 53, so there is no week 54 and sales didn't fall 100%. Also, sales_pct_change(transactions, '367', 48, 49) with the store ID as text returned nan, the same thing it returns for a store with no sales. Can you change the function so it raises a clear error when the store or a week isn't in the data, instead of returning a number?
+
+The reply, recorded from the same conversation, named the cause: the function "treated 'not in the data' as 'zero sales'". Its new version checks first, the way the last section's checks did:
+
+```{python}
+#| label: ai-fix
+def sales_pct_change(df, store_id, week_start, week_end):
+    """Percent change in one store's total sales from week_start to week_end.
+
+    Raises ValueError if the store or either week is not in the data.
+    """
+    if store_id not in df["store_id"].values:
+        raise ValueError(
+            f"store_id {store_id!r} (type {type(store_id).__name__}) not found. "
+            f"The store_id column has dtype {df['store_id'].dtype}, so the type must match."
+        )
+
+    valid_weeks = set(df["week"].unique())
+    for name, week in [("week_start", week_start), ("week_end", week_end)]:
+        if week not in valid_weeks:
+            raise ValueError(
+                f"{name}={week!r} is not in the data "
+                f"(weeks run {df['week'].min()} to {df['week'].max()})."
+            )
+
+    store = df[df["store_id"] == store_id]
+    weekly_sales = store.groupby("week")["sales_value"].sum()
+
+    start = weekly_sales.get(week_start, 0.0)
+    end = weekly_sales.get(week_end, 0.0)
+
+    if start == 0:
+        raise ValueError(
+            f"Store {store_id} had no sales in week {week_start}, "
+            "so percent change from that week is undefined."
+        )
+
+    return (end - start) / start * 100
+```
+
+::: {.callout-note title="What's an f-string?"}
+A string with `f` before the quote fills in anything in curly braces with its value: `f"week {week}"` gives `"week 54"`. Adding `!r` uses `repr()`, so text keeps its quotes. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
 :::
 
-::: {.callout collapse="true"}
-## 5. Apply the Function with `.apply()`
+Run the same four calls again, catching each error so you can read it:
 
-Now rewrite your logic using the `.apply()` method instead of a `for` loop.
+```{python}
+#| label: ai-fix-check
+for store, start, end in [(367, 48, 49), (367, 10, 11), (367, 48, 54), ('367', 48, 49)]:
+    try:
+        print(store, start, end, sales_pct_change(transactions, store, start, end))
+    except ValueError as error:
+        print(store, start, end, 'ValueError:', error)
+```
 
-* Apply `is_incorporated()` to the `Name` column
-* Store the result in a new column called `"is_incorporated"`
-* Print the updated DataFrame to verify the new column
+The good calls give the same answers as before, and the bad ones now say what's wrong. The reply also made a judgement call worth noticing. A week that's in the data but had no sales at this store still returns -100%, because "a store could have been closed that week."
 
+::: {.callout-note title="My take"}
+When I ask an assistant for a function, the first thing I test is what it does with input it shouldn't accept. The happy path is usually right. What hurts is the function that turns a typo into a believable number.
 :::
 
+## Check yourself
 
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
+::: {.check-yourself}
+1. A function computes a total and uses `print()` instead of `return`. What does `x = f()` store?
+
+   - [x] `None`
+   - [ ] The printed total
+   - [ ] The total as text
+   - [ ] An error message
+
+   Without `return`, a function hands back `None`. The total is printed, but nothing is stored.
+
+2. What does `store_sales(transactions, 48, 367)` give, with parameters `data, store, week`?
+
+   - [x] `0.0`, with no error
+   - [ ] Store 367's week 48 total
+   - [ ] A `TypeError` about order
+   - [ ] A `ValueError` for store 48
+
+   Arguments match parameters by position, so store gets 48 and week gets 367. No rows match, and the sum of no rows is 0.0. Keywords would have prevented it.
+
+3. Which call puts `column` back to its default?
+
+   - [x] `store_sales(transactions, 367, 48)`
+   - [ ] `store_sales(transactions, 367, column=48)`
+   - [ ] `store_sales(transactions, column, 367, 48)`
+   - [ ] `store_sales(column=None, transactions, 367)`
+
+   Leaving a parameter out of the call uses its default. The others put a value in `column` or break the rules for keywords.
+
+4. A parameter has the type hint `store: int`. What happens when you pass `'367'`?
+
+   - [x] It runs with the text, no error
+   - [ ] Python raises a `TypeError` first
+   - [ ] Python turns it into the number 367
+   - [ ] The editor refuses to run the cell
+
+   Python doesn't check type hints. The function ran with `'367'` and returned 0.0. Only a check with `raise` stops bad input.
+
+5. A variable `rows` is created inside a function. After the function returns, where can you use it?
+
+   - [x] Nowhere: it's gone
+   - [ ] Anywhere in the notebook
+   - [ ] Only in the next cell
+   - [ ] Only in other functions
+
+   Each call gets its own workspace, cleared when it returns. Hand values out with `return`.
+
+6. An assistant's function returns -100% for a week that isn't in the data. What went wrong?
+
+   - [x] It treated missing data as zero sales
+   - [ ] It divided the two weeks the wrong way
+   - [ ] It returned a string instead of a number
+   - [ ] It used the wrong column for sales
+
+   `.get(week, 0.0)` turned "no such week" into "no sales", so a typo looked like a collapse. The fix checked the input first.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **A first function.** Write `percent_change(old, new)` that returns the change from `old` to `new` as a percent. Check that `percent_change(200, 250)` gives `25.0`.
+2. **A default.** Add a `digits` parameter, defaulting to `1`, and round the result to that many places. Predict `percent_change(3, 4)`, then call it with `digits=2`. Then call it with all three as keywords, in reverse order.
+3. **Document it.** Add type hints and a NumPy-style docstring, and read it back with `help(percent_change)`.
+4. **Check its input.** Make it raise a `ValueError` with a clear message when `old` is 0. Then loop over the pairs `(200, 250)`, `(0, 5)` and `(3, 4)`, printing each result, or the error's message when there is one.
+5. **Use it on data.** Load `'data/companies.csv'`. Write `is_incorporated(name)` that returns `True` when the name contains `'Inc'`. Make a new column with `companies['Name'].apply(is_incorporated)`, and count how many companies are `True`.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+def percent_change(old, new):
+    return (new - old) / old * 100
+
+percent_change(200, 250)   # 25.0
+```
+:::
+
+::: {.answer}
+```python
+def percent_change(old, new, digits=1):
+    return round((new - old) / old * 100, digits)
+
+print(percent_change(3, 4))                       # 33.3
+print(percent_change(3, 4, digits=2))             # 33.33
+print(percent_change(digits=2, new=4, old=3))     # 33.33
+```
+:::
+
+::: {.answer}
+```python
+def percent_change(old: float, new: float, digits: int = 1) -> float:
+    """
+    Percent change from old to new.
+
+    Parameters
+    ----------
+    old : float
+        The starting value.
+    new : float
+        The ending value.
+    digits : int, default 1
+        Decimal places to round to.
+
+    Returns
+    -------
+    float
+        The change as a percent of old.
+    """
+    return round((new - old) / old * 100, digits)
+
+help(percent_change)
+```
+:::
+
+::: {.answer}
+```python
+def percent_change(old: float, new: float, digits: int = 1) -> float:
+    """Percent change from old to new, rounded to digits places."""
+    if old == 0:
+        raise ValueError('old is 0, so the percent change is undefined.')
+    return round((new - old) / old * 100, digits)
+
+for old, new in [(200, 250), (0, 5), (3, 4)]:
+    try:
+        print(old, new, percent_change(old, new))
+    except ValueError as error:
+        print(old, new, error)
+```
+:::
+
+::: {.answer}
+```python
+companies = pd.read_csv('data/companies.csv')
+
+def is_incorporated(name):
+    return 'Inc' in name
+
+companies['is_incorporated'] = companies['Name'].apply(is_incorporated)
+companies['is_incorporated'].sum()   # 131
+```
+:::
+:::
+
+Once `is_incorporated()` works, hand a harder version to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: a stricter is_incorporated"}
+`'Inc' in name` catches `Incyte`, a company name that only starts with "Inc", and misses lowercase spellings. Ask your AI assistant for an `is_incorporated(name)` that's `True` only when the name has the word "Inc" or "Incorporated" in any capitalization, with or without a period. Give it a few names from the file. Run what it gives you, then check it:
+
+- [ ] `is_incorporated('AbbVie Inc.')` and `is_incorporated('Alphabet Inc Class A')` are `True`.
+- [ ] `is_incorporated('Iron Mountain Incorporated')` is `True`.
+- [ ] `is_incorporated('Incyte')` and `is_incorporated('Realty Income Corporation')` are `False`.
+- [ ] `is_incorporated('Cincinnati Financial')` is `False`.
+- [ ] Applied to the `Name` column, it marks 129 companies `True`.
+
+Cincinnati is the one to watch. A check that lowercases the name and looks for `'inc'` anywhere finds it inside "Cincinnati", and inside "Lincoln National" and "Principal Financial Group" too. The word has to stand alone.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import re
+
+def is_incorporated(name: str) -> bool:
+    """True when the name has the word Inc or Incorporated, any capitalization."""
+    return re.search(r'\b(inc|incorporated)\b', name, flags=re.IGNORECASE) is not None
+
+print(is_incorporated('AbbVie Inc.'), is_incorporated('Iron Mountain Incorporated'))
+print(is_incorporated('Incyte'), is_incorporated('Cincinnati Financial'))
+companies['Name'].apply(is_incorporated).sum()   # 129
+```
+
+`re` is Python's regular expression module. `\b` marks a word boundary, so `inc` can't be part of a longer word.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"If the function runs, its answer is right."* `store_sales(transactions, 48, 367)` ran and returned 0.0. Use keywords for anything past the first argument, and test a call whose answer you know.
+- *"Type hints make Python check my inputs."* They're notes. The hinted function took `'367'` and returned 0.0. Only a check with `raise` stops bad input.
+- *"Printing a result is the same as returning it."* A function that prints hands back `None`, and the next line that uses it breaks.
+- *"Catch every error so the code keeps running."* A bare `except:` hides the mistakes you didn't expect. Catch the error you planned for, by name.
+
+## Going deeper
+
+- **[Method Chaining](method-chaining.qmd)**: where `lambda` first appeared, as a function handed to `.assign()`.
+- **[Controlling Repetition with Iteration Statements](iteration-statements.qmd)**: the loops that call a function once per store, week or file.
+- **`*args` and `**kwargs`**: parameters that accept any number of positional or keyword arguments, common in library code that passes options through to another function.
+- **Writing tests**: small functions that call yours with known inputs and check the answers, so a later change can't quietly break them. pytest is the usual tool.
+
+## Sources
+
+- [typing, Python documentation](https://docs.python.org/3/library/typing.html): "The Python runtime does not enforce function and variable type annotations", read 2026-12-02.
+- [numpydoc docstring guide](https://numpydoc.readthedocs.io/en/latest/format.html): the NumPy docstring layout (summary, Parameters, Returns), read 2026-12-02.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
