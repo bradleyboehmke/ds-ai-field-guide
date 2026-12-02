@@ -183,7 +183,7 @@ print(datetime.date(2026, 12, 25) - datetime.date(2026, 1, 1))
 
 Nothing was installed for that cell to run. Notice the date line: subtracting two dates gave the 358 days between them, with leap years and month lengths handled for you.
 
-`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**. Set the seed and you get the same "random" numbers every time, which matters whenever someone else needs to rerun your work and get the same answer:
+`random` makes numbers that look random. They're actually worked out from a starting number called a **seed**. Think of a very long book of random-looking digits: the seed is the page you start reading from. Start on the same page and you get the same "random" numbers every time, which matters whenever someone else needs to rerun your work and get the same answer:
 
 ```{python}
 #| label: random-seed
@@ -251,7 +251,7 @@ In a notebook cell, in Colab or Jupyter, put `%` in front, so it installs into t
 
 You may also see `!pip install` in older notebooks. It usually works too.
 
-**Installing and importing are two different steps.** Installing downloads the package once, onto one computer. Importing loads it into your session, every time you start one. You install a package once, then import it in every notebook that uses it.
+**Installing and importing are two different steps.** Installing downloads the package once, onto one computer. Importing loads it into your session, every time you start one. It's like a book: you buy it once and put it on the shelf, but you take it down every time you want to read it.
 
 Try the two steps below, on a laptop with a plain Python install. The panels show what's installed on this computer and what this session has imported. Predict which imports fail before you run them, then install pyjanitor and try again.
 
@@ -290,7 +290,7 @@ PyPI's search works best when you already know a package's name. When you only k
 
 Where you install a package matters as much as whether you install it. The Python that runs your code, plus every package installed for it, is called an **environment**. A package installed in one environment isn't available in another.
 
-**Colab is an environment that comes stocked.** Google publishes the list of packages installed in Colab's runtime. On 2026-11-29 it had more than 600, including numpy, pandas, matplotlib, seaborn and scikit-learn. That's why `import pandas as pd` just works in Colab, with no install step. Two things to know:
+**Colab is an environment that comes stocked.** Google publishes the list of packages installed in Colab's runtime. On 2026-11-29 it had more than 600, including numpy, pandas, matplotlib, seaborn and scikit-learn. That's why `import pandas as pd` works in Colab with no install step. Two things to know:
 
 - **Not everything is there.** Later lessons on this path load grocery data from `completejourney_py`, a package Colab doesn't have. In Colab, you'd run `%pip install completejourney_py` at the top of the notebook first.
 - **Installs don't last.** Colab runs your notebook on a virtual machine that Google deletes once it's been idle for a while. Anything you installed goes with it, so a new session starts without it. Google's advice is to keep the install cells in the notebook, and run them again each session.
@@ -411,7 +411,7 @@ Read across a row and you have everything a package needs. When you meet a new o
 
 Let's ask an assistant about the error you're most likely to hit when you leave Colab: a package that works there and isn't found on your laptop. The prompt holds only an error message, so there's nothing private in it.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 **The task.** The error below is real: it's what a fresh Python install on a laptop printed for this line. Here's the prompt:
 
@@ -476,7 +476,7 @@ The reply, recorded from the same conversation, began "Not quite":
 %pip install scikit-learn
 ```
 
-It explained that you import `sklearn`, but the package on PyPI is called `scikit-learn`. It said the `sklearn` name on PyPI is "a deprecated placeholder, and installing it fails with an error telling you to use `scikit-learn`". It listed a few other packages whose names differ, and suggested searching PyPI when the obvious install fails.
+It explained that you import `sklearn`, but the package on PyPI is called `scikit-learn`. It said the `sklearn` name on PyPI is "a deprecated placeholder, and installing it fails with an error telling you to use `scikit-learn`". It listed a few other packages whose names differ, and suggested searching PyPI when the install that looks right fails.
 
 That's a specific claim, so check it. The [sklearn page on PyPI](https://pypi.org/project/sklearn/) is titled "deprecated sklearn package, use scikit-learn instead". Running `pip install sklearn` in the fresh environment failed, with this message in the output:
 
@@ -631,7 +631,7 @@ Ask your AI assistant to write a function that takes a module name and says wher
 - [ ] `"janitor"` gives "not installed" (unless you installed pyjanitor).
 - [ ] `"scikit-learn"` gives "not installed", even though `"sklearn"` gives "third-party, installed".
 
-`zoneinfo` is the one most likely to fail. An assistant that types out its own list of standard library modules will include `math` and `os` but often miss the less common ones. Python's own `sys.stdlib_module_names` doesn't miss any. Also watch for code that imports each module to test it: that works, but it runs the package's code just to ask where it lives. The `scikit-learn` case checks that the code uses import names, not install names.
+`zoneinfo` is the one most likely to fail. An assistant that types out its own list of standard library modules will include `math` and `os` but often miss the less common ones. Python's own `sys.stdlib_module_names` doesn't miss any. Also watch for code that imports each module to test it: that works, but it runs the package's code only to ask where it lives. The `scikit-learn` case checks that the code uses import names, not install names.
 
 ::: {.notebook-only}
 ::: {.answer}

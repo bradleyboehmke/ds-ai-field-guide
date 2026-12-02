@@ -47,7 +47,7 @@ mixed = ["blue", 42, True, 3.14]
 print(mixed)
 ```
 
-Each item has a position, called its **index**, and you get an item by putting its index in square brackets. Python counts from 0, so the first item is at index 0. Negative indexes count back from the end, so `-1` is always the last item:
+Each item has a position, called its **index**, and you get an item by putting its index in square brackets. Python counts from 0, so the first item is at index 0. If that feels odd, read an index as "how many steps from the start": the first item is zero steps in. Negative indexes count back from the end, so `-1` is always the last item:
 
 ![](images/data-structures-index.svg){fig-alt="The list temps holds 79, 83, 81, 89 and 78. Their positions are 0 to 4 counting from the front, and -5 to -1 counting from the back. temps[0] is 79 and temps[-1] is 78."}
 
@@ -95,7 +95,7 @@ temps.append(85)      # today's high
 print(temps)
 ```
 
-The first two lines display nothing on their own; only `print(temps)` shows output. Both changed `temps` itself, which is called changing it **in place**. Most list methods work this way. `.sort()` puts the items in order in place and gives back `None`, Python's value for "nothing". So if you write `temps = temps.sort()`, you lose your list:
+The first two lines display nothing on their own; only `print(temps)` shows output. Both changed `temps` itself, which is called changing it **in place**. Most list methods work this way. `.sort()` puts the items in order in place and gives back `None`, Python's value for "nothing". It rearranges the list you have; it doesn't hand you a new one. So if you write `temps = temps.sort()`, you've carefully sorted your list and then thrown it away:
 
 ```{python}
 #| label: list-sort
@@ -228,7 +228,7 @@ print(program)   # BANA
 
 ## Dictionaries
 
-Lists and tuples find things by position. That works when the order means something, like days in a row. It doesn't work well for a record like a student's name, score and major, where you'd have to remember that index 1 happens to be the score. A **dictionary** stores each value with a label, called its **key**, and you look values up by key:
+Lists and tuples find things by position. That works when the order means something, like days in a row. It doesn't work well for a record like a student's name, score and major, where you'd have to remember that index 1 happens to be the score. A **dictionary** stores each value with a label, called its **key**, and you look values up by key, the way you look up a word in a paper dictionary to find its definition:
 
 ![](images/data-structures-dict.svg){fig-alt="The dictionary student has three keys, each pointing to its value: 'name' to 'Jordan', 'score' to 95, and 'major' to 'Data Science'. student['score'] looks up the key 'score' and gives 95, with no position involved."}
 
@@ -459,7 +459,7 @@ One caveat to pass on: seven sales is a thin basis, and the houses aren't alike.
 
 Let's ask an AI assistant to work with a list of real prices, then check its answer. The numbers are the sale prices of the first five houses in the [Ames Housing data](../../resources/datasets.qmd#ames-housing), and the IDs are each house's `PID` column. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 **The task.** Here's the prompt, written the way a beginner might write it:
 
