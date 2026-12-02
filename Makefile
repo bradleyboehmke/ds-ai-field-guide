@@ -69,6 +69,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/run_order_reference.py tests/widgets/run-order.cases.json > tests/widgets/run-order.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/call_reference.py tests/widgets/call-binder.cases.json > tests/widgets/call-binder.expected.json
 	python3 scripts/build_widget_data.py call-binder
+	uv run --project paths/wrangling python -I tests/widgets/branch_reference.py tests/widgets/branch-tracer.cases.json > tests/widgets/branch-tracer.expected.json
 
 preview:
 	quarto preview

@@ -57,6 +57,7 @@ WIDGET_NAMES = {
     "figure-explorer": "figure explorer",
     "segment-explorer": "segment explorer",
     "call-binder": "call binder",
+    "branch-tracer": "branch tracer",
 }
 
 
