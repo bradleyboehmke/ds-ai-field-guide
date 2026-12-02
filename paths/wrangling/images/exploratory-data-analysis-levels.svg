@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-label="Three levels of the same data. 1,469,307 rows, one per product bought, collapse into 155,848 trips, one per basket_id, by grouping on household_id and basket_id and adding up sales_value. The trips collapse into 2,469 households, one row each, by grouping on household_id, counting the trips and adding up their spend." font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14">
+<title>Product rows collapse into trips, and trips into households, with the total spend unchanged.</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#868e96"/></marker></defs>
+<text x="20" y="24" font-size="14" fill="#868e96" text-anchor="start" font-weight="600">Build the table at the level of the question</text>
+<text x="20" y="42" font-size="12" fill="#868e96" text-anchor="start">Each groupby collapses many rows into one; the dollars stay the same</text>
+<rect x="20" y="64" width="300" height="54" rx="8" fill="#e8590c"/>
+<text x="32" y="87" font-size="13.5" fill="#fff" text-anchor="start" font-family="'SF Mono', Menlo, Consolas, monospace" font-weight="600">transactions</text>
+<text x="32" y="106" font-size="11.5" fill="#fff" text-anchor="start">1,469,307 rows</text>
+<text x="334" y="88" font-size="12.5" fill="#e8590c" text-anchor="start" font-weight="600">one per product bought</text>
+<text x="334" y="106" font-size="11.5" fill="#868e96" text-anchor="start">spend: $4,596,039.58</text>
+<path d="M40 122 L40 156" stroke="#868e96" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+<text x="52" y="144" font-size="11" fill="#868e96" text-anchor="start" font-family="'SF Mono', Menlo, Consolas, monospace">.groupby(['household_id', 'basket_id']).agg(spend=('sales_value', 'sum'))</text>
+<rect x="20" y="160" width="200" height="54" rx="8" fill="#198754"/>
+<text x="32" y="183" font-size="13.5" fill="#fff" text-anchor="start" font-family="'SF Mono', Menlo, Consolas, monospace" font-weight="600">trips</text>
+<text x="32" y="202" font-size="11.5" fill="#fff" text-anchor="start">155,848 rows</text>
+<text x="234" y="184" font-size="12.5" fill="#198754" text-anchor="start" font-weight="600">one per basket_id</text>
+<text x="234" y="202" font-size="11.5" fill="#868e96" text-anchor="start">spend: $4,596,039.58</text>
+<path d="M40 218 L40 252" stroke="#868e96" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+<text x="52" y="240" font-size="11" fill="#868e96" text-anchor="start" font-family="'SF Mono', Menlo, Consolas, monospace">.groupby('household_id').agg(trips=('basket_id', 'count'), spend=('spend', 'sum'))</text>
+<rect x="20" y="256" width="110" height="54" rx="8" fill="#d6336c"/>
+<text x="32" y="279" font-size="13.5" fill="#fff" text-anchor="start" font-family="'SF Mono', Menlo, Consolas, monospace" font-weight="600">households</text>
+<text x="32" y="298" font-size="11.5" fill="#fff" text-anchor="start">2,469 rows</text>
+<text x="144" y="280" font-size="12.5" fill="#d6336c" text-anchor="start" font-weight="600">one per household_id</text>
+<text x="144" y="298" font-size="11.5" fill="#868e96" text-anchor="start">spend: $4,596,039.58</text>
+</svg>

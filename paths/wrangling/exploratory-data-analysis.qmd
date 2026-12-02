@@ -1,6 +1,6 @@
 ---
 title: "Exploratory Data Analysis"
-description: "Work through a structured exploratory analysis of real data, from first questions to findings."
+description: "Work through a complete exploratory analysis of real data, from a business question to written findings, checking the data at every step."
 tier: "core"
 stage: 5
 order: 3
@@ -9,552 +9,661 @@ prerequisites:
     href: advanced-data-viz.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/exploratory-data-analysis.ipynb"
+resources:
+  - widgets/segment-explorer.js
+  - widgets/segment-explorer.css
 ---
 
-::: {.callout-note}
-## Scenario: Turning Data into Decisions
-
-The retail analytics team at a regional grocery chain has been handed the Complete Journey dataset — 53 weeks of purchase records from 2,500 households — and a question: *How well do we understand our shoppers?* Specifically, how frequently do they visit, are there meaningful segments with distinct patterns, and do demographic factors explain those differences?
-
-Before building models or preparing a presentation, the first step is the same every time: get in the data and see what it actually says.
+::: {.callout-tip title="Objective"}
+By the end you can take a business question through a complete exploratory analysis: check what the data holds before you chart it, build tables at the level the question is about, look at one variable before comparing groups, and write up what you found in terms a manager can act on. You'll also know the checks that keep an analysis honest: counting what stands behind every group, and asking who's missing from the data before you say something about everyone.
 :::
 
-Exploratory data analysis — EDA — is the practice of systematically getting to know a dataset before drawing conclusions from it. It is not a rigid procedure; it is a mindset. Good EDA starts with questions, follows the data, and surfaces insights that formal models alone would miss. The skills you have built across this course — wrangling, aggregating, joining, and visualizing — come together in EDA into a coherent investigative practice.
+## Start with a question
 
-This chapter walks through a realistic EDA of the Complete Journey shopper data from start to finish. Rather than a series of isolated examples, every step builds on the last — from raw transactions to segmented household profiles to a set of actionable findings. The goal is not just to demonstrate techniques, but to model the *process*: how a working analyst actually thinks when handed a new dataset and a business question.
+**Exploratory data analysis**, or **EDA**, is getting to know a dataset before you draw conclusions from it. You summarize it, chart it and poke at it until you know what it can and can't tell you. Every skill in this path so far shows up here: importing, subsetting, summarizing, joining and plotting.
 
-By the end of this chapter, you will be able to:
+EDA isn't a fixed recipe, but it isn't random either. "I'll plot some things and see what happens" tends to produce a folder of charts and no answer. A good EDA starts with a question, and each step either answers part of it or raises a better one:
 
-* Apply data wrangling, aggregation, and visualization together in an integrated analytical workflow
-* Describe a systematic approach to exploratory data analysis
-* Use visualization to identify distributions, relationships, and segmentation patterns in real data
-* Communicate analytical findings as a coherent narrative
+![](images/exploratory-data-analysis-loop.svg){fig-alt="The steps of an exploratory analysis, in order: ask a question, check the data, build the table at the level of the question, look at one variable at a time, compare groups and count them, ask who's missing, and write the findings. An arrow loops from the findings back to the question, because each answer raises a new question."}
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
+This lesson walks through one complete EDA, in that order, so you can use it as a template for your own. Here's the question:
 
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/exploratory-data-analysis.ipynb) in Google Colab (or other editor of choice).
+**A marketing manager planning a loyalty offer asks: who are our most valuable households, and what do we know about them?** They want to know who the offer should reach, and whether the customer profiles they have describe those households.
 
-👉 Open the [EDA Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/exploratory-data-analysis.ipynb).
+It's a good EDA question because it names a unit (the household), a measure (how much a household spends) and a decision (who gets the offer). "Tell me about our customers" names none of them, so it has no finish line.
+
+The data is [Complete Journey](../../resources/datasets.qmd#complete-journey) from 84.51°: a year of grocery purchases, loaded with the `completejourney_py` package.
+
+::: {.notebook-only}
+Colab doesn't come with the `completejourney_py` package. This cell installs it if it's missing; it takes a few seconds.
+
+```python
+try:
+    import completejourney_py
+except ImportError:
+    %pip install completejourney_py
+```
 :::
-
-::: {.callout-note}
-## A Framework for EDA
-
-Good exploratory analysis is not random. Before diving into code, it helps to have a mental framework for the order in which you approach a new dataset:
-
-1. **Start with questions.** EDA works best when it is hypothesis-driven. Open-ended exploration ("I'll just plot some things and see what happens") tends to miss structure. A specific question focuses your attention.
-
-2. **Understand the structure first.** Before creating a single visualization, know your data: shape, column types, key identifiers, missing values. A plot of malformed data is noise, not insight.
-
-3. **Explore distributions before relationships.** Understand each variable individually before asking how variables relate to each other. A bivariate analysis you don't understand because you skipped univariate exploration leads to confusion.
-
-4. **Let the data surprise you.** The most valuable EDA discoveries are usually the ones you didn't predict. Build in time to follow tangents — sometimes the tangent *is* the finding.
-:::
-
-## The Question
-
-Our starting business question: **How frequently do our shoppers visit, and what drives those patterns?**
-
-This is a good EDA question because it is specific enough to direct the analysis but open enough to allow discovery. It has a clear unit of analysis (the shopper household), a primary metric (visit frequency), and an implicit segmentation goal (finding different types of shoppers).
-
-The datasets we need are `transactions` and `demographics`. Let's start by loading them and orienting to what we have.
 
 ```{python}
-#| eval: true
+#| label: load
 import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mtick
-import seaborn as sns
 from completejourney_py import get_data
 
 cj_data = get_data()
 transactions = cj_data['transactions']
 demographics = cj_data['demographics']
-
-print(transactions.shape)
-print(demographics.shape)
+products = cj_data['products']
 ```
 
+## Check the data before you chart it
+
+Statisticians say "garbage in, garbage out": an analysis can't be better than the data it starts from. Before the first chart, spend five minutes learning what one row is, how much there is, what time it covers, what's blank and what looks odd. Here's what those checks found in Complete Journey:
+
+![](images/exploratory-data-analysis-checks.svg){fig-alt="Five checks to run before the first chart, with what each found in Complete Journey. What is one row: one product bought on one trip. How much: 1,469,307 rows from 2,469 households, of which 801 have demographics. What time: January 1, 2017 to 4 a.m. on January 1, 2018, with no trips on Christmas. What's blank: no blanks in transactions; marital status is blank for 137 households and home ownership for 233. What looks odd: quantity reaches 89,638, on a gasoline row."}
+
+Start with the size, and how many different households there are:
+
 ```{python}
-#| eval: true
-transactions.head()
+#| label: check-size
+print('Transaction rows:', len(transactions))
+print('Households that shopped:', transactions['household_id'].nunique())
+print('Households with demographics:', len(demographics))
 ```
 
+So the demographics cover 801 of the 2,469 households, about a third. Hold on to that: it matters later.
+
+`.describe()` gives each number column's spread in one table. Odd values usually show up in its `max` row:
+
 ```{python}
-#| eval: true
-transactions.info()
+#| label: check-describe
+transactions[['quantity', 'sales_value']].describe().round(2)
 ```
 
-A quick orientation:
-
-- `transactions` has one row per purchased item. `basket_id` links items to a single shopping trip; `household_id` links trips to a shopper.
-- Each transaction has a timestamp, quantity, and `sales_value` (the dollar amount paid).
-- `demographics` has one row per household with static attributes — income, household size, age, marital status.
-
-The key join between these tables is on `household_id`. We will not merge them immediately. Instead, we will build our shopping-frequency metrics from `transactions` first, then join `demographics` in when we are ready to analyze patterns.
-
-## Understanding Shopping Trips
-
-Before asking how *often* shoppers visit, we need to define and understand the unit of analysis: the shopping trip. In this dataset, a trip is identified by `basket_id` — all items purchased together in a single store visit share the same basket.
-
-Let's collapse the item-level `transactions` to a trip-level view: one row per basket, with total spend and total item count.
+A quantity of 89,638 isn't somebody's grocery list. Look at the rows with the largest quantities, and join on the product to see what they are:
 
 ```{python}
-#| eval: true
+#| label: check-odd
+(
+    transactions
+    .nlargest(3, 'quantity')
+    .merge(products, on='product_id')
+    [['quantity', 'sales_value', 'product_type']]
+)
+```
+
+They're gasoline, where `quantity` clearly isn't a count of items: nobody buys 89,638 of anything for $250. That's a good reason not to add up `quantity` in this analysis. `sales_value`, the dollars paid, is safe to add.
+
+Next, the dates. The data covers 2017 and four hours of January 1, 2018. A year that starts on a Sunday has 53 Sundays, so count how many of each weekday have trips before you compare days:
+
+```{python}
+#| label: check-dates
+when = transactions['transaction_timestamp']
+print('First:', when.min())
+print('Last:', when.max())
+when.dt.normalize().drop_duplicates().dt.day_name().value_counts()
+```
+
+`.dt.normalize()` drops the time, so each date appears once. Monday has 52: it lost Christmas, which has no trips at all, and gained New Year's Day 2018.
+
+::: {.callout-warning title="Which clock are these hours on?"}
+The documentation doesn't say what time zone `transaction_timestamp` is in. Read as local time, trips peak from 8 p.m. to midnight; read as UTC and converted to US Eastern time, they peak from 4 to 8 p.m. Any finding about the hour of day has to say which clock it assumed. [Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together) shows both versions.
+:::
+
+Last, the blanks. `transactions` has none, but two demographic columns do:
+
+```{python}
+#| label: check-blanks
+demographics.isna().sum()
+```
+
+Write these down as you go. Each one is a caveat your findings may need.
+
+::: {.notebook-only}
+**Your turn:** how many different stores appear in `transactions`, and how many rows have a `sales_value` of 0?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(transactions['store_id'].nunique())        # 457 stores
+print((transactions['sales_value'] == 0).sum())  # 11,226 rows
+```
+:::
+:::
+
+## Build the table at the level of the question
+
+The question is about households, but `transactions` has one row per product bought. The level a table is at, what one row stands for, is often called its **grain**. Before you can answer a household question, you need a table with one row per household:
+
+![](images/exploratory-data-analysis-levels.svg){fig-alt="Three levels of the same data. 1,469,307 rows, one per product bought, collapse into 155,848 trips, one per basket_id, by grouping on household_id and basket_id and adding up sales_value. The trips collapse into 2,469 households, one row each, by grouping on household_id, counting the trips and adding up their spend."}
+
+Build it in two steps, because "how many trips" needs the trips first. A trip is one `basket_id`: everything bought together on one visit.
+
+```{python}
+#| label: trips
 trips = (
     transactions
-    .assign(trip_date=transactions['transaction_timestamp'].dt.normalize())
-    .groupby(['household_id', 'basket_id', 'trip_date'], as_index=False)
-    .agg(
-        spend=('sales_value', 'sum'),
-        items=('quantity', 'sum')
-    )
+    .groupby(['household_id', 'basket_id'], as_index=False)
+    .agg(spend=('sales_value', 'sum'))
 )
 
-trips.shape
+households = (
+    trips
+    .groupby('household_id', as_index=False)
+    .agg(trips=('basket_id', 'count'), spend=('spend', 'sum'))
+)
+households.head()
 ```
+
+A `groupby` that runs isn't the same as one that's right, so check that nothing went missing on the way. Every dollar in `transactions` should still be in `households`:
 
 ```{python}
-#| eval: true
-trips.describe()
+#| label: trips-check
+print('Trips:', len(trips))
+print('Households:', len(households))
+print('Spend in transactions:', round(transactions['sales_value'].sum(), 2))
+print('Spend in households:', round(households['spend'].sum(), 2))
 ```
 
-A quick look at the summary statistics tells us something immediately: the `spend` and `items` distributions are both right-skewed — the mean is notably higher than the median. Most trips are small-dollar and contain a moderate number of items, but a long tail of large, high-spend trips pulls the averages up.
+The totals match, to the cent. The `round()` is there because adding a million prices leaves tiny floating-point leftovers, such as `.580000003`, that aren't real money.
 
-Let's confirm this visually with a side-by-side panel.
+::: {.notebook-only}
+**Your turn:** what's the median spend per trip, and the most expensive single trip?
 
-```{python}
-#| eval: true
-fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-
-sns.histplot(trips['spend'].clip(upper=150), bins=50, kde=True, ax=axes[0])
-axes[0].set_title('Distribution of Trip Spend')
-axes[0].set_xlabel('Basket Spend ($, clipped at $150)')
-axes[0].set_ylabel('Number of Trips')
-
-sns.histplot(trips['items'].clip(upper=40), bins=40, kde=True, ax=axes[1])
-axes[1].set_title('Distribution of Items per Trip')
-axes[1].set_xlabel('Items in Basket (clipped at 40)')
-axes[1].set_ylabel('')
-
-fig.suptitle('Shopping Trip Characteristics', fontsize=14, fontweight='bold');
-plt.tight_layout()
+```python
+# Your code here
 ```
 
-Both distributions confirm the skew. The majority of trips are under $30 and contain fewer than 15 items, but the tails extend well beyond. When we later segment by shopping frequency, we will check whether these extremes are concentrated in particular shopper types.
-
-::: {.callout-tip}
-Clipping a distribution for display purposes — as we do here with `.clip(upper=150)` — does not alter the data, only the plot. It is a common technique for revealing the shape of a distribution that would otherwise be compressed by a small number of extreme outliers. Always note the clip in your axis label so readers know what they are seeing.
+::: {.answer}
+```python
+print(trips['spend'].median())   # 17.5
+print(trips['spend'].max())      # about 961.49
+```
+:::
 :::
 
-## Shopping Frequency
+## Look at one variable at a time
 
-Now the core question: how often do households visit?
-
-To measure this, we need the time gap between consecutive visits for each household. We will sort each household's trips by date and use `.diff()` to calculate the number of days between successive trips.
+Before comparing groups, look at each measure on its own. A comparison you can't read, because you never saw what normal looks like, is how analyses go wrong. Start with spend per household:
 
 ```{python}
-#| eval: true
-trips_sorted = trips.sort_values(['household_id', 'trip_date'])
-
-trips_sorted['days_since_last'] = (
-    trips_sorted
-    .groupby('household_id')['trip_date']
-    .diff()
-    .dt.days
-)
-
-trips_sorted.head()
+#| label: spend-describe
+households['spend'].describe().round(0)
 ```
 
-The first trip for each household will produce a `NaN` — there is no previous trip to compare against. These are expected and will be handled when we aggregate to the household level.
-
-Let's look at the resulting distribution.
+The mean is $1,861, but the median household spent $1,210. When the mean sits well above the median, a few large values are pulling it up. Statisticians call that **skewed** data. A histogram shows the shape:
 
 ```{python}
-#| eval: true
-trips_sorted['days_since_last'].describe()
+#| label: spend-hist
+households['spend'].plot.hist(bins=50, title='Spend per household, 2017',
+                              xlabel='spend ($)');
 ```
 
-The median inter-visit gap is quite short — most shoppers in this dataset visit very frequently. But the mean is higher, and the maximum can be very large. Let's visualize this with two panels that show different views of the same data.
+Two in three households spent under $2,000, and a long tail runs out past $20,000. In data like this, the mean isn't a typical household, and a few households carry a lot of the total:
+
+![](images/exploratory-data-analysis-skew.svg){fig-alt="Spend per household is skewed. Most households sit at the low end of the histogram, with a long tail to the right. The median household spent $1,210; the mean, $1,861, is pulled to the right by the tail. The top 20% of households, 494 of them, account for 55% of all spend."}
+
+How much do the biggest spenders carry? Sort the households from most to least spend and add up the top fifth:
 
 ```{python}
-#| eval: true
-fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-
-inter_visit = trips_sorted['days_since_last'].dropna()
-
-# Left: full distribution, clipped at 60 days to reveal overall shape
-sns.histplot(inter_visit.clip(upper=60), bins=60, kde=True, ax=axes[0])
-axes[0].set_title('Days Between Trips (clipped at 60 days)')
-axes[0].set_xlabel('Days Since Last Visit')
-axes[0].set_ylabel('Number of Trips')
-
-# Right: zoomed view to see the near-term peak clearly
-sns.histplot(inter_visit[inter_visit <= 15], bins=15, kde=True, ax=axes[1])
-axes[1].set_title('Days Between Trips — Frequent Range')
-axes[1].set_xlabel('Days Since Last Visit (0–15 days)')
-axes[1].set_ylabel('')
-
-fig.suptitle('Shopping Trip Frequency Distribution', fontsize=14, fontweight='bold');
-plt.tight_layout()
+#| label: spend-top
+top_n = round(len(households) * 0.2)
+top_spend = households['spend'].nlargest(top_n).sum()
+print('Households in the top 20%:', top_n)
+share = top_spend / households['spend'].sum()
+print('Their share of all spend:', round(share, 3))
 ```
 
-The two panels together tell a richer story than either alone. The left panel shows the full distribution — most trips cluster near zero, with a long right tail. The right panel zooms into the first two weeks and reveals finer structure: a large spike at 0–2 days (households shopping multiple times in quick succession), followed by a fair amount of shoppers that go every 5-8 days (weekly shoppers).  Also, notice the small but distinct spike at 14 days — bi-weekly shoppers. The long tail of infrequent shoppers is compressed in this view, but the left panel shows it clearly.
+494 households, a fifth of them, account for 55% of all spend. That's the first real finding, and it says the question is worth asking: the offer's audience is a minority that carries the majority.
 
-::: {.callout-tip}
-Showing the same data at two zoom levels is a habit worth developing. The wide view reveals overall shape and outliers; the narrow view reveals local structure that gets compressed at scale. Neither alone tells the whole story.
+Trips per household are skewed in the same way:
+
+```{python}
+#| label: trips-describe
+households['trips'].describe().round(1)
+```
+
+The median household made 43 trips, about one every eight or nine days, but one made 780. Odd values deserve a look before they go into an average. Two trips a day, every day, could be a large family, a small business, or a data quirk, and the data can't tell you which.
+
+::: {.notebook-only}
+**Your turn:** make a histogram of `trips` per household with 50 bins. Where's the tallest bar?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+households['trips'].plot.hist(bins=50, title='Trips per household, 2017', xlabel='trips');
+# The tallest bar is the first: households with fewer than about 17 trips.
+```
+:::
 :::
 
-## Segmenting Shoppers
+## Compare groups, and count them
 
-Individual trip gaps are interesting, but the more actionable unit is the *household* — how often does a given shopper visit on average? We will now aggregate to the household level and classify each household into a frequency tier.
+Now the comparisons. Valuable households spend more, but is that because they come more often or because they buy more each time? Sort households into groups by how often they shop. `pd.cut()` puts each number into a range you name; `bins=[0, 11, 51, 103, ...]` means 1 to 11 trips, 12 to 51, and so on, with each range including its right edge:
 
 ```{python}
-#| eval: true
-household_freq = (
-    trips_sorted
-    .groupby('household_id')['days_since_last']
-    .agg(
-        avg_days_between='mean',
-        median_days_between='median'
-    )
-    .reset_index()
-    .dropna(subset=['avg_days_between'])  # households with only one trip have no gap to measure
+#| label: segments
+households['shopper_type'] = pd.cut(
+    households['trips'],
+    bins=[0, 11, 51, 103, households['trips'].max()],
+    labels=['less than monthly', 'monthly', 'weekly',
+            'twice a week or more'],
 )
+households['spend_per_trip'] = households['spend'] / households['trips']
 
-household_freq.head()
-```
-
-```{python}
-#| eval: true
-household_freq['avg_days_between'].describe()
-```
-
-With household-level averages in hand, we can classify each into a frequency tier. The cutoffs below reflect natural breaks in the distribution — shoppers who visit almost daily, weekly, bi-weekly, monthly, or rarely.
-
-```{python}
-#| eval: true
-def classify_frequency(days):
-    if days <= 2:
-        return 'Very Frequent'
-    elif days <= 7:
-        return 'Frequent'
-    elif days <= 14:
-        return 'Occasional'
-    elif days <= 30:
-        return 'Infrequent'
-    else:
-        return 'Rare'
-
-tier_order = ['Very Frequent', 'Frequent', 'Occasional', 'Infrequent', 'Rare']
-household_freq['frequency_tier'] = household_freq['avg_days_between'].apply(classify_frequency)
-```
-
-How do households distribute across tiers?
-
-```{python}
-#| eval: true
-tier_counts = (
-    household_freq['frequency_tier']
-    .value_counts()
-    .reindex(tier_order)
-    .reset_index()
+(
+    households
+    .groupby('shopper_type', observed=True)
+    .agg(households=('household_id', 'count'),
+         median_spend=('spend', 'median'),
+         median_per_trip=('spend_per_trip', 'median'),
+         total_spend=('spend', 'sum'))
+    .round(0)
 )
-tier_counts.columns = ['frequency_tier', 'n_households']
-
-fig, ax = plt.subplots(figsize=(9, 4))
-ax.barh(tier_counts['frequency_tier'], tier_counts['n_households'], color='steelblue')
-ax.set_xlabel('Number of Households')
-ax.set_title('Shopper Frequency Segments', fontsize=13, fontweight='bold')
-ax.invert_yaxis()
-for i, row in tier_counts.iterrows():
-    ax.text(row['n_households'] + 5, i, str(row['n_households']), va='center', fontsize=9)
-plt.tight_layout()
 ```
 
-Now the interesting question: do high-frequency shoppers spend more per trip — or less? You might expect more visits to mean more spending. But let's check.
+`observed=True` tells pandas to list only the groups that have rows; pandas 2 shows a warning without it. Read down the `median_per_trip` column: every group spends about $22 to $29 a trip. Now read `median_spend`: it climbs from $139 to $3,914. Frequent shoppers aren't filling bigger baskets. They're worth more because they come back, and the 422 households that shop twice a week or more carry the largest total of the four groups.
+
+Next, what do we know about these households? Join the demographics. An inner join keeps the 801 households that have them:
 
 ```{python}
-#| eval: true
-trip_spend_by_tier = (
-    trips_sorted
-    .merge(household_freq[['household_id', 'frequency_tier']], on='household_id', how='inner')
-)
-
-fig, ax = plt.subplots(figsize=(10, 4.5))
-sns.boxplot(
-    data=trip_spend_by_tier,
-    x='frequency_tier',
-    y='spend',
-    order=tier_order,
-    ax=ax
-)
-ax.set_ylim(0, 120)
-ax.set_xlabel('Frequency Tier')
-ax.set_ylabel('Spend per Trip ($)')
-ax.set_title('Trip Spend by Shopper Frequency Tier', fontsize=13, fontweight='bold')
-plt.tight_layout()
+#| label: profiles
+profiles = households.merge(demographics, on='household_id')
+profiles.groupby('age')['spend'].agg(['size', 'sum', 'mean']).round(0)
 ```
 
-Look closely at the pattern: median spend per trip actually *increases* as you move from Very Frequent → Frequent → Occasional shoppers, then *declines* for Infrequent and Rare shoppers. This is a more nuanced story than a simple "frequent shoppers spend less."
+The `size` column is the one to read first. You saw in [Intro to Data Visualization with Pandas](data-viz-pandas.qmd#putting-it-together) that 45–54 has the biggest total only because it has 288 households. Per household, 35–44 spends the most. A total is a group's size times its average, so a big group wins on totals whatever its households do:
 
-One plausible interpretation is that Very Frequent through Occasional shoppers tend to be **loyal customers** who treat this store as their primary grocery destination. They visit regularly to stock up on staples and everyday essentials — and the more loyally they shop, the more their per-trip basket grows, up through the Occasional tier. Infrequent and Rare shoppers, by contrast, are likely **less loyal** — perhaps they live farther away and only stop in when they happen to be in the area, or they use this store specifically for a handful of specialty items they can't find elsewhere. Their smaller baskets reflect the fact that this store is not their primary destination.
+![](images/exploratory-data-analysis-total-vs-mean.svg){fig-alt="Total spend and spend per household by age group, side by side. On total spend, 45 to 54 is far ahead, at about $972,000, because it has 288 households. On spend per household, 35 to 44 is highest, at about $3,734, and 45 to 54 is second at about $3,374. A total is the number of households times the average."}
 
-This kind of behavioral segmentation — moving beyond simple frequency counts to ask *why* the pattern looks the way it does — is exactly what transforms an EDA from a collection of charts into an actionable analysis. A loyalty program intervention, for instance, would look very different for the Occasional segment (who may be convertible into Frequent shoppers) than for the Rare segment (who may need a fundamentally different type of engagement).
+Try other columns below. Before you click **top income groups**, predict: will the highest-income group spend the most per household, and how many households will that rest on?
 
-## Demographic Patterns
-
-We now have frequency tier assignments for each household. Let's join demographics and ask whether these segments correspond to demographic characteristics.
-
-```{python}
-#| eval: true
-demo_freq = household_freq.merge(demographics, on='household_id', how='left')
-demo_freq.shape
+```{=html}
+<link rel="stylesheet" href="widgets/segment-explorer.css">
+<div class="segment-explorer"></div>
+<script src="widgets/segment-explorer.js"></script>
 ```
 
-::: {.callout-caution}
+The 250K+ group does spend the most per household, at about $6,143, but on 11 households. The 200–249K group, with 5, spends less than the 50–74K group. One household that moved away, or one that shops for a restaurant, could reverse either result. A common rule of thumb is to flag any group under about 30 and say so wherever its number appears.
 
-Not all households in the transactions data have a matching demographics record — some may have opted out of the loyalty program's demographic survey. We will proceed with the households that did match.
-
+::: {.callout-ai title="Ask for the counts with the comparison"}
+When you ask an AI assistant to compare groups, ask for the number of rows in each group in the same table, as `.agg(['size', 'mean'])` does. Assistants usually give the averages alone, and a clean table of averages hides which ones rest on five households.
 :::
 
-### Does income predict frequency?
+::: {.notebook-only}
+**Your turn:** group `profiles` by `household_size` and show each group's `size` and mean `spend`. Which size spends the most per household, and is any group under 30?
 
-```{python}
-#| eval: true
-income_order = [
-    'Under 15K', '15-24K', '25-34K', '35-49K',
-    '50-74K', '75-99K', '100-124K', '125-149K',
-    '150-174K', '175-199K', '200-249K', '250K+'
-]
-
-income_heat = (
-    demo_freq
-    .dropna(subset=['income', 'frequency_tier'])
-    .groupby(['income', 'frequency_tier'])
-    .size()
-    .reset_index(name='count')
-    .pivot(index='income', columns='frequency_tier', values='count')
-    .fillna(0)
-    .reindex(income_order)
-    .reindex(columns=tier_order, fill_value=0)
-)
-
-fig, ax = plt.subplots(figsize=(11, 6))
-sns.heatmap(
-    income_heat,
-    cmap='YlOrRd',
-    ax=ax,
-    annot=True,
-    fmt='.0f',
-    linewidths=0.4,
-    cbar_kws={'label': 'Number of Households'}
-)
-ax.set_xlabel('Frequency Tier')
-ax.set_ylabel('')
-ax.set_title('Household Count by Income Range × Frequency Tier', fontsize=13, fontweight='bold')
-ax.set_yticklabels(ax.get_yticklabels(), rotation=0)
-plt.tight_layout()
+```python
+# Your code here
 ```
 
-A few things stand out from the heatmap. First, the **"Frequent" tier dominates across every income bracket** — regardless of income level, the plurality of households fall into the 3–7 day average inter-visit range. Second, the dark, high-count cells at the 35–49K and 50–74K rows are largely a reflection of **sample composition**: those income bands simply have more households in this dataset, not evidence that middle-income shoppers behave differently. Third, there is a subtle trend worth noting: higher-income brackets ($100K+) show a slightly larger share of "Occasional" shoppers relative to their total count. This may reflect that higher-income households have more flexibility to consolidate grocery runs into fewer, larger trips — or to spread their spending across multiple stores. The small sample sizes at the top of the income distribution make this pattern tentative rather than conclusive, but it is a worthwhile hypothesis to investigate further.
-
-Finally, notice that the **Infrequent and Rare columns are nearly empty** — almost no households in those tiers have a matching demographics record at all. This is not random missingness; it almost certainly reflects the fact that these shoppers never completed the loyalty program's demographic survey. Loyal, regular customers are the ones who sign up for loyalty cards and fill out profile information — infrequent visitors who stop in once a month or less likely never bothered. This is itself a meaningful signal, and it reinforces the interpretation from the segmentation section: the Infrequent and Rare tiers are populated by shoppers who are not truly loyal to this store, visit only under special circumstances, and have little invested in the retailer relationship.
-
-### Does household size matter?
-
-```{python}
-#| eval: true
-size_order = ['1', '2', '3', '4', '5+']
-
-fig, ax = plt.subplots(figsize=(10, 4.5))
-sns.boxplot(
-    data=demo_freq.dropna(subset=['household_size', 'avg_days_between']),
-    x='household_size',
-    y='avg_days_between',
-    order=size_order,
-    ax=ax
-)
-ax.set_ylim(0, 20)
-ax.set_xlabel('Household Size')
-ax.set_ylabel('Avg Days Between Trips')
-ax.set_title('Shopping Frequency by Household Size', fontsize=13, fontweight='bold')
-plt.tight_layout()
+::: {.answer}
+```python
+profiles.groupby('household_size')['spend'].agg(['size', 'mean']).round(0)
+# 4 spends the most per household, about $3,913. No group is under 30: the smallest, 4, has 53.
 ```
-
-Unlike what intuition might suggest, household size does not appear to be a strong driver of shopping frequency in this dataset. The median inter-visit gap is remarkably consistent across all household sizes — single-person households visit just about as often as households of five or more. This is itself an interesting finding: whatever is driving visit frequency, it does not seem to be the consumption-rate logic of "larger households run out of food faster." It is a good reminder that intuitive hypotheses do not always hold up in the data, and that EDA's job is to test those assumptions rather than confirm them.
-
-::: {.callout-tip}
-## A Note on Polished Output
-
-The charts in this section were built quickly with Seaborn defaults. If you were preparing this analysis for a stakeholder presentation, you would reach for Matplotlib to control title size, axis formatting, and layout in ways that match your organization's visual standards. The Matplotlib section of Ch14 showed you exactly how to do that — and the `ax` object returned by Seaborn's functions accepts all the same Matplotlib customizations.
+:::
 :::
 
-## Weekly Shopping Patterns
+## Ask who's missing
 
-One more dimension worth exploring: does shopping behavior vary by day of the week, and does that pattern differ across frequency tiers?
+Every comparison in the last section used 801 households. The other 1,668 have no demographics. If they were missing at random, like a coin deciding who's in, the 801 would look like everyone else. Check whether they do, by shopper type:
 
 ```{python}
-day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+#| label: missing
+has_demo = households['household_id'].isin(demographics['household_id'])
+households['has_demographics'] = has_demo
 
-trips_with_tier = (
-    trips_sorted
-    .assign(day_of_week=lambda x: x['trip_date'].dt.day_name())
-    .merge(household_freq[['household_id', 'frequency_tier']], on='household_id', how='inner')
+(
+    households
+    .groupby('shopper_type', observed=True)['has_demographics']
+    .agg(['size', 'sum', 'mean'])
+    .round(2)
 )
-
-day_tier_counts = (
-    trips_with_tier
-    .groupby(['frequency_tier', 'day_of_week'])
-    .size()
-    .reset_index(name='n_trips')
-)
-
-fig, ax = plt.subplots(figsize=(13, 5))
-sns.barplot(
-    data=day_tier_counts,
-    x='day_of_week',
-    y='n_trips',
-    hue='frequency_tier',
-    order=day_order,
-    hue_order=tier_order,
-    ax=ax
-)
-ax.set_xlabel('')
-ax.set_ylabel('Number of Trips')
-ax.set_title('Trips by Day of Week and Frequency Tier', fontsize=13, fontweight='bold')
-ax.legend(title='Frequency Tier', bbox_to_anchor=(1.01, 1), loc='upper left')
-plt.tight_layout()
 ```
 
-The Frequent tier (orange) dominates trip volume on every day of the week — consistent with it being the largest segment. More interesting is the weekend pattern: **Saturday and Sunday see elevated trip counts across all frequency tiers**, not just among occasional visitors. Very Frequent, Frequent, and Occasional shoppers all tick up on weekends relative to weekdays, suggesting this store experiences a broad-based weekend surge driven by its core loyal shoppers, not just by one-off visitors. The relative composition of tiers looks fairly consistent from Monday through Friday, with the main story being that weekends simply bring more shoppers of every type through the door.
+`.isin()` gives `True` for each household whose ID appears in `demographics`. The `sum` counts the `True`s, and the `mean` is the share. Not one of the 345 households that shop less than monthly has demographics, against 64% of those that shop twice a week or more:
 
-### Time of Day
+![](images/exploratory-data-analysis-coverage.svg){fig-alt="Share of households with demographics, by how often they shop. Less than monthly: 0 of 345. Monthly: 171 of 1,065, or 16%. Weekly: 359 of 637, or 56%. Twice a week or more: 271 of 422, or 64%. The households with demographics are mostly frequent shoppers."}
 
-A natural follow-on question is whether frequency tiers differ in *when* during the day they tend to shop. Do very frequent shoppers — who may be stopping in for quick errands — skew toward different hours than occasional shoppers making a planned weekly trip?
+So the 801 aren't a sample of all customers. They're mostly the frequent ones. Any finding from `profiles` describes frequent shoppers, and it can't say what light shoppers look like, because the data has no light shoppers in it. The data doesn't say how the 801 were chosen, so the honest move is to state the gap, not to guess at a cause.
 
-To answer this we need the hour of each trip. Because `trip_date` was normalized to midnight during our earlier aggregation, we go back to the original `transactions` to recover the timestamp, then join in the frequency tier assignments.
+This is the check most often skipped, because nothing in the code complains. The join ran, the averages are real, and the gap only shows when you compare who's in the table with who isn't.
+
+::: {.notebook-only}
+**Your turn:** compare the median `spend` of households with and without demographics.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+households.groupby('has_demographics')['spend'].median()
+# without: about $711; with: about $2,635
+```
+:::
+:::
+
+## Putting it together
+
+**Back to the marketing manager: who are our most valuable households, and what do we know about them?** The EDA has the answer. What's left is to show it and write it down.
+
+One chart carries the main finding. Compare each shopper type's share of households with its share of spend:
 
 ```{python}
-basket_hour = (
+#| label: pit-shares
+shares = (
+    households
+    .groupby('shopper_type', observed=True)
+    .agg(households=('household_id', 'count'), spend=('spend', 'sum'))
+)
+shares = shares / shares.sum() * 100
+
+ax = shares.plot.barh(figsize=(8, 4),
+                      title='Share of households and of spend, by how often they shop')
+ax.set_xlabel('% of total')
+ax.set_ylabel('');
+```
+
+Households that shop twice a week or more are 17% of households and 42% of spend. Those that shop less than monthly are 14% of households and 1% of spend.
+
+Then write the findings in words, for the person who asked. If you can't say a finding in a sentence, you don't understand it yet. Here's the write-up, in a shape you can reuse for your own EDA:
+
+> **Question.** Who are our most valuable households, and what do we know about them?
+>
+> **Data.** Complete Journey: 2,469 households' purchases over 2017. 801 households have demographics.
+>
+> **Findings.**
+>
+> - **Spend is concentrated.** The top 20% of households, 494 of them, account for 55% of spend.
+> - **Value comes from visits, not basket size.** Every shopper type spends a median of $22 to $29 a trip. Households that shop twice a week or more are 17% of households and 42% of spend.
+> - **Among households with demographics, 35–44 spends the most per household,** about $3,734 over the year. Income differences at the top rest on 5 to 11 households each and aren't reliable.
+>
+> **Caveats.** Demographics cover none of the households that shop less than monthly and 64% of those that shop twice a week or more, so the profiles describe frequent shoppers only. Dollar totals include fuel. The data's time zone isn't documented, so this write-up makes no claims about the hour of day.
+>
+> **Next questions.** What do frequent shoppers buy that others don't? Did any of them shop less in the second half of the year?
+
+**The answer, for the manager:** aim the offer at visit frequency, not demographics. The most valuable households are the ones who come back often, and a targeting rule built on demographics would miss more than a third of the most frequent ones, because they have none on file.
+
+## AI in practice
+
+Let's ask an assistant to profile the best customers, then check its work against what this lesson found. The Complete Journey data is public, so it's fine to paste details of it into an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning pandas. I'm using the Complete Journey grocery data, loaded like this:
+>
+> ```python
+> import pandas as pd
+> from completejourney_py import get_data
+>
+> cj_data = get_data()
+> transactions = cj_data['transactions']
+> demographics = cj_data['demographics']
+> ```
+>
+> transactions has one row per product bought, with household_id, basket_id, sales_value and transaction_timestamp. demographics has one row per household, with household_id, age, income and household_size.
+>
+> My manager is planning a loyalty offer and wants to know what our best customers look like. Write pandas code that finds the top 20% of households by total spend and compares their age, income and household size with everyone else's.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-02, without its loading lines, which are the same as above:
+
+```{python}
+#| label: ai-check-run
+# 1. Total spend per household
+spend = (
     transactions
-    .groupby('basket_id')['transaction_timestamp']
-    .first()
-    .dt.hour
-    .reset_index()
-    .rename(columns={'transaction_timestamp': 'hour_of_day'})
+    .groupby('household_id', as_index=False)['sales_value']
+    .sum()
+    .rename(columns={'sales_value': 'total_spend'})
 )
 
-hour_tier = (
-    trips_sorted[['basket_id', 'household_id']]
-    .drop_duplicates()
-    .merge(basket_hour, on='basket_id')
-    .merge(household_freq[['household_id', 'frequency_tier']], on='household_id')
-    .groupby(['frequency_tier', 'hour_of_day'])
-    .size()
-    .reset_index(name='n_trips')
+# 2. Flag the top 20% of households by spend
+cutoff = spend['total_spend'].quantile(0.80)
+spend['segment'] = (spend['total_spend'] >= cutoff).map(
+    {True: 'Top 20%', False: 'Everyone else'}
 )
 
-# Normalize within each tier so tiers of different sizes are comparable
-hour_tier['pct_trips'] = (
-    hour_tier
-    .groupby('frequency_tier')['n_trips']
-    .transform(lambda x: x / x.sum() * 100)
-)
+# 3. Attach demographics (inner join: only households with demographic data)
+df = spend.merge(demographics, on='household_id', how='inner')
 
-fig, ax = plt.subplots(figsize=(12, 5))
-for tier in tier_order:
-    data = hour_tier[hour_tier['frequency_tier'] == tier]
-    ax.plot(data['hour_of_day'], data['pct_trips'], marker='o', markersize=4, label=tier)
+print(f"Households with spend: {len(spend):,}")
+print(f"...with demographics:  {len(df):,}")
+print(df['segment'].value_counts(), "\n")
 
-ax.set_xlabel('Hour of Day')
-ax.set_ylabel('Share of Trips (%)')
-ax.set_title('Time-of-Day Shopping Patterns by Frequency Tier', fontsize=13, fontweight='bold')
-ax.set_xticks(range(0, 24))
-ax.legend(title='Frequency Tier', bbox_to_anchor=(1.01, 1), loc='upper left')
-plt.tight_layout()
+# 4. Compare the segments. age, income and household_size are categories,
+#    so compare the share of each segment falling in each level.
+for col in ['age', 'income', 'household_size']:
+    comparison = (
+        pd.crosstab(df[col], df['segment'], normalize='columns')
+        .mul(100).round(1)
+    )
+    comparison['diff (pts)'] = comparison['Top 20%'] - comparison['Everyone else']
+    print(f"--- {col} (% of each segment) ---")
+    print(comparison, "\n")
 ```
 
-This is a striking non-finding — and non-findings matter just as much as discoveries in EDA. All five frequency tiers follow a nearly identical time-of-day curve: moderate late-night activity around midnight, a sharp trough bottoming out around 7–8am, then a steady climb through the afternoon and evening to a peak around 9–10pm. The lines are almost indistinguishable from one another.
+`.quantile(0.80)` is the spend that 80% of households fall below. `pd.crosstab()` counts the rows for each pair of values, here each age and segment, and `normalize='columns'` turns each column into percentages. It's a careful answer. It finds the cutoff before the join, so "top 20%" means all households, and its notes tell you to compare the two printed counts, because "the profile only describes the households you have data for."
 
-What this tells us is that **shopping frequency is about *how often* someone visits, not *when* during the day they shop**. A Very Frequent shopper who visits every day and a Rare shopper who visits once a month both tend to show up in the evening. This rules out time-of-day as a meaningful differentiator across segments — a useful thing to know when deciding, for example, whether time-targeted promotions would behave differently across frequency groups. They likely would not.
+**The check.** It ran. The top 20% lean toward ages 35–54 and incomes of 50–74K and up, and away from one-person households. Before believing that, count each segment's coverage, the way the Ask who's missing section did:
 
-## Telling the Story
+```{python}
+#| label: ai-check-coverage
+has_demo = spend['household_id'].isin(demographics['household_id'])
+spend['has_demographics'] = has_demo
+(
+    spend
+    .groupby('segment')['has_demographics']
+    .agg(['size', 'sum', 'mean'])
+    .round(2)
+)
+```
 
-Six sections of analysis later, we have enough to tell a coherent story. A good EDA doesn't end with a collection of charts — it ends with a narrative that translates findings into language a decision-maker can act on.
+353 of the 494 top households have demographics, 71%, but only 448 of the other 1,975, 23%. The code compared the top 20% with "everyone else", but its "everyone else" is the quarter of them that has demographics, and you saw those lean toward frequent shoppers. The overall count it printed, 801 of 2,469, doesn't show that. Only counting by segment does.
 
-**Key Findings:**
+**The fix.** Tell it what you found:
 
-- **There is no single "typical" shopper.** Frequency is highly variable — most households fall into the Frequent tier (visiting every 3–7 days), but a meaningful tail of Infrequent and Rare visitors exists. Any marketing strategy that treats the shopper base as homogeneous is leaving value on the table. Segmenting by frequency is the foundation for more targeted decisions.
+> I ran it. 801 of the 2,469 households have demographics. Then I counted per segment: 353 of the 494 top households have demographics (71%), but only 448 of the other 1,975 (23%). Does that change how I should read the comparison? How should I change the code, and what should I tell my manager?
 
-- **Spending per trip follows a loyalty-shaped curve.** Median trip spend *increases* as you move from Very Frequent to Occasional shoppers, then *drops* sharply for Infrequent and Rare visitors. The interpretation: loyal, regular customers consolidate their staple purchases into progressively larger baskets as their store relationship deepens. Infrequent visitors, by contrast, are making one-off or errand trips with no brand affinity — smaller baskets, lower commitment. This matters because it means high-frequency is not the same as high-value per visit, and the Occasional tier may represent the most commercially attractive segment: loyal enough to shop consistently, spending enough per trip to be high-margin.
+The reply, recorded from the same conversation, agreed that it changes the reading: the comparison is "top 20% with demographics vs. a self-selected slice of everyone else", so any gap "could come from who got demographics recorded, not from who the best customers are." It suggested reporting coverage by spend decile, then repeating the comparison within the 801. Here's its coverage code. The rest adds a statistical test that's beyond this path:
 
-- **Demographics do not reliably explain frequency.** Income does not predict which tier a household falls into — the "Frequent" tier dominates across every income bracket. Household size shows no consistent trend either. Critically, Infrequent and Rare shoppers are almost entirely absent from the demographics table, suggesting they never enrolled in the loyalty program — itself a signal of low store engagement. When demographics fail to explain a behavioral pattern, the explanation is usually behavioral, not demographic.
+```{python}
+#| label: ai-fix
+# Left join so we keep households without demographics
+full = spend.merge(demographics, on='household_id', how='left')
+full['has_demo'] = full['age'].notna()
 
-- **Weekend traffic is a broad-based surge, not a segment effect.** All frequency tiers see elevated trip counts on Saturday and Sunday. This is not driven by occasional visitors consolidating to weekends — it is the store's core loyal shoppers who drive the weekend spike just as much. The implication for operations is clear: weekend staffing decisions should be driven by overall volume, not by assumptions about who is shopping.
+# 1. Coverage by segment and by spend decile
+print(full.groupby('segment')['has_demo'].agg(['sum', 'size', 'mean']))
+full['spend_decile'] = pd.qcut(full['total_spend'], 10, labels=False) + 1
+print(full.groupby('spend_decile')['has_demo'].mean().round(2))
+```
 
-- **All segments shop at the same time of day.** Regardless of how often a household visits, they all follow an identical time-of-day curve: near-zero between 5–9am, building through the day, peaking at 9–10pm. Frequency is purely about *how often*, not *when*. Time-targeted promotions and time-of-day staffing adjustments would not produce different outcomes across frequency segments.
+`pd.qcut()` is `pd.cut()` with ranges chosen so each holds the same number of rows; here, ten groups from lowest spend (1) to highest (10). Coverage climbs with spend, from none in the lowest two tenths to 76% in the top tenth. Its suggested note for the manager starts: "We only have demographics for about a third of households (801 of 2,469), and coverage is much higher among top spenders (71%) than others (23%)." It also made the point that matters most for the offer: a targeting rule built on age or income "would miss households you can't see."
 
-**What Would We Investigate Next?**
+The first answer was careful code with the right warning in its notes. What it couldn't do was look at the data, and only counting by segment turned "check coverage" into a finding.
 
-Good EDA does not close questions — it opens better ones. The findings above naturally generate several high-value follow-on directions:
-
-1. **Cumulative annual value by segment.** Very Frequent shoppers spend less per trip, but they make far more trips. Do they actually accumulate more total annual spend than Occasional shoppers who spend more per visit? This question is essential before designing any loyalty program intervention — the answer determines whether the highest-frequency households are your most valuable customers or merely your most active.
-
-2. **Basket composition by tier.** What are frequent shoppers actually buying? If Very Frequent shoppers are primarily purchasing bread, milk, and produce — replenishment staples — while Occasional shoppers are buying higher-margin items like prepared foods or specialty products, the merchandising implications are very different. Understanding basket composition by frequency tier would shape both product assortment and promotional strategy.
-
-3. **Loyalty trajectory over time.** The dataset spans 53 weeks. Are Infrequent shoppers declining (slowly churning out of the customer base), stable, or gradually increasing their visits? A household that shopped 8 times in the first quarter but only twice in the fourth quarter is a very different business problem than one that shopped infrequently but consistently throughout the year. Tracking frequency tier changes over the dataset window would separate structural infrequency from churn-in-progress.
-
-4. **Promotional activation for low-frequency segments.** Infrequent and Rare shoppers have small baskets and low store loyalty, but they do visit — which means they can, in principle, be activated. Do these households respond disproportionately to coupon offers or promotional pricing? If so, targeted promotions during their known shopping windows (weekend evenings, based on the time-of-day analysis) could convert some into higher-frequency visitors.
-
-::: {.callout-tip}
-## Your EDA Checklist
-
-When you sit down to start your own EDA — for this course's project or in any analytical role — use this as a starting template:
-
-1. Write down your business question *before* opening a notebook.
-2. Orient to the data: `.shape`, `.info()`, `.describe()`, and `.isnull().sum()`.
-3. Define the right unit of analysis and aggregate to it before asking relational questions.
-4. Explore individual variables first — distributions reveal skew, outliers, and unexpected concentrations.
-5. Build visualizations progressively — start simple, add complexity only when the insight demands it.
-6. Embrace non-findings. A variable that does not predict your outcome is a result, not a failure.
-7. Write a findings summary *in words*, not just code output. If you cannot articulate the insight in a sentence, you do not yet understand it.
+::: {.callout-note title="My take"}
+The most useful line in an EDA write-up is often the caveat. "Profiles describe frequent shoppers only" will save a marketing team more money than any chart in the deck, because it stops them from building an offer for customers they can't see.
 :::
 
-## Project Checkpoint and Exercises
+## Check yourself
 
-The workflow in this chapter — question → structure → distributions → segmentation → story — is exactly the workflow to apply at the start of your midterm project. This section bridges the two: it connects the EDA framework to your project and gives you a structured exercise to begin putting it into practice.
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-**Connecting to your project**
+::: {.check-yourself}
+1. You're handed a new dataset and a question. What comes first?
 
-This week's lab is where you will draft your midterm project proposals, and you'll pick one to submit for homework. Before you do, work through these questions honestly:
+   - [x] Checking rows, dates, blanks and odd values
+   - [ ] Making a chart of every column
+   - [ ] Joining every table you have
+   - [ ] Fitting a model to the question
 
-- **Have you written your question down?** If you opened a notebook and started plotting at random, stop and go back. One specific, well-formed question is worth more than ten exploratory charts without direction.
-- **Have you explored distributions before relationships?** Understanding each variable individually before asking how they relate prevents a whole class of errors that are hard to diagnose after the fact.
-- **Did the data surprise you?** The most valuable EDA insight is almost always the one you did not predict. If nothing has surprised you yet, you probably have not looked hard enough — or you have been confirming assumptions rather than testing them.
-- **Can you write a five-bullet findings summary?** If not, your EDA is still a collection of charts, not a completed analysis. Force yourself to write the story before you decide you're done.
+   Checks come before charts. They found a quantity of 89,638 on gasoline rows and a year with 53 Sundays, before any chart could mislead.
 
-**Exercise: Developing your own EDA questions**
+2. Your question is about households, but each row is a product bought. What do you do?
 
-::: {.callout}
-## Try This!
+   - [x] Group up to one row per household
+   - [ ] Average the product rows directly
+   - [ ] Drop all but one row per household
+   - [ ] Answer it at the product level
 
-Your midterm project will require you to conduct an EDA similar to the one in this chapter — but on a question and analytical angle of your own choosing. This exercise is about developing and sharpening that question.
+   Build the table at the level of the question: product rows into trips, trips into households. Then check the totals still match.
 
-**Step 1: Brainstorm questions.** Using the Complete Journey data, write down at least three distinct questions you could investigate. Each question should be specific enough to direct an analysis but open enough to allow discovery. Here are examples to spark your thinking:
+3. Spend per household has a mean of $1,861 and a median of $1,210. What does that tell you?
 
-- *Which product categories are most sensitive to promotional pricing — and does sensitivity vary by household income or size?*
-- *Do stores differ meaningfully in the types of shoppers they attract, and can store "profiles" be identified from basket and demographic data?*
-- *How does coupon usage vary across demographic segments, and do coupon-heavy shoppers actually spend more or simply pay less?*
-- *Are there day-of-week or time-of-year patterns in which product categories get purchased, and do those patterns differ across household types?*
+   - [x] A few big spenders pull the mean up
+   - [ ] Most households spend about $1,861
+   - [ ] The data has a calculation error
+   - [ ] Half the households spend over $1,861
 
-**Step 2: Evaluate your questions.** For each question you wrote, answer the following:
+   A mean well above the median means skewed data. The median is the typical household; the mean is pulled toward the long tail.
 
-1. What is the unit of analysis? (trip, household, store, product, day?)
-2. Which datasets and columns do you need?
-3. What would a clear finding look like — what would you expect to see, and what would surprise you?
+4. The 45–54 age group has the biggest total spend. What should you check before reporting it?
 
-**Step 3: Choose one and plan the analysis.** Pick the question you find most interesting or most relevant to your project. Write a brief (5–10 sentence) plan describing the datasets you would join, the aggregations you would build, the visualizations you would produce, and what story you hope to tell. Bring this plan to class — we will use it as the foundation for your project EDA checkpoint.
+   - [x] How many households are in each group
+   - [ ] Whether the total includes fuel
+   - [ ] Whether the ages are sorted
+   - [ ] Whether 45–54 shops more often
+
+   A total is the group's size times its average. 45–54 has 288 households, the most of any group; per household, 35–44 spends more.
+
+5. Only 801 of 2,469 households have demographics. What's the right next step?
+
+   - [x] Compare who has them with who doesn't
+   - [ ] Assume the 801 stand for everyone
+   - [ ] Fill the blanks with the most common values
+   - [ ] Leave the demographics out entirely
+
+   Counting by shopper type showed none of the light shoppers have demographics, so the 801 describe frequent shoppers.
+
+6. In AI in practice, what did counting coverage by segment show?
+
+   - [x] Its "everyone else" was an unusual slice
+   - [ ] The top 20% cutoff was wrong
+   - [ ] The join dropped some top households' spend
+   - [ ] The crosstab percentages didn't add up
+
+   71% of the top households had demographics, against 23% of the rest, so the comparison set the top 20% against the rest's most engaged quarter.
 :::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Each one starts from the tables built in the lesson: `transactions`, `demographics`, `products`, `trips`, `households` and `profiles`.
+
+1. **Check a column.** Run `.describe()` on `retail_disc`, the discount from the store's loyalty card. What are its smallest and largest values, and how many rows have a discount above 0?
+2. **Another level.** Build a `stores` table with one row per `store_id`, holding its number of trips (different `basket_id`s) and its total `sales_value`. Check that its spend adds up to the same total as `transactions`. How many stores have fewer than 10 trips?
+3. **One variable.** Describe `spend_per_trip` in `households`. Is it skewed, and which way?
+4. **Groups, counted.** Group `profiles` by `home_ownership` and show each group's `size` and mean `spend`. Which groups have fewer than 30 households, and how many households did the groupby leave out?
+5. **Who's missing.** In `households`, compare the median `spend_per_trip` of households with and without demographics. Is the gap as large as the gap in total `spend`?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+print(transactions['retail_disc'].describe().round(2))   # min 0.0, max 130.02
+print((transactions['retail_disc'] > 0).sum())             # 736,369 rows, about half
+```
+:::
+
+::: {.answer}
+```python
+stores = (
+    transactions
+    .groupby('store_id', as_index=False)
+    .agg(trips=('basket_id', 'nunique'), spend=('sales_value', 'sum'))
+)
+print(round(stores['spend'].sum(), 2))   # 4596039.58, the same as transactions
+print((stores['trips'] < 10).sum())      # 292 of the 457 stores
+```
+:::
+
+::: {.answer}
+```python
+households['spend_per_trip'].describe().round(2)
+# The mean ($31.86) is above the median ($27.30), so it's skewed to the right:
+# a few households fill very large baskets.
+```
+:::
+
+::: {.answer}
+```python
+print(profiles.groupby('home_ownership')['spend'].agg(['size', 'mean']).round(0))
+print(profiles['home_ownership'].isna().sum())   # 233 left out
+# Probable Homeowner and Probable Renter have 11 households each.
+```
+:::
+
+::: {.answer}
+```python
+print(households.groupby('has_demographics')['spend_per_trip'].median().round(2))
+print(households.groupby('has_demographics')['spend'].median().round(2))
+# Per trip: about $24.50 without demographics, $32.90 with. Total: about $711 against $2,635.
+# The gap per trip is much smaller: households with demographics mostly make more trips.
+```
+:::
+:::
+
+Once your checks work, hand a harder one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: how often do households shop?"}
+Ask your AI assistant for pandas code that finds, for each household, the median number of days between its trips, then counts how many households shop at least weekly (a median gap of 7 days or less). Give it the loading code and the column names. Run what it gives you, then check it:
+
+- [ ] Days between trips are measured between baskets, not rows: a trip with ten products is one visit.
+- [ ] Each household's trips are sorted by time before the gaps are taken.
+- [ ] 31 households made only one trip, so they have no gap and appear as blanks, not zeros.
+- [ ] A household whose median gap is exactly 7 days counts as weekly: 115 households sit on that boundary.
+- [ ] 1,679 households shop at least weekly. Using `< 7` instead of `<= 7` loses the 115 on the boundary.
+
+The rows are where this goes wrong. Taking gaps between rows gives every product after the first in a basket a gap of 0, which makes almost everyone look like a daily shopper. Ask the assistant how its code would treat a basket of ten products, then check the median gap for one household by hand.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+visits = (
+    transactions
+    .groupby(['household_id', 'basket_id'], as_index=False)
+    .agg(when=('transaction_timestamp', 'min'))
+    .sort_values(['household_id', 'when'])
+)
+visits['gap_days'] = visits.groupby('household_id')['when'].diff().dt.days
+median_gap = visits.groupby('household_id')['gap_days'].median()
+
+print(median_gap.isna().sum())    # 31 households with one trip
+print((median_gap <= 7).sum())    # 1,679 households shop at least weekly
+print((median_gap == 7).sum())    # 115 of them sit exactly on 7 days
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"EDA means making lots of charts and seeing what turns up."* It starts with a question that names a unit, a measure and a decision. Each chart in this lesson answered part of the marketing manager's question.
+- *"The code ran, so the table is right."* Check what the code built: the household table had to hold the same $4,596,039.58 as the transactions it came from.
+- *"The mean is the typical household."* In skewed data it isn't. The median household spent $1,210, against a mean of $1,861.
+- *"A group's average is a finding, whatever its size."* The 200–249K average rests on 5 households. Show the count beside every comparison, and flag groups under about 30.
+- *"The households with demographics stand for everyone."* None of the 345 light shoppers have demographics. Compare who's in a table with who isn't before you generalize from it.
+
+## Going deeper
+
+- **[Intro to Data Visualization with Pandas](data-viz-pandas.qmd)**: the quick charts an EDA is built from, and the total-versus-per-household trap.
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: turning an EDA chart into one for a slide, and the time zone question in full.
+- **[Summarizing Data](aggregating-data.qmd)**: `groupby`, `.agg()` and `size`, the tools behind every comparison here.
+- **[Relational Data](joining-data.qmd)**: inner and left joins, and why an inner join can quietly shrink your data.
+- **[R for Data Science: Exploratory data analysis](https://r4ds.hadley.nz/EDA.html)**: Hadley Wickham's chapter on EDA as a cycle of questions; the code is R, but the thinking carries over.
+- **John W. Tukey, *Exploratory Data Analysis* (1977)**: the book that named the field, for when you want the original.
+
+## Sources
+
+- [completejourney_py documentation](https://cunningjames.github.io/completejourney_py/): the tables and columns of the Complete Journey data, and `transaction_timestamp` described with no time zone, read 2026-12-02.
+- [pandas API reference: pandas.cut](https://pandas.pydata.org/docs/reference/api/pandas.cut.html) and [pandas.qcut](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html): bins that include their right edge by default, and equal-sized groups, read 2026-12-02.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
