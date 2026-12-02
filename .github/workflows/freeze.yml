@@ -1,0 +1,33 @@
+# Checks that every lesson's frozen results in _freeze/ match its current text.
+#
+# Publish site runs no code, so a lesson edited without re-rendering fails the
+# publish build after it's merged. This runs the same comparison on the PR, before
+# the merge. See scripts/check_freeze.py; `make check-freeze` runs it locally.
+name: Check frozen results
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.qmd"
+      - "_freeze/**"
+      - "scripts/check_freeze.py"
+      - ".github/workflows/freeze.yml"
+  pull_request:
+    paths:
+      - "**.qmd"
+      - "_freeze/**"
+      - "scripts/check_freeze.py"
+      - ".github/workflows/freeze.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare lessons with their frozen results
+        run: python3 scripts/check_freeze.py
