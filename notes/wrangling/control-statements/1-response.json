@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-02",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport numpy as np\nimport pandas as pd\n\ntransactions = pd.read_csv('data/transactions.csv')\n\nconditions = [\n    transactions['sales_value'] < 5,\n    transactions['sales_value'] <= 10,   # only reached if not already < 5\n]\nlabels = ['small', 'medium']\n\ntransactions['size'] = np.select(conditions, labels, default='large')\n\ntransactions['size'].value_counts()\n```\n\n**How it works**\n\n- `np.select` checks the conditions in order, and each row gets the label of the first condition that's true. A $3 row matches `< 5`, so it's `small`. A $7 row fails that but passes `<= 10`, so it's `medium`. Anything left over, meaning over $10, gets the `default` of `large`.\n- Putting `<= 10` second is what makes exactly $10.00 count as medium, and `< 5` first makes exactly $5.00 count as medium too.\n- I avoided `pd.cut` because its bins are closed on only one side. Either $5 or $10 would land in the wrong group, depending on which side you pick.\n\n**One gotcha with the column name**\n\nUse `transactions['size']` with brackets, not `transactions.size`. Every DataFrame already has a built-in `.size` attribute (the total number of cells), so the dot version returns that number instead of your column. Assigning with brackets works fine, but dot access to your new column won't.\n\n**Optional: show the groups in a sensible order**\n\n`value_counts()` sorts by count. To list them small → medium → large instead:\n\n```python\ntransactions['size'].value_counts().reindex(['small', 'medium', 'large'])\n```\n\nI haven't run this, since I don't have your `transactions.csv`. If the counts look off, check `transactions['sales_value'].isna().sum()`. Missing values fail both conditions, so they'd be labeled `large`."
+}
