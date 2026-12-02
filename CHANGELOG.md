@@ -8,7 +8,14 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **New Putting it together:** a payments team lead asks whether a month's card decline rate went over 12%. It loads `data/monthly_data/Month-01.csv`, computes the rate with a column mask (11.79%, checked against 6,430 declines in 54,535 rows), labels it `'alert'`, `'watch'` or `'ok'` with an `if`/`elif`/`else` chain (January is `watch`), then repeats the steps for February (12.01%, `alert`). Copying the steps for each month is the hand-off to Writing Your Own Functions. The coupon-share example is gone.
 - **Moved to More Control Flow:** the dictionary lookup section, `.get()` and `match`. The elif section links there instead. The truthy-values paragraph is cut, and `.apply()` is now named as a per-row tool that breaks the stage rule, with no promise that Functions teaches it.
 - **Practice:** the file-name task now builds a month's path and checks that month's decline rate (November, 12.13%), and a new "fix this code" task has a chain with its tests in the wrong order. The fee-lookup and `np.where()` discount tasks are cut. The recorded AI in practice is kept.
-- **Word count:** 2,990 → 2,702, with zero em dashes and zero voice flags.
+- **Word count:** 2,990 → 2,722, with zero em dashes and zero voice flags.
+
+## 2026-12-02: Stage 6 renamed to Automating repeated work
+
+- **Stage 6 is now "Automating repeated work"** (was "Writing efficient code", which suggested the lessons were about speed). The new intent: make decisions with `if`, wrap a check in a function, and loop it over many files. Renamed in `_quarto.yml`, `paths/wrangling/_metadata.yml`, both course pages, the control-flow cheat sheet and MIGRATION_PLAN.md.
+- **New order:** Conditional Statements, Writing Your Own Functions, Repeating Work with Loops, then two extensions, Functions Other People Can Use (`reusable-functions`) and More Control Flow (`more-control-flow`). Functions now comes before loops so the loop lesson can run `check_month` over every file. `iteration-statements` keeps its slug, so the old URL still works under the new title.
+- **Course pages** list the three core lessons in the new order, with week 6 objectives rewritten to match (`while` and type hints moved to the unassigned extensions). The extensions aren't course readings; they show on the path index from their front matter, as Method Chaining does.
+- **Links updated** in Data Structures, Importing Data, Manipulating Data and Method Chaining to the new titles. Method Chaining no longer says the functions lesson covers `lambda`. The cheat sheet's headings now link to the lesson that teaches each topic, including the two extensions, without section anchors the rewrites may not keep.
 
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
