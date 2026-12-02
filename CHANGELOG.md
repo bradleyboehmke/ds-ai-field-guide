@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 restructure: Repeating Work with Loops
+
+- **Renamed and narrowed** from Controlling Repetition with Iteration Statements (slug `iteration-statements` kept, so the old URL works). Now core lesson 3 of the stage, after Conditional Statements and Writing Your Own Functions, both listed as prerequisites. Four topic sections: `for` loops (running total, new list, the reset-inside-the-loop bug, with the simplified loop stepper only), collecting results (a list of dictionaries turned into a DataFrame), looping over files with `check_month()` and `.items()`, and reading comprehensions (one example, rewritten as the loop it stands for). `break`, `continue`, `while` and the second stepper (the one with the `if` controls) move to the More Control Flow extension, linked from Going deeper.
+- **Running example shared with the other two core lessons:** `check_month(path, threshold=12)` is redefined here so the lesson runs on its own. Putting it together loops it over all 11 monthly files: 698,159 rows, three months flagged (February, March, November). The trap: February, March and October all display 12.0, but October is 11.981 and not flagged, because the function compares before rounding.
+- **AI in practice** keeps the distinct-accounts recording unchanged.
+- **Practice is all data tasks,** including a "fix this code" task with a total reset inside the loop. Fibonacci, the random walk and the names list are gone. The AI challenge asks for declines "for every month of the year", where a `range(1, 13)` loop hits a `Month-12.csv` that doesn't exist.
+- **SVGs:** new `iteration-statements-collect.svg` (list of dictionaries to DataFrame); `iteration-statements-comprehension.svg` redrawn on the flagged-months example. The break/continue and while SVGs stay in `images/` for More Control Flow.
+- **Word count:** 2,088 → 2,800, with zero em dashes and zero voice flags.
+
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections: `for` loops (one pass per item, `range()`, the running-total accumulator and the reset-inside-the-loop bug, then what a loop can walk through: strings, dictionary keys, `.items()`, a DataFrame's column names), skipping and stopping with `continue` and `break`, list and dictionary comprehensions, and `while` loops (three heads in a row, infinite loops and a cap on passes). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Think About It callout, objectives list, three videos, `__iter__`/`next()` walkthrough, Summary and the five "Try it yourself" video exercises are gone; the `os.chdir("paths")` workaround and `glob` reads are replaced by `data/` paths that the notebook points at GitHub. Section anchors used by the control-flow cheat sheet are kept.
