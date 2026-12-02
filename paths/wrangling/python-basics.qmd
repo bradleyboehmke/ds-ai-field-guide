@@ -75,7 +75,7 @@ print(100 % 7)    # 2 days left over
 :::
 :::
 
-One surprise is worth mentioning early. Computers store most decimals as close approximations, so `0.1 + 0.1 + 0.1` isn't quite `0.3`. Every programming language does this. `round()` cleans up what you display:
+One surprise is worth meeting early. Computers store numbers in binary, base 2, and 0.1 has no exact binary form, the same way 1/3 has no exact decimal form (0.3333…, forever). So Python stores a very close approximation, and `0.1 + 0.1 + 0.1` isn't quite `0.3`. Every programming language does this. `round()` cleans up what you display:
 
 ```{python}
 #| label: float-imprecision
@@ -122,7 +122,7 @@ Slicing takes a start, a stop, and a step, as `text[start:stop:step]`, and any o
 <script src="widgets/string-slicer.js"></script>
 ```
 
-Booleans are just `True` and `False`, always capitalized. You'll rarely type them yourself: they mostly come from comparisons, later in this lesson.
+Booleans have only two values, `True` and `False`, always capitalized. You'll rarely type them yourself: they mostly come from comparisons, later in this lesson.
 
 When you're unsure of a value's type, ask with `type()`. To change it, use the function named after the type you want:
 
@@ -178,7 +178,7 @@ print("Your order total is " + str(42) + " dollars.")
 :::
 
 ::: {.callout-ai title="Using AI to read an error message"}
-Paste the code and the *full* error, and ask "explain this error and why my code caused it", not just "fix this". An explanation teaches you the rule. Colab's assistant may offer a fix right under the error; read what it changed before you accept it. Then check the fix keeps your meaning: for this error, an assistant might turn the text into a number instead of the number into text, and both versions run.
+Paste the code and the *full* error, and ask "explain this error and why my code caused it", not only "fix this". An explanation teaches you the rule. Colab's assistant may offer a fix right under the error; read what it changed before you accept it. Then check the fix keeps your meaning: for this error, an assistant might turn the text into a number instead of the number into text, and both versions run.
 :::
 
 ## Variables
@@ -187,7 +187,7 @@ A **variable** is a name that refers to a value. Think of it as a label you stic
 
 ![](images/python-basics-variables.svg){fig-alt="Left: x = 5 puts the label x on the value 5. Right: x = x + 1 works out 5 + 1 = 6 first, then moves the label x from 5 to the new value 6."}
 
-The `=` sign is the **assignment operator**. It doesn't mean "equals" the way it does in math. It's an instruction: work out the right side, then put the name on the left onto the result. That's why `x = x + 1` makes sense in Python even though it's false in algebra:
+The `=` sign is the **assignment operator**, and it's the first place Python and your math teacher disagree. It doesn't state that two sides are equal. It's an instruction: work out the right side, then put the name on the left onto the result. Read it as "gets", and `x = x + 1` stops looking like a typo:
 
 ```{python}
 #| label: reassignment
@@ -235,7 +235,7 @@ Variables earn their keep when a value appears more than once. Change a ticket p
 
 Try it below. The playground has already run `x = 5`. Click a line to run it, or type your own and press Enter. You'll see the line and its output, the way a notebook cell shows them, and a Variables panel with every name, its value and its type. The names the line changed are marked.
 
-Predict before each click. Does `y` change when you run `y = x`, then `x = x * 2`? Does `gpa + 1` work both before and after `gpa = "3.85"`? The last three lines each break a naming rule, so read the last line of each error. The playground runs simple lines like these. For anything else, it says to try your notebook.
+Predict before each click. Does `y` change when you run `y = x`, then `x = x * 2`? Does `gpa + 1` work both before and after `gpa = "3.85"`? The last three lines each break a naming rule, so read the last line of each error. The playground runs short lines like these. For anything else, it says to try your notebook.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/python-playground.css">
@@ -347,7 +347,7 @@ When a result lands exactly on a boundary, check which operator you used. That's
 
 Let's ask an AI assistant to write code for a real comparison, then check it before trusting it. The numbers come from the [Ames Housing data](../../resources/datasets.qmd#ames-housing), which you'll load properly in a later stage. The first two houses in the file are both in the North Ames neighborhood. House A sold for \$215,000 with 1,656 square feet of living area. House B sold for \$105,000 with 896 square feet. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
 
 **The task.** Here's the prompt, written the way a beginner might write it:
 
@@ -507,7 +507,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 Work these in the companion notebook. Write the code yourself rather than copying it from above.
 
 1. **Pizza math.** A 12-inch pizza costs \$8 and a 15-inch pizza costs \$12. Using the area of a circle, $A = \pi r^2$, with `3.14159` for $\pi$, store each pizza's cost per square inch in a variable. Then write one comparison that answers "Is the small pizza an equal or better deal?"
-2. **Guess, then run.** Predict what `"Python" + "Rocks"`, `"ha" * 5`, `"banana"[1]`, and `"banana"[::-1]` give. Run them to check. Then use a slice to get just `"ana"` from `"banana"`.
+2. **Guess, then run.** Predict what `"Python" + "Rocks"`, `"ha" * 5`, `"banana"[1]`, and `"banana"[::-1]` give. Run them to check. Then use a slice to get only `"ana"` from `"banana"`.
 3. **Type detective.** What types are `"True"` and `True`? Check with `type()`.
 4. **An event summary.** Your club's next event, "Python for Everyone", sold 56 tickets at \$10.50, with a \$600 goal. Store each value in a well-named variable, calculate total revenue, and print a summary like this:
 

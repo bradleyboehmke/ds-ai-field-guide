@@ -2,6 +2,12 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 1 in the author's voice
+
+- **Voice pass on all four stage 1 lessons.** Word counts compared with main: Introduction 1,420 → 1,457 (+2.6%), Setting Up 1,875 → 1,872 (−0.2%), Python Basics 2,239 → 2,249 (+0.4%), Working with an AI Assistant 3,138 → 3,186 (+1.5%).
+- **AI in practice follow-along paragraphs shortened** in Setting Up, Python Basics and Working with an AI Assistant, which paid for most of the additions.
+- **One banned word kept:** the "just" in Working with an AI Assistant's prompt, because the prompt is recorded as it was sent.
+
 ## 2026-12-01: Lessons are written in the author's voice
 
 - **STYLE_GUIDE.md's Voice section** now describes the author's voice: plain words with every technical term explained, field sayings translated into plain English, humor aimed at the situation, and never "easy" or "simple". "I" is allowed anywhere for the author's real experience (decisions 17–19).
