@@ -9,10 +9,13 @@ prerequisites:
     href: data-structures.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/libraries.ipynb"
+resources:
+  - widgets/run-order.js
+  - widgets/run-order.css
 ---
 
-::: {.callout-tip title="In short"}
-Much of the code you'll run on this path was written by someone else and shared as a module, a file of reusable code. Some modules come with Python, in the standard library, and you just `import` them. Thousands more, such as NumPy and pandas, are third-party packages you install once with `pip`, then import. Google Colab already has the common data science packages installed, so there you mostly just import. The catch is that "installed" always means installed in one place: code that works in Colab can fail on your laptop until you install the same packages there.
+::: {.callout-tip title="Objective"}
+By the end you can use code other people wrote, whether it comes with Python or has to be installed first, and tell from the error which of those two steps you missed. You can also explain why code that runs in Google Colab can fail on your own computer, and fix it.
 :::
 
 ## Where code comes from
@@ -134,6 +137,20 @@ from statistics import median
 print(median([3, 1, 4, 1, 5]))
 ```
 
+Each form creates exactly one name, and that name is the only way in:
+
+![](images/libraries-import-forms.svg){fig-alt="Three ways to import, and the one name each creates. import statistics creates the name statistics, so statistics.median(...) works and median(...) gives a NameError. import statistics as st creates only st, so st.median(...) works and statistics.median(...) gives a NameError. from statistics import median creates only median, so median(...) works and statistics.median(...) gives a NameError."}
+
+Try the three forms below. Pick an import for cell 1 and a way of calling `median` for cell 2, then run them. Before you run cell 2, predict whether it works. The panel lists the names the kernel knows, and marks whether it has the one cell 2 needs.
+
+```{=html}
+<link rel="stylesheet" href="widgets/run-order.css">
+<div class="run-order" data-mode="imports"></div>
+<script src="widgets/run-order.js"></script>
+```
+
+The last two presets are the ones that trip people up. After `import statistics as st`, the name `statistics` doesn't exist, and after `from statistics import median`, neither does the module's name. When you get a `NameError` on an import you're sure you ran, check which name it created.
+
 ::: {.notebook-only}
 **Your turn:** import `math` with the alias `m`, then use it to round `9.2` up to the next whole number with `ceil`.
 
@@ -174,7 +191,9 @@ random.seed(42)
 print(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))
 ```
 
-`random.randint(1, 6)` rolls a die. Run this cell again and you'll get `6 1 1` again, because the seed restarts the sequence.
+`random.randint(1, 6)` rolls a die. Run this cell again and you'll get `6 1 1` again, because the seed restarts the sequence. Without the seed, each run starts somewhere new:
+
+![](images/libraries-seed.svg){fig-alt="Rolling three dice with random.randint(1, 6), run twice each way. With random.seed(42) first, the first run gives 6, 1, 1 and the second run gives 6, 1, 1 again. With no seed, each run starts from a different number, so the rolls change from run to run; for example 3, 5, 2 and then 4, 4, 6."}
 
 ::: {.notebook-only}
 **Try it:** delete the `random.seed(42)` line and run the cell a few times. Then put it back.
@@ -216,6 +235,8 @@ import janitor
 
 The last line says `No module named 'janitor'`. Python looked everywhere it keeps packages and didn't find one by that name. Compare that with the `NameError` above: a `NameError` means you forgot to import, and a `ModuleNotFoundError` means there's nothing to import yet (or the name is misspelled).
 
+![](images/libraries-errors.svg){fig-alt="Two errors that are easy to mix up. In the middle, two boxes: installed in this environment, which holds statistics from the standard library plus numpy, pandas and seaborn, but not janitor; and imported in this session, which is empty. Left, statistics.mean([2, 4, 9]): statistics is installed but not imported, so Python raises NameError: name 'statistics' is not defined, and the fix is import statistics. Right, import janitor: janitor isn't installed, so Python raises ModuleNotFoundError: No module named 'janitor', and the fix is %pip install pyjanitor."}
+
 You install a package with **pip**, Python's package installer. In a terminal on your own computer, it looks like this:
 
 ```bash
@@ -231,6 +252,14 @@ In a notebook cell, in Colab or Jupyter, put `%` in front, so it installs into t
 You may also see `!pip install` in older notebooks. It usually works too.
 
 **Installing and importing are two different steps.** Installing downloads the package once, onto one computer. Importing loads it into your session, every time you start one. You install a package once, then import it in every notebook that uses it.
+
+Try the two steps below, on a laptop with a plain Python install. The panels show what's installed on this computer and what this session has imported. Predict which imports fail before you run them, then install pyjanitor and try again.
+
+```{=html}
+<div class="run-order" data-mode="install" data-env="laptop"></div>
+```
+
+Notice that `import seaborn` fails here too: on a plain install, every third-party package needs installing first. The installer's messages are long, so the widget describes them instead of printing them.
 
 One trap: the name you install isn't always the name you import. The pyjanitor package is installed as `pyjanitor` but imported as `janitor`. The machine learning package is installed as `scikit-learn` and imported as `sklearn`. When an import fails, the package's page on [pypi.org](https://pypi.org) shows both names.
 
@@ -268,7 +297,17 @@ Where you install a package matters as much as whether you install it. The Pytho
 
 **Your own computer starts with less.** A plain Python install has the built-ins and the standard library, and that's all. Every third-party package, even pandas, needs a `pip install` there first. Once installed, it stays installed. [Anaconda](../../resources/setup/anaconda.qmd) is the exception: it installs Python with most data science packages already included, much like Colab.
 
-This is why the same notebook can work in Colab and fail on your laptop. Nothing is wrong with the code. The laptop's environment is missing a package that Colab's had. [Setting Up Your Python Environment](preparing-for-code.qmd#where-your-code-runs) compares the three places this path runs code.
+This is why the same notebook can work in Colab and fail on your laptop. Nothing is wrong with the code. The laptop's environment is missing a package that Colab's had:
+
+![](images/libraries-environments.svg){fig-alt="The same cell, import seaborn as sns, in two environments. In Colab, the environment has more than 600 packages installed, including numpy, pandas, matplotlib, seaborn and scikit-learn, so the import works. On a laptop with plain Python, the environment has only the built-ins and the standard library, so the import fails with ModuleNotFoundError: No module named 'seaborn' until you pip install seaborn there. Below: Colab's installs go away with the machine when a new session starts; a laptop's stay."}
+
+The same widget, now starting in Colab. Switch between Colab and the laptop, and try the last preset in each: install pyjanitor, import it, then come back the next day. Predict where `import janitor` still works.
+
+```{=html}
+<div class="run-order" data-mode="install" data-env="colab"></div>
+```
+
+In Colab, tomorrow's session starts on a fresh machine, so pyjanitor is gone and the import fails again. On the laptop, it stays installed. That's why Colab notebooks keep their install cells at the top. [Setting Up Your Python Environment](preparing-for-code.qmd#where-your-code-runs) compares the three places this path runs code.
 
 ::: {.notebook-only}
 Colab comes with more than 600 packages installed, including numpy, pandas, matplotlib, seaborn and scikit-learn, so you can import them with no install step. Not everything is there: `completejourney_py`, which later lessons use, needs `%pip install completejourney_py` first. Installs vanish when Colab gives you a fresh session, so keep install cells at the top of the notebook. On your own computer, a plain Python install has only the built-ins and the standard library, so you `pip install` each third-party package once.

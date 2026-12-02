@@ -1,7 +1,9 @@
 // Subsetting explorer, for the Subsetting Data lesson.
 //
 // Markup: <div class="subset-explorer" data-set="columns"></div>
-//   data-set picks the preset buttons: columns, filter, rows or both.
+//   data-set picks the preset buttons: columns, filter, rows, both or assign.
+//   "single" is a one-column filter builder instead. "assign" runs an
+//   assignment on a fresh planes8 and shows planes8 before and after.
 //
 // Shows planes8 (rows 2931 to 2938 of planes.csv, five of its columns) as a
 // table. The learner clicks a preset or types one line of pandas and runs it.
@@ -15,7 +17,10 @@
 // .loc[rows, columns] and .iloc[rows, columns] with a label or position, a
 // slice, a list or a condition. Anything else gets a note to try it in the
 // notebook. evaluate() is exported and tested against real pandas in
-// tests/widgets/subset-explorer.test.js.
+// tests/widgets/subset-explorer.test.js. assign() covers the assignments the
+// lesson's last section teaches: .loc[...] = value, .iloc[...] = value, a whole
+// column, and the chained planes8[condition]['column'] = value, with pandas
+// 2.3's SettingWithCopyWarning. It's tested in tests/widgets/subset-assign.test.js.
 (function () {
   const COLUMNS = ["tailnum", "year", "manufacturer", "engines", "seats"];
   const DTYPES = { tailnum: "object", year: "float64", manufacturer: "object", engines: "int64", seats: "int64" };
@@ -44,6 +49,11 @@
            "planes8.loc[planes8['year'] > 2000, 'tailnum']", "planes8.loc[2931, 'year']",
            "planes8.loc[2931:2932, ['tailnum', 'seats']]", "planes8.iloc[0:3, [0, 4]]",
            "planes8.loc[:, 'tailnum':'manufacturer']", "planes8.iloc[0:3, 'year']"],
+    assign: ["planes8[planes8['manufacturer'] == 'BOEING']['seats'] = 150",
+             "planes8.loc[planes8['manufacturer'] == 'BOEING', 'seats'] = 150",
+             "planes8.loc[2932, 'seats'] = 150", "planes8.iloc[1, 4] = 150",
+             "planes8.loc[planes8['manufacturer'] == 'Boeing', 'seats'] = 150",
+             "planes8.loc[planes8['year'] < 1990, 'year'] = 1990"],
   };
   const PRESETS = [].concat(PRESET_SETS.columns, PRESET_SETS.filter, PRESET_SETS.rows, PRESET_SETS.both);
 
@@ -500,8 +510,100 @@
     return { mask: mask, filter: "planes8[" + mask + "]" };
   }
 
+  // ---------- assignment ----------
+  // The line's one "=", outside quotes and not part of ==, !=, <= or >=:
+  // [left, right], or null.
+  function splitAssignment(line) {
+    let quote = null, at = -1;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (quote) { if (c === quote) quote = null; continue; }
+      if (c === "'" || c === '"') { quote = c; continue; }
+      if (c !== "=") continue;
+      if (line[i + 1] === "=") { i++; continue; }
+      if ("=!<>".includes(line[i - 1])) continue;
+      if (at >= 0) return null;
+      at = i;
+    }
+    return at < 0 ? null : [line.slice(0, at), line.slice(at + 1)];
+  }
+  const isPlanes8 = function (n) { return n.k === "name" && n.v === "planes8"; };
+  const SWC = "SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame.";
+
+  // Which planes8 cells the left side points at, and whether it's chained:
+  // { rows, cols, chained }. Throws Unsupported or PandasError.
+  function assignTarget(lhs) {
+    if (lhs.k !== "sub") unsupported();
+    const obj = lhs.obj;
+    if (obj.k === "attr" && isPlanes8(obj.obj) && (obj.name === "loc" || obj.name === "iloc")) {
+      const f = frame(INDEX.slice(), COLUMNS.slice()), parts = lhs.parts;
+      if (parts.length > 2) unsupported();
+      const r = obj.name === "loc"
+        ? rowsAndColumns(function () { return locRows(f, parts[0]); },
+                         function () { return locCols(f, parts[1] || ALL); })
+        : rowsAndColumns(function () { return positions(f.rows, parts[0], false, false); },
+                         function () { return positions(f.cols, parts[1] || ALL, true, parts[0].k === "num"); });
+      return { rows: r[0].a, cols: r[1].a, chained: false };
+    }
+    if (lhs.parts.length !== 1 || lhs.parts[0].k !== "str") unsupported();
+    const col = lhs.parts[0].v;
+    if (!COLUMNS.includes(col)) unsupported();   // pandas would add a column
+    if (isPlanes8(obj)) return { rows: INDEX.slice(), cols: [col], chained: false };
+    // Chained: planes8[condition]['col'] or planes8.loc[condition]['col'].
+    // Other first steps (a slice, a label) can give a view, which isn't covered.
+    if (obj.k !== "sub" || obj.parts.length !== 1 || obj.parts[0].k === "slice") unsupported();
+    const base = obj.obj;
+    if (!(isPlanes8(base) || (base.k === "attr" && base.name === "loc" && isPlanes8(base.obj)))) unsupported();
+    const key = evalNode(obj.parts[0]);
+    if (!isMask(key)) unsupported();
+    return { rows: INDEX.filter(function (r, i) { return key.values[i]; }), cols: [col], chained: true };
+  }
+
+  // assign(line) -> { kind: "assign", warnings, after, target, changed, conditions }
+  //   or { kind: "unsupported" }. Each line runs on a fresh planes8.
+  //   warnings: what pandas 2.3 warns, as "Category: first line".
+  //   after: planes8's cells afterwards, row by row.
+  //   target: the planes8 rows and columns the left side points at.
+  //   changed: [label, column] for each cell whose value changed.
+  function assign(line) {
+    comparisonsMade = [];
+    let t, value;
+    try {
+      const sides = splitAssignment(line.trim());
+      if (!sides) unsupported();
+      const rhs = parse(sides[1].trim());
+      if (rhs.k !== "num" && rhs.k !== "str") unsupported();
+      value = rhs.v;
+      t = assignTarget(parse(sides[0].trim()));
+    } catch (e) {
+      // An error while finding the cells means pandas would add a row or column
+      // (or fail some other way): either way, not covered.
+      if (e instanceof Unsupported || e instanceof PandasError) return { kind: "unsupported" };
+      throw e;
+    }
+    const fits = t.cols.every(function (c) { return DTYPES[c] === "object" ? typeof value === "string" : typeof value === "number"; });
+    if (!fits) return { kind: "unsupported" };   // pandas would change the column's dtype
+    const after = DATA.map(function (row) { return row.slice(); });
+    const changed = [];
+    if (!t.chained) {
+      t.rows.forEach(function (r) {
+        t.cols.forEach(function (c) {
+          const i = INDEX.indexOf(r), j = COLUMNS.indexOf(c);
+          if (after[i][j] !== value) changed.push([r, c]);
+          after[i][j] = value;
+        });
+      });
+    }
+    // A chained filter that keeps some rows, but not none or all, is a copy
+    // pandas flags, so setting a value on it warns.
+    const warns = t.chained && t.rows.length > 0 && t.rows.length < INDEX.length;
+    return { kind: "assign", warnings: warns ? [SWC] : [], after: after, chained: t.chained,
+             target: { rows: t.rows, columns: t.cols }, changed: changed, conditions: comparisonsMade };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { evaluate: evaluate, PRESETS: PRESETS, INDEX: INDEX, buildFilter: buildFilter };
+    module.exports = { evaluate: evaluate, assign: assign, PRESETS: PRESETS, PRESET_SETS: PRESET_SETS,
+                       INDEX: INDEX, buildFilter: buildFilter };
     return;
   }
 
@@ -622,8 +724,88 @@
     render();
   }
 
+  // planes8 after an assignment: the cells that changed are marked green.
+  function tableAfter(after, changed) {
+    const t = el("table", "se-table");
+    const head = el("tr");
+    head.appendChild(el("th", "se-idx", ""));
+    COLUMNS.forEach(function (c) { head.appendChild(el("th", null, c)); });
+    t.appendChild(el("thead")).appendChild(head);
+    const body = t.appendChild(el("tbody"));
+    INDEX.forEach(function (r, i) {
+      const tr = body.appendChild(el("tr"));
+      tr.appendChild(el("th", "se-idx", String(r)));
+      COLUMNS.forEach(function (c, j) {
+        const v = after[i][j];
+        const td = el("td", typeof v === "number" ? "se-num" : null, DTYPES[c] === "float64" ? float64Text(v) : String(v));
+        if (changed.some(function (x) { return x[0] === r && x[1] === c; })) td.classList.add("se-changed");
+        tr.appendChild(td);
+      });
+    });
+    return t;
+  }
+
+  // Assignment: each line runs on a fresh planes8. Shows planes8 with the cells
+  // the line points at, the line and any warning, then planes8 afterwards.
+  function mountAssign(root) {
+    root.innerHTML = "";
+    root.appendChild(el("div", "se-label", "planes8 before: the cells the line points at light up"));
+    const source = root.appendChild(el("div", "se-scroll"));
+    const legend = root.appendChild(el("p", "se-legend"));
+    const buttons = root.appendChild(el("div", "se-buttons"));
+    buttons.appendChild(el("span", "se-label", "Try:"));
+    const form = root.appendChild(el("form", "se-form"));
+    const input = el("input", "se-input");
+    input.type = "text"; input.spellcheck = false; input.autocomplete = "off";
+    input.setAttribute("aria-label", "An assignment to run on planes8");
+    form.appendChild(input);
+    const run = form.appendChild(el("button", "se-run", "Run"));
+    run.type = "submit";
+    const out = root.appendChild(el("div", "se-out"));
+    out.setAttribute("aria-live", "polite");
+
+    function render(line) {
+      const r = line ? assign(line) : { kind: "none" };
+      source.innerHTML = ""; out.innerHTML = "";
+      const ok = r.kind === "assign";
+      source.appendChild(tableFor(INDEX, COLUMNS, ok ? r.target : null, ok ? r.conditions : []));
+      legend.textContent = ok && r.conditions.length ? "\u2713 meets the condition, \u2717 doesn't." : "";
+      if (r.kind === "none") {
+        out.appendChild(el("p", "se-note", "Pick a line above or type your own, then press Run. Each one starts from a fresh planes8. Predict whether planes8 changes first."));
+        return;
+      }
+      const head = out.appendChild(el("div", "se-in"));
+      head.appendChild(el("span", "se-label", "In:"));
+      head.appendChild(el("code", null, line));
+      if (!ok) {
+        out.appendChild(el("p", "se-note", "This explorer only runs assignments to cells planes8 already has, with a whole number for a number column or text in quotes for a text column. Try that line in the companion notebook."));
+        return;
+      }
+      if (r.warnings.length) {
+        out.appendChild(el("pre", "se-text se-warn",
+          "SettingWithCopyWarning: \nA value is trying to be set on a copy of a slice from a DataFrame.\nTry using .loc[row_indexer,col_indexer] = value instead"));
+      }
+      const n = r.changed.length;
+      let note = n ? plural(n, "cell", "cells") + " changed in planes8." : "Nothing in planes8 changed.";
+      if (r.chained) note += " The filter made a new DataFrame, the line changed that one, and it was thrown away.";
+      else if (!r.target.rows.length) note += " The condition matched no rows.";
+      else if (!n) note += " Those cells already held that value.";
+      out.appendChild(el("div", "se-type", "planes8 afterwards. " + note));
+      out.appendChild(el("div", "se-scroll")).appendChild(tableAfter(r.after, r.changed));
+    }
+
+    PRESET_SETS.assign.forEach(function (p) {
+      const b = buttons.appendChild(el("button", "se-try", p));
+      b.type = "button";
+      b.addEventListener("click", function () { input.value = p; render(p); });
+    });
+    form.addEventListener("submit", function (e) { e.preventDefault(); render(input.value.trim()); });
+    render("");
+  }
+
   function mount(root) {
     if (root.dataset.set === "single") return mountSingle(root);
+    if (root.dataset.set === "assign") return mountAssign(root);
     const presets = PRESET_SETS[root.dataset.set] || PRESETS;
     root.innerHTML = "";
     root.appendChild(el("div", "se-label", "planes8: rows 2931 to 2938 of planes, five of its columns"));

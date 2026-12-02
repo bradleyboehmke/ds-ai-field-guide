@@ -37,14 +37,20 @@ test-widgets:
 # and what pandas gives for the DataFrame and subsetting explorers.
 widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/python_reference.py tests/widgets/python-playground.cases.json > tests/widgets/python-playground.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/goal_reference.py tests/widgets/goal-checker.cases.json > tests/widgets/goal-checker.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/dataframe_reference.py tests/widgets/dataframe-explorer.cases.json > tests/widgets/dataframe-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/subset_reference.py tests/widgets/subset-explorer.cases.json > tests/widgets/subset-explorer.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/subset_assign_reference.py tests/widgets/subset-assign.cases.json > tests/widgets/subset-assign.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/import_paths_reference.py tests/widgets/import-paths.cases.json > tests/widgets/import-paths.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/import_dtypes_reference.py tests/widgets/import-dtypes.cases.json > tests/widgets/import-dtypes.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/import_sheets_reference.py tests/widgets/import-sheets.cases.json > tests/widgets/import-sheets.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/groupby_reference.py tests/widgets/groupby-explorer.cases.json > tests/widgets/groupby-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/summary_reference.py tests/widgets/summary-explorer.cases.json > tests/widgets/summary-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/chain_reference.py tests/widgets/chain-stepper.cases.json > tests/widgets/chain-stepper.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/missing_reference.py tests/widgets/missing-explorer.cases.json > tests/widgets/missing-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/column_reference.py tests/widgets/column-explorer.cases.json > tests/widgets/column-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/join_reference.py tests/widgets/join-explorer.cases.json > tests/widgets/join-explorer.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/run_order_reference.py tests/widgets/run-order.cases.json > tests/widgets/run-order.expected.json
 
 preview:
 	quarto preview

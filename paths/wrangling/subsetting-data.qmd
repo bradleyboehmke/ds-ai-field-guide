@@ -14,8 +14,8 @@ resources:
   - widgets/subset-explorer.css
 ---
 
-::: {.callout-tip title="In short"}
-Subsetting means keeping only the part of a DataFrame you need: some of its columns, some of its rows, or both. Square brackets select columns by name. A condition such as `planes['year'] > 2000` gives one `True` or `False` per row, and putting it in brackets keeps the `True` rows. `.loc` picks rows and columns by their labels, and `.iloc` by their positions. The catch is that a filter that matches nothing doesn't raise an error: it quietly gives you an empty table, so check how many rows you got.
+::: {.callout-tip title="Objective"}
+By the end you can keep only the part of a table you need: some of its columns by name, the rows that meet a condition, rows by their label or their position, or all of these at once, and change values in just those rows so the change sticks. You'll also know that a filter that matches nothing, or skips rows with a missing value, gives no error, and how to check the row count before you trust the result.
 :::
 
 Prefer video? This walkthrough covers selecting columns and filtering rows.
@@ -319,9 +319,30 @@ planes.loc[wrong_seats, 'seats']
 
 This lesson ran on pandas 2.3. pandas 3.0, released in January 2026, makes chained assignment never work at all, shows a `ChainedAssignmentError` warning instead, and drops `SettingWithCopyWarning`. Whichever version you have, the fix is the same: to change values in a subset, use `.loc[rows, column] = value`.
 
+Here are the two lines side by side:
+
+![](images/subsetting-data-chained.svg){fig-alt="Left, chained assignment: planes[wrong_seats]['seats'] = 60. The first brackets, planes[wrong_seats], build a new table holding only plane N10156. The second brackets set its seats to 60, in that new table, which is then thrown away, so planes still says 55. Right: planes.loc[wrong_seats, 'seats'] = 60 does it in one step, on planes itself, so planes now says 60."}
+
+Try both in the explorer. Each line runs on a fresh copy of `planes8`: the cells the line points at light up, and below it you see `planes8` afterwards, with the cells that changed in green. Before each one, predict whether `planes8` changes. The first two buttons are the same change written both ways. The fifth matches nothing, so it changes nothing, with no error.
+
+```{=html}
+<div class="subset-explorer" data-set="assign"></div>
+```
+
+The explorer shows pandas 2.3's warning. It only runs assignments to cells `planes8` already has; give `.loc` a label that isn't there and pandas adds a new row, which you can try in the notebook.
+
 ## Putting it together
 
-Let's answer one question with everything above: which Embraer planes were built in 2004 or later? Keep their tail number, model and year, and count them:
+Say a company that maintains Embraer regional jets asks: **how many of the Embraer planes flying out of New York were built in 2004 or later, and which ones?** It's pricing a service contract for the newer models and wants to know how many planes the contract could cover, and their tail numbers to contact the airlines.
+
+Start from the raw file, the way you would on a new question. That also undoes the seat count changed above:
+
+```{python}
+#| label: together-load
+planes = pd.read_csv('data/planes.csv')
+```
+
+The question has two parts, the maker and the year, so it's two conditions joined with `&`. The company wants tail numbers and models, so select those, plus the year to see that the filter worked, and count the rows:
 
 ```{python}
 #| label: together
@@ -348,6 +369,8 @@ embraer['year'].isna().sum()
 ```
 
 128 + 165 + 6 = 299, and every plane is accounted for. A filter on a column with missing values silently leaves those rows out of every group, so when two counts that should add up don't, look for `NaN`.
+
+So the answer for the company: 128 of the 299 Embraer planes flying out of New York, about 43%, were built in 2004 or later, and `result` lists their tail numbers and models. The caveat to pass on is the six planes with no year. They could be old or new, so the contract could cover anywhere from 128 to 134 planes; look up those six before quoting a final number.
 
 ::: {.notebook-only}
 **Try it:** change `'EMBRAER'` to `'BOEING'` in all three cells. Do the counts still add up?

@@ -1,9 +1,14 @@
-// Python playground, for the Data Structures lesson.
+// Python playground, for the Python Basics and Data Structures lessons.
 //
 // Markup:
 //   <div class="python-playground"
 //        data-setup="temps = [79, 83, 81, 89, 78]"
-//        data-try="len(temps)|sum(temps)|temps[0]|temps.append(85)"></div>
+//        data-try="len(temps)|sum(temps)|temps[0]|temps.append(85)"
+//        data-show="vars"></div>
+//
+// data-show="vars" (optional) adds a Variables panel: every name, its value and
+// its type, with the names the last line changed marked. Python Basics uses it
+// to show variables as labels that move.
 //
 // The setup line runs first, as if it were an earlier notebook cell. The learner
 // then types one line of Python, or clicks a "Try" button to fill one in, and runs
@@ -391,7 +396,14 @@
       const m = re.exec(src);
       if (!m) throw err("SyntaxError", "invalid syntax");
       i = re.lastIndex;
-      if (m[1]) toks.push({ k: "num", v: m[1].indexOf(".") >= 0 ? new Float(parseFloat(m[1])) : parseInt(m[1], 10) });
+      if (m[1]) {
+        // A number run into a name, like 2nd_price, is an "invalid decimal literal".
+        // 1e5, 2j and 0x1f are real numbers this playground doesn't handle.
+        const after = src.charAt(i);
+        if (/[eEjJxXoObB]/.test(after)) throw new Unsupported("That kind of number isn't in this playground.");
+        if (/[A-Za-z_]/.test(after)) throw err("SyntaxError", "invalid decimal literal");
+        toks.push({ k: "num", v: m[1].indexOf(".") >= 0 ? new Float(parseFloat(m[1])) : parseInt(m[1], 10) });
+      }
       else if (m[2]) {
         const q = m[2][0];
         toks.push({ k: "str", v: m[2].slice(1, -1).replace(/\\(.)/g, function (_, c) { return c === "n" ? "\n" : c === "t" ? "\t" : c; }) });
@@ -552,7 +564,12 @@
       if (k === "=") {
         next();
         const targets = left.n === "tuple" ? left.items : [left];
-        targets.forEach(function (tg) { if (tg.n !== "name" && tg.n !== "index") throw err("SyntaxError", "cannot assign to " + (tg.n === "call" || tg.n === "method" ? "function call" : "expression") + " here. Maybe you meant '==' instead of '='?"); });
+        targets.forEach(function (tg) {
+          if (tg.n === "name" || tg.n === "index") return;
+          if (tg.n === "const" && (tg.v === null || typeof tg.v === "boolean")) throw err("SyntaxError", "cannot assign to " + repr(tg.v));
+          const what = tg.n === "call" || tg.n === "method" ? "function call" : tg.n === "const" ? "literal" : "expression";
+          throw err("SyntaxError", "cannot assign to " + what + " here. Maybe you meant '==' instead of '='?");
+        });
         if (peek().k === "end") throw err("SyntaxError", "invalid syntax");
         stmt = { n: "assign", target: left, value: exprList() };
       } else if (["+=", "-=", "*=", "/=", "//="].indexOf(k) >= 0) {
@@ -658,14 +675,14 @@
   }
 
   // Runs the setup lines, then each line in order. Returns each line's result
-  // plus the variables' reprs afterwards.
+  // plus the variables' reprs and type names afterwards.
   function run(setup, lines) {
     const env = {};
     setup.forEach(function (l) { exec(l, env); });
     const results = lines.map(function (l) { return exec(l, env); });
-    const vars = {};
-    Object.keys(env).forEach(function (k) { vars[k] = repr(env[k]); });
-    return { results: results, vars: vars };
+    const vars = {}, types = {};
+    Object.keys(env).forEach(function (k) { vars[k] = repr(env[k]); types[k] = typeName(env[k]); });
+    return { results: results, vars: vars, types: types };
   }
 
   // ---------- widget ----------
@@ -710,6 +727,32 @@
     form.append(prompt, input, runBtn, resetBtn);
     const log = el("div", "pp-log");
     log.setAttribute("aria-live", "polite");
+    const showVars = root.dataset.show === "vars";
+    const panel = el("div", "pp-vars");
+
+    // The Variables panel: one row per name, marking the ones `changed` lists.
+    function drawVars(changed, label) {
+      panel.textContent = "";
+      const head = el("div", "pp-vars-head");
+      head.append(el("span", "pp-label", "Variables"));
+      if (label) head.append(el("span", "pp-vars-key", label));
+      panel.append(head);
+      const names = Object.keys(env);
+      if (!names.length) { panel.append(el("p", "pp-empty", "No variables.")); return; }
+      const table = el("table", "pp-vars-table");
+      const hr = el("tr");
+      ["name", "value", "type"].forEach(function (h) { hr.append(el("th", null, h)); });
+      table.append(hr);
+      names.forEach(function (k) {
+        const row = el("tr", changed.indexOf(k) >= 0 ? "pp-changed" : null);
+        const name = el("td"); name.append(el("code", "pp-name", k));
+        const value = el("td"); value.append(el("code", null, repr(env[k])));
+        const type = el("td"); type.append(el("code", "pp-type", typeName(env[k])));
+        row.append(name, value, type);
+        table.append(row);
+      });
+      panel.append(table);
+    }
 
     function reset() {
       env = {};
@@ -717,6 +760,7 @@
       count = 0;
       log.textContent = "";
       log.append(el("p", "pp-empty", "Nothing run yet. Pick a line above or type your own."));
+      if (showVars) drawVars([], "");
     }
 
     function runLine(line) {
@@ -749,6 +793,7 @@
       });
       if (!r.prints.length && r.value === null && !r.error && !r.unsupported && !changed.length && !removed.length) entry.append(el("p", "pp-state", "No output."));
       log.append(entry);
+      if (showVars) drawVars(changed, changed.length ? "marked: changed by In [" + count + "]" : "In [" + count + "] changed nothing");
       while (log.children.length > 8) log.removeChild(log.firstChild);
       log.scrollTop = log.scrollHeight;
     }
@@ -762,7 +807,8 @@
     form.addEventListener("submit", function (e) { e.preventDefault(); runLine(input.value); input.select(); });
     resetBtn.addEventListener("click", function () { reset(); input.value = ""; });
 
-    root.append(head, buttons, form, log);
+    if (showVars) root.append(head, panel, buttons, form, log);
+    else root.append(head, buttons, form, log);
     reset();
   }
 

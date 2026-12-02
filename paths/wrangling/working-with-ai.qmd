@@ -9,10 +9,13 @@ prerequisites:
     href: python-basics.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/working-with-ai.ipynb"
+resources:
+  - widgets/goal-checker.js
+  - widgets/goal-checker.css
 ---
 
-::: {.callout-tip title="In short"}
-An AI assistant writes text and code by predicting what's likely to come next, based on patterns in what it has seen. That makes it fast at explaining errors, drafting code and teaching new syntax, and it means it doesn't know your data, your question or whether its answer is right. Two habits make it safe to use: keep work data in your organization's approved AI tool, never a public one, and check every piece of code it writes: run it start to finish, then compare its answer with one you reached another way. You'll use an assistant throughout this path. It can only speed up work you're able to check, so the checking skills come first.
+::: {.callout-tip title="Objective"}
+By the end you can decide which data is safe to share with which AI tool, and check an assistant's code before you trust it: run it from the top, test it on cases you can work out by hand, the edge case included, and compare its answer with one you reach another way. You'll also know why code that runs and prints a believable number can still answer a different question from yours.
 :::
 
 ## What an assistant is good at
@@ -106,6 +109,16 @@ assert goal_met, "revenue of exactly 600 should meet the goal"
 ```
 
 Read the last line of the error: it's your own message, telling you which check failed. Changing `>` to `>=` makes it pass.
+
+An `assert` only catches a mistake if you test the right input. Try it below. The assistant's line uses `>`, and the rule is that meeting the goal exactly counts. Pick a number of attendees, work out by hand whether that meets the goal, and the widget writes the `assert` and shows what Python prints. Predict first: does a test with 60 attendees catch the `>`? Which number does?
+
+```{=html}
+<link rel="stylesheet" href="widgets/goal-checker.css">
+<div class="goal-checker" data-mode="assert" data-attendees="60" data-price="12.50" data-goal="600" data-op=">"></div>
+<script src="widgets/goal-checker.js"></script>
+```
+
+Only 48 attendees, exactly \$600, catches it: every other total gets the same answer from `>` and `>=`. That's why the edge case is the test worth writing.
 
 Leave your `assert` lines in the notebook. Every time you rerun it, every check runs again, so a change that breaks something stops you right away. That's evaluation you can repeat, and it's how professional programmers test their code.
 

@@ -21,5 +21,7 @@ cases.forEach((c, ci) => {
       );
     });
     assert.deepEqual(got.vars, expected[ci].vars, "variables afterwards");
+    // The variables panel (data-show="vars") shows each variable's type.
+    assert.deepEqual(got.types, expected[ci].types, "variable types afterwards");
   });
 });

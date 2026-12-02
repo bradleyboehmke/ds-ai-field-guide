@@ -2,6 +2,28 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-01: Stages 1–3 brought up to the stage 4 rules
+
+- **Every stage 1–3 lesson opens with an Objective** instead of In short, naming tasks rather than functions and the risk each lesson teaches.
+- **Illustrations and widgets, section by section** (decision 15), extending existing widgets with modes where they could:
+  - **Python Basics:** a Python playground for Variables.
+  - **Working with an AI Assistant:** the goal checker gets an `assert` mode, where 48 attendees catches the assistant's `>`.
+  - **Jupyter Notebooks:** run-order gets a display mode (which lines show output), plus SVGs of run order and of `%%writefile`.
+  - **Data Structures:** SVGs of tuple unpacking and of a list of dictionaries as a table, and a playground for the nested structure.
+  - **Packages, Libraries, and Modules:** SVGs of the import forms, a seed, `NameError` versus `ModuleNotFoundError`, and Colab versus a laptop. Run-order gets import and install modes.
+  - **Importing Data:** a new **import explorer** (`widgets/import-explorer.js`) with paths, dtypes and sheets modes, and SVGs of a raw versus page URL and of a workbook's sheets.
+  - **Subsetting Data:** an SVG of chained assignment versus `.loc`, and an assign mode in the subsetting explorer that shows pandas' real `SettingWithCopyWarning`.
+  - **No additions:** Introduction and Setting up, which are conceptual, and DataFrames, which was already covered.
+- **Putting it together answers a business question** (decision 16), with every number checked against the data:
+  - **Python Basics:** does a club's event reach the activities office's $600 match? Yes, at exactly $600, and one refund loses it.
+  - **Data Structures:** what range should an agent quote for a 3-bed in North Ames? $122,500 to $180,000, median $148,000, from only 7 sales.
+  - **DataFrames:** a relocation firm asks what to budget for a house in Ames: A median of $160,000, from 2006–2010 sales.
+  - **Subsetting Data:** how many Embraer planes were built in 2004 or later? 128 of 299, or up to 134, since 6 have no year.
+  - **Importing Data** gains one: how many households have demographics, and is home ownership known? 801, and ownership is known for 568, with the 233 blanks unknown rather than renters.
+  - **Lessons without one:** the stage 1 and 2 lessons with no data still have none.
+- **Phones:** long words and URLs in lesson text wrap, so Working with an AI Assistant no longer scrolls sideways. All 14 wrangling lessons fit at 375px.
+- **Style guide:** Python Basics' widget count is updated, and decision 14 now covers every lesson.
+
 ## 2026-12-01: Lessons open with an Objective
 
 - **The In short callout becomes Objective:** one or two sentences starting "By the end you can", naming the tasks a reader can do after the lesson rather than the functions it teaches, with at least one part naming the risk or judgement it teaches. `STYLE_GUIDE.md` (The opening, the callout table, decision 14), the lesson template and the README describe it.
