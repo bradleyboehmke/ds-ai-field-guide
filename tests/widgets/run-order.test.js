@@ -50,3 +50,75 @@ test("a failed cell still uses up an execution count", () => {
   assert.equal(s.cells[1].count, 3);
   assert.equal(s.cells[1].output, "66.67");
 });
+
+// The display, imports and install modes, against real Python and IPython.
+// run-order.cases.json holds the cells; run-order.expected.json holds what
+// run_order_reference.py recorded for them (`make widget-fixtures`).
+const cases = require("./run-order.cases.json");
+const expected = require("./run-order.expected.json");
+
+cases.forEach((c, ci) => {
+  if (c.kind !== "display") return;
+  test(`display: ${JSON.stringify(c.choices)}`, () => {
+    const got = W.displayCell(c.choices);
+    assert.equal(got.source, c.source);
+    assert.deepEqual({ prints: got.prints, value: got.value }, expected[ci]);
+  });
+});
+
+function runImports(cells) {
+  let s = W.importKernel();
+  const results = cells.map((src) => {
+    const r = W.importStep(s, src);
+    s = r.state;
+    return { value: r.value, error: r.error };
+  });
+  return { results, names: s.names.map((n) => n[0]) };
+}
+
+cases.forEach((c, ci) => {
+  if (c.kind !== "imports") return;
+  test(`imports: ${c.cells.join(" ; ")}`, () => {
+    assert.deepEqual(runImports(c.cells), expected[ci]);
+  });
+});
+
+cases.forEach((c, ci) => {
+  if (c.kind !== "plain") return;
+  test(`install, on a laptop: ${c.source}`, () => {
+    const r = W.importStep(W.importKernel(W.ENVS.laptop.installed), c.source);
+    assert.equal(r.error, expected[ci].error);
+  });
+});
+
+test("after %pip install pyjanitor, import janitor works in the same session", () => {
+  let s = W.importKernel(W.ENVS.laptop.installed);
+  assert.match(W.importStep(s, "import janitor").error, /No module named 'janitor'/);
+  s = W.importStep(s, "%pip install pyjanitor").state;
+  const r = W.importStep(s, "import janitor");
+  assert.equal(r.error, null);
+  assert.deepEqual(r.state.names.map((n) => n[0]), ["janitor"]);
+});
+
+test("restarting the kernel keeps installs but forgets imports", () => {
+  let s = W.importKernel(W.ENVS.laptop.installed);
+  s = W.importStep(s, "%pip install pyjanitor").state;
+  s = W.importStep(s, "import janitor").state;
+  s = W.nextSession(s, "laptop");
+  assert.deepEqual(s.names, []);
+  assert.equal(W.importStep(s, "import janitor").error, null);
+});
+
+test("a new Colab session starts on a fresh machine, so installs are gone", () => {
+  let s = W.importKernel(W.ENVS.colab.installed);
+  s = W.importStep(s, "%pip install pyjanitor").state;
+  s = W.nextSession(s, "colab");
+  assert.match(W.importStep(s, "import janitor").error, /No module named 'janitor'/);
+  assert.equal(W.importStep(s, "import seaborn as sns").error, null);
+});
+
+test("every line the imports and install widgets offer is one the reference ran", () => {
+  const ran = new Set(cases.flatMap((c) => c.cells || [c.source]));
+  [...W.IMPORT_OPTIONS, ...W.CALL_OPTIONS, ...W.INSTALL_CELLS.filter((l) => !l.startsWith("%"))]
+    .forEach((line) => assert.ok(ran.has(line), line));
+});

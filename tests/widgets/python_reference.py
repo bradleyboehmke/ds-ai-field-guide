@@ -5,7 +5,7 @@ Usage: python tests/widgets/python_reference.py tests/widgets/python-playground.
 For each case, runs the setup lines, then each line the way a notebook cell would:
 an expression shows its repr (nothing for None), print() output is captured, and an
 exception becomes "Type: message". Writes JSON to stdout: per case, each line's
-result and the reprs of the variables afterwards. `make widget-fixtures` saves it
+result, and the reprs and type names of the variables afterwards. `make widget-fixtures` saves it
 as python-playground.expected.json.
 """
 import contextlib
@@ -43,5 +43,6 @@ for case in cases:
             error = type(e).__name__ + ": " + msg
         lines.append({"prints": buf.getvalue().splitlines(), "value": value, "error": error})
     variables = {k: repr(v) for k, v in env.items() if k != "__builtins__"}
-    results.append({"results": lines, "vars": variables})
+    types = {k: type(v).__name__ for k, v in env.items() if k != "__builtins__"}
+    results.append({"results": lines, "vars": variables, "types": types})
 json.dump(results, sys.stdout, indent=1)
