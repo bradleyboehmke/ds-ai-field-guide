@@ -9,6 +9,7 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **AI in practice** asks for a loop that stops at the first month over 12%. The recorded code is right (February, 12.008%) but prints "12.0%" next to "over 12%"; asked to make the printout consistent, the follow-up rounds before comparing and stops at November. The lesson keeps the unrounded comparison. Recordings are in `notes/wrangling/more-control-flow/`.
 - **Three SVG illustrations** (`continue` versus `break` over the 11 months, the guarded `while` cycle, three ways a missing key behaves) and the existing loop stepper. No widget change.
 - **Word count:** 2,043 prose words, zero em dashes and zero voice flags.
+
 ## 2026-12-02: Stage 6 restructure: Functions Other People Can Use (new extension)
 
 - **New extension lesson of Writing Your Own Functions** (`paths/wrangling/reusable-functions.qmd`, `tier: extension`, `courses: []`), holding the material #48 moves out of the core functions lesson. It builds on `check_month(path, threshold=12)` in three topic sections: type hints, a NumPy docstring and `help()` (hints aren't checked, so `threshold=0.12` flags January at 11.8%), `raise ValueError` with a message that names the bad value, and `try`/`except FileNotFoundError` in a loop over the 11 monthly files with one mistyped path, so ten months are checked, the skipped path is reported, and Feb, Mar and Nov are still flagged. Why to name the error rather than use a bare `except:` closes the section.
