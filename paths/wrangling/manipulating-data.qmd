@@ -43,7 +43,7 @@ Look at a few of the names:
 ames.columns[:8]
 ```
 
-Names like `'MS SubClass'` have capitals and spaces. They work in brackets, but they're easy to mistype, and a space means you can never use the shorter `ames.MS SubClass` form.
+Names like `'MS SubClass'` have capitals and spaces. They work in brackets, but they get mistyped all the time, and a space means you can never use the shorter `ames.MS SubClass` form.
 
 To rename one or two columns, pass `.rename()` a dictionary from old names to new names, with `columns=` in front:
 
@@ -59,7 +59,7 @@ That printed `price`. Now look at `ames` itself:
 ames.columns[-3:]
 ```
 
-It still says `SalePrice`. `.rename()` built a new DataFrame with the new name and gave it back, but nothing kept it, and `ames` still points at the original. Most DataFrame methods work this way. To keep the change, assign the result back to the name:
+It still says `SalePrice`. This one catches nearly everyone. `.rename()` didn't change `ames`: it built a new DataFrame and handed it back, and since nothing caught it, the new one was thrown away. Most DataFrame methods work this way, and it's a safety feature: an experiment can't wreck your data by accident. To keep a change, assign the result back to the name:
 
 ![](images/manipulating-data-reassign.svg){fig-alt="Left: ames.rename(columns={'SalePrice': 'price'}) builds a new DataFrame with the column renamed, but the name ames still points at the original table, which still has SalePrice, and the new table is thrown away. Right: ames = ames.rename(columns={'SalePrice': 'price'}) builds the same new table and moves the name ames onto it."}
 
@@ -120,7 +120,7 @@ Sale prices run to six digits. To show them in thousands of dollars, divide the 
 (ames['saleprice'] / 1000).head(3)
 ```
 
-There's no loop. Arithmetic between a column and a single number runs on every value at once, and gives back a new Series with the same row labels. This is called **vectorized** arithmetic, and it works with `+`, `-`, `*`, `/`, `**` and the rest of the operators from [Python Basics](python-basics.qmd#values-and-types).
+There's no loop. Arithmetic between a column and a single number runs on every value at once, and gives back a new Series with the same row labels. If you've filled a formula down a column in Excel, it's the same idea, without the dragging. This is called **vectorized** arithmetic, and it works with `+`, `-`, `*`, `/`, `**` and the rest of the operators from [Python Basics](python-basics.qmd#values-and-types).
 
 Arithmetic between two columns works row by row. Price per square foot of living area divides each home's price by that same home's `gr_liv_area`:
 
@@ -153,7 +153,7 @@ ames['lot_area'] = ames['lot_area'] - 50
 print('After: ', ames.loc[0, 'lot_area'])
 ```
 
-Run that cell twice and you subtract 100. Changing a column in place is easy to repeat by accident in a notebook, so when you're not sure, make a new column instead.
+Run that cell twice and you subtract 100. Notebooks invite that mistake, so when you're not sure, make a new column instead.
 
 To remove columns, use `.drop()` with `columns=` and a list of names. Like `.rename()`, it gives back a new table, so assign it:
 
@@ -260,7 +260,7 @@ missing[missing > 0].sort_values(ascending=False).head(8)
 
 > Pool QC (Ordinal): Pool quality ... NA No Pool
 
-So in `pool_qc`, `NaN` isn't missing information at all. It says "this house has no pool". `alley`, `fence`, `fireplace_qu` and `garage_type` work the same way. `lot_frontage` (the length of street along the lot) is different. The documentation gives no meaning for a blank one, so those 490 values just weren't recorded.
+So in `pool_qc`, `NaN` isn't missing information at all. It says "this house has no pool". `alley`, `fence`, `fireplace_qu` and `garage_type` work the same way. `lot_frontage` (the length of street along the lot) is different. The documentation gives no meaning for a blank one, so those 490 values were never recorded.
 
 ![](images/manipulating-data-two-nans.svg){fig-alt="Two kinds of NaN in the Ames data. Left, pool_qc: NaN for 2,917 houses, and the data documentation says NA means No Pool. The value is known, so fill it with a label such as 'No pool'. Right, lot_frontage: NaN for 490 houses, and the documentation gives no meaning for it. The value wasn't recorded, so leave it, drop those rows, or fill an estimate such as the median, and say that you did."}
 
@@ -391,7 +391,7 @@ print('Difference:', round(attached - no_garage, 2))
 
 Homes without a garage sold for about $92 per square foot, against about $131 for homes with an attached garage: roughly $39 less per square foot, or 30%.
 
-That's the number the agency asked for, with one caveat to pass on. It describes the homes, not the garage alone. Homes without a garage are also older (a median build year of 1945, against 1990 for attached garages) and mostly in a few older neighborhoods such as Edwards and OldTown. So adding a garage wouldn't by itself add $39 a square foot. Say so when you report it.
+That's the number the agency asked for, with one caveat to pass on. It describes the homes, not the garage alone. Homes without a garage are also older (a median build year of 1945, against 1990 for attached garages) and mostly in a few older neighborhoods such as Edwards and OldTown. So adding a garage wouldn't by itself add $39 a square foot. Statisticians have a saying for this: correlation isn't causation. In plain English, two things that move together don't prove one causes the other. Say so when you report it.
 
 ::: {.notebook-only}
 **Try it:** compare detached garages with attached ones the same way. Is the gap bigger or smaller than for no garage?
@@ -401,7 +401,7 @@ That's the number the agency asked for, with one caveat to pass on. It describes
 
 Let's ask an AI assistant to fill every missing value in the Ames data, then check what it did. The data is public, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 ::: {.callout-note title="Try it: open the file yourself"}
 Download `ames_raw.csv` from the [Datasets page](../../resources/datasets.qmd#ames-housing) and open it in Excel or Google Sheets. Filter the `Neighborhood` column to `GrnHill` and look at `Lot Frontage`. You'll need what you see there in a minute.

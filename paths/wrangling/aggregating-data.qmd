@@ -59,7 +59,7 @@ print('Average:', homes['price'].mean())
 print('Median:', homes['price'].median())
 ```
 
-Each line gives back a single number. The **median** is the middle value once the prices are sorted (with eight, it's halfway between the 4th and 5th). It's a little above the average here, because one cheap house, at $105,000, pulls the average down.
+Each line gives back a single number. The **median** is the middle value once the prices are sorted (with eight, it's halfway between the 4th and 5th). It's a little above the average here, because one cheap house, at $105,000, pulls the average down. Every price pulls on the average; the median only cares which value lands in the middle, so that cheap house barely registers.
 
 Text columns have their own summaries. `.nunique()` counts the different values, and `.value_counts()` counts how often each one appears, most common first:
 
@@ -167,7 +167,7 @@ So far every summary has used every row. Most questions are about groups instead
 
 ![](images/aggregating-data-split-apply-combine.svg){fig-alt="How homes.groupby('neighborhood')['price'].mean() works, in three steps. Split: the eight homes are sorted into groups by neighborhood: four in NAmes, two in Gilbert, two in StoneBr. Apply: .mean() runs on each group's prices, giving 192700.0 for Gilbert, 184000.0 for NAmes and 202500.0 for StoneBr. Combine: the three results come back as one Series, with the neighborhoods as its index."}
 
-In code, it reads left to right: group by this column, take that column, summarize it.
+It's what you'd do with a shoebox of receipts: sort them into piles by store, total each pile, and write the totals on one sheet. In code, it reads left to right: group by this column, take that column, summarize it.
 
 ```{python}
 #| label: groupby-mean
@@ -294,7 +294,7 @@ print('Total dollars:', by_neighborhood['total'].sum())
 
 28 neighborhoods, and both sums match the whole market, so no sale was dropped or counted twice.
 
-The obvious first ranking is by price. `.sort_values()` takes the column to sort by, and `ascending=False` puts the biggest at the top:
+The first ranking most people reach for is by price. `.sort_values()` takes the column to sort by, and `ascending=False` puts the biggest at the top:
 
 ```{python}
 #| label: ames-by-median
@@ -332,7 +332,7 @@ The caveat to pass on: the lead is narrow. NridgHt outsold NAmes in dollars in 2
 
 Let's ask an assistant for a grouped summary of real data, then check it. The [colleges data](../../resources/datasets.qmd#colleges) is the New York Times count of COVID-19 cases reported by U.S. colleges, as of May 26, 2021: one row per college, with `cases` for the whole pandemic and `cases_2021` for 2021 alone. It's public data, so it's fine to paste into an AI tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 ::: {.callout-note title="Try it: open the file yourself"}
 Download `colleges.csv` from the [Datasets page](../../resources/datasets.qmd#colleges) and open it in Excel or Google Sheets. Filter the `state` column to South Dakota and look down the `cases_2021` column. Keep it open: you'll need it for the check.
