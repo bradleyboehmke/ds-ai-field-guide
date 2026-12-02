@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can take a business question through a complete exploratory analysis: check what the data holds before you chart it, build tables at the level the question is about, look at one variable before comparing groups, and write up what you found in terms a manager can act on. You'll also know the checks that keep an analysis honest: counting what stands behind every group, and asking who's missing from the data before you say something about everyone.
+By the end you can take a business question through a complete exploratory analysis. You'll check what the data holds before you chart it, and build tables at the level the question is about. You'll look at one variable before comparing groups, and write up what you found in terms a manager can act on. You'll also know the checks that keep an analysis honest: counting what stands behind every group, and asking who's missing from the data before you say something about everyone.
 :::
 
 ## Start with a question
@@ -92,22 +92,22 @@ A quantity of 89,638 isn't somebody's grocery list. Look at the rows with the la
 )
 ```
 
-They're gasoline, where `quantity` clearly isn't a count of items: nobody buys 89,638 of anything for $250. That's a good reason not to add up `quantity` in this analysis. `sales_value`, the dollars paid, is safe to add.
+They're gasoline, where `quantity` isn't a count of items: nobody buys 89,638 of anything for $250. That's a good reason not to add up `quantity` in this analysis. `sales_value`, the dollars paid, is safe to add.
 
 Next, the dates. The data covers 2017 and four hours of January 1, 2018. A year that starts on a Sunday has 53 Sundays, so count how many of each weekday have trips before you compare days:
 
 ```{python}
 #| label: check-dates
-when = transactions['transaction_timestamp']
-print('First:', when.min())
-print('Last:', when.max())
-when.dt.normalize().drop_duplicates().dt.day_name().value_counts()
+timestamps = transactions['transaction_timestamp']
+print('First:', timestamps.min())
+print('Last:', timestamps.max())
+timestamps.dt.normalize().drop_duplicates().dt.day_name().value_counts()
 ```
 
 `.dt.normalize()` drops the time, so each date appears once. Monday has 52: it lost Christmas, which has no trips at all, and gained New Year's Day 2018.
 
 ::: {.callout-warning title="Which clock are these hours on?"}
-The documentation doesn't say what time zone `transaction_timestamp` is in. Read as local time, trips peak from 8 p.m. to midnight; read as UTC and converted to US Eastern time, they peak from 4 to 8 p.m. Any finding about the hour of day has to say which clock it assumed. [Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together) shows both versions.
+The documentation doesn't say what time zone `transaction_timestamp` is in. Read as local time, trips peak from 8 p.m. to midnight. Read as UTC, the world's reference clock, and converted to US Eastern time, they peak from 4 to 8 p.m. Any finding about the hour of day has to say which clock it assumed. [Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together) shows both versions.
 :::
 
 Last, the blanks. `transactions` has none, but two demographic columns do:
@@ -245,7 +245,7 @@ households['trips'].plot.hist(bins=50, title='Trips per household, 2017', xlabel
 
 ## Compare groups, and count them
 
-Now the comparisons. Valuable households spend more, but is that because they come more often or because they buy more each time? Sort households into groups by how often they shop. `pd.cut()` puts each number into a range you name; `bins=[0, 11, 51, 103, ...]` means 1 to 11 trips, 12 to 51, and so on, with each range including its right edge:
+Now the comparisons. Valuable households spend more, but is that because they come more often or because they buy more each time? Sort households into groups by how often they shop. `pd.cut()` puts each number into a range you name. Here, `bins=[0, 11, 51, 103, ...]` means 1 to 11 trips, 12 to 51, and so on, with each range including its right edge:
 
 ```{python}
 #| label: segments
@@ -270,7 +270,7 @@ households['spend_per_trip'] = households['spend'] / households['trips']
 
 `observed=True` tells pandas to list only the groups that have rows; pandas 2 shows a warning without it. Read down the `median_per_trip` column: every group spends about $22 to $29 a trip. Now read `median_spend`: it climbs from $139 to $3,914. Frequent shoppers aren't filling bigger baskets. They're worth more because they come back, and the 422 households that shop twice a week or more carry the largest total of the four groups.
 
-Next, what do we know about these households? Join the demographics. An inner join keeps the 801 households that have them:
+Next, who are these households? Join the demographics. An inner join keeps the 801 households that have them:
 
 ```{python}
 #| label: profiles
@@ -282,7 +282,7 @@ The `size` column is the one to read first. You saw in [Intro to Data Visualizat
 
 ![](images/exploratory-data-analysis-total-vs-mean.svg){fig-alt="Total spend and spend per household by age group, side by side. On total spend, 45 to 54 is far ahead, at about $972,000, because it has 288 households. On spend per household, 35 to 44 is highest, at about $3,734, and 45 to 54 is second at about $3,374. A total is the number of households times the average."}
 
-Try other columns below. Before you click **top income groups**, predict: will the highest-income group spend the most per household, and how many households will that rest on?
+Try other columns below. Before you click "top income groups", predict: will the highest-income group spend the most per household, and how many households will that rest on?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/segment-explorer.css">
@@ -317,8 +317,8 @@ Every comparison in the last section used 801 households. The other 1,668 have n
 
 ```{python}
 #| label: missing
-has_demo = households['household_id'].isin(demographics['household_id'])
-households['has_demographics'] = has_demo
+household_has_demographics = households['household_id'].isin(demographics['household_id'])
+households['has_demographics'] = household_has_demographics
 
 (
     households
@@ -328,7 +328,7 @@ households['has_demographics'] = has_demo
 )
 ```
 
-`.isin()` gives `True` for each household whose ID appears in `demographics`. The `sum` counts the `True`s, and the `mean` is the share. Not one of the 345 households that shop less than monthly has demographics, against 64% of those that shop twice a week or more:
+`.isin()` gives `True` for each household whose ID appears in `demographics`. The `sum` counts the `True`s, and the `mean` is the share. Not one of the 345 households that shop less than monthly has demographics. Of those that shop twice a week or more, 64% do:
 
 ![](images/exploratory-data-analysis-coverage.svg){fig-alt="Share of households with demographics, by how often they shop. Less than monthly: 0 of 345. Monthly: 171 of 1,065, or 16%. Weekly: 359 of 637, or 56%. Twice a week or more: 271 of 422, or 64%. The households with demographics are mostly frequent shoppers."}
 
@@ -353,14 +353,41 @@ households.groupby('has_demographics')['spend'].median()
 
 ## Putting it together
 
-**Back to the marketing manager: who are our most valuable households, and what do we know about them?** The EDA has the answer. What's left is to show it and write it down.
+**Back to the marketing manager: who are our most valuable households, and what do we know about them?** The offer costs money for every household it reaches, so they want it aimed at the households that bring in the most. They also want to know whether the customer profiles on file can pick those households out.
 
-One chart carries the main finding. Compare each shopper type's share of households with its share of spend:
+The EDA has the answer, spread over five sections. Pull the part that matters into one place, starting from `transactions` the way you would on a new question. Each household needs its trips and spend, and a shopper type. `'nunique'` counts the different baskets, so a trip with ten products counts once:
+
+```{python}
+#| label: pit-households
+household_summary = (
+    transactions
+    .groupby('household_id', as_index=False)
+    .agg(trips=('basket_id', 'nunique'), spend=('sales_value', 'sum'))
+)
+household_summary['shopper_type'] = pd.cut(
+    household_summary['trips'],
+    bins=[0, 11, 51, 103, household_summary['trips'].max()],
+    labels=['less than monthly', 'monthly', 'weekly',
+            'twice a week or more'],
+)
+```
+
+Check before you answer. This table took one step where the lesson took two, so it should hold the same 2,469 households, 155,848 trips and $4,596,039.58. Every household should also land in a shopper type:
+
+```{python}
+#| label: pit-check
+print('Households:', len(household_summary))
+print('Trips:', household_summary['trips'].sum())
+print('Spend:', round(household_summary['spend'].sum(), 2))
+print('Without a shopper type:', household_summary['shopper_type'].isna().sum())
+```
+
+Everything matches, and no household fell outside the ranges. One chart carries the main finding. Compare each shopper type's share of households with its share of spend:
 
 ```{python}
 #| label: pit-shares
 shares = (
-    households
+    household_summary
     .groupby('shopper_type', observed=True)
     .agg(households=('household_id', 'count'), spend=('spend', 'sum'))
 )
@@ -374,7 +401,7 @@ ax.set_ylabel('');
 
 Households that shop twice a week or more are 17% of households and 42% of spend. Those that shop less than monthly are 14% of households and 1% of spend.
 
-Then write the findings in words, for the person who asked. If you can't say a finding in a sentence, you don't understand it yet. Here's the write-up, in a shape you can reuse for your own EDA:
+Then write the findings in words, for the person who asked. Here's the write-up, in a shape you can reuse for your own EDA:
 
 > **Question.** Who are our most valuable households, and what do we know about them?
 >
@@ -386,11 +413,11 @@ Then write the findings in words, for the person who asked. If you can't say a f
 > - **Value comes from visits, not basket size.** Every shopper type spends a median of $22 to $29 a trip. Households that shop twice a week or more are 17% of households and 42% of spend.
 > - **Among households with demographics, 35–44 spends the most per household,** about $3,734 over the year. Income differences at the top rest on 5 to 11 households each and aren't reliable.
 >
-> **Caveats.** Demographics cover none of the households that shop less than monthly and 64% of those that shop twice a week or more, so the profiles describe frequent shoppers only. Dollar totals include fuel. The data's time zone isn't documented, so this write-up makes no claims about the hour of day.
+> **Caveats.** Demographics cover none of the households that shop less than monthly, and 64% of those that shop twice a week or more. So the profiles describe frequent shoppers only. Dollar totals include fuel. The data's time zone isn't documented, so this write-up makes no claims about the hour of day.
 >
 > **Next questions.** What do frequent shoppers buy that others don't? Did any of them shop less in the second half of the year?
 
-**The answer, for the manager:** aim the offer at visit frequency, not demographics. The most valuable households are the ones who come back often, and a targeting rule built on demographics would miss more than a third of the most frequent ones, because they have none on file.
+**The answer, for the manager:** aim the offer at visit frequency, not demographics. The most valuable households are the ones who come back often. A targeting rule built on demographics would miss more than a third of the most frequent ones, because they have none on file.
 
 ## AI in practice
 
@@ -452,14 +479,14 @@ for col in ['age', 'income', 'household_size']:
     print(comparison, "\n")
 ```
 
-`.quantile(0.80)` is the spend that 80% of households fall below. `pd.crosstab()` counts the rows for each pair of values, here each age and segment, and `normalize='columns'` turns each column into percentages. It's a careful answer. It finds the cutoff before the join, so "top 20%" means all households, and its notes tell you to compare the two printed counts, because "the profile only describes the households you have data for."
+`.quantile(0.80)` is the spend that 80% of households fall below. `pd.crosstab()` counts the rows for each pair of values, here each age and segment, and `normalize='columns'` turns each column into percentages. It's a careful answer. It finds the cutoff before the join, so "top 20%" means all households. Its notes also tell you to compare the two printed counts, because "the profile only describes the households you have data for."
 
-**The check.** It ran. The top 20% lean toward ages 35–54 and incomes of 50–74K and up, and away from one-person households. Before believing that, count each segment's coverage, the way the Ask who's missing section did:
+**The check.** It ran. The top 20% lean toward ages 35–54, and away from one-person households and incomes under 50K. Most income groups from 50–74K up lean toward the top 20%, but not all: 200–249K leans slightly away. The three highest groups, 175–199K, 200–249K and 250K+, hold only 11, 5 and 11 households, too few to read anything into. Before believing any of it, count each segment's coverage, the way the Ask who's missing section did:
 
 ```{python}
 #| label: ai-check-coverage
-has_demo = spend['household_id'].isin(demographics['household_id'])
-spend['has_demographics'] = has_demo
+spend_row_has_demographics = spend['household_id'].isin(demographics['household_id'])
+spend['has_demographics'] = spend_row_has_demographics
 (
     spend
     .groupby('segment')['has_demographics']
@@ -468,13 +495,13 @@ spend['has_demographics'] = has_demo
 )
 ```
 
-353 of the 494 top households have demographics, 71%, but only 448 of the other 1,975, 23%. The code compared the top 20% with "everyone else", but its "everyone else" is the quarter of them that has demographics, and you saw those lean toward frequent shoppers. The overall count it printed, 801 of 2,469, doesn't show that. Only counting by segment does.
+353 of the 494 top households have demographics, 71%, but only 448 of the other 1,975, 23%. The code compared the top 20% with "everyone else". But its "everyone else" is the quarter of them that has demographics, and you saw those lean toward frequent shoppers. The overall count it printed, 801 of 2,469, doesn't show that. Only counting by segment does.
 
 **The fix.** Tell it what you found:
 
 > I ran it. 801 of the 2,469 households have demographics. Then I counted per segment: 353 of the 494 top households have demographics (71%), but only 448 of the other 1,975 (23%). Does that change how I should read the comparison? How should I change the code, and what should I tell my manager?
 
-The reply, recorded from the same conversation, agreed that it changes the reading: the comparison is "top 20% with demographics vs. a self-selected slice of everyone else", so any gap "could come from who got demographics recorded, not from who the best customers are." It suggested reporting coverage by spend decile, then repeating the comparison within the 801. Here's its coverage code. The rest adds a statistical test that's beyond this path:
+The reply, recorded from the same conversation, agreed that it changes the reading. The comparison is "top 20% with demographics vs. a self-selected slice of everyone else". Any gap "could come from who got demographics recorded, not from who the best customers are." It suggested reporting coverage by spend decile. Then, as a like-for-like check, it suggested working out the top 20% again within the 801 households that have demographics, to see whether the profile holds up. Here's its coverage code. The rest repeats the comparison with a statistical test that's beyond this path:
 
 ```{python}
 #| label: ai-fix
@@ -493,7 +520,7 @@ print(full.groupby('spend_decile')['has_demo'].mean().round(2))
 The first answer was careful code with the right warning in its notes. What it couldn't do was look at the data, and only counting by segment turned "check coverage" into a finding.
 
 ::: {.callout-note title="My take"}
-The most useful line in an EDA write-up is often the caveat. "Profiles describe frequent shoppers only" will save a marketing team more money than any chart in the deck, because it stops them from building an offer for customers they can't see.
+The most useful line in an EDA write-up is often the caveat. "Profiles describe frequent shoppers only" will save a marketing team more money than any chart in the deck. It stops them from building an offer for customers they can't see.
 :::
 
 ## Check yourself
@@ -503,7 +530,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 ::: {.check-yourself}
 1. You're handed a new dataset and a question. What comes first?
 
-   - [x] Checking rows, dates, blanks and odd values
+   - [x] Checking what the data holds
    - [ ] Making a chart of every column
    - [ ] Joining every table you have
    - [ ] Fitting a model to the question
@@ -615,7 +642,7 @@ print(households.groupby('has_demographics')['spend'].median().round(2))
 Once your checks work, hand a harder one to your AI assistant.
 
 ::: {.callout-ai-challenge title="AI challenge: how often do households shop?"}
-Ask your AI assistant for pandas code that finds, for each household, the median number of days between its trips, then counts how many households shop at least weekly (a median gap of 7 days or less). Give it the loading code and the column names. Run what it gives you, then check it:
+Ask your AI assistant for pandas code that finds the median number of days between each household's trips. Then have it count how many households shop at least weekly (a median gap of 7 days or less). Give it the loading code and the column names. Run what it gives you, then check it:
 
 - [ ] Days between trips are measured between baskets, not rows: a trip with ten products is one visit.
 - [ ] Each household's trips are sorted by time before the gaps are taken.
