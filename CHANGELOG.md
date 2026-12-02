@@ -9,6 +9,35 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **AI in practice** asks for a loop that stops at the first month over 12%. The recorded code is right (February, 12.008%) but prints "12.0%" next to "over 12%"; asked to make the printout consistent, the follow-up rounds before comparing and stops at November. The lesson keeps the unrounded comparison. Recordings are in `notes/wrangling/more-control-flow/`.
 - **Three SVG illustrations** (`continue` versus `break` over the 11 months, the guarded `while` cycle, three ways a missing key behaves) and the existing loop stepper. No widget change.
 - **Word count:** 2,043 prose words, zero em dashes and zero voice flags.
+## 2026-12-02: Stage 6 restructure: Functions Other People Can Use (new extension)
+
+- **New extension lesson of Writing Your Own Functions** (`paths/wrangling/reusable-functions.qmd`, `tier: extension`, `courses: []`), holding the material #48 moves out of the core functions lesson. It builds on `check_month(path, threshold=12)` in three topic sections: type hints, a NumPy docstring and `help()` (hints aren't checked, so `threshold=0.12` flags January at 11.8%), `raise ValueError` with a message that names the bad value, and `try`/`except FileNotFoundError` in a loop over the 11 monthly files with one mistyped path, so ten months are checked, the skipped path is reported, and Feb, Mar and Nov are still flagged. Why to name the error rather than use a bare `except:` closes the section.
+- **AI in practice** asks an assistant to make `check_month()` safe for a team. The recorded code is careful (column, status and month checks, a named-error loop), but its 0 to 100 range check lets a fraction, 0.12, through; the follow-up adds a check for thresholds between 0 and 1. Recordings are in `notes/wrangling/reusable-functions/`.
+- **Three SVG illustrations** (hints and a docstring, the threshold check, a loop that skips one missing file). No widget: the ideas have no input worth changing that the code cells don't already show.
+- **Word count:** 2,172, with no em dashes or banned-word flags. Refs #48.
+## 2026-12-02: Stage 6 restructure: Conditional Statements
+
+- **Lesson 1 of the restructured stage (#48), and the start of its running example.** The `if` section now states the stage rule in a callout: `if`, loops and functions are for things such as files, months and settings, and rows inside a DataFrame get column tools. Applying a rule to every row explains the "ambiguous" error with that rule.
+- **New Putting it together:** a payments team lead asks whether a month's card decline rate went over 12%. It loads `data/monthly_data/Month-01.csv`, computes the rate with a column mask (11.79%, checked against 6,430 declines in 54,535 rows), labels it `'alert'`, `'watch'` or `'ok'` with an `if`/`elif`/`else` chain (January is `watch`), then repeats the steps for February (12.01%, `alert`). Copying the steps for each month is the hand-off to Writing Your Own Functions. The coupon-share example is gone.
+- **Moved to More Control Flow:** the dictionary lookup section, `.get()` and `match`. The elif section links there instead. The truthy-values paragraph is cut, and `.apply()` is now named as a per-row tool that breaks the stage rule, with no promise that Functions teaches it.
+- **Practice:** the file-name task now builds a month's path and checks that month's decline rate (November, 12.13%), and a new "fix this code" task has a chain with its tests in the wrong order. The fee-lookup and `np.where()` discount tasks are cut. The recorded AI in practice is kept.
+- **Word count:** 2,990 → 2,722, with zero em dashes and zero voice flags.
+
+## 2026-12-02: Stage 6 restructure: Repeating Work with Loops
+
+- **Renamed and narrowed** from Controlling Repetition with Iteration Statements (slug `iteration-statements` kept, so the old URL works). Now core lesson 3 of the stage, after Conditional Statements and Writing Your Own Functions, both listed as prerequisites. Four topic sections: `for` loops (running total, new list, the reset-inside-the-loop bug, with the simplified loop stepper only), collecting results (a list of dictionaries turned into a DataFrame), looping over files with `check_month()` and `.items()`, and reading comprehensions (one example, rewritten as the loop it stands for). `break`, `continue`, `while` and the second stepper (the one with the `if` controls) move to the More Control Flow extension, linked from Going deeper.
+- **Running example shared with the other two core lessons:** `check_month(path, threshold=12)` is redefined here so the lesson runs on its own. Putting it together loops it over all 11 monthly files: 698,159 rows, three months flagged (February, March, November). The trap: February, March and October all display 12.0, but October is 11.981 and not flagged, because the function compares before rounding.
+- **AI in practice** keeps the distinct-accounts recording unchanged.
+- **Practice is all data tasks,** including a "fix this code" task with a total reset inside the loop. Fibonacci, the random walk and the names list are gone. The AI challenge asks for declines "for every month of the year", where a `range(1, 13)` loop hits a `Month-12.csv` that doesn't exist.
+- **SVGs:** new `iteration-statements-collect.svg` (list of dictionaries to DataFrame); `iteration-statements-comprehension.svg` redrawn on the flagged-months example. The break/continue and while SVGs stay in `images/` for More Control Flow.
+- **Word count:** 2,088 → 2,800, with zero em dashes and zero voice flags.
+
+## 2026-12-02: Stage 6 renamed to Automating repeated work
+
+- **Stage 6 is now "Automating repeated work"** (was "Writing efficient code", which suggested the lessons were about speed). The new intent: make decisions with `if`, wrap a check in a function, and loop it over many files. Renamed in `_quarto.yml`, `paths/wrangling/_metadata.yml`, both course pages, the control-flow cheat sheet and MIGRATION_PLAN.md.
+- **New order:** Conditional Statements, Writing Your Own Functions, Repeating Work with Loops, then two extensions, Functions Other People Can Use (`reusable-functions`) and More Control Flow (`more-control-flow`). Functions now comes before loops so the loop lesson can run `check_month` over every file. `iteration-statements` keeps its slug, so the old URL still works under the new title.
+- **Course pages** list the three core lessons in the new order, with week 6 objectives rewritten to match (`while` and type hints moved to the unassigned extensions). The extensions aren't course readings; they show on the path index from their front matter, as Method Chaining does.
+- **Links updated** in Data Structures, Importing Data, Manipulating Data and Method Chaining to the new titles. Method Chaining no longer says the functions lesson covers `lambda`. The cheat sheet's headings now link to the lesson that teaches each topic, including the two extensions, without section anchors the rewrites may not keep.
 
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
