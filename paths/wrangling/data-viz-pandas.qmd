@@ -1,6 +1,6 @@
 ---
 title: "Intro to Data Visualization with Pandas"
-description: "Make quick exploratory charts straight from a DataFrame with pandas' built-in .plot."
+description: "Make quick exploratory charts straight from a DataFrame with pandas' built-in .plot: histograms, bar charts, line charts and scatter plots."
 tier: "core"
 stage: 5
 order: 1
@@ -9,55 +9,40 @@ prerequisites:
     href: joining-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-viz-pandas.ipynb"
+resources:
+  - widgets/plot-explorer.js
+  - widgets/plot-explorer.css
 ---
 
-::: {.callout-note}
-## Scenario: A Quick Ask from the Boss
-
-You’ve been analyzing shopper data for a major grocery chain. After cleaning and summarizing sales trends, your manager sends a quick message: *“Can you give me a quick chart to show how spending varies by age group?”*
-
-You could export the data and fire up Excel, but Python and Pandas offer a faster and more reproducible path. This chapter shows how to create quick, useful plots directly from your DataFrames.
+::: {.callout-tip title="Objective"}
+By the end you can turn a question about your data into a quick chart, straight from a DataFrame: how values are spread, how groups compare, how something changes over time, and whether two numbers move together. You'll also know the three ways a quick chart misleads: bins that hide the shape, totals that reward the biggest group, and a last period that isn't finished yet.
 :::
 
+## Charts straight from a DataFrame
 
-Data visualization is a core skill in any data analyst’s toolkit. While numbers and statistics tell part of the story, charts and graphs help us understand patterns, uncover insights, and communicate findings more effectively. There are two primary use cases for visualization in data science:
+So far your answers have come out as tables of numbers. Tables are exact, but they're bad at showing shape, and a summary like the mean can hide the thing you most needed to see. The statistician John Tukey put it this way: "The greatest value of a picture is when it forces us to notice what we never expected to see." In plain English, you make a chart to be surprised, not to confirm what you already think.
 
-1. **Exploratory Visualization** – These are quick, often simple charts we create during analysis to help us explore our data. For example, histograms help reveal the shape of distributions, bar plots summarize group-level differences, and scatterplots surface relationships. These visualizations help answer questions like:
-   * "Is there an outlier in the data?"
-   * "Does spending vary by age group?"
-   * "Are there seasonal trends in sales?"
+This lesson is about **exploratory** charts: quick, rough ones you make for yourself to learn what's in the data. **Explanatory** charts, the polished ones you show a manager, come in [Advanced Data Visualization](advanced-data-viz.qmd). An exploratory chart's job is to answer a question fast, so pick it from the question:
 
-2. **Explanatory Visualization** – These are polished, often customized visuals used to communicate findings to stakeholders. They help tell a story with data, emphasizing clarity, aesthetics, and focus. A good explanatory chart might show:
-   * The total revenue trend across quarters
-   * The customer segment driving most of the profit
-   * The success of a new marketing promotion
+![](images/data-viz-pandas-question-chart.svg){fig-alt="Four questions and the chart that answers each. How are the values spread? A histogram, drawn with .plot.hist(). How do groups compare? A horizontal bar chart, .plot.barh(). How does it change over time? A line chart, .plot.line(). Do two numbers move together? A scatter plot, .plot.scatter(x=, y=)."}
 
-In this chapter, we focus on **exploratory visualization using Pandas**, a quick and powerful way to visually explore data and uncover insights — all within the same environment where your analysis lives. In future chapters, we'll dive deeper into refining visualizations for **explanatory purposes**, showing how libraries like **Seaborn**, **Matplotlib**, and **Bokeh** can help you tell compelling, professional-grade data stories.
+Every Series and DataFrame has a `.plot` attribute that draws these charts. Behind the scenes it calls **Matplotlib**, Python's oldest plotting library, so you get a chart in one line without learning Matplotlib first. `.plot.hist()` and `.plot(kind='hist')` do the same thing; this lesson uses the first.
 
-By the end of this chapter, you will be able to:
+The data is [Complete Journey](../../resources/datasets.qmd#complete-journey) from 84.51°: a year of grocery purchases by 2,469 households, one row per product bought, loaded with the `completejourney_py` package.
 
-* Use the Pandas `.plot` API to quickly generate exploratory visualizations from Series and DataFrames
-* Visualize distributions, group comparisons, and trends using common plot types (histograms, bar charts, line plots, scatter plots)
-* Create time-series visualizations using `.resample()`
-* Apply basic Matplotlib styling to polish Pandas plots
+::: {.notebook-only}
+Colab doesn't come with the `completejourney_py` package. This cell installs it if it's missing; it takes a few seconds.
 
-::: {.callout-note}
-The Python visualization ecosystem is vast and can come across as daunting at first. In fact, [PyViz](https://pyviz.org/) is a website that was created for the sole purpose of helping users decide on the best open-source Python data visualization tools for their needs. I highly recommend you take some time to explore the resource.
+```python
+try:
+    import completejourney_py
+except ImportError:
+    %pip install completejourney_py
+```
 :::
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-viz-pandas.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Pandas Data Viz Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/data-viz-pandas.ipynb).
-:::
-
-## Prerequisites
-
-We’ll use the `completejourney_py` data to analyze household shopping behavior. First, import the libraries and prepare your data:
 
 ```{python}
+#| label: load
 import pandas as pd
 from completejourney_py import get_data
 
@@ -66,469 +51,610 @@ transactions = cj_data['transactions']
 products = cj_data['products']
 demographics = cj_data['demographics']
 
-# Merge datasets to enrich transaction data
-df = (transactions
-      .merge(products, on='product_id', how='left')
-      .merge(demographics, on='household_id', how='left'))
+transactions.shape
 ```
 
-
-## The `.plot` Attribute
-
-One of the most convenient aspects of using Pandas for data visualization is that Series and DataFrame objects come equipped with a built-in `.plot` attribute. This attribute serves as a simple wrapper around the powerful **Matplotlib** library (which we'll discuss in the next chapter), enabling you to generate a wide range of plots with minimal code.
-
-This `.plot` attribute is a little unique as you can call it as a method and specify the plot of interest using an argument:
-
-```python
-df.plot(kind='scatter', ...)
-```
-Or you can use it to access sub-methods:
-
-```python
-df.plot.scatter(...)
-```
-
-There are several plotting options via `.plot`, including but not limited to:
-
-* `line`: (default) for time series or continuous data
-* `bar` / `barh`: for categorical comparisons
-* `hist`: for distributions of continuous variables
-* `box`: for spotting outliers and summary statistics
-* `scatter`: for examining relationships between two numeric variables
-
-Here's a simple example of a histogram created from a Series:
-
-```{python}
-df['sales_value'].plot.hist(bins=20, log=True)
-```
-
-::: {.callout}
-## Video Primer
-
-Here's a nice introductory video to watch before we dig into the details that follow.
+Prefer video? This walkthrough covers pandas plotting from start to finish.
 
 {{< video https://www.youtube.com/watch?v=JpSMse3eVVg >}}
-:::
 
-### 🔍 Knowledge Check
+## How values are spread
 
-::: {.callout-note}
-## Do This!
-
-Check out the `.plot` documentation for [Series](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.Series.plot.html) and [DataFrames](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.plot.html).
-
-* What parameter would you use to control the figure size?
-* What parameter would you use to add a title?
-* What parameter(s) would you use to log scale an x and/or y axis?
-:::
-
-## Visualizing Single Variables (Univariate Plots)
-
-Univariate plots help us understand the distribution, range, and key characteristics of a ***single variable***. These visualizations are especially useful during exploratory data analysis, where you want to:
-
-* Spot patterns, such as skewness or multimodality
-* Identify outliers or unusual values
-* Compare distributions across different groups (later, with grouping)
-
-Common types of univariate plots include:
-
-* **Histograms**: Show the distribution of a numerical variable by dividing values into bins.
-* **Boxplots**: Display the median, quartiles, and potential outliers in a compact format.
-* **Bar plots** (for categorical variables): Visualize frequency or total values across discrete categories.
-
-These plots are quick to generate and provide immediate insight into the shape and spread of your data. Let's look at a couple of examples using the `sales_value` variable.  We've already looked at some summary stats of our `sales_value` distribution...
+A **histogram** shows how the values in one column are spread out. It splits the range from the smallest value to the largest into equal-width **bins**, counts how many values land in each, and draws one bar per bin. Here's every product's `sales_value`, the dollars paid for it:
 
 ```{python}
-df['sales_value'].describe()
+#| label: hist-default
+transactions['sales_value'].plot.hist();
 ```
 
-but we can understand more by visualizing this variable.  But if we look at a basic histogram it doesn't tell us a whole lot because we have several zero dollar transactions (i.e. returns) in our data plus this feature is heavily skewed towards low value transactions (measured by cents or single dollar values).
+One bar. That isn't a bug. (The `;` at the end hides a line of text pandas prints about the chart object.) The problem is the bins. A few products sold for hundreds of dollars (the most expensive row is $840), so ten equal bins are each $84 wide, and almost every grocery item lands in the first one:
 
-```{python}
-df['sales_value'].plot.hist()
+![](images/data-viz-pandas-histogram.svg){fig-alt="How a histogram with four bins is built from twelve values between $0.99 and $59.00. The bins are equal widths of $14.50 from the smallest value to the largest. Ten values land in the first bin, one ($25.00) in the second, none in the third and one ($59.00) in the fourth, so one large value stretches every bin and hides the shape of the small values."}
+
+Data like this is **skewed**: most values are small, and a long tail of rare big ones stretches out to the right. Three settings help. `bins=` sets how many bins there are. Dropping the 11,226 rows with a `sales_value` of $0 removes values that say nothing about prices. And `log=True` puts the bar heights on a **log scale**, where each gridline is ten times the one below, so a bar of 10 and a bar of 1,000,000 fit on one chart.
+
+Try them below. Before you click **log=True**, predict: how many bars are hiding next to the tall one?
+
+```{=html}
+<link rel="stylesheet" href="widgets/plot-explorer.css">
+<div class="plot-explorer" data-mode="hist"></div>
+<script src="widgets/plot-explorer.js"></script>
 ```
 
-We can make some adjustments such as remove any zero dollar transactions, log transform our axis, and increase the number of bins. This helps to pull out additional insights in our sales_value distribution. For example, we see we have a lot of very low dollar transactions and the frequency decreases as the transaction dollar amount increases. However, we also see an increase in transactions right at the $200 mark but that decreases quickly. There are also a few outlier transaction values that are around the $600 and $800 value marks.
+Here's the version with all three changes and a title:
 
 ```{python}
+#| label: hist-better
 (
-    df.loc[df['sales_value'] > 0, 'sales_value']
-    .plot.hist(log=True, bins=30, title='Distribution of Sales Values')
+    transactions.loc[transactions['sales_value'] > 0, 'sales_value']
+    .plot.hist(bins=50, log=True, title='Price paid per product')
 );
 ```
 
-Box plots and kernel density estimation (KDE) plots are an alternative way to view univariate distribtions. For example, let's compute the total `sales_value` across all stores. The resulting `sales_by_store` object is a Series. A boxplot provides a lot of information (read about them [here](https://www.simplypsychology.org/boxplots.html#:~:text=In%20descriptive%20statistics%2C%20a%20box,(or%20percentiles)%20and%20averages.)). We can see that the median (red line) is around $10^2 = 100$ and the interquartile range is within the blue box. We also see we have some outliers on the upper end.
+Now there's a shape: counts fall steadily as prices rise, with a scatter of rows past $200. The log scale makes rare rows visible but squashes big differences, so read the gridlines, not the bar heights.
+
+A more useful question is what a shopping trip costs. Each trip has a `basket_id`, so total each basket, then plot the totals:
 
 ```{python}
-sales_by_store = df.groupby('store_id')['sales_value'].sum()
-
-# boxplot
-sales_by_store.plot.box(logy=True, title='Distribution of total sales across all stores');
+#| label: basket-spend
+basket_spend = transactions.groupby('basket_id')['sales_value'].sum()
+basket_spend.plot.hist(bins=50, title='Spend per shopping trip');
 ```
 
-We can quickly compare our boxplot with our numeric distribution and we see our they are similar (median: 96, interquartile range: 25-2966).
-
 ```{python}
-sales_by_store.describe()
+#| label: basket-describe
+basket_spend.describe()
 ```
 
-The KDE plot (which is also produced with `.plot.density()`) provides a smoothed histogram.
+The median trip is $17.50, but the mean is $29.49: a few big trips pull it up, as one cheap house pulled the average down in [Summarizing Data](aggregating-data.qmd). A **box plot** shows the same spread in less space. The box covers the middle half of the values, the line inside it is the median, and the dots are values far outside the box:
 
 ```{python}
-sales_by_store.plot.kde(title='Distribution of total sales across all stores');
+#| label: basket-box
+basket_spend.plot.box(vert=False, title='Spend per shopping trip');
 ```
 
-The `.plot` sub-methods work exceptionally well with time series data. To illustrate, let's create a Series that contains the `sales_value` of each transaction with the `transaction_timestamp` as the index.
+When a histogram is one tall bar, a few big values have usually stretched the bins. Drop what doesn't belong, add bins, or try a log scale before you decide the data is boring.
 
-```{python}
-sales = df.set_index('transaction_timestamp')['sales_value']
-sales.head()
+::: {.notebook-only}
+**Try it:** change `bins=50` to `bins=10` and then `bins=200` in the basket histogram. Which one shows the shape best?
+
+**Your turn:** make a histogram of `quantity` for rows where `quantity` is above 0, with 50 bins and a log scale. What's the largest quantity?
+
+```python
+# Your code here
 ```
 
-A handy method we have not talked about is [`resample()`](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.Series.resample.html) which allows us to easily convert time series data. For example, if we wanted to sum all `sales_value`s by the hour we can use `.resample('h')` followed by `.sum()`.
-
-```{python}
-sales.resample('h').sum()
-```
-
-If we followed this sequence of code with `plot.line()` we get a line plot of the total sales values on the y-axis and the date-time on the x-axis.
-
-```{python}
+::: {.answer}
+```python
 (
-    sales
-    .resample('h')
-    .sum()
-    .plot.line(figsize=(10,4))
+    transactions.loc[transactions['quantity'] > 0, 'quantity']
+    .plot.hist(bins=50, log=True)
 );
+transactions['quantity'].max()   # 89638, a gasoline row
 ```
-
-The above plot is a bit busy since we're plotting values for every hour over the course of a year. Let's reduce the frequency and, instead, sum the `sales_value`s by day (`.resample('D')`). Now we see a bit more of a descriptive pattern. It looks like there is routinely higher sales transactions on particular days (probably certain days of the week such as weekends).
-
-```{python}
-(
-    sales
-    .resample('D')
-    .sum()
-    .plot.line(figsize=(10,4))
-);
-```
-
-Let's validate our assumption above regarding the weekly shopping pattern. The below code chunk performs the same as above where we compute total daily sales across all days of the year but then we follow that up by extracting the name of the weekday from the date-timestamp and then grouping  by the day of week and computing the median and interquartile range (IQR) for all daily sales for the year.
-
-::: {.callout-note}
-If you have not yet seen code that looks like `lambda idx: idx.day_name()` do not worry. These are called lambda (anonymous) functions and we'll discuss them more in a future chapter.
+:::
 :::
 
-We definitely see that Saturday and Sunday are the weekdays with the heaviest sales value transactions.
+## Comparing groups
+
+A **bar chart** compares one number across groups: one bar per group, its length the number. The usual recipe is to count or summarize by group first, then plot the result. Products carry a `department`, so join it on and count the rows in each:
 
 ```{python}
-day_order = [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+#| label: purchases
+purchases = transactions.merge(products, on='product_id', how='left')
 
-total_sales_by_weekday = (
-    sales
-    .resample('D')                        # resample by day
-    .sum()                                # compute total daily sales
-    .rename(lambda idx: idx.day_name())   # extract week day name from date-timestamp
-    .groupby('transaction_timestamp')     # group by day of week
-    .quantile([.25, .5, .75])             # compute median and IQR of sales values
-    .unstack()                            # flatten output (results in a DataFrame)
-    .reindex(day_order)                   # force index to follow weekday order         
-)
-
-total_sales_by_weekday.plot.line(title='Median and IQR of total sales by weekday', figsize=(10,4));
+purchases['department'].value_counts().plot.barh(figsize=(6, 7));
 ```
 
-Another common plot for Series data is the bar plot. Let's look at the median values from the analysis above. If we peak at the result we see we have a Series that contains the median total sales values for each weekday.
+`.plot.barh()` draws horizontal bars, which leave room for long labels, and `figsize=(6, 7)` sets the width and height in inches. Two things make it hard to read: 30 departments, most of them slivers, and the biggest bar, `GROCERY`, at the bottom, because `barh()` draws the Series's first row at the bottom:
 
-```{python}
-median_sales_by_weekday = total_sales_by_weekday[0.50]
-median_sales_by_weekday
+![](images/data-viz-pandas-barh.svg){fig-alt="How a Series becomes a horizontal bar chart. The Series has four departments sorted smallest first: PASTRY 21719, DELI 35478, MEAT 49822, PRODUCE 147651. In the chart, each index label becomes a bar's label and each value its length. Row 0, PASTRY, is drawn at the bottom, so the largest, PRODUCE, ends up on top."}
+
+So sort the counts smallest first, and keep the top few. `.where(condition, 'Other')` keeps each value where the condition is `True` and puts `'Other'` everywhere else, which lumps the small departments into one bar. Try both settings below, and predict where `Other` will land among the top 10 before you switch it on.
+
+```{=html}
+<div class="plot-explorer" data-mode="bars"></div>
 ```
 
-Rather than plot this as a line chart as we did above, we can use `.plot.bar()` to create a bar plot:
+Here's the top 10 with `Other`, plus a title:
 
 ```{python}
-median_sales_by_weekday.plot.bar(title='Median total sales by weekday', figsize=(8,4));
-```
+#| label: top10-other
+top10 = purchases['department'].value_counts().index[:10]
 
-A common pattern you'll use is to follow a `.value_counts()` method call with a bar plot. For example, say we want to assess the number of transactions in our data by department. We could easily get this with the following:
-
-```{python}
 (
-    df['department']
+    purchases['department']
+    .where(purchases['department'].isin(top10), 'Other')
     .value_counts(ascending=True)
-    .plot.barh(title='Total transactions by department', figsize=(6,8))
+    .plot.barh(title='Products bought, by department')
 );
 ```
 
-Unfortunately, we see a lot of very small values that overcrowds the plot. We can make some small adjustments to our code to leave all department values for those departments in the top 10 as is but for all departments not in the top 10 we can condense them down to an 'Other' category.
+`Other` holds the 20 smaller departments and also the 4,836 rows with no department: `.isin()` is `False` for a blank, so `.where()` replaced those too.
 
-::: {.callout-note}
-We will discuss the [`.where()` method](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html) in a later module. For now just realize its a way to apply an if-else condition to a Series.
-:::
+Counting rows answers "what do people buy most often?" To compare dollars instead, total `sales_value` by department, as in [Summarizing Data](aggregating-data.qmd), and plot that:
 
 ```{python}
-top10 = df['department'].value_counts().index[:10]
-isin_top10 = df['department'].isin(top10)
-
+#| label: dept-sales
 (
-    df['department']
-    .where(isin_top10, 'Other')
-    .value_counts(ascending=True)
-    .plot.barh(title='Total transaction sales by department', figsize=(6,6))
+    purchases
+    .groupby('department')['sales_value']
+    .sum()
+    .nlargest(10)
+    .sort_values()
+    .plot.barh(title='Sales by department')
 );
 ```
 
-### 🔍 Summary: Exploring Univariate Distributions Through Iteration
+`FUEL` is ninth by rows but third by dollars: few purchases, each expensive. The same groups rank differently depending on what you measure, so make sure the number on the bars is the one your question is about.
 
-This section demonstrates how we can iteratively filter, aggregate, and visualize data to better understand the distribution and characteristics of a single variable — in this case, `sales_value`. Starting with basic summary statistics, we build deeper insights by:
+::: {.notebook-only}
+**Your turn:** chart the total `quantity` bought in each of the top 10 departments by `quantity`. Is the order the same as for rows or for dollars?
 
-* Filtering out uninformative records (e.g., \$0 transactions)
-* Aggregating data at relevant levels (e.g., by basket or store)
-* Applying different types of univariate plots (histograms, boxplots, KDEs) to reveal patterns, outliers, and skew
+```python
+# Your code here
+```
 
-Through this iterative approach, we move from basic descriptive stats to more nuanced visual understanding of sales behavior — helping us identify patterns like high-frequency low-dollar transactions or weekly sales cycles. The section also illustrates how to apply `.plot` sub-methods for time series and categorical visualizations, reinforcing how visual exploration and data transformation go hand-in-hand in exploratory data analysis.
+::: {.answer}
+```python
+(
+    purchases
+    .groupby('department')['quantity']
+    .sum()
+    .nlargest(10)
+    .sort_values()
+    .plot.barh()
+);
+```
 
-
-### Knowledge check
-
-::: {.callout}
-## Try This!
-
-1. Create a histogram for the `quantity` column. Remove any zero quantities and/or adjust the axis to make the plot more informative.
-2. Compute the sum of `quantity` for each `store_id`. Now create density plot and box plot. Compare these plots to the summary statistics provided by `.describe()`.
-3. Use `.resample()` to compute the sum of `quantity` for each day. Plot the results to assess if there is similar pattern as we saw with `sales_value`.
-4. Use a bar plot to plot the total transaction quantities by `department`. Are the results similar to what we saw with total `sales_value` by department?
+`FUEL` comes out far ahead, with `MISCELLANEOUS` second. Fuel rows don't count items: a typical one has a `quantity` of 10,004. A total of `quantity` across departments mixes units, so check what a column counts before you add it up.
+:::
 :::
 
+## Change over time
 
-## Visualizing Relationships Between Variables (Bivariate Plots)
-
-In the previous section, we focused on understanding the distribution of a single variable — `sales_value` — using univariate plots. But as we explored patterns like how sales varied by day of the week or department, we were already stepping into the world of **bivariate analysis**: looking at how one variable (sales) changes in relation to another (like day or department).
-
-This section builds on that by introducing formal approaches to **bivariate visualization** — using Pandas’ `.plot()` method with DataFrames to uncover relationships between two variables. These visualizations help answer questions like:
-
-* How do total sales compare across demographic groups?
-* Are some product categories driving more revenue than others?
-* How does purchasing behavior change over time?
-
-Let’s look at some examples of bar plots, line plots, and scatter plots to explore bivariate comparisons and trends — reinforcing how visualizing relationships is key to discovering insights in your data.
-
-### Scatter Plots: Continuous Relationships
-
-To visualize the relationship between two continuous variables, such as `sales_value` and `quantity`, we can use a scatter plot. This requires specifying the `x` and `y` arguments:
+A **line chart** shows how a number changes over time: time across the bottom, the number up the side, with the points joined in order. To get there from rows of transactions, you first need one total per period. Make the timestamp the index, then **resample**: sort the rows into one bucket per period and summarize each bucket.
 
 ```{python}
-df.plot.scatter(x='quantity', y='sales_value', title='Sales versus quantity', figsize=(8,4))
+#| label: sales-series
+sales = transactions.set_index('transaction_timestamp')['sales_value']
+
+sales.resample('h').sum().plot.line(figsize=(10, 4));
 ```
 
-This plot helps us see whether higher quantities tend to drive higher sales values (they do — but with a lot of low-spend noise). Scatter plots are ideal for spotting correlations, clusters, and outliers.
+That's one point per hour for a year, 8,754 of them, so all you see is a smear. A bigger bucket helps. `'D'` is a day, `'W'` a week and `'MS'` a month, labeled with its start. Here's what `resample()` does with each bucket:
 
-### Bar Charts: Group Comparisons
-
-Although we previously used bar plots in a univariate context (e.g., frequency of departments), they’re just as valuable for bivariate visualizations — especially when summarizing a numeric variable across categories.
-
-Let’s say we want to view the top 10 departments by total sales:
+![](images/data-viz-pandas-resample.svg){fig-alt="How sales.resample('D').sum() works, on five example rows. Two rows on December 24 (3.49 and 12.00) and three on December 26 (2.50, 5.99 and 1.29) go into one bucket per day. December 25 has no rows but still gets a bucket. Summing each bucket gives 15.49 for the 24th, 0.00 for the 25th and 9.78 for the 26th: the sum of no rows is 0, not a blank."}
 
 ```{python}
-dept_sales = (
-    df
-    .groupby('department', as_index=False)
-    .agg({'sales_value': 'sum'})
-    .nlargest(10, 'sales_value')
-    .reset_index(drop=True)
-)
-
-dept_sales
+#| label: daily
+daily_sales = sales.resample('D').sum()
+daily_sales.plot.line(figsize=(10, 4), title='Sales per day');
 ```
 
-To visualize this, we plot `department` on the x-axis and `sales_value` on the y-axis:
+Now you can see things. The spikes repeat every seven days, which suggests weekends (you'll check in Practice). And one day drops to $0: December 25. The stores were closed, so there are no rows, but `resample()` still made a bucket for the day and summed nothing into it. A zero in a resampled chart can mean "nothing sold" or "no data", and only the calendar tells you which.
+
+Switch the bucket size below. Before you pick `'W'`, predict: will the first week look like the others?
+
+```{=html}
+<div class="plot-explorer" data-mode="resample"></div>
+```
+
+A DataFrame with several number columns draws one line per column. Here are weekly sales next to the money customers saved through store discounts (`retail_disc`):
 
 ```{python}
+#| label: weekly-two
 (
-    dept_sales
-    .sort_values('sales_value')
-    .plot.barh(x='department', y='sales_value', color='red')
-)
+    transactions
+    .set_index('transaction_timestamp')[['sales_value', 'retail_disc']]
+    .resample('W')
+    .sum()
+    .plot.line(figsize=(10, 4), title='Sales and store discounts per week')
+);
 ```
 
-::: {.callout-tip}
-It’s common to sort values before bar plotting to produce a more readable left-to-right visual.
+Each column became a line, and the legend names them. Both lines dive at the start and the end because those weeks are partial, the same trap the assistant falls into in AI in practice. Before you read a trend off a line chart, check that the first and last buckets cover a full period.
+
+::: {.notebook-only}
+**Your turn:** plot the number of shopping trips per week. Count the different `basket_id` values in each bucket with `.nunique()` instead of `.sum()`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+(
+    transactions
+    .set_index('transaction_timestamp')['basket_id']
+    .resample('W')
+    .nunique()
+    .plot.line(figsize=(10, 4))
+);
+```
+:::
 :::
 
-### Multi-Series Plots
+## Two numbers together
 
-One benefit of plotting from a DataFrame is that we can visualize multiple numeric columns at once. Suppose we want to compare total `sales_value` and `quantity` per department:
+A **scatter plot** asks whether two numbers move together: one dot per row, placed by one number across and the other up. So first make the rows the things you're asking about. To ask whether households that shop more often spend more, make one row per household:
 
 ```{python}
-dept_totals = (
-    df
-    .query("department != 'FUEL' & department != 'MISCELLANEOUS'")
-    .groupby('department', as_index=False)
-    .agg({'sales_value': 'sum', 'quantity': 'sum'})
-    .nlargest(10, 'sales_value')
-    .reset_index(drop=True)
+#| label: households
+households = transactions.groupby('household_id').agg(
+    trips=('basket_id', 'nunique'),
+    spend=('sales_value', 'sum'),
 )
-
-dept_totals
+households.head()
 ```
 
-We can pass both columns to the `y` argument to produce a grouped bar chart:
+![](images/data-viz-pandas-scatter.svg){fig-alt="How a scatter plot is built from a table with one row per household. Household 1 made 51 trips and spent 2415.56, household 2 made 20 trips and spent 1024.12, and household 4 made 18 trips and spent 442.14. .plot.scatter(x='trips', y='spend') draws one dot per row, at its trips across and its spend up."}
+
+`.plot.scatter()` needs the two column names, `x=` for across and `y=` for up. With 2,469 dots, many sit on top of each other, so `alpha=0.3` makes each one 70% see-through, and darker patches show where dots pile up:
 
 ```{python}
-(
-    dept_totals
-    .sort_values('sales_value')
-    .plot.barh(x='department', y=['sales_value', 'quantity'])
-    .legend(loc='lower right')
-)
+#| label: scatter
+households.plot.scatter(x='trips', y='spend', alpha=0.3, title='Trips and spend per household');
 ```
 
-This is especially useful when comparing two related metrics across the same category.
+More trips, more spend. Look at the shape, though: the dots fan out as trips grow. Households with up to 25 trips sit in a tight band, and the ones with 200 or more are spread across thousands of dollars. Statisticians call this **heteroscedasticity**, a long word for "the scatter isn't the same width everywhere." It matters later, when you fit models, and it's the kind of thing a summary number like a correlation won't tell you.
 
-### Time Series with Multiple Columns
+Plot the same question with one dot per *transaction* and you'd get 1.4 million dots of `quantity` against price, which answers a different question badly. Decide what one dot should be before you plot.
 
-When your DataFrame includes a datetime index, the `.plot()` methods become even more powerful. For example, let’s look at daily total discounts for the `GROCERY` department across three types of discounts:
+## Putting it together
+
+**Your manager asks: how does spending vary by age group?** Marketing wants to know which ages to aim a loyalty offer at. Start from the raw tables.
+
+Ages live in `demographics`, so join them to the transactions. An inner join keeps only the households that have demographics, which is the point here, but check how much that leaves:
 
 ```{python}
-total_daily_discounts = (
-    df
-    .query("department == 'GROCERY'")
+#| label: pit-join
+with_age = transactions.merge(demographics, on='household_id')
+
+print('Rows with an age:', len(with_age), 'of', len(transactions))
+print('Households with an age:', with_age['household_id'].nunique(), 'of', transactions['household_id'].nunique())
+```
+
+Only 801 of the 2,469 households filled in the survey behind `demographics`. Keep that in mind. Now the first chart anyone would make, total spend by age group:
+
+```{python}
+#| label: pit-total
+spend_by_age = with_age.groupby('age')['sales_value'].sum()
+spend_by_age.plot.bar(title='Total spend by age group', ylabel='sales ($)', rot=0);
+```
+
+`rot=0` keeps the labels upright. The 45–54 group looks like the big spenders. Before you say so, check how many households are in each group:
+
+```{python}
+#| label: pit-households
+households_by_age = demographics['age'].value_counts().sort_index()
+households_by_age
+```
+
+There are 288 households aged 45–54, more than any other group, so of course their total is biggest. Divide each total by its number of households. pandas lines the two Series up by their age labels before dividing:
+
+```{python}
+#| label: pit-per-household
+spend_per_household = spend_by_age / households_by_age
+spend_per_household.plot.bar(title='Spend per household by age group', ylabel='sales ($)', rot=0);
+```
+
+```{python}
+#| label: pit-per-household-values
+spend_per_household.round(0)
+```
+
+**The answer:** households aged 35–44 spend the most each, about $3,700 over the year, followed by 45–54 at about $3,400. The 45–54 group only tops the total chart because it has the most households. The caveat to pass on: this covers the 801 households that answered the survey, about a third of them, and those households may not shop like the rest.
+
+## AI in practice
+
+Let's ask an assistant for a chart of a trend, then check it. The Complete Journey data is public, so it's fine to paste details of it into an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning pandas. I'm using the Complete Journey grocery data, loaded like this:
+>
+> ```python
+> import pandas as pd
+> from completejourney_py import get_data
+>
+> transactions = get_data()['transactions']
+> ```
+>
+> It has one row per product bought, with columns including household_id, basket_id, quantity, sales_value and transaction_timestamp (a datetime). My manager wants to know whether sales are trending up or down over the year. Write the pandas code to plot total sales by month as a line chart.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-02:
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+from completejourney_py import get_data
+
+transactions = get_data()['transactions']
+
+monthly_sales = (
+    transactions
     .set_index('transaction_timestamp')
-    .loc[:, ['retail_disc', 'coupon_disc', 'coupon_match_disc']]
-    .resample('D')
+    .resample('MS')['sales_value']   # 'MS' = month start
     .sum()
 )
 
-total_daily_discounts.head()
+ax = monthly_sales.plot(marker='o', figsize=(10, 5))
+ax.set_title('Total Sales by Month')
+ax.set_xlabel('Month')
+ax.set_ylabel('Total sales ($)')
+ax.yaxis.set_major_formatter('${x:,.0f}')
+ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
 ```
 
-Using `.plot.line()` will automatically generate a multi-line plot for all three columns:
+The lines that start with `ax.` and `plt.` are Matplotlib settings for the titles, the dollar signs and the gridlines, covered in [Advanced Data Visualization](advanced-data-viz.qmd). The reply also cautioned that a month the data only partly covers will look low, and suggested dropping the edge months with `monthly_sales.iloc[1:-1]`.
+
+**The check.** Run it:
 
 ```{python}
-total_daily_discounts.plot.line(logy=True, figsize=(10, 4));
-```
-
-You can apply this same logic to other plot types like KDE, histogram, or box plots:
-
-```{python}
-total_daily_discounts.plot.kde(logx=True);
-```
-
-::: {.callout-note}
-## 📚 Want to See More Pandas Plot Examples?
-
-If you're looking to go beyond the examples you've seen thus far, check out these high-quality resources:
-
-* **[Pandas Official Visualization Docs](https://pandas.pydata.org/docs/user_guide/visualization.html)**
-  The most authoritative guide for all things `.plot()`, with clear examples and customization options.
-
-* **[Python Graph Gallery – Pandas Section](https://www.python-graph-gallery.com/pandas/)**
-  A collection of simple, well-formatted Pandas plotting examples with explanations and visuals.
-:::
-
-
-### Knowledge check
-
-::: {.callout}
-## Try This!
-
-1. Compute the average `sales_value` and `quantity` by `household_id`. Create a density plot that visualizes both columns together.
-2. Use a bar plot to assess whether married versus unmarried customers produce more transactions. Then do the same for age groups.
-3. Use `.resample()` to compute the monthly totals of `quantity` and `sales_value`. Plot the results to explore which months are the busiest.
-:::
-
-## Under the hood - Matplotlib
-
-Underneath the hood Pandas is using [Matplotlib](https://matplotlib.org/) to create the plots. Matplotlib is the most tried-and-true, mature plotting library in Python; however, its a bit more difficult to digest Matplotlib which is why I first introduce plotting with Pandas.
-
-In the next lesson we will dig into Matplotlib because, with it being the most popular plotting library in the Python ecosystem, it is important for you to have a baseline understanding of its capabilities.  But one thing I want to point out here is, since Pandas builds plots based on Matplotlib, we can actually use Matplotlib in conjunction with Pandas to advance our plots.
-
-For example, Matplotlib provides many [style options](https://www.dunderdata.com/blog/view-all-available-matplotlib-styles) that can be used to beautify our plots. If you are familiar with [fivethirtyeight.com](https://fivethirtyeight.com/) you'll know that most of their visualizations have a consistent theme. We can use Matplotlib to change the style of our plots to look like fivethirtyeight plots.
-
-```{python}
+#| label: ai-check-run
 import matplotlib.pyplot as plt
 
-plt.style.use('fivethirtyeight')
+monthly_sales = (
+    transactions
+    .set_index('transaction_timestamp')
+    .resample('MS')['sales_value']   # 'MS' = month start
+    .sum()
+)
 
-median_sales_by_weekday.plot.bar(title='Median total sales by weekday', figsize=(8,4))
+ax = monthly_sales.plot(marker='o', figsize=(10, 5))
+ax.set_title('Total Sales by Month')
+ax.set_xlabel('Month')
+ax.set_ylabel('Total sales ($)')
+ax.yaxis.set_major_formatter('${x:,.0f}')
+ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
 ```
 
-We may also want to refine our tick marks so that they are formatted in the units of interest. For example, below we use Matplotlib's ticker module to format our y-axis to be in dollar and comma formatted units:
+It ran, and it tells a dramatic story: steady all year, then sales fall off a cliff. Before anyone panics, look at the dates the data covers:
 
 ```{python}
-import matplotlib.ticker as mtick
-
-tick_format = mtick.StrMethodFormatter('${x:,.0f}')
-
-(
-    median_sales_by_weekday
-    .plot.bar(title='Median total sales by weekday', xlabel='', figsize=(8,4))
-    .yaxis.set_major_formatter(tick_format)
-)
+#| label: ai-check-dates
+transactions['transaction_timestamp'].agg(['min', 'max'])
 ```
 
-We'll explore more Matplotlib capabilities in the next lesson but for now, happy Pandas plotting!
+The last "month" is four hours of New Year's Day 2018. The assistant's caution was the right idea, but its fix isn't: `.iloc[1:-1]` drops the first month too, and January 2017 runs from the morning of January 1 to the night of the 31st. It's a full month.
 
-## Summary
+**The fix.** Tell it what you found:
 
-In this chapter, we explored how to use Pandas’ built-in `.plot()` functionality to quickly and effectively visualize data. Starting with univariate plots, we examined how to understand the distribution of a single variable — like `sales_value` — using histograms, boxplots, and KDE plots. We saw how filtering and transforming data before plotting helps surface key insights, such as frequent low-dollar transactions and outlier behavior.
+> I ran it. The line is flat around \$350,000 to \$420,000 a month, then drops to almost nothing at the end. monthly_sales shows January 2018 at \$1,893. The timestamps run from 2017-01-01 11:53 to 2018-01-01 04:01, so that last month is only four hours of New Year's Day. January 2017 has transactions on all 31 days, so it's a full month. If I use your iloc[1:-1] I'd drop a real month. What should I do instead, and how do I make sure the chart only shows complete months?
 
-We then moved into **bivariate visualizations**, where we analyzed how one variable changes in relation to another. We used scatter plots to assess continuous relationships, bar charts to compare grouped values (like total sales by department), and time series plots to understand trends over days, weeks, and months. Along the way, we learned how `.plot()` works with both Series and DataFrames, and how to create multi-series plots for deeper comparative insight.
+The reply, recorded from the same conversation, agreed that `.iloc[1:-1]` "would have dropped a good January 2017". It offered `.iloc[:-1]` for this data, and code that keeps a month only when the data covers the whole of it, so it still works on a different date range:
 
-While Pandas plots are perfect for fast exploratory analysis, they also serve as a gentle introduction to the broader Python visualization ecosystem.
+```{python}
+#| label: ai-fix
+ts = transactions['transaction_timestamp']
+first_day = ts.min().normalize()   # midnight of the first day with data
+last_day = ts.max().normalize()    # midnight of the last day with data
 
-### What’s Next?
+month_start = monthly_sales.index
+month_end = month_start + pd.offsets.MonthEnd(0)
+complete = (month_start >= first_day) & (month_end <= last_day)
 
-In the **next chapter**, we’ll survey the broader Python visualization ecosystem — introducing three libraries that each unlock a different kind of capability. **Seaborn** makes statistical relationships easy to see with minimal code. **Matplotlib** gives you full control over every element of a figure, making it the go-to for publication-quality and presentation-ready charts. **Bokeh** produces interactive, web-ready visualizations that let stakeholders explore data themselves. You’ll see each library in action and learn when to reach for each one.
+monthly_sales[complete].plot(marker='o', figsize=(10, 5), title='Total sales by month, complete months only');
+```
 
-Then, in the final chapter of this module, we’ll put everything together. Using the Complete Journey dataset, we’ll walk through a realistic **exploratory data analysis** from start to finish — combining the data wrangling skills from earlier modules with the visualization tools from this one to uncover insights and tell a coherent data story. That case study will also serve as a model for your own midterm project analysis.
+The cliff is gone. The reply also warned that its check only looks at the ends: a month in the middle could be missing days. Counting the days with data per month shows one:
 
-## Exercise: Visualizing Pizza Shopping Behavior
+```{python}
+#| label: ai-fix-days
+ts.dt.normalize().groupby(ts.dt.to_period('M')).nunique()
+```
 
-Use the datasets provided by the `completejourney_py` package to complete the following exercises. These tasks will help you practice filtering, grouping, and visualizing data using `.plot()` for both univariate and bivariate analysis.
+December has 30 days, not 31: Christmas Day again. December is still the best month, a day short. So the answer for your manager is no clear trend over 2017, with a December bump, and a year of data can't tell a trend from the usual seasonal pattern.
 
-::: {.callout collapse="true"}
-## 1. Identifying Pizza Products
+The first code ran and drew a clean chart. What was wrong was the last point, and only the dates could show it.
 
-Using the `products` table:
-
-* Identify all unique products where the `product_type` contains the word `"pizza"` (case-insensitive).
-* How many distinct pizza products are sold?
-
-**Tip**: Use `.str.contains()` to search the column.
+::: {.callout-note title="My take"}
+When a line chart ends in a cliff or a spike, my first suspect is the calendar, not the business. Partial periods, holidays and missing days explain more dramatic endings than real events do.
 :::
 
-::: {.callout collapse="true"}
-## 2. Pizza Purchases by Marital Status
+## Check yourself
 
-Join the `transactions`, `products`, and `demographics` tables.
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-* Filter to transactions where the `product_type` contains `"pizza"`.
-* Use a bar plot to compare the **total quantity** of pizza items purchased by **married vs. unmarried** households.
+::: {.check-yourself}
+1. Your histogram of prices is one tall bar. What's the most likely cause?
 
-**Bonus**: Are there any differences in total `sales_value` between the groups?
+   - [x] A few huge values stretched the equal-width bins
+   - [ ] Every price in the column is the same
+   - [ ] The column is text, not numbers
+   - [ ] pandas only draws one bin by default
+
+   The bins run from the smallest value to the largest, so a few big values make every bin wide. More bins, dropping what doesn't belong, or `log=True` show the shape.
+
+2. Why sort a Series smallest first before `.plot.barh()`?
+
+   - [x] `barh()` draws the first row at the bottom
+   - [ ] `barh()` refuses unsorted data
+   - [ ] Sorting adds the axis labels
+   - [ ] It makes the bars the same length
+
+   The first row goes at the bottom, so smallest first puts the biggest bar on top, where readers look first.
+
+3. Total spend is highest for the 45–54 age group. What should you check before calling them the biggest spenders?
+
+   - [x] How many households are in each group
+   - [ ] Whether the bars are sorted
+   - [ ] Whether the chart has a title
+   - [ ] Whether ages are stored as text
+
+   A total grows with the size of the group. 45–54 has the most households; per household, 35–44 spends more.
+
+4. What does `sales.resample('D').sum()` give for a day with no rows?
+
+   - [x] 0
+   - [ ] `NaN`
+   - [ ] Nothing: the day is skipped
+   - [ ] An error
+
+   `resample()` makes a bucket for every day in the range, and the sum of nothing is 0. Christmas Day shows up as $0 that way.
+
+5. A monthly sales line falls off a cliff in its last month. What do you check first?
+
+   - [x] Whether the last month is complete
+   - [ ] Whether sales really collapsed
+   - [ ] Whether the line should be a bar
+   - [ ] Whether the y-axis starts at 0
+
+   In AI in practice, the last "month" was four hours of New Year's Day. Check the dates the data covers before reading a trend.
+
+6. You want to know if households that shop more spend more. What should one dot in the scatter plot be?
+
+   - [x] One household
+   - [ ] One transaction
+   - [ ] One shopping trip
+   - [ ] One department
+
+   Each dot is a row of the DataFrame you plot, so summarize to one row per household first.
 :::
 
-::: {.callout collapse="true"}
-## 3. Quantity vs. Sales Value of Pizza
+## Practice
 
-Use a scatter plot to visualize the relationship between `quantity` and `sales_value` for pizza product transactions.
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Each one starts from the Complete Journey tables, loaded as at the top of the lesson.
 
-* What patterns do you observe?
-* Are there any outliers in either dimension?
+1. **Spread.** Make one row per household with its total `sales_value`, then plot a histogram with 40 bins. Compare the mean and the median. Which is bigger, and why?
+2. **Groups.** Join `products` onto `transactions` and plot the 10 departments with the most sales in dollars, as horizontal bars with the biggest on top. Which department is third?
+3. **Time.** Total the sales per day, then find the median daily sales for each day of the week and plot them as bars. `daily_sales.index.day_name()` gives each day's name, and you can group by it. Are the spikes in the daily chart weekends?
+4. **Two numbers.** Make one row per basket with its number of products (`'size'` of `product_id`) and its total spend, and plot one against the other. Use `alpha=0.1`. Is the pattern tighter or looser than the households' one?
+5. **A partial period.** Plot the number of different baskets per month. Drop any month the data doesn't fully cover. Which month had the most trips?
 
-**Tip**: Use `.plot.scatter()` on the filtered DataFrame.
+::: {.notebook-only}
+::: {.answer}
+```python
+household_spend = transactions.groupby('household_id')['sales_value'].sum()
+household_spend.plot.hist(bins=40);
+print('Mean:', household_spend.mean())       # about 1861.5
+print('Median:', household_spend.median())   # about 1210.0
+```
+
+The mean is bigger. A handful of households spend over $10,000 in the year and pull the mean up; the median is the middle household and doesn't care how big the biggest are.
 :::
 
-::: {.callout collapse="true"}
-## 4. Daily Pizza Sales Trends
+::: {.answer}
+```python
+purchases = transactions.merge(products, on='product_id', how='left')
+(
+    purchases
+    .groupby('department')['sales_value']
+    .sum()
+    .nlargest(10)
+    .sort_values()
+    .plot.barh()
+);
+```
 
-Use `.resample()` to analyze time-based patterns:
-
-* Filter to pizza products as before.
-* Compute the **total `quantity`** of pizza products purchased **per day**.
-* Use a **line plot** to visualize the daily trend across the year.
-
-**Bonus**: Do you notice any recurring spikes? Can you hypothesize what might cause them?
+`FUEL` is third, after `GROCERY` and `DRUG GM`.
 :::
+
+::: {.answer}
+```python
+sales = transactions.set_index('transaction_timestamp')['sales_value']
+daily_sales = sales.resample('D').sum()
+by_weekday = daily_sales.groupby(daily_sales.index.day_name()).median()
+by_weekday.sort_values().plot.barh();
+```
+
+Yes: Sunday (about $15,700) and Saturday (about $14,700) are the top two. Wednesday is the lowest, at about $10,600.
+:::
+
+::: {.answer}
+```python
+baskets = transactions.groupby('basket_id').agg(
+    products=('product_id', 'size'),
+    spend=('sales_value', 'sum'),
+)
+baskets.plot.scatter(x='products', y='spend', alpha=0.1);
+```
+
+Tighter. A basket's spend is mostly the sum of its products' prices, so more products means more spend quite reliably. Households differ in much more than how often they shop.
+:::
+
+::: {.answer}
+```python
+trips_per_month = (
+    transactions
+    .set_index('transaction_timestamp')['basket_id']
+    .resample('MS')
+    .nunique()
+)
+trips_per_month = trips_per_month.loc[:'2017-12']   # January 2018 is four hours of data
+trips_per_month.plot.line();
+trips_per_month.idxmax()                             # July 2017, with 13,754 trips
+```
+:::
+:::
+
+Once your charts work, hand a bigger one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: weekly pizza sales"}
+Ask your AI assistant for code that loads the Complete Journey transactions and products with `completejourney_py`, keeps the products whose `product_type` contains "pizza" (in any capitals), and plots the total `quantity` of those products bought each week as a line chart. Run what it gives you, then check it:
+
+- [ ] 532 products have "pizza" somewhere in their `product_type`.
+- [ ] The pizza rows add up to 21,808 items in total.
+- [ ] Weekly buckets give 54 points, not 52.
+- [ ] The first week (ending Sunday, January 1, 2017) has 30 items and the last (ending January 7, 2018) has 9. Both are partial, so drop them.
+- [ ] The busiest full week is the one ending August 6, 2017, with 656 items.
+
+Two things go wrong here. A search for "pizza" that respects capitals finds nothing, because the data writes `PIZZA`, and a careful one also catches `PIZZA SAUCE` and `PIZZA MIX DRY`. Decide whether sauce counts as pizza sales, and say which you chose. And a chart with both partial weeks left in starts and ends with a dive that has nothing to do with pizza.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+from completejourney_py import get_data
+
+cj_data = get_data()
+transactions, products = cj_data['transactions'], cj_data['products']
+
+pizza_products = products[products['product_type'].str.contains('pizza', case=False, na=False)]
+print(len(pizza_products))                                          # 532
+
+pizza = transactions.merge(pizza_products, on='product_id')         # inner join: pizza rows only
+print(pizza['quantity'].sum())                                      # 21808
+
+weekly = pizza.set_index('transaction_timestamp')['quantity'].resample('W').sum()
+print(len(weekly), weekly.iloc[0], weekly.iloc[-1])                 # 54 30 9
+
+full_weeks = weekly.iloc[1:-1]
+full_weeks.plot.line();
+full_weeks.idxmax(), full_weeks.max()                               # 2017-08-06, 656
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The default histogram shows the shape of the data."* It shows ten equal bins between the smallest and largest value. One $840 row put almost every product in the first bar. Drop what doesn't belong, add bins, or use `log=True`.
+- *"The biggest bar is the biggest spender."* A total grows with the number of members in the group. The 45–54 age group led on total spend only because it has the most households; per household, 35–44 spends more.
+- *"A line that drops at the end is a trend."* Check that the last bucket is a full period. The monthly chart's cliff was four hours of New Year's Day.
+- *"`resample()` skips days with no data."* It makes a bucket for every period in the range, and a sum of nothing is 0. Christmas Day showed up as a $0 day.
+
+## Going deeper
+
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: the next lesson, on seaborn, Matplotlib's figure and axes, and interactive Bokeh charts, for when a chart is for someone else.
+- **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: a whole analysis built from summaries and charts like these, start to finish.
+- **[Summarizing Data](aggregating-data.qmd)**: the counts, totals and grouped summaries that most charts here plot.
+- **[Relational Data](joining-data.qmd)**: the joins that brought in departments and ages, and why an inner join leaves fewer rows.
+- **[pandas: Chart visualization](https://pandas.pydata.org/docs/user_guide/visualization.html)**: the official guide to `.plot`, with every chart type and its options.
+- **[PyViz](https://pyviz.org/)**: a map of Python's many plotting libraries, for when you outgrow these.
+
+## Sources
+
+- [pandas user guide: Chart visualization](https://pandas.pydata.org/docs/user_guide/visualization.html): `.plot` and its chart kinds, `figsize`, `title`, `log`, `rot`, and Matplotlib drawing the charts, read 2026-12-02.
+- [pandas API reference: Series.resample](https://pandas.pydata.org/docs/reference/api/pandas.Series.resample.html) and [offset aliases](https://pandas.pydata.org/docs/user_guide/timeseries.html#offset-aliases): `'h'`, `'D'`, `'W'` (weeks ending Sunday) and `'MS'` (month start), read 2026-12-02.
+- [NumPy: numpy.histogram](https://numpy.org/doc/stable/reference/generated/numpy.histogram.html): equal-width bins between the smallest and largest value, with the last bin including its right edge, read 2026-12-02.
+- [completejourney_py documentation](https://cunningjames.github.io/completejourney_py/): the tables and columns of the Complete Journey data, read 2026-12-02.
+- John W. Tukey, *Exploratory Data Analysis* (Addison-Wesley, 1977): the quotation about pictures in the first section.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-02",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom completejourney_py import get_data\n\ntransactions = get_data()['transactions']\n\nmonthly_sales = (\n    transactions\n    .set_index('transaction_timestamp')\n    .resample('MS')['sales_value']   # 'MS' = month start\n    .sum()\n)\n\nax = monthly_sales.plot(marker='o', figsize=(10, 5))\nax.set_title('Total Sales by Month')\nax.set_xlabel('Month')\nax.set_ylabel('Total sales ($)')\nax.yaxis.set_major_formatter('${x:,.0f}')\nax.grid(alpha=0.3)\nplt.tight_layout()\nplt.show()\n```\n\n**How it works**\n- `set_index('transaction_timestamp')` makes the datetime column the index, which `resample` needs.\n- `.resample('MS')` groups rows into calendar months. `['sales_value'].sum()` adds up sales within each month.\n- `.plot()` on the resulting Series draws a line chart with months on the x-axis.\n\n**Before you show your manager**\n- **Check the first and last months.** If the data starts or ends mid-month, that month's total will look artificially low and could suggest a false trend. Run `monthly_sales` and check. You can also check `transactions['transaction_timestamp'].agg(['min', 'max'])`. If an edge month is partial, drop it with `monthly_sales.iloc[1:-1]`.\n- **Seasonality can mislead.** Grocery sales dip and spike with the calendar, for example around the holidays. A rise from January to December may be seasonal rather than a real trend. A year of data can't separate the two, so say so when you report it.\n- **`sales_value` is dollars, not units.** If you want volume instead, swap in `quantity`."
+}
