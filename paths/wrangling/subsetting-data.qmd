@@ -15,7 +15,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can keep only the part of a table you need: some of its columns by name, the rows that meet a condition, rows by their label or their position, or all of these at once, and change values in just those rows so the change sticks. You'll also know that a filter that matches nothing, or skips rows with a missing value, gives no error, and how to check the row count before you trust the result.
+By the end you can keep only the part of a table you need: some of its columns by name, the rows that meet a condition, rows by their label or their position, or all of these at once, and change values in only those rows so the change sticks. You'll also know that a filter that matches nothing, or skips rows with a missing value, gives no error, and how to check the row count before you trust the result.
 :::
 
 Prefer video? This walkthrough covers selecting columns and filtering rows.
@@ -109,7 +109,7 @@ To filter, you first ask a question of every row. A comparison between a column 
 (planes['manufacturer'] == 'EMBRAER').head()
 ```
 
-This Series of `True` and `False` values is called a **boolean mask**. It has the same labels as `planes`, one answer per row. Put it inside the brackets and pandas keeps the rows where it's `True`:
+This Series of `True` and `False` values is called a **boolean mask**. It has the same labels as `planes`, one answer per row. Think of it as the guest list at the door: every row gets a yes or a no, and only the yeses get in. Put it inside the brackets and pandas keeps the rows where it's `True`:
 
 ```{python}
 #| label: filter-embraer
@@ -205,7 +205,7 @@ Paste the exact values from your data into the prompt, not the ones you think it
 
 Sometimes you want rows by where they are, not by what's in them: the first five, or the row labeled 4. pandas gives you two tools for this, and the difference between them matters:
 
-- **`.loc` uses labels,** the values in the index on the left.
+- **`.loc` uses labels,** the values in the index on the left, like the jersey numbers in [Deeper Dive on DataFrames](dataframes.qmd#the-index).
 - **`.iloc` uses positions,** counting from 0, the way list indexes do in [Data Structures](data-structures.qmd#lists).
 
 Both use square brackets, not parentheses. In `planes`, which hasn't been filtered, row 4 has label 4 and position 4, so the two look the same. After a filter they don't:
@@ -309,7 +309,7 @@ planes[wrong_seats]['seats'] = 60
 planes.loc[wrong_seats, 'seats']
 ```
 
-The seat count is still 55. `planes[wrong_seats]` made a new, filtered DataFrame, and the second set of brackets changed that one, which was then thrown away. This is called **chained assignment**. pandas shows a `SettingWithCopyWarning` here, and the warning itself suggests the fix: do the whole thing in one `.loc` call:
+The seat count is still 55. `planes[wrong_seats]` made a new, filtered DataFrame, and the second set of brackets changed that one, which was then thrown away. It's like correcting a photocopy and expecting the original to change. This is called **chained assignment**. pandas shows a `SettingWithCopyWarning` here, and the warning itself suggests the fix: do the whole thing in one `.loc` call:
 
 ```{python}
 #| label: loc-assignment
@@ -380,7 +380,7 @@ So the answer for the company: 128 of the 299 Embraer planes flying out of New Y
 
 Let's ask an AI assistant to filter and select in one go, then check its answer. The data is the New York Times [college COVID-19 data](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md): cases reported by U.S. colleges, as of May 26, 2021, saved in this repo as [`data/colleges.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/colleges.csv). This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 **The task.** Here's the prompt, written the way a beginner might write it:
 

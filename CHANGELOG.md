@@ -2,6 +2,17 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 3 in the author's voice
+
+- **Voice pass on all three stage 3 lessons.** Word counts compared with main: Importing Data 4,038 → 4,082 (+1.1%), Deeper Dive on DataFrames 3,119 → 3,134 (+0.5%), Subsetting Data 1,792 → 1,816 (+1.3%).
+- **Second angles on each lesson's hardest ideas:**
+  - a dtype as pandas' educated guess;
+  - a row label as a jersey number, which Subsetting Data reuses for `.loc`;
+  - a boolean mask as the guest list at the door;
+  - chained assignment as correcting a photocopy.
+- **Terms and sayings:** Deeper Dive defines "skewed". Importing Data's AI in practice opens with "garbage in, garbage out" instead of "the way a beginner would".
+- **AI in practice follow-along paragraphs shortened** in all three. The "just" in Subsetting Data's recorded prompt is kept as sent.
+
 ## 2026-12-02: Stage 2 in the author's voice
 
 - **Voice pass on all three stage 2 lessons.** Word counts compared with main: Jupyter Notebooks 3,132 → 3,133 (+0.0%), Data Structures 3,299 → 3,331 (+1.0%), Packages, Libraries, and Modules 3,932 → 3,942 (+0.3%).
