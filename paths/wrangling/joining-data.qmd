@@ -24,9 +24,9 @@ Prefer video? This walkthrough covers the four kinds of join in pandas and when 
 
 ## Keys
 
-Real data rarely comes in one table. A grocery chain keeps each purchase in one table and what it knows about each household in another. Storing a household's age and income once, instead of on every one of its purchases, keeps the data small and means a change happens in one place. The price is that a question like "which age group spends the most?" needs both tables.
+If data always arrived in one tidy table, this lesson wouldn't exist. A grocery chain keeps each purchase in one table and what it knows about each household in another. That isn't the database team being difficult. Storing a household's age and income once, instead of on every one of its purchases, keeps the data small and means a change happens in one place. But there's no free lunch, as statisticians like to say: a choice that makes one thing better makes something else worse. Here, a question like "which age group spends the most?" now needs both tables.
 
-This lesson uses two tables from the [Complete Journey](../../resources/datasets.qmd#grocery-transactions) grocery data. [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv) has one row per product bought, and [`demographics.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv) has one row per household. Load both:
+This lesson uses two tables from the [Complete Journey](../../resources/datasets.qmd#grocery-transactions) grocery data, which 84.51°, the Kroger data science company where I lead a team of engineers, released publicly. [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv) has one row per product bought, and [`demographics.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv) has one row per household. Load both:
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/transactions.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
@@ -54,7 +54,7 @@ transactions.columns.intersection(demographics.columns)
 - **A primary key** identifies each row of its own table, so no value repeats. In `demographics`, each household has one row.
 - **A foreign key** points at a primary key in another table, so values can repeat. In `transactions`, one household's ID appears on every product it bought.
 
-You can check both claims instead of taking them on trust:
+Don't take either claim on trust. Check them:
 
 ```{python}
 #| label: key-check
@@ -127,7 +127,7 @@ print('columns:', inner.shape[1])
 
 The new columns go on the right: 11 from `transactions`, plus 7 from `demographics` (its `household_id` isn't repeated). But look at the rows. The join started with 100,000 transactions and kept 56,372. The other 43,628 belong to households with no demographics row, and the inner join dropped them without a word.
 
-That might be what you want. If the question is about age groups, a transaction with no age can't be in one. It's not what you want if the question is about total sales, and only the row count tells you which happened.
+Sometimes that's fine. If the question is about age groups, a transaction with no age can't be in one anyway. If the question is total sales, you've lost 44% of them, and pandas didn't so much as clear its throat. Only the row count tells you which happened. This is the join question I get most from students: they reach for an inner join, then can't work out why their table got smaller. The left join in the next section keeps every row.
 
 ::: {.notebook-only}
 **Try it:** swap the tables, `demographics.merge(transactions, on='household_id')`. Predict the row count before you run it.
@@ -157,7 +157,7 @@ Here's what each gives for the small tables. The colors show where each row's ke
 
 ![](images/joining-data-join-types.svg){fig-alt="Two small tables and the four ways to join them on household_id. purchases has four rows, for households 1, 1, 2 and 4. households has three rows, for households 1, 2 and 3. Rows whose key is in both tables are green, household 4 is only in purchases (orange), and household 3 is only in households (pink). An inner join keeps the 3 green rows. A left join keeps all 4 purchases, with NaN for household 4's age. A right join keeps every household, 4 rows, with NaN for household 3's sales. An outer join keeps all 5 rows."}
 
-The left join is the one you'll use most. Here it keeps all four purchases, and household 4's age is `NaN` because there's nothing to look up:
+The left join is the one you'll see most. If you've used VLOOKUP in Excel, it will feel familiar: look up each purchase's household and copy its details across. Here it keeps all four purchases, and where VLOOKUP would show `#N/A`, household 4's age is `NaN`, because there's nothing to look up:
 
 ```{python}
 #| label: left-small
@@ -278,7 +278,7 @@ print(len(joined))   # 100000, one per transaction
 
 ## Checking a join
 
-A join that runs isn't necessarily the join you meant. Two checks catch most mistakes: where each row came from, and whether a key repeats.
+pandas almost never complains about a join. Give it two tables and a key, and it hands back a result, whether or not it's the one you meant. The mistakes a join makes quietly are the ones that end up in a slide deck. Two checks catch most of them: where each row came from, and whether a key repeats.
 
 **Where each row came from.** Add `indicator=True`, and the result gets a `_merge` column saying whether each row's key was found in both tables, only the left, or only the right. It's the same three colors as the picture above:
 
@@ -295,7 +295,7 @@ checked = transactions.merge(demographics, on='household_id', how='left', indica
 checked['_merge'].value_counts()
 ```
 
-56,372 transactions matched a household and 43,628 didn't. That's 43.6% of the transactions with no demographics, a number worth knowing before you report anything by age or income. To look at just the unmatched rows, filter on it: `checked[checked['_merge'] == 'left_only']`.
+56,372 transactions matched a household and 43,628 didn't. That's 43.6% of the transactions with no demographics, a number worth knowing before you report anything by age or income. To look at only the unmatched rows, filter on it: `checked[checked['_merge'] == 'left_only']`.
 
 **Whether a key repeats.** A join pairs every left row with every right row that has the same key. If a household had two rows in the right table, each of its purchases would match both, and the result would grow. Say household 2's row was entered twice:
 
@@ -308,7 +308,7 @@ households_dup = pd.DataFrame({
 purchases.merge(households_dup, on='household_id', how='left')
 ```
 
-Five rows from four purchases. Household 2's one purchase appears twice, so any total of `sales_value` would count it twice. Nothing warns you, and in a big table you wouldn't spot it by eye.
+Four purchases went in and five rows came out. Household 2's one purchase now appears twice, so any total of `sales_value` counts it twice, and household 2 looks like a better customer than it is. (VLOOKUP would quietly take the first match instead; pandas quietly takes them all.) In five rows you can see it. In 100,000, the result is only a bit bigger than expected, and nobody notices until your revenue figure doesn't match finance's.
 
 ![](images/joining-data-duplicate-key.svg){fig-alt="How a repeated key multiplies rows. purchases has one row for household 2, with sales_value 3.49. households_dup has household 2 entered twice, both with age 45-54. Lines join the one purchase to both rows. purchases.merge(households_dup, on='household_id', how='left') gives two identical rows, household 2, 3.49, 45-54, so the purchase's 3.49 is counted twice in any total. validate='many_to_one' raises an error instead."}
 
@@ -420,7 +420,7 @@ print('all sales:', round(transactions['sales_value'].sum(), 2))
 
 The bands hold all 801 households in `demographics`, and $179,487.20 in the bands plus $135,678.43 with no income is $315,165.63, every dollar of sales.
 
-Sorted by total sales, the team would have picked 50-74K, at $42,869.46, but only because it has 192 households, the most of any band. Per household, the answer is different: **households earning $125K or more spend the most.** Four of the five bands above $125K spent $314 to $454 per household, against $175 to $231 for every band under $100K. The fifth, 200-249K, has just 5 households, and 250K+ has 11, so a single household moves those numbers. Read the high bands as a group, not one at a time.
+Sorted by total sales, the team would have picked 50-74K, at $42,869.46, but only because it has 192 households, the most of any band. Per household, the answer is different: **households earning $125K or more spend the most.** Four of the five bands above $125K spent $314 to $454 per household, against $175 to $231 for every band under $100K. The fifth, 200-249K, has only 5 households, and 250K+ has 11, so a single household moves those numbers. Read the high bands as a group, not one at a time.
 
 One caveat the team needs to hear: these numbers cover only the households that gave their demographics. The others shop quite differently:
 
@@ -440,7 +440,7 @@ Those 1,595 households spent $85.06 each, against $224.08 for the 801 with demog
 
 Let's ask an AI assistant to join the two tables and answer the age-group question, then check its answer against the data. The files are [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv) and [`demographics.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant. Replies vary from run to run, so check yours the same way.
 
 **The task.** Here's the prompt, written the way a student might write it:
 
@@ -530,7 +530,7 @@ Download both files from the [Datasets](../../resources/datasets.qmd#grocery-tra
 
 > I ran it. NaN came out on top, and the last line printed "nan spends the most: 43.0% of all sales". You said I could use sales_by_age.dropna() to look at the known age groups, but when I ran that the NaN row was still there. Why? I haven't learned numpy yet, so how do I see only the age groups we know, and which one spends the most?
 
-The reply, recorded from the same conversation, said its suggestion was wrong. `.dropna()` on a Series removes missing *values*, and none of the sales totals are missing. The `NaN` is in the index, as the group's label, so `.dropna()` leaves it alone. The simple fix is to leave out `dropna=False`, since `.groupby()` drops `NaN` groups by default. It also split the share in two, because "share of all sales" and "share of sales with a known age" answer different questions:
+The reply, recorded from the same conversation, said its suggestion was wrong. `.dropna()` on a Series removes missing *values*, and none of the sales totals are missing. The `NaN` is in the index, as the group's label, so `.dropna()` leaves it alone. The fix is to leave out `dropna=False`, since `.groupby()` drops `NaN` groups by default. It also split the share in two, because "share of all sales" and "share of sales with a known age" answer different questions:
 
 ```{python}
 #| label: ai-fix
@@ -551,7 +551,7 @@ print(f"{top_group}: {share_of_all:.1%} of all sales, {share_of_known:.1%} of sa
 45-54 is the answer, the age group with the most sales among households with a known age. Check one share by hand: $66,762.58 ÷ $315,165.63 is about 0.212, so 21.2% is right. The reply ended with the advice that matters most here: report the 43% from unknown households alongside the result, since any claim about age groups covers only households with demographics.
 
 ::: {.callout-note title="My take"}
-The left join was the easy part, and the assistant got it right. The mistake came after, where the join's `NaN`s turned into a group of their own. After any left join, ask where the unmatched rows end up in your answer, because they're still in the table even when they're not in the totals.
+The left join is the part students worry about, and the assistant got it right. The mistake came after, where the join's `NaN`s turned into a group of their own. After any left join, ask where the unmatched rows end up in your answer, because they're still in the table even when they're not in the totals.
 :::
 
 ## Check yourself
