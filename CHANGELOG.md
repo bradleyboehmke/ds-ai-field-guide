@@ -2,6 +2,10 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 restructure: review fixes
+
+- **Review fixes (#48):** the three core lessons share one stage-rule callout ("The stage rule: things, not rows"), now also stated in Repeating Work with Loops; Conditional Statements' Objective names a risk; reusable-functions quotes its recording exactly and says how the assistant's checks differ from the lesson's; uneven quiz options, long sentences and the cheat sheet's `switch` and `.apply()` claims are fixed; three orphan SVGs are deleted; `build_notebook.py` now points f-string `data/` paths at GitHub, so More Control Flow's notebook runs the recorded loop; the call binder builds its `def` line from its constants. Word counts: 2,771, 2,626, 2,835, 2,214 and 2,008.
+
 ## 2026-12-02: Stage 6 restructure: Writing Your Own Functions
 
 - **Moved before loops (order 2, after Conditional Statements) and rebuilt around the stage's running example** (#48): checking each monthly file's decline rate against a 12% line. Four topic sections: why write a function (January's check pasted for February and March, with a real copy-and-paste bug, then wrapped as `decline_rate(path)`, with the stage rule box), getting the answer back with `return` (`return` versus `print()` and the `None` trap, given the most room, then `if` and `return` as `month_label()`), arguments and parameters (`is_flagged(decline_pct, threshold=12)`: position, the swapped call that quietly unflags February, keywords, defaults, and scope in one paragraph), and running a function on every row with `.apply()`, framed by the stage rule as the slow path. Putting it together writes `check_month(path, threshold=12)`, which returns a dictionary, tests it on January's known answer, and finds February over the line by 4 declines.
@@ -38,7 +42,7 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 - **Running example shared with the other two core lessons:** `check_month(path, threshold=12)` is redefined here so the lesson runs on its own. Putting it together loops it over all 11 monthly files: 698,159 rows, three months flagged (February, March, November). The trap: February, March and October all display 12.0, but October is 11.981 and not flagged, because the function compares before rounding.
 - **AI in practice** keeps the distinct-accounts recording unchanged.
 - **Practice is all data tasks,** including a "fix this code" task with a total reset inside the loop. Fibonacci, the random walk and the names list are gone. The AI challenge asks for declines "for every month of the year", where a `range(1, 13)` loop hits a `Month-12.csv` that doesn't exist.
-- **SVGs:** new `iteration-statements-collect.svg` (list of dictionaries to DataFrame); `iteration-statements-comprehension.svg` redrawn on the flagged-months example. The break/continue and while SVGs stay in `images/` for More Control Flow.
+- **SVGs:** new `iteration-statements-collect.svg` (list of dictionaries to DataFrame); `iteration-statements-comprehension.svg` redrawn on the flagged-months example. The old break/continue and while SVGs are deleted, since More Control Flow draws its own.
 - **Word count:** 2,088 → 2,800, with zero em dashes and zero voice flags.
 
 ## 2026-12-02: Stage 6 renamed to Automating repeated work

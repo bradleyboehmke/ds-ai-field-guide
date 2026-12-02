@@ -32,6 +32,14 @@ for month in months:
     print('Reading', month)
 ```
 
+::: {.callout-tip title="The stage rule: things, not rows"}
+Loops are for things you have a handful of: files, stores, months, settings. For the rows inside a DataFrame, use column tools, which work on every row without a loop.
+:::
+
+::: {.notebook-only}
+**The stage rule:** loops are for things you have a handful of, such as files, months and settings. For the rows inside a DataFrame, use column tools, which work on every row without a loop.
+:::
+
 The first line says what to walk through (`months`) and gives each item a name (`month`). The indented lines under it are the loop's **body**, and they run once per item. Each run is called a **pass**, or an iteration. The name `month` is a variable like any other, from [Python Basics](python-basics.qmd#variables): on each pass, Python moves the label to the next item. Indentation decides what's inside the loop, the same way it does for `if` in [Conditional Statements](control-statements.qmd). A line that isn't indented runs once, after the loop finishes.
 
 When you need a count rather than a collection, `range()` makes one. `range(3)` gives 0, 1 and 2. Like a slice, it stops before the number you give it, so `range(1, 12)` gives the month numbers 1 to 11. You'll see it in AI code that builds file names.
@@ -198,7 +206,7 @@ for key, value in results[0].items():
     print(key, value)
 ```
 
-That's January's result, one key per line. A DataFrame is iterable too, but a loop over one gives its column names, not its rows. To work down rows, use the column operations from [Manipulating Data](manipulating-data.qmd), which do it without a loop.
+That's January's result, one key per line. A DataFrame is iterable too, but a loop over one gives its column names, not its rows. That's the stage rule at work: rows get the column operations from [Manipulating Data](manipulating-data.qmd), not a loop.
 
 ::: {.notebook-only}
 **Try it:** loop over `results[1]` without `.items()`. What does each pass get?
@@ -229,7 +237,7 @@ for result in results:
 print(flagged_months)
 ```
 
-When a comprehension puzzles you, rewrite it as the loop: start from `for`, add the `if` underneath, and append the part that came first. Curly braces with a `key: value` pair make a **dictionary comprehension**, which reads the same way. If an assistant hands you one you can't unpack, ask for the loop instead. It's longer, and you can check every line.
+When a comprehension puzzles you, rewrite it as the loop: start from `for`, add the `if` underneath, and append the part that came first. If an assistant hands you one you can't unpack, ask for the loop instead. It's longer, and you can check every line.
 
 ## Putting it together
 
@@ -279,7 +287,7 @@ for file_name in ['Month-02.csv', 'Month-03.csv', 'Month-10.csv']:
 
 February is over the line at 12.008, and October is under it at 11.981. The flags are right. A report showing only the rounded column would look like a mistake.
 
-**The answer:** three months, February, March and November, with November highest at 12.1%. The caveat for the team lead: October sits a few hundredths of a point under the line and shows as 12.0, so if she looks at February, she should look at October too.
+**The answer:** February, March and November, with November highest at 12.1%. The caveat: October also shows 12.0, a few hundredths under the line. If she looks at February, she should look at October too.
 
 ::: {.notebook-only}
 **Try it:** call `check_month()` in the loop with `threshold=11.5`. How many months are flagged now?
@@ -449,10 +457,10 @@ Answer from memory, without scrolling up.
 
 6. Eleven monthly files each give a count of distinct accounts. Why not add them up for the year?
 
-   - [x] Accounts that repeat get counted twice
-   - [ ] The files have different column names
+   - [x] Repeat accounts would count twice
+   - [ ] The files name columns differently
    - [ ] A for loop can't add up numbers
-   - [ ] The months have different row counts
+   - [ ] Months have different row counts
 
    4,638 January accounts also shop in February. The sum, 541,511, overstates the true 475,413.
 :::
@@ -557,7 +565,7 @@ print(busy_months == [result['month'] for result in results if result['transacti
 Once your loops work, hand a longer one to your AI assistant.
 
 ::: {.callout-ai-challenge title="AI challenge: declines for every month"}
-Ask your AI assistant for a loop that reads the monthly transaction file for every month of the year and builds a DataFrame with one row per month: the month, the number of transactions, and the number of declined transactions (`Transaction_Status` is `'Declined'`). Tell it the files are `data/monthly_data/Month-01.csv`, `Month-02.csv` and so on (in Colab, give it the GitHub address the notebook uses). Don't tell it how many files there are. Run what it gives you, then check it:
+Ask your AI assistant for a loop that reads the monthly transaction file for every month of the year. It should build a DataFrame with one row per month: the month, its transactions, and how many were declined (`Transaction_Status` is `'Declined'`). Tell it the files are `data/monthly_data/Month-01.csv`, `Month-02.csv` and so on (in Colab, give it the GitHub address the notebook uses). Don't tell it how many files there are. Run what it gives you, then check it:
 
 - [ ] It runs without an error and gives 11 rows, January to November, in that order.
 - [ ] The transactions add up to 698,159, the same total as Putting it together.

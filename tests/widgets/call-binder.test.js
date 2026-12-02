@@ -33,9 +33,13 @@ test("the widget's data is the recorded pandas decline rates", () => {
   assert.deepEqual(W.DATA.names, X.names);
 });
 
-test("the error messages name the function and count its parameters from the data", () => {
+test("errors for extra or missing arguments name is_flagged and its 1 to 2 parameters", () => {
   assert.match(W.run("is_flagged(1, 2, 3)").error, /takes from 1 to 2 positional/);
   assert.match(W.run("is_flagged()").error, /^TypeError: is_flagged\(\) missing/);
+});
+
+test("the def it shows is the lesson's function, with its default", () => {
+  assert.equal(W.DEF, "def is_flagged(decline_pct, threshold=12):\n    return decline_pct > threshold");
 });
 
 test("calls it can't read get a note, never an invented error", () => {

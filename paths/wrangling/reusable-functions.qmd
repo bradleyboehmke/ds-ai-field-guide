@@ -360,10 +360,10 @@ if failures:
         print(f"  {path}: {reason}")
 ```
 
-It's more thorough than the lesson's version. The function checks the columns, an empty file, and any status other than `'Approved'` or `'Declined'`, which it said "would have silently lowered the decline rate". The loop names the errors it expects, two in a tuple, and the reply explained why: "A real bug, like a typo in the code, still crashes loudly." It collects failures rather than only printing them. It wrapped `flagged` in `bool()`, so it prints as `True` rather than NumPy's `np.True_`, which you'll see in the lesson's own output. It also warned that a month at 12.04% shows as 12.0 and is flagged, which could confuse people. Its docstring uses the Google layout (`Args:`, `Returns:`) rather than the NumPy one. Both are common, and `help()` prints either.
+It's more thorough than the lesson's version. The function checks the columns, an empty file, and any status other than `'Approved'` or `'Declined'`, which it said "would have silently lowered the decline rate". Two choices differ from the lesson's. It allows a threshold from 0 to 100, where ours started at 1. And it raises a `ValueError` for text, where a `TypeError` fits better. The loop names the errors it expects, two in a tuple. The reply explained why: a real bug, such as a typo in the code, still crashes instead of being filed as a bad file. It collects failures rather than only printing them. It wrapped `flagged` in `bool()`, so it prints as `True` rather than NumPy's `np.True_`, which you'll see in the lesson's own output. It also warned that a month at 12.04% shows as 12.0 and is flagged, which could confuse people. Its docstring uses the Google layout (`Args:`, `Returns:`) rather than the NumPy one. Both are common, and `help()` prints either.
 
 ::: {.callout-note title="What's an f-string?"}
-A string with `f` before the quote fills in anything in curly braces with its value: `f"Month-{i:02d}.csv"` with `i` at 3 gives `"Month-03.csv"`, where `:02d` pads the number to two digits. `{threshold!r}` uses `repr()`. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
+A string with `f` before the quote fills in anything in curly braces with its value. With `i` at 3, `f"Month-{i:02d}.csv"` gives `"Month-03.csv"`. The `:02d` pads the number to two digits. `{threshold!r}` uses `repr()`. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
 :::
 
 **The check.** Running the loop as written prints:
@@ -423,7 +423,7 @@ The reply, recorded from the same conversation, added a third check after the ot
         )
 ```
 
-It kept `threshold=0` allowed, since "flag any month with a decline" is a fair request. It also named a gap it left open: a teammate who means 100% and passes `1` still gets through. It suggested testing the bad call and the normal one. Here's the function with the new check in place. Its file checks are left out so it fits on the page:
+It kept `threshold=0` allowed, since "flag any month with at least one decline" is a fair request. It also named a gap it left open: a teammate who means 100% and passes `1` still gets through. It suggested testing the bad call and the normal one. Here's the function with the new check in place. Its file checks are left out so it fits on the page:
 
 ```{python}
 #| label: ai-fix
@@ -610,7 +610,7 @@ The column is `Transaction_Status`, with a capital S. The misspelling raised a `
 Once your loop works, hand a bigger version to your AI assistant.
 
 ::: {.callout-ai-challenge title="AI challenge: a check_months() function"}
-Ask your AI assistant for `check_months(paths, threshold=12)`, which runs `check_month()` (paste in your version with the threshold check) on a list of paths and returns two things: a DataFrame of results and a list of the paths it skipped. A missing file should be skipped; anything else should stop it. Run what it gives you, then check it:
+Ask your AI assistant for `check_months(paths, threshold=12)`. It should run `check_month()` on a list of paths (paste in your version with the threshold check). It should return two things: a DataFrame of results and a list of the paths it skipped. A missing file should be skipped; anything else should stop it. Run what it gives you, then check it:
 
 - [ ] On the 11 correct paths, the table has 11 rows, three of them flagged: February, March and November.
 - [ ] October's row shows 12.0 and is not flagged.

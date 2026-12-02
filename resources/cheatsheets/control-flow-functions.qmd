@@ -36,7 +36,7 @@ Using multiple `if` statements instead of `elif` means every condition is checke
 
 ## [Dictionary Switch Pattern](../../paths/wrangling/more-control-flow.qmd) {.unnumbered}
 
-> Python has no `switch` statement. Use a **dictionary** to map keys to values or functions for clean, fast branching.
+> Python 3.10 added `match` for branching on exact values (see the lesson). For a plain value-to-value mapping, a **dictionary** lookup is often shorter.
 
 ```python
 # value lookup
@@ -63,25 +63,21 @@ Dictionary lookup is faster than a long `if/elif` chain and easier to update.
 
 | Approach | Best for | Speed |
 |----------|----------|-------|
-| `np.where(cond, val_true, val_false)` | Two-outcome conditions | Fastest |
-| `df.apply(func, axis=1)` | Multi-branch or complex logic | Slower |
+| `np.where(cond, val_true, val_false)` | Two outcomes | Fast |
+| `np.select(conds, choices, default=...)` | Three or more outcomes; first `True` wins | Fast |
 
 ```python
 import numpy as np
 
-# two outcomes — np.where
+# two outcomes: np.where
 df['tier'] = np.where(df['sales_value'] > 10, 'high', 'low')
 
-# multi-branch — define a function, then apply
-def classify(row):
-    if row['sales_value'] > 10:
-        return 'high'
-    elif row['sales_value'] > 5:
-        return 'medium'
-    return 'low'
-
-df['tier'] = df.apply(classify, axis=1)
+# three or more: np.select, strictest test first
+conditions = [df['sales_value'] > 10, df['sales_value'] > 5]
+df['tier'] = np.select(conditions, ['high', 'medium'], default='low')
 ```
+
+`df.apply(func, axis=1)` runs a Python function once per row. It's the slow path: keep it for logic no mask can express.
 
 ---
 

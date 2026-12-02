@@ -30,7 +30,7 @@ By the end you can turn pasted code into a function, call it with the right valu
 
 In [Conditional Statements](control-statements.qmd) you checked January's card transactions: 11.8% were declined, under the payments team's 12% line. Now the team lead wants all eleven files in the [monthly transactions data](../../resources/datasets.qmd#monthly-transactions) checked.
 
-::: {.callout-tip title="Functions are for things, not rows"}
+::: {.callout-tip title="The stage rule: things, not rows"}
 Loops, ifs and functions are for things, such as files, months and settings. For the rows inside a DataFrame, use the column tools.
 :::
 
@@ -352,10 +352,6 @@ print('Store as text:', sales_pct_change(transactions, '367', 48, 49))
 ```
 
 The first is right: \$191.96 to \$222.36 is a rise of \$30.40, which is about 16% of \$191.96. Weeks 10 to 11 rose 26%, not the 12.4 the example guessed, which is a reminder that an example in a reply isn't a result. The last two are the problem. Week 54 doesn't exist, and the function says sales fell 100%. A store ID typed as text returns `NaN`, the same answer as a store that sold nothing in the first week. Both run without an error, and both would end up in a report.
-
-::: {.callout-note title="Try it: open the file yourself"}
-Download `transactions.csv` from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page and open it in Excel or Google Sheets. Filter `store_id` to 367 and `week` to 48, and add up `sales_value`: you should get \$191.96. Then filter `week` to 54 and see what's there to add up.
-:::
 
 **The fix.** Tell it what you found:
 

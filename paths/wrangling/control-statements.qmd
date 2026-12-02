@@ -17,7 +17,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can make code choose with `if`, `elif` and `else`, and label every DataFrame row by a rule. You'll use them to check whether one month of card payments had too many declines.
+By the end you can make code choose between outcomes, label every row of a table by a rule, and check a month of card payments for too many declines. You'll also catch a chain of tests in the wrong order, and a labeling rule that quietly puts odd rows in the wrong group.
 :::
 
 ```{python}
@@ -98,8 +98,12 @@ if sales_value == 0 and quantity == 0:
 
 Every test in this section looked at one number. That's the job `if` is built for, and it's the rule for this whole stage:
 
-::: {.callout-note title="The rule for this stage"}
+::: {.callout-tip title="The stage rule: things, not rows"}
 `if` statements, loops and functions are for things you have a handful of: files, stores, months, settings. For the rows inside a DataFrame, use column tools, such as the masks from [Subsetting Data](subsetting-data.qmd).
+:::
+
+::: {.notebook-only}
+**The stage rule:** `if` statements, loops and functions are for things you have a handful of, such as files, months and settings. For the rows inside a DataFrame, use column tools.
 :::
 
 Across three lessons, you'll check every month of a payments team's card transactions for too many declines. A month is a thing, so it gets an `if`. The transactions inside it are rows, so they get column tools.
@@ -476,17 +480,17 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    - [x] `== 0` first, then `< 5`
    - [ ] `< 5` first, then `== 0`
-   - [ ] Either order gives the same labels
-   - [ ] `np.select()` sorts them itself
+   - [ ] Either order works the same
+   - [ ] It sorts the tests itself
 
    Each row gets the first `True` mask. 0 is also less than 5, so with `< 5` first, no row would ever be `'no sale'`.
 
 6. An assistant's labeling code runs and the counts add up to every row. What's left to check?
 
-   - [x] Rows on each boundary and odd values
-   - [ ] Nothing: the counts prove it works
+   - [x] Boundary rows and odd values
+   - [ ] Nothing, since the counts add up
    - [ ] Whether the code has comments
-   - [ ] That it used `np.select()`
+   - [ ] Whether it used `np.select()`
 
    In the example above, the code ran, the counts added up, and 772 rows of \$0 were still labeled small purchases.
 :::

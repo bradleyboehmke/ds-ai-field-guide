@@ -26,6 +26,9 @@
   const PARAMS = ["decline_pct", "threshold"];
   const REQUIRED = ["decline_pct"];
   const DEFAULTS = { threshold: { text: "12", value: { kind: "int", v: 12 } } };
+  const DEF = "def " + FUNC + "(" +
+    PARAMS.map(function (p) { return DEFAULTS[p] ? p + "=" + DEFAULTS[p].text : p; }).join(", ") + "):\n" +
+    "    return " + PARAMS[0] + " > " + PARAMS[1];
   const NOTE = "The widget only runs calls to " + FUNC + "() whose arguments are " +
     Object.keys(DATA.names).join(", ") + ", numbers or quoted text. Try this one in the notebook.";
 
@@ -94,8 +97,7 @@
   // goes to the notebook rather than getting an invented message.
   function greater(a, b, bound) {
     const aNum = a.kind !== "str", bNum = b.kind !== "str";
-    if (aNum && bNum) return { bound: bound, output: a.v > b.v ? "True" : "False", error: null, note: null };
-    if (!aNum && !bNum) return { bound: bound, output: a.v > b.v ? "True" : "False", error: null, note: null };
+    if (aNum === bNum) return { bound: bound, output: a.v > b.v ? "True" : "False", error: null, note: null };
     if (a.kind === "numpy" || b.kind === "numpy") {
       return note("Python matches these arguments as shown. Comparing a decline rate with text gives a NumPy error " +
                   "the widget doesn't copy, so run this call in the notebook to read it.", bound);
@@ -174,7 +176,7 @@
   ];
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { run: run, parse: parse, PRESETS: PRESETS, DATA: DATA };
+    module.exports = { run: run, parse: parse, PRESETS: PRESETS, DATA: DATA, DEF: DEF };
     return;
   }
 
@@ -184,9 +186,6 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
-
-  const DEF = "def " + FUNC + "(decline_pct, threshold=12):\n" +
-              "    return decline_pct > threshold";
 
   function build(root) {
     root.innerHTML = "";

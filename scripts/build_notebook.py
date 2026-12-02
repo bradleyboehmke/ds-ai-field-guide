@@ -70,11 +70,16 @@ def repo_data(text):
     """Point 'data/<file>' at GitHub when that file is in the repo's data/ folder.
 
     Lessons read data from the repo root; a notebook in Colab has no repo, so it
-    reads the same file from GitHub instead.
+    reads the same file from GitHub instead. In an f-string, such as
+    f"data/monthly_data/Month-{month:02d}.csv", only the folder part before the
+    first brace is checked and swapped, so a path built in a loop works too.
     """
-    return re.sub(r"""(['"])data/([\w./-]+)\1""",
+    text = re.sub(r"""(['"])data/([\w./-]+)\1""",
                   lambda m: m.group(1) + RAW + "data/" + m.group(2) + m.group(1)
                   if (ROOT / "data" / m.group(2)).exists() else m.group(0), text)
+    return re.sub(r"""(\bf['"])data/((?:[\w.-]+/)+)(?=[^'"\n]*\{)""",
+                  lambda m: m.group(1) + RAW + "data/" + m.group(2)
+                  if (ROOT / "data" / m.group(2)).is_dir() else m.group(0), text)
 
 
 def site_only(opts):
