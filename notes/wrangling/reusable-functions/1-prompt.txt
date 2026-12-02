@@ -1,0 +1,15 @@
+I'm learning Python and pandas. My team checks each month of card transactions with this function. Each file has a Transaction_Status column that is 'Approved' or 'Declined', and a Month column like 'Jan'. The threshold is a percent, so 12 means 12%.
+
+```python
+def check_month(path, threshold=12):
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+```
+
+Other people on my team are going to start calling it. Add type hints and a docstring, and make it raise a clear error when it gets input it can't handle. Then write a loop that runs it on our 11 files, data/monthly_data/Month-01.csv to data/monthly_data/Month-11.csv, and keeps going if one file fails.
