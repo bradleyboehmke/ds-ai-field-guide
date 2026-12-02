@@ -84,7 +84,7 @@ Try the same chain below on eight homes from the file, called `homes`. Click a l
 Notice that `.rename()` changes no rows and no values, only a column's name, and that only the last table, at the closing parenthesis, is the one the chain gives back.
 
 ::: {.notebook-only}
-**Try it:** add a fifth line to the chain, `.head(3)`, just above the closing parenthesis. What does `ames.shape` show now?
+**Try it:** add a fifth line to the chain, `.head(3)`, right above the closing parenthesis. What does `ames.shape` show now?
 
 **Your turn:** write a chain that reads the file, drops the rows with no `'Garage Type'`, and renames `'Gr Liv Area'` to `'area'`. How many rows are left?
 
@@ -127,7 +127,7 @@ homes = (
 
 `KeyError: 'area'`. Inside the chain, `ames` still means the table you named earlier, which has `price` but not `area`. The renamed table, the one the `.assign()` line is working on, can't be reached by any name.
 
-The fix is a **lambda**: a small function written in one line, with no name. `lambda d: d['price'] / d['area']` means "given a table, call it `d`, and give back its price divided by its area". You hand that function to `.assign()`, and pandas calls it with the table as it is at that step:
+The fix is a **lambda**: a small function written in one line, with no name. `lambda d: d['price'] / d['area']` means "given a table, call it `d`, and give back its price divided by its area". Think of it as a note you leave for pandas: "when you reach this step, take the table you're holding and do this to it." You hand that function to `.assign()`, and pandas calls it with the table as it is at that step:
 
 ```{python}
 #| label: assign-lambda
@@ -143,7 +143,7 @@ Here are the two `.assign()` lines side by side. The difference is which table e
 
 ![](images/method-chaining-assign.svg){fig-alt="Two ways to write the same .assign() line in a chain that has just renamed Gr Liv Area to area. ames['price'] / ames['area'] looks up the table stored as ames before the chain, which has price and Gr Liv Area but no area, so it raises KeyError: 'area'. lambda d: d['price'] / d['area'] is handed the table at that step, which has price and area, so it works."}
 
-`d` is just a name for the incoming table, like the `x` in a math function; any name works, and you'll often see `df`. The same trick works in other steps:
+`d` is only a name for the incoming table, like the `x` in a math function; any name works, and you'll often see `df`. The same trick works in other steps:
 
 - **Clean every column name.** `.rename(columns=lambda c: c.lower().replace(' ', '_'))` calls the function once per name, the chain version of `ames.columns.str.lower().str.replace(' ', '_')`.
 - **Filter rows.** `.loc[lambda d: d['sale_condition'] == 'Normal']` builds the mask from [Subsetting Data](subsetting-data.qmd#filtering-rows) on the table at that step. `.query("sale_condition == 'Normal'")` does the same with the condition written as a string, and you'll see both.
@@ -162,7 +162,7 @@ ames = (
 ames[['neighborhood', 'saleprice', 'price_per_sqft']].head(3)
 ```
 
-`.assign()` never changes the table it's called on, just like `.rename()`. To keep the result, assign the whole chain to a name, as `ames = (...)` does here. [Functions](functions.qmd) covers `lambda` and writing your own functions in full.
+`.assign()` never changes the table it's called on, the same as `.rename()`. To keep the result, assign the whole chain to a name, as `ames = (...)` does here. [Functions](functions.qmd) covers `lambda` and writing your own functions in full.
 
 ::: {.callout-ai title="Asking AI for a chain"}
 Paste the step-by-step code that already works and ask for the same steps as a chain, rather than describing the steps in words. Then ask for no reordering, or for every move to be explained. Assistants sometimes move a filter earlier "for speed", which can change the answer, as the next section shows.
@@ -194,7 +194,7 @@ ames['price_k'].head(3)   # 215.0, 105.0, 172.0
 
 ## Order matters
 
-A lambda sees the table *at its own step*, after every line above it has run. So a calculation over a whole column, such as a median, depends on which rows have already been filtered out.
+A lambda sees the table *at its own step*, after every line above it has run. So a calculation over a whole column, such as a median, depends on which rows have already been filtered out. It's like grading on a curve: whether you're above the median depends on who else is in the room.
 
 Say you want to flag the homes built in 2000 or later that sold for more than the median price of all Ames homes. Here's the flag first, then the filter:
 
@@ -236,7 +236,7 @@ Try both orders on the eight homes. Each version drops the ID columns, then flag
 <div class="chain-stepper" data-chain="order" data-start="3"></div>
 ```
 
-Four of the eight homes were built in 2000 or later, and both versions keep the same four. Flag first and three of them are above the median of all eight; filter first and two are: half of the four, just as the full file gave 0.498.
+Four of the eight homes were built in 2000 or later, and both versions keep the same four. Flag first and three of them are above the median of all eight; filter first and two are: half of the four, as the full file gave 0.498.
 
 ::: {.notebook-only}
 **Try it:** in `filter_first`, change `.median()` to `.mean()`. Is the share still close to one half?
@@ -256,7 +256,7 @@ Four of the eight homes were built in 2000 or later, and both versions keep the 
 
 ## Checking a chain
 
-A chain gives you one result and hides the tables in between. When the result looks off, you need to see them. There are three easy ways.
+A chain gives you one result and hides the tables in between. When the result looks off, you need to see them. There are three quick ways.
 
 **Run it shorter.** Since every step is on its own line, you can put `#` at the start of the last few lines and run again, to see the table a few steps earlier. Leave the closing parenthesis alone.
 
@@ -385,7 +385,7 @@ The caveat to pass on: a low price per square foot is partly what the homes are,
 
 Let's ask an AI assistant for a chain that counts planes by manufacturer, then check its answer against the data. The data is `planes.csv` from the [NYC flights data](../../resources/datasets.qmd#nyc-flights), which you met in [Subsetting Data](subsetting-data.qmd): one row per plane that flew out of New York City in 2013. It's public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
 ::: {.callout-note title="Try it: open the file yourself"}
 Download `planes.csv` from the [Datasets page](../../resources/datasets.qmd#nyc-flights) and open it in Excel or Google Sheets. Sort by the `manufacturer` column and scroll through the names starting with A. Keep it open for the check.
@@ -446,7 +446,7 @@ It ran, and the arithmetic is right: 1,630 Boeing planes out of 3,322 is 0.49. B
 planes.loc[planes['manufacturer'].str.startswith('AIRBUS') | planes['manufacturer'].str.startswith('MCDONNELL'), 'manufacturer'].value_counts()
 ```
 
-Airbus made 400 + 336 = 736 of these planes, more than twice the 368 from Bombardier, which the chain ranks above both halves. McDonnell Douglas is split three ways. The code counted exactly what the column says; the column just doesn't say one name per company. `.groupby()` treats every different string as a different group, as [Manipulating Data](manipulating-data.qmd#replacing-values) warned about text that has to match exactly.
+Airbus made 400 + 336 = 736 of these planes, more than twice the 368 from Bombardier, which the chain ranks above both halves. McDonnell Douglas is split three ways. The code counted exactly what the column says; the column doesn't say one name per company. `.groupby()` treats every different string as a different group, as [Manipulating Data](manipulating-data.qmd#replacing-values) warned about text that has to match exactly.
 
 **The fix.** Here's the follow-up:
 
@@ -477,7 +477,7 @@ top_manufacturers
 Airbus is now second with 736 planes and a share of 0.22, and McDonnell Douglas, with 237, joins the top five. Check one number by hand: 736 ÷ 3,322 is about 0.222. The reply said "the share column also changes", which is only half right: Boeing's 0.49 is the same, because the total of 3,322 didn't change. Only the merged companies' shares moved. It also suggested scanning `sorted(planes['manufacturer'].unique())` for other variants, which is worth doing: `CANADAIR` and `CANADAIR LTD` are a third pair, too small to reach the top five.
 
 ::: {.callout-note title="My take"}
-A chain makes the code easy to read, which makes it easy to trust. But this chain was right line by line and still wrong, because the problem was in the data, not the code. Before any `.groupby()` on a text column, I look at its `.unique()` values.
+A chain makes code pleasant to read, and pleasant code is tempting to trust. But this chain was right line by line and still wrong, because the problem was in the data, not the code. Before any `.groupby()` on a text column, I look at its `.unique()` values.
 :::
 
 ## Check yourself
