@@ -1,6 +1,6 @@
 ---
-title: "Relational data"
-description: "Combine tables that share keys using inner, outer, left, and right joins."
+title: "Relational Data"
+description: "Combine tables that share a key with inner, left, right, and outer joins, and check that the join kept the rows you meant."
 tier: "core"
 stage: 4
 order: 3
@@ -9,463 +9,721 @@ prerequisites:
     href: aggregating-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/joining-data.ipynb"
+resources:
+  - widgets/join-explorer.js
+  - widgets/join-explorer.css
 ---
 
-In many data projects, we work with more than one table. A product’s description might be in one table, customer demographics in another, and transaction records in yet another. To make sense of these interconnected datasets, we need to combine them in ways that preserve the relationships between them.
-
-This is the world of **relational data**—data stored in multiple related tables. Each table gives us a piece of the story, but we only get a full picture when we connect the pieces together.
-
-To do that, we use **joins**, which allow us to merge tables using key variables they have in common. In this chapter, we’ll build up your understanding of joins in pandas and give you hands-on experience combining data from multiple sources.
-
-::: {.callout collapse="true"}
-## Try It: Exploring Relationships Between Tables
-
-Before we dive into code, let’s step into the mindset of a data wrangler.
-
-We’ll work with two tables so go ahead and download them:
-
-* [transactions](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv): item-level purchases made by households at a retail grocery store
-* [demographics](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv): attributes of each household, including income, age, and household size
-
-Open both of these tables in Python or export them to Excel/Google Sheets. As you explore them, consider:
-
-1. What kinds of questions could you answer by combining these two tables?
-   * For example: Do larger households purchase more per trip?
-   * Do younger households spend more on snacks?
-   * Is there a difference in average spending by income level?
-2. What variable(s) would you need to merge the two tables?
-3. What type of relationship do you expect? Do you think each household has many transactions or do you think there will be only one transaction for each household?
-4. **Challenge**: Try performing the merge in Excel or Google Sheets. What challenges do you encounter?
+::: {.callout-tip title="Objective"}
+By the end you can combine two tables that share a column, such as adding each household's details to its grocery purchases, and choose which rows to keep when some have no match in the other table. You can also check the combined table, catching rows that were dropped without a warning or repeated because a value appears more than once.
 :::
 
-
-By the end of this lesson you'll be able to:
-
-* Use various mutating joins to combine variables from two tables.
-* Join two tables that have differing common key variable names.
-* Include an indicator variable while joining so you can filter the joined data for follow-on analysis.
-
-Before we dive into code, watch this short video for a practical overview of how to join DataFrames in pandas. It walks through key concepts like different types of joins and when to use them. After watching, you’ll be ready to roll up your sleeves and apply these techniques in the hands-on examples that follow.
+Prefer video? This walkthrough covers the four kinds of join in pandas and when to use each.
 
 {{< video https://www.youtube.com/watch?v=iYWKfUOtGaw >}}
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
+## Keys
 
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/joining-data.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
+Real data rarely comes in one table. A grocery chain keeps each purchase in one table and what it knows about each household in another. Storing a household's age and income once, instead of on every one of its purchases, keeps the data small and means a change happens in one place. The price is that a question like "which age group spends the most?" needs both tables.
 
-👉 Open the [Relational Data Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/joining-data.ipynb).
+This lesson uses two tables from the [Complete Journey](../../resources/datasets.qmd#grocery-transactions) grocery data. [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv) has one row per product bought, and [`demographics.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv) has one row per household. Load both:
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/transactions.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
 :::
 
-## Prerequisites
-
-Before we dive into real-world data, let's start by loading the `pandas` library. This will give us access to the join functions we'll be using throughout the chapter.
-
 ```{python}
+#| label: load
 import pandas as pd
+
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
+print('transactions:', transactions.shape)
+print('demographics:', demographics.shape)
 ```
 
-To build your intuition around joins, we’ll begin with two very simple DataFrames, `x` and `y`. In these examples:
-
-* The **colored column** represents the **key** variable used to match rows between tables.
-* The **gray column** represents the **value** column—this is the information that gets carried along in the merge.
-
-::: {#fig-join-dfs}
-![Simple Example DFs](images/original-dfs-join-chapter.png){width="50%" fig-align="center"}
-
-Two simple DataFrames with a shared key column.
-:::
-
-Here’s how we’ll create them in code:
+To combine them, you need a column that means the same thing in both. Pandas can list the column names two tables share:
 
 ```{python}
-x = pd.DataFrame({'id': [1, 2, 3], 'val_x': ['x1', 'x2', 'x3']})
-y = pd.DataFrame({'id': [1, 2, 4], 'val_y': ['y1', 'y2', 'y4']})
-```
-
-These examples will help you understand what joins do and how they behave before we move on to working with larger, more complex tables.
-
-However, we will also build upon the simple examples by using various data sets from the **completejourney_py** library. This library provides access to data sets characterizing household level transactions over one year from a group of 2,469 households who are frequent shoppers at a grocery store.
-
-There are eight built-in data sets available in this library. The data sets include:
-
-* **transactions**: item-level purchases made by households at a retail grocery store
-* **demographics**: household demographic data (age, income, family size, etc.)
-* **products**: product metadata (brand, description, etc.)
-* **campaigns**: campaigns received by each household
-* **campaign_descriptions**: campaign metadata (length of time active)
-* **coupons**: coupon metadata (UPC code, campaign, etc.)
-* **coupon_redemptions**: coupon redemptions (household, day, UPC code, campaign)
-
-::: {.callout-tip}
-You can learn more about this package and its data sets in the [completejourney_py documentation](https://cunningjames.github.io/completejourney_py/).
-:::
-
-```{python}
-from completejourney_py import get_data
-
-# get_data() provides a dictionary of several DataFrames
-cj_data = get_data()
-cj_data.keys()
-```
-
-```{python}
-# We can check out the transactions data with the following
-cj_data['transactions'].head()
-```
-
-::: {.callout-tip}
-## Explore the Data
-
-Take some time to read about the [completejourney_py data sets](https://cunningjames.github.io/completejourney_py/user-guide/datasets/).
-
-1. What different data sets are available and what do they represent?
-2. What are the common variables between each table?
-:::
-
-
-## 🔑 Understanding Keys
-
-To combine two tables, we need a way to tell pandas how rows in one table relate to rows in another. That’s where **keys** come in.
-
-A **key** is one or more columns used to match rows between two tables. These columns typically contain identifiers that link observations—like customer IDs, product codes, or dates.
-
-There are two main types of keys you'll encounter:
-
-* A **primary key** uniquely identifies each row within its own table.
-* A **foreign key** connects to a primary key in another table, creating a relationship between the two.
-
-::: {.callout-note}
-For example:
-
-* In the `transactions` table, `household_id` acts as a **foreign key**—it tells us which household made the purchase.
-* In the `demographics` table, `household_id` is a **primary key**—each household appears only once.
-:::
-
-Together, these keys form a **relation**. In most cases, the relationship is **one-to-many**: one household can have many transactions, but each transaction belongs to only one household. Occasionally, you’ll encounter **one-to-one** relationships, where each row in one table maps to exactly one row in another.
-
-When data is cleaned appropriately the keys used to match two tables will be commonly named. For example, the variable that can link our `x` and `y` data sets is named `id`:
-
-```{python}
-x.columns.intersection(y.columns)
-```
-
-We can easily see this by looking at the `x` and `y` data but when working with larger data sets this becomes more appropriate than just viewing the data. For example, we can easily identify the common columns in the **completejourney_py** `transactions` and `demographics` data:
-
-```{python}
-transactions = cj_data['transactions']
-demographics = cj_data['demographics']
-
+#| label: shared-columns
 transactions.columns.intersection(demographics.columns)
 ```
 
+`household_id` is the only one. A column used to match rows between tables is called a **key**. It plays a different part in each table:
 
-::: {.callout-note}
-## A Note on Column Names
+- **A primary key** identifies each row of its own table, so no value repeats. In `demographics`, each household has one row.
+- **A foreign key** points at a primary key in another table, so values can repeat. In `transactions`, one household's ID appears on every product it bought.
 
-While it's common for keys to have the same name in both tables (like `id`, `household_id`, or `product_id`), that's not always the case. For example, our household identifier could be named `household_id` in the transaction data but be `hshd_id` in the demographics table. Although the names differ, they represent the same information. When column names differ, you can still join the tables—you just need to tell pandas which columns to use, which we will discuss later.
-:::
-
-## Mutating Joins
-
-When working with multiple DataFrames, we often want to combine information from different sources based on a shared key. A **mutating join** allows us to do exactly that—it matches rows across two tables based on a key and brings in additional columns from one table to the other.
-
-In this section, you'll learn how to use pandas to perform various types of joins that are essential for working with relational data.
-
-### Types of Joins
-
-There are several types of joins, each serving a different purpose:
-
-* **Inner join**: Keeps only the rows with keys that match in both tables.
-* **Left join**: Keeps all rows from the left table and brings in matching rows from the right.
-* **Right join**: Keeps all rows from the right table and brings in matching rows from the left.
-* **Full outer join**: Keeps all rows from both tables.
-
-::: {.callout-note}
-In pandas, you can join DataFrames using either `.join()` or `.merge()`. While `.join()` is designed for joining on indexes, `.merge()` is more flexible and allows joining on one or more columns. We'll use `.merge()` throughout this chapter.
-:::
-
-### Inner Join
-
-An **inner join** returns only the rows where the key exists in both DataFrames. This is the most restrictive type of join.
-
-::: {#fig-inner-join}
-![Inner join](images/join-inner.png){width="50%" fig-align="center"}
-
-Inner join ([source](https://r4ds.had.co.nz/relational-data.html)).
-:::
+You can check both claims instead of taking them on trust:
 
 ```{python}
-x.merge(y, on="id", how="inner")
+#| label: key-check
+print('demographics IDs unique:', demographics['household_id'].is_unique)
+print('households in transactions:', transactions['household_id'].nunique())
 ```
 
-::: {.callout-note}
-Only rows with matching values in both `x` and `y` are retained. In our example, only `id` values 1 and 2 appear in both tables.
-:::
+The 801 demographics rows are 801 different households. The 100,000 transactions come from 2,396 households, so a typical household has dozens of rows. That's a **many-to-one** relationship: many transactions, one household. It's the most common shape of relational data, and the one this lesson works with.
 
-### Outer Joins
-
-An inner join keeps observations that appear in both tables. However, we often want to retain ***all*** observations in at least one of the tables. Consequently, we can apply various **outer joins** to retain observations that appear in at least one of the tables. There are three main types of outer joins:
-
-* A left join keeps all observations in `x`.
-* A right join keeps all observations in `y`.
-* A full join keeps all observations in `x` and `y`.
-
-These joins work by adding `NaN` in rows where non-matching information exists:
-
-::: {#fig-outer-join}
-![Examples of outer joins](images/join-outer.png){width="50%" fig-align="center"}
-
-Difference in left join, right join, and outer join procedures ([source](https://r4ds.had.co.nz/relational-data.html)).
-:::
-
-#### Left Join
-
-A **left join** keeps all rows from the left DataFrame (`x`) and adds matching rows from the right DataFrame (`y`). If no match is found, the result will contain `NaN` for the missing values.
+To see a join whole, let's shrink the two tables to a few rows. `purchases` stands in for transactions and `households` for demographics:
 
 ```{python}
-x.merge(y, on="id", how="left")
+#| label: small-tables
+purchases = pd.DataFrame({
+    'household_id': [1, 1, 2, 4],
+    'sales_value': [5.99, 1.00, 3.49, 2.50],
+})
+households = pd.DataFrame({
+    'household_id': [1, 2, 3],
+    'age': ['65+', '45-54', '25-34'],
+})
 ```
 
-#### Right Join
+Household 1 bought two things. Household 4 bought something but has no row in `households`, and household 3 has a row but bought nothing. Real data has all three cases, so the small tables do too:
 
-A **right join** is similar to a left join, but it retains all rows from the right DataFrame (`y`).
+![](images/joining-data-keys.svg){fig-alt="How a key links two tables. On the left, purchases has four rows with household_id 1, 1, 2 and 4: a foreign key, so values can repeat. On the right, households has three rows with household_id 1, 2 and 3: a primary key, so each value appears once. Lines join both purchases by household 1 to household 1's row, and household 2's purchase to its row. Household 4's purchase has no matching household, and household 3 has no purchases. Many purchases, one household: a many-to-one relationship."}
 
-```{python}
-x.merge(y, on="id", how="right")
+Before you join two tables, know which column is the key and whether it repeats in each. Everything else about the join follows from that.
+
+::: {.notebook-only}
+**Try it:** run `transactions['household_id'].is_unique`. Predict the answer first.
+
+**Your turn:** how many of the 2,396 households in `transactions` have a row in `demographics`? Use `.isin()` on the unique IDs.
+
+```python
+# Your code here
 ```
 
-::: {.callout-tip}
-Should I use a right join, or a left join? To answer this, ask yourself *“which DataFrame should retain all of its rows?”* - and use this one as the baseline. A left join keeps all the rows in the first (leftside) DataFrame written in the command, whereas a right join keeps all the rows in the second (rightside) DataFrame.
+::: {.answer}
+```python
+ids = pd.Series(transactions['household_id'].unique())
+print(ids.isin(demographics['household_id']).sum())   # 801: every demographics household bought something
+```
+:::
 :::
 
-#### Full Outer Join
+## Joining two tables
 
-A **full outer join** retains all rows from both DataFrames. Where there are no matches, it fills in `NaN` for missing values.
+A **join** combines two tables by matching their keys: each row of one table is paired with the rows of the other that have the same key value, and their columns are put side by side. In pandas, call `.merge()` on one table, pass the other, and name the key with `on`:
 
 ```{python}
-x.merge(y, on="id", how="outer")
+#| label: inner-small
+purchases.merge(households, on='household_id')
 ```
 
-::: {.callout-note}
-This is the most inclusive join. It's useful when you don’t want to lose any data.
+![](images/joining-data-inner.svg){fig-alt="An inner join of purchases and households on household_id. purchases has four rows, for households 1, 1, 2 and 4; households has three rows, for households 1, 2 and 3. Rows whose key is in both tables are green. Household 4's purchase (orange) has no household row, and household 3 (pink) has no purchases. purchases.merge(households, on='household_id') gives three rows: household_id and sales_value from purchases, with age from households beside them. Household 1's age, 65+, appears on both of its purchases. The unmatched rows are dropped."}
+
+Three rows. Each purchase picked up its household's `age`, and household 1's age appears twice because it made two purchases. Household 4's purchase is gone, and so is household 3. With no `how` argument, `.merge()` does an **inner join**: it keeps only the rows whose key is in both tables.
+
+The table you call `.merge()` on is the **left** table, and the one you pass in is the **right** table. `pd.merge(purchases, households, on='household_id')` does exactly the same thing. Which side a table is on doesn't matter for an inner join, but it's the whole point of the joins in the next section.
+
+The same line works on the full tables. Add the demographics to every transaction:
+
+```{python}
+#| label: inner-full
+inner = transactions.merge(demographics, on='household_id')
+print('rows:', len(inner))
+print('columns:', inner.shape[1])
+```
+
+The new columns go on the right: 11 from `transactions`, plus 7 from `demographics` (its `household_id` isn't repeated). But look at the rows. The join started with 100,000 transactions and kept 56,372. The other 43,628 belong to households with no demographics row, and the inner join dropped them without a word.
+
+That might be what you want. If the question is about age groups, a transaction with no age can't be in one. It's not what you want if the question is about total sales, and only the row count tells you which happened.
+
+::: {.notebook-only}
+**Try it:** swap the tables, `demographics.merge(transactions, on='household_id')`. Predict the row count before you run it.
+
+**Your turn:** after the inner join, how many different households are left?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(inner['household_id'].nunique())   # 801: only households with demographics survive
+```
+:::
 :::
 
-## Working with Differently Named Keys
+## Left, right and outer joins
 
-So far, the keys we’ve used to join two DataFrames have had the same name. This was encoded by using `on='id'`. However, having keys with the same name is not a requirement. But what happens we our common key variable is named differently in each DataFrame?
+An inner join keeps the matches. Often you want to keep every row of one table, matched or not. The other three joins do that, and fill the gaps with `NaN`, pandas' marker for a missing value:
 
-For example:
+- **Left join** (`how='left'`) keeps every row of the left table.
+- **Right join** (`how='right'`) keeps every row of the right table.
+- **Outer join** (`how='outer'`), also called a full join, keeps every row of both.
+
+Here's what each gives for the small tables. The colors show where each row's key was found:
+
+![](images/joining-data-join-types.svg){fig-alt="Two small tables and the four ways to join them on household_id. purchases has four rows, for households 1, 1, 2 and 4. households has three rows, for households 1, 2 and 3. Rows whose key is in both tables are green, household 4 is only in purchases (orange), and household 3 is only in households (pink). An inner join keeps the 3 green rows. A left join keeps all 4 purchases, with NaN for household 4's age. A right join keeps every household, 4 rows, with NaN for household 3's sales. An outer join keeps all 5 rows."}
+
+The left join is the one you'll use most. Here it keeps all four purchases, and household 4's age is `NaN` because there's nothing to look up:
 
 ```{python}
-a = pd.DataFrame({'id_a': [1, 2, 3], 'val_a': ['x1', 'x2', 'x3']})
-b = pd.DataFrame({'id_b': [1, 2, 4], 'val_b': ['y1', 'y2', 'y4']})
+#| label: left-small
+purchases.merge(households, on='household_id', how='left')
 ```
 
-In this case, since our common key variable has different names in each table (`id_a` in `a` and `id_b` in `b`), our inner join function doesn’t know how to join these two DataFrames and an error results.
-
-::: {.callout-warning collapse="true"}
-## Example merge error
+The right join keeps all three households instead. Household 3 made no purchases, so its `sales_value` is `NaN`:
 
 ```{python}
+#| label: right-small
+purchases.merge(households, on='household_id', how='right')
+```
+
+The outer join keeps everything, five rows:
+
+```{python}
+#| label: outer-small
+purchases.merge(households, on='household_id', how='outer')
+```
+
+Try each `how` in the explorer below, on the same two tables. Rows whose key is in both tables are green, and the rest are orange or pink. A crossed-out row is one the join drops. Before you click, predict how many rows `how='right'` gives, and which column gets the `NaN`.
+
+```{=html}
+<link rel="stylesheet" href="widgets/join-explorer.css">
+<div class="join-explorer" data-mode="how"></div>
+<script src="widgets/join-explorer.js"></script>
+```
+
+To choose, ask which table must keep all its rows. To add household details to transactions without losing any transactions, put `transactions` on the left and use a left join:
+
+```{python}
+#| label: left-full
+with_demo = transactions.merge(demographics, on='household_id', how='left')
+print('rows:', len(with_demo))
+print('missing age:', with_demo['age'].isna().sum())
+```
+
+All 100,000 transactions are there. The 43,628 that the inner join dropped are still in the table, with `NaN` in every demographics column. A right join is a left join with the tables swapped, so most people write left joins and put the table they're keeping first.
+
+::: {.callout-tip title="Count the rows after every join"}
+In a many-to-one join, a left join keeps exactly the left table's rows. If `len()` changes, a key repeats where you thought it didn't, or you used the wrong `how`.
+:::
+
+::: {.notebook-only}
+**Try it:** run the outer join of `transactions` and `demographics`. Predict the row count: does it differ from the left join here?
+
+**Your turn:** left join `purchases` and `households`, but with `households` on the left. Which household gets `NaN` for `sales_value`?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+households.merge(purchases, on='household_id', how='left')   # household 3 bought nothing, so its sales_value is NaN
+```
+:::
+:::
+
+## Keys with different names
+
+A key doesn't have to have the same name in both tables. One system might call it `household_id` and another `hshd_id`. Here's a copy of `households` with the key renamed:
+
+```{python}
+#| label: renamed
+households_b = households.rename(columns={'household_id': 'hshd_id'})
+households_b
+```
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+```
+
+Now there's no column with the same name in both tables, so `on='household_id'` fails, and so does leaving `on` out:
+
+```{python}
+#| label: no-common-columns
 #| error: true
-a.merge(b)
+purchases.merge(households_b)
+```
+
+Name the key on each side instead: `left_on` for the left table's column and `right_on` for the right table's:
+
+```{python}
+#| label: left-right-on
+purchases.merge(households_b, left_on='household_id', right_on='hshd_id', how='left')
+```
+
+Both key columns stay in the result. Household 4's `hshd_id` is `NaN`, since it had no match, and the other IDs show as `1.0` and `2.0` because a number column holding `NaN` is stored as decimals. Drop the one you don't need with `.drop(columns='hshd_id')`.
+
+The explorer below joins `purchases` to `households_b`. Switch the key to `on='household_id'`, then leave `on` out, and read the error each one gives. Then go back to `left_on` and `right_on` and try `how='right'`: predict which of the two key columns turns into decimals this time.
+
+```{=html}
+<div class="join-explorer" data-mode="names"></div>
+```
+
+Leaving `on` out works when the tables share exactly one column, since pandas then joins on it. When they share more than one, pandas joins on all of them, which usually isn't what you meant. Naming the key every time keeps the join honest.
+
+::: {.notebook-only}
+**Your turn:** make `demo_b`, a copy of `demographics` with `household_id` renamed to `hshd_id`. Left join `transactions` to it. How many rows do you get?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+demo_b = demographics.rename(columns={'household_id': 'hshd_id'})
+joined = transactions.merge(demo_b, left_on='household_id', right_on='hshd_id', how='left')
+print(len(joined))   # 100000, one per transaction
 ```
 :::
-
-When this happens, we can explicitly tell our join function to use unique key names in each DataFrame as a common key with the `left_on` and `right_on` arguments:
-
-```{python}
-a.merge(b, left_on="id_a", right_on="id_b")
-```
-
-
-## A Larger Example with Complete Journey Data
-
-Let’s apply what we’ve learned to real data from the `completejourney_py` package.
-
-Suppose we want to add product details to each transaction. That means we'll join the `transactions` and `products` DataFrames. Because we want to retain all transaction records, even if product details are missing, we’ll use a **left join**.
-
-First, check the column names:
-
-```{python}
-cj_data = get_data()
-transactions = cj_data["transactions"]
-products = cj_data["products"]
-
-print(f'transactions columns: {transactions.columns}')
-print(f'products columns: {products.columns}')
-```
-
-And we can find if a common column name exists:
-
-```{python}
-transactions.columns.intersection(products.columns)
-```
-
-We see that both DataFrames share the `product_id` column. This aligns to the [data dictionary](https://cunningjames.github.io/completejourney_py/user-guide/datasets/) so we can trust this is the accurate common key. We can now perform a left join using`product_id` as the common key.
-
-::: {.callout-tip}
-Joins add new variables to the far right of the resulting DataFrame. If you're working in a wide table, you may need to scroll to see the added columns.
 :::
 
+## Checking a join
+
+A join that runs isn't necessarily the join you meant. Two checks catch most mistakes: where each row came from, and whether a key repeats.
+
+**Where each row came from.** Add `indicator=True`, and the result gets a `_merge` column saying whether each row's key was found in both tables, only the left, or only the right. It's the same three colors as the picture above:
+
 ```{python}
-transactions.merge(products, on="product_id", how="left").head()
+#| label: indicator-small
+purchases.merge(households, on='household_id', how='outer', indicator=True)
 ```
 
-This has now added product information to each transaction. Consequently, if we wanted to get the total sales across the meat `department` but summarized at the `product_category` level so that we can identify which products generate the greatest sales we could follow this joining procedure with additional skills we learned in previous lessons:
+On the full tables, count the values:
 
 ```{python}
-(
-    transactions
-    .merge(products, how='left', on='product_id')
-    .query("department == 'MEAT'")
-    .groupby('product_category', as_index=False)
-    .agg({'sales_value': 'sum'})
-    .sort_values(by='sales_value', ascending=False)
+#| label: indicator-full
+checked = transactions.merge(demographics, on='household_id', how='left', indicator=True)
+checked['_merge'].value_counts()
+```
+
+56,372 transactions matched a household and 43,628 didn't. That's 43.6% of the transactions with no demographics, a number worth knowing before you report anything by age or income. To look at just the unmatched rows, filter on it: `checked[checked['_merge'] == 'left_only']`.
+
+**Whether a key repeats.** A join pairs every left row with every right row that has the same key. If a household had two rows in the right table, each of its purchases would match both, and the result would grow. Say household 2's row was entered twice:
+
+```{python}
+#| label: duplicate-key
+households_dup = pd.DataFrame({
+    'household_id': [1, 2, 2, 3],
+    'age': ['65+', '45-54', '45-54', '25-34'],
+})
+purchases.merge(households_dup, on='household_id', how='left')
+```
+
+Five rows from four purchases. Household 2's one purchase appears twice, so any total of `sales_value` would count it twice. Nothing warns you, and in a big table you wouldn't spot it by eye.
+
+![](images/joining-data-duplicate-key.svg){fig-alt="How a repeated key multiplies rows. purchases has one row for household 2, with sales_value 3.49. households_dup has household 2 entered twice, both with age 45-54. Lines join the one purchase to both rows. purchases.merge(households_dup, on='household_id', how='left') gives two identical rows, household 2, 3.49, 45-54, so the purchase's 3.49 is counted twice in any total. validate='many_to_one' raises an error instead."}
+
+The `validate` argument turns that silent mistake into an error. `validate='many_to_one'` tells pandas the right table's key must be unique:
+
+```{python}
+#| label: validate
+#| error: true
+purchases.merge(households_dup, on='household_id', how='left', validate='many_to_one')
+```
+
+Try both checks in the explorer below. It starts on `households_dup`: predict how many rows each `how` gives before you click it. Then tick `indicator=True` to see which rows matched, and `validate='many_to_one'` to see the join stop. Switch to `households` and the same `validate` passes.
+
+```{=html}
+<div class="join-explorer" data-mode="check"></div>
+```
+
+On the real tables, the same argument passes, because each household has one demographics row. Checking `demographics['household_id'].is_unique`, as you did under [Keys](#keys), answers the same question before you join.
+
+::: {.callout-ai title="Asking AI to join tables"}
+Tell your assistant what one row of each table is ("one row per product bought", "one row per household") and which rows the result must keep ("every transaction"). Without that, it has to guess the `how`, and it often leaves `how` out, which gives an inner join and drops the unmatched rows. Ask it to print the row count before and after, and to add `validate` so a repeated key raises an error.
+:::
+
+::: {.notebook-only}
+**Try it:** add `validate='many_to_one'` to the left join of `transactions` and `demographics`. Does it pass?
+
+**Your turn:** use `indicator=True` to count how many of the 801 demographics households appear in `transactions`. Join `demographics` on the left this time.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+check = demographics.merge(transactions, on='household_id', how='left', indicator=True)
+print(check.loc[check['_merge'] == 'left_only', 'household_id'].nunique())   # 0 households with no transactions
+print(check['household_id'].nunique())                                       # 801
+```
+:::
+:::
+
+## Putting it together
+
+Say a grocery chain's marketing team asks: **which income bands spend the most per household?** They're mailing coupons for a new premium product line and can only afford to send them to some households, so they want the bands where each household reached already spends the most. Answering it takes every skill in this lesson.
+
+Start from the raw files, the way you would on a new question:
+
+```{python}
+#| label: together-load
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
+```
+
+Income is in `demographics` and spending is in `transactions`, so the answer needs both. Before joining, confirm that `household_id` is a primary key in `demographics`, so each household brings one income:
+
+```{python}
+#| label: together-key
+print('demographics IDs unique:', demographics['household_id'].is_unique)
+```
+
+Now the join. A left join keeps every transaction, `validate` stops a repeated household from counting its spending twice, and `indicator=True` marks the transactions with no income to go with them. Only two columns of `demographics` are needed:
+
+```{python}
+#| label: together-join
+spend = transactions.merge(
+    demographics[['household_id', 'income']],
+    on='household_id', how='left', validate='many_to_one', indicator=True,
 )
+print('rows before:', len(transactions))
+print('rows after:', len(spend))
 ```
 
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-1. Join the `transactions` and `demographics` data so that you have household demographics for each transaction. Now compute the total sales by `age` category to identify which age group generates the most sales.
-2. Use successive joins to join `transactions` with `coupons` and then with `coupon_redemptions`. Use the proper join that will only retain those transactions that have coupon and coupon redemption data.
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/watch?v=oQTC9TS3r9I >}}
-:::
-
-## Merge Indicator
-
-You can use the `indicator` argument to add a special column called `_merge` that shows where each row in the joined table came from. The values in `_merge` will be:
-
-* `'left_only'` — the row came only from the left table
-* `'right_only'` — the row came only from the right table
-* `'both'` — the row had a match in both tables
-
-This is helpful when you're trying to understand or debug the result of a join:
+The counts match, so no transaction was lost or repeated. Count how many found an income:
 
 ```{python}
-x.merge(y, how='outer', indicator=True)
+#| label: together-indicator
+spend['_merge'].value_counts()
 ```
 
-This feature is also useful when filtering rows based on whether they had a match. For example:
-
-::: {.callout}
-## **Scenario**: Your manager asks,
-
-> *“Of all our transactions, how many are from households that we **don’t** have demographic information for?”*
-:::
-
-You can answer this by performing an outer join between `transactions` and `demographics`, then filtering for rows with `_merge == 'left_only'`:
+The 43,628 `left_only` transactions belong to households with no demographics row. They can't go in any income band, but the team should hear about them, so keep them aside:
 
 ```{python}
-# Total number of transactions
-transactions.shape
+#| label: together-unmatched
+unmatched = spend[spend['_merge'] == 'left_only']
 ```
+
+The team is choosing households, not transactions. A band with more households spends more in total even if each one spends no more, so total sales alone would favor the biggest bands. Count each band's households with `.agg()` from [Summarizing Data](aggregating-data.qmd), then divide:
 
 ```{python}
-# Transactions without matching demographic info
-(
-    transactions
-    .merge(demographics, how='outer', indicator=True)
-    .query("_merge == 'left_only'")
-).shape
+#| label: together-per-household
+by_income = spend.groupby('income').agg(
+    households=('household_id', 'nunique'),
+    sales=('sales_value', 'sum'),
+)
+by_income['per_household'] = (by_income['sales'] / by_income['households']).round(2)
+by_income = by_income.sort_values('per_household', ascending=False)
+by_income
 ```
 
-In this case, 640,457 transactions (about 43%) come from households without demographic information.
+Before answering, check that every household and every dollar is accounted for:
 
-### 🔍 Knowledge Check
+```{python}
+#| label: together-check
+print('households in the bands:', by_income['households'].sum())
+print('sales in the bands:', round(by_income['sales'].sum(), 2))
+print('sales with no income:', round(unmatched['sales_value'].sum(), 2))
+print('all sales:', round(transactions['sales_value'].sum(), 2))
+```
 
-::: {.callout}
-## Try it yourself:
+The bands hold all 801 households in `demographics`, and $179,487.20 in the bands plus $135,678.43 with no income is $315,165.63, every dollar of sales.
 
-1. Using the `products` and `transactions` tables, how many products have been sold?  
-   How many products are in inventory but have **not** appeared in any transaction?
-2. Using `demographics` and `transactions`, which income group buys the highest **total quantity** of goods?
+Sorted by total sales, the team would have picked 50-74K, at $42,869.46, but only because it has 192 households, the most of any band. Per household, the answer is different: **households earning $125K or more spend the most.** Four of the five bands above $125K spent $314 to $454 per household, against $175 to $231 for every band under $100K. The fifth, 200-249K, has just 5 households, and 250K+ has 11, so a single household moves those numbers. Read the high bands as a group, not one at a time.
 
-Try the above yourself and then see my approach here:
+One caveat the team needs to hear: these numbers cover only the households that gave their demographics. The others shop quite differently:
 
-{{< video https://www.youtube.com/watch?v=pyc9MeHN4AQ >}}
+```{python}
+#| label: together-caveat
+print('households with no income:', unmatched['household_id'].nunique())
+print('their sales per household:', round(unmatched['sales_value'].sum() / unmatched['household_id'].nunique(), 2))
+```
+
+Those 1,595 households spent $85.06 each, against $224.08 for the 801 with demographics ($179,487.20 ÷ 801). The households in the table are the store's heavier shoppers, so the income pattern may not hold for the rest, and there's no income on file to mail by for two-thirds of the households.
+
+::: {.notebook-only}
+**Try it:** change `'income'` to `'kids_count'` in the join and the `.groupby()`. Do households with kids spend more per household?
 :::
 
-## Summary
+## AI in practice
 
-In this chapter, you explored how to work with **relational data**—data that lives across multiple, related tables. You learned how to use **joins** in pandas to combine these tables using shared key variables, allowing you to answer more complex and meaningful questions.
+Let's ask an AI assistant to join the two tables and answer the age-group question, then check its answer against the data. The files are [`transactions.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/transactions.csv) and [`demographics.csv`](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/demographics.csv), from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
 
-You practiced:
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
 
-* Identifying and working with **keys** (primary and foreign).
-* Performing **mutating joins** including `inner`, `left`, `right`, and `full outer` joins.
-* Handling **differently named key columns** using `left_on` and `right_on`.
-* Using the **merge indicator** to understand which rows matched or didn’t match between tables.
-* Applying these techniques to real retail transaction data using the `completejourney_py` package.
+**The task.** Here's the prompt, written the way a student might write it:
 
-Relational data techniques give you the power to piece together a fuller picture of what's happening in your data. But once you've wrangled the data into shape, the next challenge is making your findings clear and compelling.
+> I'm learning pandas. I loaded two tables from a grocery store's data like this:
+>
+> ```python
+> import pandas as pd
+> transactions = pd.read_csv('data/transactions.csv')
+> demographics = pd.read_csv('data/demographics.csv')
+> ```
+>
+> transactions has one row per product bought, with the columns household_id, store_id, basket_id, product_id, quantity, sales_value, retail_disc, coupon_disc, coupon_match_disc, week and transaction_timestamp. demographics has one row per household, with household_id, age, income, home_ownership, marital_status, household_size, household_comp and kids_count.
+>
+> I want to add each household's age and income to the transactions, then find the total sales for each age group. Which age group spends the most, and what share of all sales does it make?
 
-In the next chapter, we’ll shift gears and explore **data visualization**—learning how to communicate insights effectively using Python plotting libraries like `matplotlib` and `seaborn`.
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-30:
 
+```python
+merged = transactions.merge(
+    demographics[['household_id', 'age', 'income']],
+    on='household_id',
+    how='left',          # keep every transaction, even if the household has no demographics
+    validate='m:1',      # raises an error if demographics has duplicate household_ids
+)
 
-## Exercise: Understanding Shopping Behavior
+sales_by_age = (
+    merged.groupby('age', dropna=False)['sales_value']
+          .sum()
+          .sort_values(ascending=False)
+)
 
-Use the datasets provided by the `completejourney_py` package to complete the following exercises. These tasks will help you practice joining tables, filtering data, and computing summary statistics. If you're unfamiliar with the structure of these datasets, take a few minutes to review the [completejourney_py data dictionary](https://cunningjames.github.io/completejourney_py/user-guide/datasets/) to understand how the tables relate to one another.
+top_group = sales_by_age.index[0]
+share = sales_by_age.iloc[0] / merged['sales_value'].sum()
 
+print(sales_by_age)
+print(f"{top_group} spends the most: {share:.1%} of all sales")
+```
 
-::: {.callout collapse="true"}
-## 1. Total Sales by Age Group (With a Join)
+It's a careful start. It used a left join and explained why, and added `validate` (`'m:1'` is short for `'many_to_one'`). `dropna=False` tells `.groupby()` to keep the `NaN` group instead of leaving it out. The reply also warned that if `NaN` came out on top, you'd want the largest known group. For that, it suggested `sales_by_age.dropna()`, or a version that needs numpy.
 
-Join the `transactions` and `demographics` tables. Then compute the **total `sales_value`** by `age` group.
-
-* Which age group generates the most total sales?
-* Bonus: How does this change if you only consider transactions over \$5?
+::: {.callout-note title="What's an f-string?"}
+The last line is an f-string: a string with an `f` before the quote, where anything in `{}` is replaced by its value. `{share:.1%}` shows `share` as a percentage with one decimal place. [Real Python's guide to f-strings](https://realpython.com/python-f-strings/) covers the rest.
 :::
 
-::: {.callout collapse="true"}
-## 2. What Are Families Buying?
+**The check.** Run the code from the top, the way a fresh session would:
 
-Using the `transactions`, `products`, and `demographics` tables:
+```{python}
+#| label: ai-check-run
+import pandas as pd
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
 
-* Focus only on households with **3 or more members** (use `household_size` from `demographics`).
-* Identify the **top 5 most frequently purchased product categories** among these households.
-* What percent of their purchases come from the `MEAT` department?
+merged = transactions.merge(
+    demographics[['household_id', 'age', 'income']],
+    on='household_id',
+    how='left',
+    validate='m:1',
+)
+
+sales_by_age = (
+    merged.groupby('age', dropna=False)['sales_value']
+          .sum()
+          .sort_values(ascending=False)
+)
+
+top_group = sales_by_age.index[0]
+share = sales_by_age.iloc[0] / merged['sales_value'].sum()
+
+print(sales_by_age)
+print(f"{top_group} spends the most: {share:.1%} of all sales")
+```
+
+The join is right: `merged` has one row per transaction. But the answer line says `nan spends the most`. The top "group" is the households with no demographics: the 43,628 unmatched transactions you counted with `indicator=True`, worth $135,678.43, or 43.0% of all sales. The assistant saw this coming, so try its suggested fix:
+
+```{python}
+#| label: ai-check-dropna
+sales_by_age.dropna()
+```
+
+The `NaN` row is still there. Nothing errored, and nothing changed.
+
+::: {.callout-note title="Try it: open the files yourself"}
+Download both files from the [Datasets](../../resources/datasets.qmd#grocery-transactions) page and open `demographics.csv` in Excel or Google Sheets. Search it for the `household_id` on the first row of `transactions.csv`, 1598. It isn't there: that's one of the 1,595 households with no demographics row, and its purchases are part of the `NaN` group.
 :::
 
-::: {.callout collapse="true"}
-## 3. Coupon-Driven Purchases
+**The fix.** Here's the follow-up:
 
-Join `transactions`, `coupon_redemptions`, and `coupons` together. Then:
+> I ran it. NaN came out on top, and the last line printed "nan spends the most: 43.0% of all sales". You said I could use sales_by_age.dropna() to look at the known age groups, but when I ran that the NaN row was still there. Why? I haven't learned numpy yet, so how do I see only the age groups we know, and which one spends the most?
 
-* Find the **total number of coupon redemptions** by `campaign`.
-* Which campaign resulted in the **highest total `sales_value`**?
+The reply, recorded from the same conversation, said its suggestion was wrong. `.dropna()` on a Series removes missing *values*, and none of the sales totals are missing. The `NaN` is in the index, as the group's label, so `.dropna()` leaves it alone. The simple fix is to leave out `dropna=False`, since `.groupby()` drops `NaN` groups by default. It also split the share in two, because "share of all sales" and "share of sales with a known age" answer different questions:
+
+```{python}
+#| label: ai-fix
+known_sales = (
+    merged.groupby('age')['sales_value']
+          .sum()
+          .sort_values(ascending=False)
+)
+
+top_group = known_sales.index[0]
+share_of_all = known_sales.iloc[0] / merged['sales_value'].sum()
+share_of_known = known_sales.iloc[0] / known_sales.sum()
+
+print(known_sales)
+print(f"{top_group}: {share_of_all:.1%} of all sales, {share_of_known:.1%} of sales with a known age")
+```
+
+45-54 is the answer, the age group with the most sales among households with a known age. Check one share by hand: $66,762.58 ÷ $315,165.63 is about 0.212, so 21.2% is right. The reply ended with the advice that matters most here: report the 43% from unknown households alongside the result, since any claim about age groups covers only households with demographics.
+
+::: {.callout-note title="My take"}
+The left join was the easy part, and the assistant got it right. The mistake came after, where the join's `NaN`s turned into a group of their own. After any left join, ask where the unmatched rows end up in your answer, because they're still in the table even when they're not in the totals.
 :::
 
-::: {.callout collapse="true"}
-## 4. High Spenders Without Demographics
+## Check yourself
 
-From your existing prompt:
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-* Identify households with **total sales ≥ \$100**.
-* Among them, how many **do not appear** in the `demographics` table?
-* What percent of all \$100+ spenders are missing demographic info?
+::: {.check-yourself}
+1. In `demographics`, `household_id` has no repeats. In `transactions`, it repeats. What are the two columns?
 
-**Tip**: Use the `indicator=True` argument to help with this.
+   - [x] A primary key and a foreign key
+   - [ ] A foreign key, then a primary key
+   - [ ] Two primary keys, one per table
+   - [ ] Two foreign keys to a third table
 
+   A primary key identifies each row of its own table, so it can't repeat. A foreign key points at it from another table, so it can.
+
+2. What does `transactions.merge(demographics, on='household_id')` keep?
+
+   - [x] Only transactions whose household has demographics
+   - [ ] Every transaction, with `NaN` where unmatched
+   - [ ] Every household, with or without purchases
+   - [ ] Every row of both tables
+
+   With no `how`, `.merge()` does an inner join. It kept 56,372 of the 100,000 transactions.
+
+3. You want every transaction, with demographics added where they exist. Which join?
+
+   - [x] `transactions.merge(demographics, on='household_id', how='left')`
+   - [ ] `transactions.merge(demographics, on='household_id', how='inner')`
+   - [ ] `transactions.merge(demographics, on='household_id', how='right')`
+   - [ ] `demographics.merge(transactions, on='household_id', how='left')`
+
+   A left join keeps every row of the table you call `.merge()` on. The last option keeps every household instead, and then every transaction of each, which drops the transactions with no demographics.
+
+4. A left join of 4 purchases gives 5 rows. What happened?
+
+   - [x] A key appears twice in the right table
+   - [ ] A purchase had no matching household
+   - [ ] The join should have been inner
+   - [ ] pandas added a row for the `NaN`
+
+   Each left row pairs with every right row that has its key. A repeated key doubles its rows. `validate='many_to_one'` turns that into an error.
+
+5. The key is `household_id` in one table and `hshd_id` in the other. How do you join them?
+
+   - [x] Pass `left_on='household_id'` and `right_on='hshd_id'`
+   - [ ] Pass `on='household_id'` and pandas finds the other
+   - [ ] Leave out `on` and pandas matches the values
+   - [ ] They can't be joined until the names match
+
+   `left_on` and `right_on` name the key on each side. Leaving `on` out raised a `MergeError`, because the tables share no column name.
+
+6. In AI in practice, what did `sales_by_age.dropna()` do?
+
+   - [x] Nothing: the `NaN` was a label, not a value
+   - [ ] It removed the `NaN` row as intended
+   - [ ] It raised an error about the index
+   - [ ] It removed every age group's total
+
+   `.dropna()` on a Series removes missing values, and the totals weren't missing. Leaving out `dropna=False` in the `.groupby()` was the fix.
 :::
 
-::: {.callout collapse="true"}
-## 5. Front Display Effectiveness
+## Practice
 
-Join `promotions` with `transactions` and `products`.
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the files by their GitHub address, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/` followed by the file name.
 
-* Filter to products that were part of a **front-of-store display** (`display_location == 1`).
-* For those products, compute:
-  * Total `sales_value`
-  * Total `quantity` sold
-  * Top 3 departments (by sales)
+1. **Find the key.** Import pandas and load `transactions.csv` and `demographics.csv` from that address as `transactions` and `demographics`. Print the columns the two tables share, and check whether `household_id` is unique in each.
+2. **Inner join.** Inner join the two tables on `household_id`. How many rows does the result have, and how many different households?
+3. **Left join and indicator.** Left join `transactions` to `demographics` with `indicator=True`. Count the `_merge` values, and work out what percent of transactions have no demographics.
+4. **Different names.** Make `demo_b = demographics.rename(columns={'household_id': 'hshd_id'})`. Left join `transactions` to `demo_b` with `left_on` and `right_on`, drop the `hshd_id` column, and check that the result has 100,000 rows.
+5. **Sales by household size.** Left join the two tables with `validate='many_to_one'`, then total `sales_value` by `household_size`. Which size spends the most, and what do the size totals add up to?
 
-How do these compare to products not on display?
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
+
+print(transactions.columns.intersection(demographics.columns))   # only household_id
+print(demographics['household_id'].is_unique)                     # True: a primary key
+print(transactions['household_id'].is_unique)                     # False: a foreign key
+```
 :::
+
+::: {.answer}
+```python
+inner = transactions.merge(demographics, on='household_id', how='inner')
+print(len(inner))                        # 56372
+print(inner['household_id'].nunique())   # 801
+```
+:::
+
+::: {.answer}
+```python
+checked = transactions.merge(demographics, on='household_id', how='left', indicator=True)
+counts = checked['_merge'].value_counts()
+print(counts)                                   # both 56372, left_only 43628, right_only 0
+print(round(counts['left_only'] / len(checked) * 100, 1))   # 43.6
+```
+:::
+
+::: {.answer}
+```python
+demo_b = demographics.rename(columns={'household_id': 'hshd_id'})
+joined = transactions.merge(demo_b, left_on='household_id', right_on='hshd_id', how='left')
+joined = joined.drop(columns='hshd_id')
+print(len(joined))   # 100000
+```
+:::
+
+::: {.answer}
+```python
+sales = transactions.merge(demographics, on='household_id', how='left', validate='many_to_one')
+by_size = sales.groupby('household_size')['sales_value'].sum().sort_values(ascending=False)
+print(by_size)                   # 2-person households spend the most: 70,222.97
+print(round(by_size.sum(), 2))   # 179487.2: only the transactions with demographics
+```
+:::
+:::
+
+Once your joins work, hand a harder one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: every household, by age"}
+Ask your AI assistant for a table with one row per age group, showing how many different households and how much total `sales_value` each group has. Every transaction must count, so households with no demographics go in a group labeled `'Unknown'`. Tell it the two files' addresses, `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv` and `.../demographics.csv`, and what one row of each table is. Run what it gives you, then check it:
+
+- [ ] The table has 7 rows: the six age groups and `Unknown`.
+- [ ] `Unknown` has 1,595 households and $135,678.43 in sales.
+- [ ] 45-54 has 288 households and $66,762.58.
+- [ ] The household counts add up to 2,396, and the sales to $315,165.63, the totals of `transactions` itself.
+
+The last check is the one most likely to fail. An inner join, or a `.groupby()` that drops the `NaN` group, gives six rows that add up to $179,487.20. Also watch for the `Unknown` label being filled in before the join: it has to replace the `NaN`s the join creates, so fill `age` after the merge.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
+
+sales = transactions.merge(demographics, on='household_id', how='left', validate='many_to_one')
+sales['age'] = sales['age'].fillna('Unknown')
+by_age = sales.groupby('age').agg(
+    households=('household_id', 'nunique'),
+    sales=('sales_value', 'sum'),
+)
+print(by_age)
+print(by_age['households'].sum(), round(by_age['sales'].sum(), 2))   # 2396 315165.63
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"If the join ran, every row made it."* The inner join kept 56,372 of 100,000 transactions without a warning. Count the rows before and after, and use `indicator=True` to see which didn't match.
+- *"A left join can't add rows."* It keeps every left row, but a key that repeats in the right table pairs each of those rows more than once: 4 purchases became 5. Use `validate='many_to_one'` when the right table should have one row per key.
+- *"A left join means the unmatched rows are in my answer."* They're in the table, with `NaN` in the joined columns, but `.groupby()` leaves `NaN` groups out. In Putting it together, the income bands covered $179,487.20 of $315,165.63 in sales.
+
+## Going deeper
+
+- **[Method Chaining](method-chaining.qmd)**: write a join, a filter and a summary as one readable chain.
+- **[Summarizing Data](aggregating-data.qmd)**: `.groupby()` and `.agg()`, used here to total sales after a join.
+- **[Working with an AI Assistant](working-with-ai.qmd)**: the same two files, and the habit of checking an assistant's numbers against the data.
+- **[Manipulating data cheat sheet](../../resources/cheatsheets/manipulating-data.qmd)**: keys, join types and `indicator` on one page.
+- **Combining tables by stacking**: `pd.concat()` puts tables with the same columns end to end, covered in the pandas guide to [merge, join, concatenate and compare](https://pandas.pydata.org/docs/user_guide/merging.html).
+
+## Sources
+
+- [pandas user guide: Merge, join, concatenate and compare](https://pandas.pydata.org/docs/user_guide/merging.html) and [`DataFrame.merge`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html): `how` defaulting to `'inner'`, joining on shared column names when `on` is left out, `left_on` and `right_on`, `indicator`, and `validate`, read 2026-11-30.
+- [pandas `DataFrame.groupby`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html): `dropna=True` by default, which leaves out `NaN` group keys, read 2026-11-30.
+- [Complete Journey documentation](https://cunningjames.github.io/completejourney_py/): what the transactions and demographics tables hold, read 2026-11-30.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

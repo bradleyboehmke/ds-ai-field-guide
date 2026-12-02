@@ -1,0 +1,61 @@
+/* Column explorer (widgets/column-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. What a line
+   touches is orange, the lesson's colour for it; the new column is green. */
+.column-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.column-explorer code { background: transparent; padding: 0; color: var(--bs-body-color); overflow-wrap: anywhere; }
+.column-explorer .ce-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.column-explorer .ce-controls { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin-bottom: .8rem; }
+.column-explorer .ce-builder { gap: .35rem; align-items: center; }
+.column-explorer .ce-builder .ce-label { font-family: var(--bs-font-monospace, monospace); font-size: .85rem; }
+.column-explorer .ce-check { display: inline-flex; gap: .4rem; align-items: baseline; cursor: pointer; font-size: .88rem; }
+.column-explorer .ce-check code { font-size: .85rem; }
+.column-explorer .ce-select,
+.column-explorer .ce-number {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .82rem;
+  color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .15rem .4rem;
+}
+.column-explorer .ce-number { width: 7rem; }
+.column-explorer .ce-scroll { overflow-x: auto; margin: .35rem 0 .8rem; }
+.column-explorer .ce-table { border-collapse: collapse; font-size: .8rem; margin: 0; width: auto; }
+.column-explorer .ce-table th,
+.column-explorer .ce-table td { padding: .2rem .55rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; text-align: left; }
+.column-explorer .ce-table thead th { font-weight: 700; }
+.column-explorer .ce-table .ce-num { text-align: right; }
+.column-explorer .ce-table .ce-idx { font-weight: 700; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.column-explorer .ce-table .ce-nan { font-style: italic; }
+.column-explorer .ce-table .ce-mark { background: rgba(232, 89, 12, .16); color: var(--bs-body-color); }
+body.quarto-dark .column-explorer .ce-table .ce-mark { background: rgba(232, 89, 12, .3); }
+.column-explorer .ce-table .ce-calc { color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.column-explorer .ce-table .ce-new { background: rgba(25, 135, 84, .14); font-weight: 600; }
+body.quarto-dark .column-explorer .ce-table .ce-new { background: rgba(25, 135, 84, .3); }
+.column-explorer .ce-muted { color: var(--bs-secondary-color); font-size: .78rem; }
+.column-explorer .ce-legend { margin: -.4rem 0 .6rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.column-explorer .ce-legend:empty { display: none; }
+.column-explorer .ce-buttons { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .8rem; }
+.column-explorer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .76rem; text-align: left; overflow-wrap: anywhere;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .65rem;
+}
+.column-explorer button:hover,
+.column-explorer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.column-explorer .ce-out { margin-top: .8rem; border-top: 1px solid var(--bs-border-color); padding-top: .6rem; }
+.column-explorer .ce-cell { margin-bottom: .6rem; min-width: 0; }
+.column-explorer .ce-in { display: flex; gap: .5rem; align-items: baseline; }
+.column-explorer .ce-in .ce-label { white-space: nowrap; }
+.column-explorer .ce-in code { font-size: .85rem; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+.column-explorer .ce-type { font-size: .8rem; color: var(--bs-secondary-color); margin: .4rem 0 .1rem; }
+.column-explorer .ce-text { margin: .25rem 0 0; padding: .45rem .7rem; font-size: .8rem; background: rgba(134, 142, 150, .15); border: 0; border-radius: 6px; overflow-x: auto; }
+.column-explorer .ce-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 576px) { .column-explorer .ce-pair { grid-template-columns: 1fr; } }
+.column-explorer .ce-verdict { margin: .4rem 0 0; font-size: .85rem; font-weight: 600; }
+.column-explorer .ce-good { color: var(--bs-success); }
+.column-explorer .ce-bad { color: var(--bs-danger); }
+.column-explorer .ce-note { margin: 0; font-size: .85rem; color: var(--bs-secondary-color); }

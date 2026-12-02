@@ -28,11 +28,11 @@ Every core lesson uses this order. The template is [`_templates/lesson.qmd`](_te
 front matter (title, description, tier, stage, order, prerequisites, courses, notebook, resources)
 
 [Companion notebook banner]   added automatically from `notebook:`; never written by hand
-[In short callout]            the lesson in 3–5 sentences
+[Objective callout]           what the reader can do by the end, in 1–2 sentences
 
 ## <Topic>                    one section per idea: explanation, visual, code, widget, AI tip
 ## <Topic>                    usually two to four topic sections
-## Putting it together        optional: one realistic task that combines the topics
+## Putting it together        optional: a business question answered with the lesson's skills
 ## AI in practice             one worked example with an AI assistant, end to end
 ## Check yourself             a short interactive quiz, answered from memory
 ## Practice                   skill exercises, then the AI challenge
@@ -98,13 +98,19 @@ The model pages open with a definition callout that holds the whole idea, so a r
 
 > The context window is the cap on how many tokens a single request can use in total: everything the model is given (instructions, conversation, tools, files, images) plus everything it writes back, reasoning included. The limit is fixed per model, and input and output share it. A bigger window raises the cap but doesn't make a fuller request a better one.
 
-For lessons this becomes an **In short** callout (`::: {.callout-tip title="In short"}`), using the same rules:
+Lessons open differently: with an **Objective** callout (`::: {.callout-tip title="Objective"}`) that says what the reader will be able to do by the end. A reader who stops there knows what the lesson is for and whether they need it.
 
-- **What it is and why it matters:** state the idea, then why you'd use it.
-- **End on a limit:** the last sentence is the caveat that matters most.
+> By the end you can rename columns, create new columns from existing ones, and change the values in a column so the changes stick, while knowing which changes can quietly create missing values. You can also find the missing values in a real dataset and decide how to handle each one based on what it means: a gap that says "doesn't have one" or a value nobody recorded.
+>
+> (Manipulating Data)
+
+- **Start with "By the end you can".** Then name two to four things the reader can do. Keep it to one or two sentences, with no list.
+- **Tasks, not functions.** Name what the reader can do with data ("change the values in a column"), not the methods they'll learn (`.replace()`, `.map()`). The topic sections teach the functions.
+- **Include the risk.** At least one part names the judgement the lesson teaches, the mistake it guards against, or a point that's easy to get wrong ("knowing which changes can quietly create missing values").
+- **Only what the lesson delivers.** Every part should be something a topic section teaches and Check yourself or Practice tests.
 - **No new terms:** don't use a term the lesson hasn't defined yet, unless it's linked to its prerequisite lesson.
 
-**What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list. Learning objectives live on the course page's week `objectives:`.
+**What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list of functions. Course-level learning objectives still live on the course page's week `objectives:`.
 
 ### Topic sections
 
@@ -136,7 +142,14 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 
 ### Putting it together
 
-Optional, but most lessons have one. A small realistic task that uses every topic in the lesson, ideally with a widget that lets the reader change the inputs and watch the code's results change.
+Optional, but most lessons have one. It answers a question someone in a business might actually ask, using every topic in the lesson, so the reader sees why the skills exist and not only how they work. Manipulating Data asks for a real estate agency: how much less do homes without a garage sell for?
+
+- **Open with the question and who's asking,** in bold, with a sentence on why they want to know.
+- **Each step says which part of the question it serves.** Price per square foot is there because homes without a garage are also smaller, not because the lesson taught new columns.
+- **Start from the raw file,** the way you would on a new question, rather than from wherever the topic sections left the data.
+- **Check before you answer,** with the lesson's own check (two columns that should agree, a row count).
+- **End with the answer in a sentence,** in the asker's terms ("about $39 less per square foot, or 30%"), and one caveat they need to hear, such as what the number doesn't prove.
+- **Use only skills the path has taught.** A question that needs a later lesson's tool (grouping, joins) belongs in that lesson.
 
 ### AI in practice
 
@@ -251,11 +264,11 @@ Only when the lesson cites facts that change, such as library behavior that diff
 
 ## Callouts
 
-**Use few, and never nest them.** Python Basics has four: In short, one AI tip, the AI challenge, and My take. A box inside a box, or two boxes in a row, means one of them belongs in the text.
+**Use few, and never nest them.** Python Basics has four: the opener, one AI tip, the AI challenge, and My take. A box inside a box, or two boxes in a row, means one of them belongs in the text.
 
 | Callout | Use for | Title |
 |---|---|---|
-| `callout-tip` | The **In short** opener | "In short" |
+| `callout-tip` | The **Objective** opener | "Objective" |
 | `callout-tip` | A rule of thumb worth keeping, in one or two sentences | Short and specific ("Read IDs as text") |
 | `callout-ai` | An AI tip for one step | Short and specific ("Using AI to read an error message") |
 | `callout-ai-challenge` | The AI challenge in Practice | "AI challenge: …" |
@@ -296,7 +309,7 @@ Python Basics replaced all three of its tables with visuals. Prefer these whenev
 
 ### Illustrations
 
-Add an SVG illustration for each idea that's easier to show than to describe: what an operator does, how a value moves, where a boundary falls. Python Basics has four: `+` with each type, variables as labels, `//` and `%` as full groups and a remainder, and `>` versus `>=` on a number line.
+Every topic section before Putting it together gets an SVG illustration of its idea: what an operator does, how a value moves, where a boundary falls. Leave one out only when it would repeat what the code output or another figure already shows, and would add clutter rather than help. Python Basics has four: `+` with each type, variables as labels, `//` and `%` as full groups and a remainder, and `>` versus `>=` on a number line.
 
 - **One idea per illustration,** with a short caption line inside it.
 - **Draw pairs that get confused side by side:** selecting versus filtering, a column versus a row as a Series, an attribute versus a method.
@@ -309,9 +322,9 @@ Add an SVG illustration for each idea that's easier to show than to describe: wh
 
 ### Widgets
 
-A widget is a small interactive calculator or explorer. Add one when the idea has an input worth changing and the answer is easier to see than to describe. Python Basics has three: a string slicer, a comparison playground, and a revenue-goal calculator.
+A widget is a small interactive calculator or explorer. Every topic section before Putting it together and AI in practice gets one, unless it would add nothing: the idea has no input worth changing, or the next section's widget already covers it. Python Basics has three: a string slicer, a comparison playground, and a revenue-goal calculator.
 
-- **One widget per idea, about three per lesson at most.** Each sits where students practice that idea. Count widgets, not embeds: one script used in several sections is one widget.
+- **One widget per idea, in the section that teaches it.** Prefer one script with a mode per section over a separate script for each, so a lesson usually has one to three scripts. Manipulating Data's column explorer has rename, arithmetic and replace modes.
 - **Show the data, mark it, then show the code and its output.** Start from the data the code runs on (the column, or the whole small table), mark what the code touches (the cells a selection keeps; a ✓ or ✗ beside each value a condition tests), then show the line it ran and what pandas gave back. The reader sees the cause and the result together.
 - **Build the line from controls when typing it is the hard part.** Subsetting Data's filter builder has dropdowns for the column and the comparison and a box for the value, and writes the mask and the filter from them.
 - **Show the Python.** A widget displays the code and the output Python would print, including its real error messages, so it teaches the code, not only the concept.
@@ -374,3 +387,9 @@ Recorded 2026-11-30 from the review of wrangling stage 3:
 11. **Beginner lessons teach a few core ideas,** and trim the rest to a sentence or a "to learn more" video. Deeper Dive on DataFrames was rebuilt around four.
 12. **Readers check AI answers against the data itself:** they're sent to open the file in a spreadsheet, and the check quotes the data's documentation when meaning is the question.
 13. **Widgets show the data, mark what the code touches, then the code and its output.**
+
+Recorded 2026-12-01 from the review of wrangling stage 4:
+
+14. **Lessons open with an Objective callout,** saying what the reader can do by the end, in tasks rather than functions, replacing the In short summary. Stage 4 uses it first; earlier stages follow.
+15. **Every topic section gets an illustration and a widget** unless it would only add clutter. Stage 4 has one in each section, with the exceptions explained in the review.
+16. **Putting it together answers a business question,** opening with who asks and why, and ending with the answer in their terms and a caveat.

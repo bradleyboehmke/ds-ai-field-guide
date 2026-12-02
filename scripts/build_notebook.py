@@ -46,6 +46,12 @@ WIDGET_NAMES = {
     "markdown-practice": "Markdown practice box",
     "dataframe-explorer": "DataFrame explorer",
     "subset-explorer": "subsetting explorer",
+    "groupby-explorer": "groupby explorer",
+    "summary-explorer": "summary explorer",
+    "chain-stepper": "chain stepper",
+    "missing-explorer": "missing-values explorer",
+    "column-explorer": "column explorer",
+    "join-explorer": "join explorer",
 }
 
 

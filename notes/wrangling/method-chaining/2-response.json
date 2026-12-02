@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-11-30",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Add a `.assign()` step at the start of the chain that rewrites the `manufacturer` column with `.replace()` and a dictionary. The groupby then sees one name per company.\n\n```python\nname_fixes = {\n    'AIRBUS INDUSTRIE': 'AIRBUS',\n    'MCDONNELL DOUGLAS AIRCRAFT CO': 'MCDONNELL DOUGLAS',\n    'MCDONNELL DOUGLAS CORPORATION': 'MCDONNELL DOUGLAS',\n}\n\ntop_manufacturers = (\n    planes\n    .assign(manufacturer=lambda df: df['manufacturer'].replace(name_fixes))\n    .groupby('manufacturer')\n    .size()\n    .reset_index(name='n_planes')\n    .assign(share=lambda df: df['n_planes'] / df['n_planes'].sum())\n    .nlargest(5, 'n_planes')\n)\ntop_manufacturers\n```\n\n- **Dictionary format:** the keys are the old spellings and the values are the names to use instead. Any name not in the dictionary is left alone. You don't need an entry for `'AIRBUS'` or `'MCDONNELL DOUGLAS'`, because those are already the names you want.\n- **Why the fix goes first:** the cleanup has to happen before `groupby`. If you fixed names after counting, you'd have to re-add the counts yourself.\n- **Reassigning a column:** `.assign(manufacturer=...)` overwrites the existing column on a copy of the table, so your original `planes` DataFrame is unchanged.\n\nYour Airbus counts should merge into one row of 400 + 336 = 736. That would put Airbus second, ahead of Bombardier. The share column also changes, because the totals are now grouped differently. I haven't run it, so check that the numbers match.\n\nYou printed the unique values, so the dictionary covers the three spellings you saw. Other manufacturers may have similar variants that weren't in the top 5, such as different casing or a trailing \"INC\". To spot them, run `sorted(planes['manufacturer'].dropna().unique())` and scan the list."
+}

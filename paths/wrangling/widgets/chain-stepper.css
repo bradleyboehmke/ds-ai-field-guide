@@ -1,0 +1,69 @@
+/* Chain stepper (widgets/chain-stepper.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. A new column is
+   green and a renamed one orange, the lesson's illustration colours; what a
+   step removed stays in view, faded and struck through. */
+.chain-stepper {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.chain-stepper .cs-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+.chain-stepper .cs-hint { font-size: .82rem; color: var(--bs-secondary-color); margin: 0 0 .4rem; }
+.chain-stepper .cs-bar .cs-hint { margin: 0; }
+.chain-stepper button {
+  font: inherit; color: inherit; background: transparent; cursor: pointer;
+}
+.chain-stepper .cs-variant {
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .6rem; font-size: .8rem;
+}
+.chain-stepper .cs-variant:hover,
+.chain-stepper .cs-variant:focus-visible { border-color: var(--bs-primary); outline: none; }
+.chain-stepper .cs-variant.cs-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.chain-stepper .cs-code {
+  background: rgba(134, 142, 150, .14); border-radius: 6px; padding: .45rem .5rem;
+  font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+}
+.chain-stepper .cs-paren { padding: .1rem .4rem; white-space: pre; }
+.chain-stepper .cs-line {
+  display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit;
+  white-space: pre-wrap; overflow-wrap: anywhere; padding: .1rem .4rem .1rem 2.4rem; text-indent: -1.4rem;
+  border: 1px solid transparent; border-radius: 4px;
+}
+.chain-stepper .cs-line:hover,
+.chain-stepper .cs-line:focus-visible { border-color: var(--bs-primary); outline: none; }
+.chain-stepper .cs-line.cs-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .14); font-weight: 600; }
+.chain-stepper .cs-line.cs-later { opacity: .45; }
+.chain-stepper .cs-title { font-size: .85rem; font-weight: 600; margin: .8rem 0 .3rem; }
+.chain-stepper .cs-table { overflow-x: auto; }
+.chain-stepper table { border-collapse: collapse; font-size: .8rem; margin: 0; }
+.chain-stepper th,
+.chain-stepper td { padding: .15rem .5rem; border-bottom: 1px solid var(--bs-border-color); text-align: left; white-space: nowrap; }
+.chain-stepper th { font-weight: 700; vertical-align: bottom; }
+.chain-stepper tr:first-child th { white-space: normal; }
+.chain-stepper .cs-label { color: var(--bs-secondary-color); font-weight: 400; }
+.chain-stepper .cs-gone,
+.chain-stepper tr.cs-gone-row td,
+.chain-stepper tr.cs-gone-row th { opacity: .4; text-decoration: line-through; }
+.chain-stepper .cs-new { background: rgba(25, 135, 84, .16); }
+.chain-stepper th.cs-new { color: #198754; }
+.chain-stepper th.cs-renamed { background: rgba(232, 89, 12, .16); color: #e8590c; }
+.chain-stepper .cs-was { display: block; font-size: .7rem; font-weight: 400; color: var(--bs-secondary-color); }
+.chain-stepper td.cs-nan { color: var(--bs-danger); }
+body.quarto-dark .chain-stepper .cs-new { background: rgba(25, 135, 84, .3); }
+body.quarto-dark .chain-stepper th.cs-new { color: #4cc38a; }
+body.quarto-dark .chain-stepper th.cs-renamed { background: rgba(232, 89, 12, .3); color: #ff8f4d; }
+.chain-stepper .cs-out { margin-top: .6rem; }
+.chain-stepper .cs-note { font-size: .85rem; margin: 0 0 .35rem; }
+.chain-stepper .cs-stat { font-weight: 600; }
+.chain-stepper .cs-peek {
+  margin: .3rem 0 0; padding: .45rem .7rem; border-radius: 6px; font-size: .8rem;
+  border: 1px solid var(--bs-border-color); background: transparent; white-space: pre;
+}
+@media (max-width: 640px) {
+  .chain-stepper { padding: .8rem .7rem; }
+  .chain-stepper table { font-size: .72rem; }
+  .chain-stepper th,
+  .chain-stepper td { padding: .15rem .3rem; }
+}

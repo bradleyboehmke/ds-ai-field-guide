@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 336" role="img" aria-label="The same two steps in two orders. Left, flag then filter: .assign() compares each price with the median of all 2,930 homes, 160,000 dollars; then .loc keeps the 783 homes built in 2000 or later; 90.7 percent of them are flagged above the median. Right, filter then flag: .loc keeps the 783 newer homes first; then .assign() takes the median of only those 783, 226,000 dollars; 49.8 percent are flagged above it." font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15">
+<title>In a chain, d.median() uses the table at that step. Flag before the filter and it's the median of all homes; flag after and it's the median of the newer homes only.</title>
+<g font-weight="600" fill="#868e96" font-size="15">
+<text x="20" y="28">Flag, then filter</text>
+<text x="390" y="28">Filter, then flag</text>
+</g>
+<g font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#868e96">
+<text x="20" y="58">.assign(above_median=...)</text>
+<text x="20" y="148">.loc[year_built &gt;= 2000]</text>
+<text x="390" y="58">.loc[year_built &gt;= 2000]</text>
+<text x="390" y="148">.assign(above_median=...)</text>
+</g>
+<g font-size="14" text-anchor="middle" fill="#fff">
+<rect x="20" y="68" width="330" height="40" rx="6" fill="#198754"/><text x="185" y="93">median of all 2,930 homes: $160,000</text>
+<rect x="20" y="158" width="330" height="40" rx="6" fill="#e8590c"/><text x="185" y="183">keeps 783 homes built 2000 or later</text>
+<rect x="390" y="68" width="330" height="40" rx="6" fill="#e8590c"/><text x="555" y="93">keeps 783 homes built 2000 or later</text>
+<rect x="390" y="158" width="330" height="40" rx="6" fill="#d6336c"/><text x="555" y="183">median of those 783 only: $226,000</text>
+</g>
+<g font-size="22" font-weight="700" text-anchor="middle" fill="#fff">
+<rect x="95" y="230" width="180" height="46" rx="6" fill="#198754"/><text x="185" y="261">90.7% above</text>
+<rect x="465" y="230" width="180" height="46" rx="6" fill="#d6336c"/><text x="555" y="261">49.8% above</text>
+</g>
+<g stroke="#868e96" stroke-width="2" fill="none">
+<path d="M 185 110 L 185 134"/><path d="M 179 128 L 185 134 L 191 128"/>
+<path d="M 185 200 L 185 226"/><path d="M 179 220 L 185 226 L 191 220"/>
+<path d="M 555 110 L 555 134"/><path d="M 549 128 L 555 134 L 561 128"/>
+<path d="M 555 200 L 555 226"/><path d="M 549 220 L 555 226 L 561 220"/>
+</g>
+<g fill="#868e96" font-size="13">
+<text x="20" y="324">A lambda sees the table as it is at its own step. Moving one line changed the answer.</text>
+<text x="555" y="296" font-size="12" text-anchor="middle">about half of any group is above its own median</text>
+</g>
+</svg>

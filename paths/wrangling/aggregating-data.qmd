@@ -1,6 +1,6 @@
 ---
 title: "Summarizing Data"
-description: "Summarize columns with aggregation functions, then compute the same summaries by group."
+description: "Boil a column down to one number, run several summaries at once with .agg(), and summarize each group of rows with .groupby()."
 tier: "core"
 stage: 4
 order: 2
@@ -9,522 +9,591 @@ prerequisites:
     href: manipulating-data.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/aggregating-data.ipynb"
+resources:
+  - widgets/groupby-explorer.js
+  - widgets/groupby-explorer.css
+  - widgets/summary-explorer.js
+  - widgets/summary-explorer.css
 ---
 
-> “What we have is a data glut.”
-> — Vernor Vinge, Professor Emeritus of Mathematics, San Diego State University
+::: {.callout-tip title="Objective"}
+By the end you can boil a column down to a single number, such as a total, an average or a count, get several of these at once, and compare groups in one table, such as the average sale price in each neighborhood. You'll also know how to tell when a summary rests on too few values or quietly skips blank cells, and to report how many values are behind each one.
+:::
 
-As datasets grow in size and complexity, the ability to summarize information becomes an essential skill in any data scientist’s toolkit. Summary statistics—like averages, medians, and group-level comparisons—help us cut through the noise and uncover meaningful patterns. Whether you’re reporting results to stakeholders or exploring data to form new hypotheses, knowing how to aggregate data is fundamental.
+## Summarizing a column
 
-::: {.callout}
-## Do This First!
+In [Manipulating Data](manipulating-data.qmd) you calculated new columns row by row: divide a price by a size and every row gets its own answer. A **summary** works the other way. It takes every value in a column and gives back one: the average price, the total, the number of houses.
 
-To begin this lesson, open the [**Ames Housing dataset**](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) and take a few minutes to explore it. What kinds of summary questions come to mind? Consider what a homeowner, real estate agent, or city planner might want to know. For example:
+![](images/aggregating-data-row-vs-summary.svg){fig-alt="Two kinds of calculation on the eight homes. Left: homes['price'] / homes['sqft'] divides row by row, so eight prices and eight sizes give eight prices per square foot, from 115.6 to 159.6: eight rows in, eight rows out. Right: homes['price'].mean() collapses the eight prices into one value, 190800.0: eight rows in, one value out."}
 
-* Which neighborhood has the highest median sale price?
-* How does the number of bedrooms relate to the average or median sale price?
-* What’s the average sale price per square foot?
-* Are there any neighborhoods with notably low or high prices?
+Let's start small, with eight houses you can see whole. They're the first eight rows of the [Ames Housing data](../../resources/datasets.qmd#ames-housing), the same houses as in [Deeper Dive on DataFrames](dataframes.qmd) plus two more, with their neighborhood, number of bedrooms, size in square feet and sale price:
 
 ```{python}
-#| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
-```
-
-```{python}
+#| label: homes
 import pandas as pd
 
-ames = pd.read_csv('../data/ames_raw.csv')
-ames.head()
+homes = pd.DataFrame({
+    'neighborhood': ['NAmes', 'NAmes', 'NAmes', 'NAmes', 'Gilbert', 'Gilbert', 'StoneBr', 'StoneBr'],
+    'bedrooms': [3, 2, 3, 3, 3, 3, 2, 2],
+    'sqft': [1656, 896, 1329, 2110, 1629, 1604, 1338, 1280],
+    'price': [215000, 105000, 172000, 244000, 189900, 195500, 213500, 191500],
+})
+homes
 ```
 
+You met the first summary methods in [Deeper Dive on DataFrames](dataframes.qmd#summarizing-a-column): pull out a column, then call a method on it. Here they are on the prices:
+
+::: {.op-tiles}
+- `homes['price'].sum()` `1526400` total
+- `homes['price'].mean()` `190800.0` average
+- `homes['price'].median()` `193500.0` middle value
+- `homes['price'].max()` `244000` largest
+- `homes['price'].count()` `8` values that aren't blank
+- `homes['neighborhood'].nunique()` `3` different values
 :::
 
-These types of questions will guide your thinking as we explore tools in Pandas for summarizing and grouping data. And by the end of this lesson, you will be able to:
+```{python}
+#| label: series-summaries
+print('Total:', homes['price'].sum())
+print('Average:', homes['price'].mean())
+print('Median:', homes['price'].median())
+```
 
-* Compute summary statistics for a single Pandas Series
-* Apply aggregation functions across one or more columns in a DataFrame
-* Generate grouped summary statistics using `groupby()` and related tools
+Each line gives back a single number. The **median** is the middle value once the prices are sorted (with eight, it's halfway between the 4th and 5th). It's a little above the average here, because one cheap house, at $105,000, pulls the average down.
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
+Text columns have their own summaries. `.nunique()` counts the different values, and `.value_counts()` counts how often each one appears, most common first:
 
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/aggregating-data.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
+```{python}
+#| label: value-counts
+homes['neighborhood'].value_counts()
+```
 
-👉 Open the [Aggregating Data Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/aggregating-data.ipynb).
-:::
+Notice that `.value_counts()` doesn't give one number. It gives one count per neighborhood. That's already a summary by group, and the rest of this lesson builds on the idea.
 
-## Simple aggregation
+One more thing about `.count()`: it counts the values that aren't blank, not the rows. These eight houses have no blanks, so it says 8. In the [DataFrames AI challenge](dataframes.qmd#practice), `colleges['cases_2021'].count()` gave 1,611 for a column with 1,948 rows. When you need the number of rows, use `len(homes)`.
 
-In the previous lesson, we learned how to **manipulate data across columns**, typically by performing operations on two or more Series within the same row. For example, we might calculate a total by adding two columns together:
+Blanks change the other summaries too. Below is a real column with blanks in it: the 2021 cases at Hawaii's nine colleges, from the same colleges data (`hawaii = colleges[colleges['state'] == 'Hawaii']`). Two colleges are blank (`NaN`) and three reported 0. Pick a summary, and the cells it used light up, while the blanks it skipped are struck through. Before you click `.mean()`, predict: does it divide the total by 9, or by 7?
 
-![](images/series-plus-series.png){width="60%" fig-align="center"}
+```{=html}
+<link rel="stylesheet" href="widgets/summary-explorer.css">
+<div class="summary-explorer" data-mode="column"></div>
+<script src="widgets/summary-explorer.js"></script>
+```
 
-::: {.callout-note}
-These types of operations return the same number of rows as the original DataFrame. This is sometimes called a **window function**—but you can think of it as performing calculations *at the row level*.
-:::
+A 0 is a value, so every summary counts it. A blank isn't, so every summary except `.size` (the number of rows, blanks included) skips it. Hawaii's average of 13.0 is an average over the seven colleges that reported.
 
-For example, we can calculate a total by adding two columns together with code that looks like this:
+::: {.notebook-only}
+**Try it:** change one price in the dictionary to `1050000`, a house ten times dearer, and run both cells again. Which moves more, the average or the median?
+
+**Your turn:** find the smallest house, the average size, and how many houses have each number of bedrooms.
 
 ```python
-DataFrame['A'] + DataFrame['B']
+# Your code here
 ```
 
-This adds the values in column `A` to the corresponding values in column `B`, row by row. You could also use other operators (e.g., subtraction, multiplication) as long as the result returns one value per row.
-
-However, sometimes we want to shift our focus from individual rows to the entire column. Instead of computing values *across columns within a row*, we want to **aggregate values across rows within a column**. This is the foundation of many summary statistics—like computing the average, median, or maximum of a column.
-
-![](images/aggregate-series.png){width="50%" fig-align="center"}
-
-::: {.callout-note}
-These types of operations return a single value that summarizes multiple values. This is often referred to as a **summary function**, but you can think of it as aggregating values *across rows*.
+::: {.answer}
+```python
+print(homes['sqft'].min())                  # 896
+print(homes['sqft'].mean())                 # 1480.25
+print(homes['bedrooms'].value_counts())     # 3 bedrooms: 5 houses, 2 bedrooms: 3
+```
+:::
 :::
 
+## Several summaries at once
 
-### Summarizing a Series
+Asking one question per line gets slow. pandas has two ways to ask several at once.
 
-Once we’ve loaded a dataset into a Pandas DataFrame, one of the simplest ways to explore it is by summarizing individual columns—also known as **Series**. Pandas makes this easy with built-in methods like `.sum()`, `.mean()`, and `.median()`.
-
-Suppose we want to compute the total of all home sale prices. We can do that by selecting the `SalePrice` column and using the `.sum()` method:
+**`.describe()` for a quick look.** It runs the usual summaries on every number column: the count, mean, standard deviation (`std`, how spread out the values are), minimum, quartiles and maximum.
 
 ```{python}
-ames['SalePrice'].sum()
+#| label: describe
+homes.describe()
 ```
 
-This returns a **single value**, which makes this a summary operation—we’re aggregating values *across all rows* in the `SalePrice` column.
+Notice that `neighborhood` is missing: by default, `.describe()` only summarizes number columns. It's a fine first look at a new file, but you don't choose what it shows.
 
-Pandas includes many other helpful summary methods for numerical data:
+**`.agg()` to choose.** `.agg()` (short for `.aggregate()`) takes a list of summary names, as text, and runs each one:
 
 ```{python}
-# Average sale price
-ames['SalePrice'].mean()
+#| label: agg-list
+homes['price'].agg(['mean', 'median', 'max'])
 ```
 
-```{python}
-# Median sale price
-ames['SalePrice'].median()
+The result is a Series, labeled by the summary names. Tick a few summaries below to build the list for Hawaii's column, and watch one row appear for each. Before you tick `'size'` next to `'count'`, predict whether they'll agree.
+
+```{=html}
+<div class="summary-explorer" data-mode="agg"></div>
 ```
 
-```{python}
-# Standard deviation of sale prices
-ames['SalePrice'].std()   
-```
-
-These methods are designed for **quantitative variables** and won’t work as expected on text-based columns.
-
-::: {.callout-tip}
-Pandas will include the data type in the summary statistic output preceeding the actual summary stat (i.e. `np.float64`).  If you want to not see that you can just wrap it with `print()`:
+To summarize several columns, each in its own way, pass a dictionary: each key is a column, and each value is the list of summaries for that column.
 
 ```{python}
-print(ames['SalePrice'].sum())
-```
-
-:::
-
-However, Pandas also provides summary methods that are useful for **categorical variables** (like neighborhood names):
-
-```{python}
-# Number of unique neighborhoods
-ames['Neighborhood'].nunique()
-```
-
-```{python}
-# Most frequent neighborhood
-ames['Neighborhood'].mode()    
-```
-
-These allow us to summarize the structure and frequency of categorical data—just as we do with numbers.
-
-#### Knowledge Check
-
-::: {.callout}
-## Try it yourself:
-
-1. What is the difference between a **window operation** and a **summary operation**?
-2. What are the **mean**, **median**, and **standard deviation** of the `Gr Liv Area` (above ground square footage)?
-3. How many times does each neighborhood appear in the dataset? (Hint: Try using the GenAI code assistant to figure this out. Ask it how to “count value frequency in a Pandas Series.”). Then reflect: Would this count as a summary operation? Why or why not?
-:::
-
-{{< video https://www.youtube.com/embed/pBFe_Y1Yhbk?si=9BJCNda2E-v9Btsz >}}
-
-
-### The `describe()` Method
-
-When you're first getting familiar with a dataset, it's helpful to quickly view a variety of summary statistics all at once. Pandas provides the `.describe()` method for exactly this purpose.
-
-For numeric variables, `.describe()` returns common summary statistics such as the count, mean, standard deviation, min, and max values:
-
-```{python}
-ames['SalePrice'].describe()
-```
-
-This is especially useful during **exploratory data analysis (EDA)** when you're trying to get a sense of a column’s range, distribution, and central tendency.
-
-::: {.callout-note}
-The behavior of `.describe()` changes based on the data type of the Series.
-:::
-
-For categorical variables, `.describe()` provides a different summary, showing the number of non-null entries, number of unique values, most frequent value, and its frequency:
-
-```{python}
-ames['Neighborhood'].describe()
-```
-
-In both cases, `.describe()` gives you a quick and informative overview—whether you're working with numbers or categories.
-
-
-### Summarizing a DataFrame
-
-So far, we’ve focused on summarizing individual columns (Series). But in many cases, we want to explore **multiple variables at once**. Fortunately, Pandas allows us to apply the same summary methods to a subset of columns in a DataFrame.
-
-First, recall how to select multiple columns using double brackets and a list of column names:
-
-```{python}
-ames[['SalePrice', 'Gr Liv Area']]
-```
-
-This returns a new DataFrame with just the `SalePrice` and `Gr Liv Area` columns.
-
-We can now apply summary methods—just like we did with a single Series:
-
-```{python}
-ames[['SalePrice', 'Gr Liv Area']].mean()
-```
-
-```{python}
-ames[['SalePrice', 'Gr Liv Area']].median()
-```
-
-These methods return a **Series object**, where:
-
-* The **index** contains the column names, and
-* The **values** are the summary statistics (e.g., mean or median) for each column.
-
-This approach is useful when you're interested in comparing summary values across several numeric variables at once.
-
-::: {.callout-note}
-Even though you're summarizing multiple columns, each summary method still operates column-by-column under the hood.
-:::
-
-
-### The `.agg()` Method
-
-So far, we’ve used built-in summary methods like `.mean()` and `.median()` to compute statistics on one or more columns. While this approach works well, it has a few important limitations when applied to DataFrames:
-
-1. You can only apply **one summary method at a time**.
-2. The same method gets applied to **every selected column**.
-3. The result is returned as a **Series**, which can be harder to work with later.
-
-To overcome these limitations, Pandas provides a more flexible tool: the `.agg()` method (short for `.aggregate()`).
-
-Here’s a basic example:
-
-```{python}
-ames.agg({
-    'SalePrice': ['mean']
+#| label: agg-dict
+homes.agg({
+    'price': ['mean', 'median'],
+    'sqft': ['min', 'max'],
 })
 ```
 
-This returns a **DataFrame** rather than a Series—and gives us more control over how we summarize each column.
+Now you get a DataFrame: one column per column you named, one row per summary. A cell shows `NaN`, pandas' marker for a missing value, where you didn't ask for that summary of that column. That's expected, not an error.
 
-Let’s break it down:
+![](images/aggregating-data-agg-dict.svg){width="480" fig-alt="How homes.agg() with a dictionary builds its result. The dictionary asks for the mean and median of price and the min and max of sqft. The result is a table with one column per key, price and sqft, and one row per summary named anywhere: mean, median, min and max. price has 190800.0 and 193500.0 in its mean and median rows; sqft has 896.0 and 2110.0 in its min and max rows. The other four cells are NaN, because nobody asked for them."}
 
-* We pass a **dictionary** to `.agg()`
-* The **keys** are column names
-* The **values** are lists of summary functions we want to apply
+::: {.notebook-only}
+**Your turn:** use `.agg()` with a dictionary to get the smallest and largest number of bedrooms and the total and average sale price.
 
-::: {.callout-tip}
-The `.agg()` method is just shorthand for `.aggregate()`. You can use either version—they’re equivalent!
-:::
+```python
+# Your code here
+```
 
-```{python}
-# Verbose version
-ames.aggregate({
-    'SalePrice': ['mean']
-})
-
-# Concise version
-ames.agg({
-    'SalePrice': ['mean']
+::: {.answer}
+```python
+homes.agg({
+    'bedrooms': ['min', 'max'],
+    'price': ['sum', 'mean'],
 })
 ```
-
-We can easily extend this to include multiple columns:
-
-```{python}
-ames.agg({
-    'SalePrice': ['mean'],
-    'Gr Liv Area': ['mean']
-})
-```
-
-And because the values in the dictionary are **lists**, we can apply multiple summary functions to each column:
-
-```{python}
-ames.agg({
-    'SalePrice': ['mean', 'median'],
-    'Gr Liv Area': ['mean', 'min']
-})
-```
-
-::: {.callout-note}
-You don’t have to apply the same summary functions to every variable. If a summary function isn’t applied to a particular column, Pandas will return a `NaN` in that spot.
+:::
 :::
 
-The `.agg()` method is especially useful when you want to apply **different** aggregations to **different** columns and get the results in a clean, tabular format.
+## Summaries by group
 
+So far every summary has used every row. Most questions are about groups instead: the average price *in each neighborhood*, the number of houses *with each bedroom count*. `.groupby()` answers them in three steps, often called **split-apply-combine**:
 
-#### Knowledge Check
+1. **Split** the rows into groups, one for each value in the column you group by.
+2. **Apply** the summary to each group on its own.
+3. **Combine** the results into one Series or DataFrame, with one row per group.
 
-::: {.callout}
-## Try it yourself:
+![](images/aggregating-data-split-apply-combine.svg){fig-alt="How homes.groupby('neighborhood')['price'].mean() works, in three steps. Split: the eight homes are sorted into groups by neighborhood: four in NAmes, two in Gilbert, two in StoneBr. Apply: .mean() runs on each group's prices, giving 192700.0 for Gilbert, 184000.0 for NAmes and 202500.0 for StoneBr. Combine: the three results come back as one Series, with the neighborhoods as its index."}
 
-1. Fill in the blanks to compute the average number of rooms above ground (`TotRms AbvGrd`) and the average number of bedrooms above ground (`Bedroom AbvGr`). What type of object is returned?
+In code, it reads left to right: group by this column, take that column, summarize it.
 
-   ```python
-   ames[['______', '______']].______()
-   ```
+```{python}
+#| label: groupby-mean
+homes.groupby('neighborhood')['price'].mean()
+```
 
-2. Use the `.agg()` method to complete the same computation as above. How does the output differ?
-3. Fill in the blanks in the below code to calculate the minimum and maximum year built (`Year Built`) and the mean and median number of garage stalls (`Garage Cars`):
+Three neighborhoods, three averages. Notice the labels on the left: the group values have become the **index** of the result, and the index has a name, `neighborhood`, printed on the line above. pandas sorts the groups, so `Gilbert` comes first. Check one by hand: Gilbert's two houses sold for $189,900 and $195,500, and halfway between is $192,700.
 
-   ```python
-   ames.agg({
-       '_____': ['min', '_____'],
-       '_____': ['_____', 'median']
-   })
-   ```
+Try it below. Pick a way to group, a column and a function. The rows of `homes` take their group's color, each group shows its values and its one result, and underneath is the line of pandas code with what it gives back. Before each click, predict how many rows the result will have.
 
+```{=html}
+<link rel="stylesheet" href="widgets/groupby-explorer.css">
+<div class="groupby-explorer" data-name="homes" data-by="neighborhood" data-dtypes="object,int64,int64,int64" data-group-cols="neighborhood,bedrooms" data-value-cols="sqft,price" data-csv="neighborhood,bedrooms,sqft,price&#10;NAmes,3,1656,215000&#10;NAmes,2,896,105000&#10;NAmes,3,1329,172000&#10;NAmes,3,2110,244000&#10;Gilbert,3,1629,189900&#10;Gilbert,3,1604,195500&#10;StoneBr,2,1338,213500&#10;StoneBr,2,1280,191500"></div>
+<script src="widgets/groupby-explorer.js"></script>
+```
+
+Try "no grouping" too: the whole column is one group, and you're back to a single value.
+
+**Several summaries per group.** `.agg()` works after `.groupby()` as well. Give each result column a name, followed by a pair in parentheses: the column to summarize and the summary to run. pandas calls this **named aggregation**:
+
+```{python}
+#| label: groupby-agg
+homes.groupby('neighborhood').agg(
+    avg_price=('price', 'mean'),
+    houses=('price', 'size'),
+)
+```
+
+`'size'` counts the rows in each group, blanks included, while `'count'` counts the values that aren't blank. With no blanks here, they'd agree. The `houses` column is the one to read first: Gilbert's and StoneBr's averages each rest on two houses.
+
+**Getting the groups back as a column.** The neighborhoods are the index of the result, not a column. That's handy for looking a group up with `.loc`, as in [Deeper Dive on DataFrames](dataframes.qmd#the-index). When you want them as an ordinary column, to save to a file or join to another table, add `.reset_index()` at the end, or write `.groupby('neighborhood', as_index=False)`.
+
+**One value per row instead.** Swap `.agg('median')` for `.transform('median')` and pandas gives every row its own group's result, so the output has as many rows as the input. That's what [Manipulating Data](manipulating-data.qmd) used to fill each house's missing value with its neighborhood's median.
+
+::: {.notebook-only}
+**Try it:** change `'mean'` to `'max'` and `'price'` to `'sqft'` in the first cell. Which neighborhood has the biggest house?
+
+**Your turn:** for each number of bedrooms, find the number of houses and their average size, with named aggregation.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+homes.groupby('bedrooms').agg(
+    houses=('sqft', 'size'),       # 2 bedrooms: 3 houses, 3 bedrooms: 5
+    avg_sqft=('sqft', 'mean'),     # 1171.33 and 1665.6
+)
+```
+:::
 :::
 
-{{< video https://www.youtube.com/embed/SBpiaituv5w?si=1ZKft3y1uooq4bgr >}}
-
-
-### The `describe()` Method
-
-While `.agg()` is a powerful and flexible tool for customized summaries, the `.describe()` method offers a **quick and convenient overview** of your entire DataFrame—making it especially useful during **exploratory data analysis (EDA)**.
-
-Try running `.describe()` on the full Ames dataset:
-
-```{python}
-ames.describe()
-```
-
-By default, Pandas will summarize only the **numeric columns**, returning statistics like count, mean, standard deviation, min, max, and quartiles.
-
-::: {.callout-warning}
-But wait, what’s missing from the output?
-
-String (object) columns — like `Neighborhood` — are excluded!
+::: {.callout-ai title="Asking AI for a grouped summary"}
+Say what one row of the answer should be ("one row per state"), which column to summarize, and how. Then ask for a count column next to every summary, so you can see how many rows each number rests on. Assistants rarely add one unless you ask, and a total or average from a nearly empty group looks the same as any other.
 :::
 
-If you want to include other variable types, you can use the `include` parameter to tell Pandas what to summarize. For example:
+### Grouping by two columns
+
+Pass a list of columns to group by every combination of their values:
 
 ```{python}
-ames.describe(include=['int', 'float', 'object'])
+#| label: groupby-two
+homes.groupby(['neighborhood', 'bedrooms'])['price'].mean()
 ```
 
-This will generate descriptive statistics for **all numeric and categorical variables**, including counts, unique values, top categories, and their frequencies.
+There's one row for each combination that appears in the data. Gilbert has no 2-bedroom houses, so there's no row for that pair. The blank under `NAmes` means "the same as above": pandas doesn't repeat the outer label. Notice also that the NAmes 2-bedroom "average" is one house, the $105,000 sale. The more columns you group by, the smaller each group gets. Pick the last button in the explorer above to see the four groups.
 
-::: {.callout-tip}
-You can also use `include='all'` to summarize every column, regardless of type. Just be aware that this can result in a mix of numeric and non-numeric statistics in the same table.
+::: {.notebook-only}
+**Your turn:** add `.reset_index()` to the end of the cell above. How many rows and columns does the result have?
+
+::: {.answer}
+```python
+homes.groupby(['neighborhood', 'bedrooms'])['price'].mean().reset_index()
+# 4 rows, and 3 columns: neighborhood, bedrooms and price
+```
+:::
 :::
 
-The `.describe()` method is a fast and effective way to get a high-level snapshot of your dataset—perfect for early-stage data exploration.
+## Putting it together
 
+Say a real estate brokerage asks: **which neighborhood should our new agent specialize in?** An agent earns a share of each sale's price, so they want the neighborhood where the most money changes hands, and they want to know whether it comes from a few expensive homes or many cheaper ones. Answering it takes every skill in this lesson.
 
-## Grouped Aggregation
-
-So far, we’ve focused on **summary operations** that collapse an entire column—or a subset of columns—into a single result. But in many real-world analyses, we’re interested in summarizing **within groups** rather than across the whole dataset.
-
-This is called a **grouped aggregation**. Instead of collapsing a DataFrame into a single row, we collapse it into **one row per group**.
-
-For example, we might want to compute:
-
-* Total home sales *by neighborhood*
-* Average square footage *by number of bedrooms*
-* Median sale price *by year*
-* Maximum temperature *by month*
-
-Here’s a simple illustration: suppose we want to compute the **sum of column `B` for each unique category in column `A`**:
-
-![](images/summarizing-by-groups.png){width="80%" fig-align="center"}
-
-### The Groupby Model
-
-Grouped aggregation in Pandas always follows the same three-step process:
-
-1. **Group** the data using `groupby()`
-2. **Apply** a summary method like `.sum()`, `.agg()`, or `.describe()`
-3. **Return** a DataFrame of group-level summaries
-
-
-![](images/model-for-grouped-aggs.png){width="80%"}
-
-### Creating a Grouped Object
-
-We use the `groupby()` method to define how we want to group the data. For example, to group homes by `Neighborhood`:
+The eight houses were for seeing how summaries work. The question needs every sale, so start from the raw file. The real [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) has 2,930 sales, from 2006 to July 2010; its [entry on the Datasets page](../../resources/datasets.qmd#ames-housing) has a preview and a download link.
 
 ```{python}
-ames_grp = ames.groupby('Neighborhood')
+#| label: ames-read
+ames = pd.read_csv('data/ames_raw.csv')
+ames.shape
 ```
 
-This creates a **GroupBy object**—it doesn’t return a DataFrame yet, but rather an internal structure that maps each group to its corresponding rows.
-
-```{python}
-type(ames_grp)
-```
-
-You can inspect the structure of the groups:
-
-```{python}
-ames_grp.groups
-```
-
-And access a specific group:
-
-```{python}
-# Get the Bloomington neighborhood group
-ames_grp.get_group('Blmngtn').head()
-```
-
-### Applying Aggregations to Groups
-
-Once a group is defined, you can apply the same aggregation methods we used earlier:
-
-```{python}
-ames.groupby('Neighborhood').agg({'SalePrice': ['mean', 'median']}).head()
-```
-
-This returns a DataFrame where each row corresponds to a different neighborhood, and the columns represent the aggregated values.
-
-### Groups as Index vs. Variables
-
-::: {.callout-note}
-By default, the grouped variable becomes the **index** of the resulting DataFrame.
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'` and `'data/colleges.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
 :::
 
-```{python}
-ames.groupby('Neighborhood').agg({'SalePrice': ['mean', 'median']}).index
-```
-
-This is the most efficient default behavior in Pandas. However, if you’d prefer the group column to remain a **regular column** instead of becoming the index, you can set `as_index=False`:
+First, the whole market, summarized one column at a time. These three numbers are what the neighborhoods should add back up to later:
 
 ```{python}
-ames.groupby('Neighborhood', as_index=False).agg({'SalePrice': ['mean', 'median']}).head()
+#| label: ames-market
+print('Sales:', len(ames))
+print('Total dollars:', ames['SalePrice'].sum())
+print('Median price:', ames['SalePrice'].median())
 ```
 
-::: {.callout-tip}
-Using `as_index=False` can make your results easier to merge with other DataFrames or write to CSV later.
+Now the same summaries for each neighborhood, with named aggregation. `total` answers "where does the most money change hands", `median_price` answers "expensive or cheaper homes", and `sales` says how many sales each of the other two rests on:
+
+```{python}
+#| label: ames-by-neighborhood
+by_neighborhood = ames.groupby('Neighborhood').agg(
+    sales=('SalePrice', 'size'),
+    median_price=('SalePrice', 'median'),
+    total=('SalePrice', 'sum'),
+)
+```
+
+Before ranking anything, check that the groups add back up to the whole market. Every sale should land in exactly one neighborhood:
+
+```{python}
+#| label: ames-check
+print('Neighborhoods:', len(by_neighborhood))
+print('Sales:', by_neighborhood['sales'].sum())
+print('Total dollars:', by_neighborhood['total'].sum())
+```
+
+28 neighborhoods, and both sums match the whole market, so no sale was dropped or counted twice.
+
+The obvious first ranking is by price. `.sort_values()` takes the column to sort by, and `ascending=False` puts the biggest at the top:
+
+```{python}
+#| label: ames-by-median
+by_neighborhood.sort_values('median_price', ascending=False).head(6)
+```
+
+StoneBr has the highest median, but only 51 sales, about $16.5 million in all. And look at GrnHill, in fourth place: its median comes from 2 sales. That's a fact about two houses, not about a neighborhood, and without the `sales` column you'd have no way to tell. The priciest neighborhoods aren't where the most money changes hands, so rank by the total instead:
+
+```{python}
+#| label: ames-by-total
+by_neighborhood.sort_values('total', ascending=False).head(5)
+```
+
+NAmes leads, with about $64.3 million. It gets there on volume: 443 sales at a median of $140,000, 18th of the 28 by price. CollgCr and NridgHt come next, at about $53.9 and $53.5 million, and they get there differently: CollgCr with 267 sales at a median of $200,000, NridgHt with 166 at $317,750. The `sales` column is what tells the three stories apart.
+
+Is NAmes' lead steady, or one good year? Group by neighborhood and year, and look up the three leaders with `.loc`:
+
+```{python}
+#| label: ames-by-year
+by_year = ames.groupby(['Neighborhood', 'Yr Sold'])['SalePrice'].sum()
+by_year.loc[['NAmes', 'CollgCr', 'NridgHt']]
+```
+
+NAmes beats CollgCr in every year, and NridgHt in four of the five (2010 only runs to July). In 2009, NridgHt's sales came to about $14.8 million, against $13.6 million for NAmes.
+
+So the answer for the brokerage: point the new agent at North Ames (NAmes), where about $64.3 million of homes sold from 2006 to mid-2010, 12% of all the money spent on homes in Ames and more than in any other neighborhood. Report the count with it, because it changes what the job looks like: that money came from 443 sales at a median of $140,000, so expect a lot of modest sales. Northridge Heights (NridgHt) brought in nearly as much, about $53.5 million, from 166 sales, fewer than half as many.
+
+The caveat to pass on: the lead is narrow. NridgHt outsold NAmes in dollars in 2009, so the ranking can flip from one year to the next. If the brokerage already does well with expensive homes, NridgHt may be the better bet.
+
+::: {.notebook-only}
+**Try it:** sort `by_neighborhood` by `sales` with `ascending=True`. Which neighborhoods have fewer than 10 sales, and would you trust their medians?
 :::
 
+## AI in practice
 
-### Grouping by Multiple Variables
+Let's ask an assistant for a grouped summary of real data, then check it. The [colleges data](../../resources/datasets.qmd#colleges) is the New York Times count of COVID-19 cases reported by U.S. colleges, as of May 26, 2021: one row per college, with `cases` for the whole pandemic and `cases_2021` for 2021 alone. It's public data, so it's fine to paste into an AI tool.
 
-You can also group by **more than one variable**. For example, to compute the average sale price by both `Neighborhood` and `Yr Sold`:
+You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run. Check yours the same way.
 
-```{python}
-ames.groupby(['Neighborhood', 'Yr Sold'], as_index=False).agg({'SalePrice': 'mean'})
-```
-
-This returns one row for each combination of `Neighborhood` and `Yr Sold`, giving you more granular insights.
-
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-1. Reframe the following question using Pandas' grouped aggregation syntax. Which Pandas functions will you need? 
-   
-   > What is the **average above-ground square footage** of homes, grouped by **neighborhood** and **number of bedrooms**?
-
-2. Now compute the result using the Ames Housing dataset. 🔍 Hint...
-   - `Gr Liv Area` = above-ground square footage  
-   - `Neighborhood` = neighborhood name  
-   - `Bedroom AbvGr` = number of bedrooms  
-
-3. Using your results from #2, identify any **neighborhoods** where **1-bedroom homes** have an average of **more than 1500 square feet** above ground. How many neighborhoods meet this condition?
+::: {.callout-note title="Try it: open the file yourself"}
+Download `colleges.csv` from the [Datasets page](../../resources/datasets.qmd#colleges) and open it in Excel or Google Sheets. Filter the `state` column to South Dakota and look down the `cases_2021` column. Keep it open: you'll need it for the check.
 :::
 
-{{< video https://www.youtube.com/embed/sfNkXNP9-mY?si=CRjeSJcf_oqIuUJB >}}
+::: {.notebook-only}
+**Try it: open the file yourself.** Download `colleges.csv` from the [Datasets page](../../resources/datasets.qmd#colleges) and open it in Excel or Google Sheets. Filter the `state` column to South Dakota and look down the `cases_2021` column. You'll need it for the check.
+:::
 
-## Summary
+**The task.** Here's the prompt, written the way a student might write it:
 
-In this chapter, we explored how to summarize and aggregate data using Pandas—a foundational skill in any data analysis workflow. You learned how to compute summary statistics on individual columns (Series), multiple columns in a DataFrame, and across groups using the powerful `groupby()` method. We introduced tools like `.mean()`, `.median()`, `.describe()`, and `.agg()` to help extract key insights from both numerical and categorical variables. These techniques allow us to make sense of large datasets by reducing complexity and identifying trends, patterns, and outliers.
+> I'm learning pandas. I loaded the New York Times college COVID data like this:
+>
+> ```python
+> import pandas as pd
+> colleges = pd.read_csv('data/colleges.csv')
+> ```
+>
+> The columns are date, state, county, city, ipeds_id, college, cases, cases_2021 and notes, with one row per college. Which states had the fewest COVID cases at their colleges in 2021? Write the code to total the 2021 cases by state and show the 10 lowest.
 
-In the chapters ahead, we’ll continue building on these data wrangling skills. You’ll learn how to combine datasets using joins, reshape data through pivoting and tidying, and prepare data for modeling and visualization. Mastering these techniques will give you the ability to transform raw data into a clean, structured form ready for deeper analysis.
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-11-30:
 
+```python
+lowest_10 = (
+    colleges
+    .groupby('state')['cases_2021']
+    .sum()
+    .sort_values()
+    .head(10)
+)
 
-## Exercise: Aggregating COVID College Data
+lowest_10
+```
 
-Now that you’ve practiced subsetting and filtering, let’s dig deeper by computing some summary statistics from the [college COVID-19 dataset](https://github.com/nytimes/covid-19-data/blob/master/colleges/colleges.csv).
+The parentheses around the whole thing let one line of code run over several lines, one step per line; [Method Chaining](method-chaining.qmd) covers this style. The steps are this lesson's: group by state, take `cases_2021`, total it, then sort and keep the first 10. The reply explained each step, then gave two cautions. If every college in a state is blank, `.sum()` treats the blanks as 0, and `.sum(min_count=1)` would show `NaN` instead. And a state with few colleges will tend to have a low total.
 
-::: {.callout collapse="true"}
-## Step 1: Load the Data
+**The check.** Run it from the top:
 
 ```{python}
+#| label: ai-check-run
+colleges = pd.read_csv('data/colleges.csv')
+
+lowest_10 = (
+    colleges
+    .groupby('state')['cases_2021']
+    .sum()
+    .sort_values()
+    .head(10)
+)
+
+lowest_10
+```
+
+It ran. The first six are outside the 50 states (U.S. territories and the Marshall Islands), most with a single college. Then comes South Dakota, a state with 43 cases in 2021. Look at its rows, in your spreadsheet or in pandas:
+
+```{python}
+#| label: ai-check-south-dakota
+colleges.loc[colleges['state'] == 'South Dakota', ['college', 'cases', 'cases_2021']]
+```
+
+Eleven colleges, and only one has a 2021 number: Augustana University's 43. The other ten are blank, including South Dakota State University, with 1,005 cases over the whole pandemic. The [NYT's notes on the data](https://github.com/nytimes/covid-19-data/tree/master/colleges) say a blank means the college didn't report, which isn't the same as zero cases. `.sum()` skipped the ten blanks without a word, so 43 is one college's count, not South Dakota's. The assistant's `min_count=1` tip doesn't help either: it only changes a state where *every* college is blank.
+
+**The fix.** Ask for the count next to the total:
+
+> I ran it. South Dakota is in the bottom 10 with 43 cases. But when I look at South Dakota's rows, only 1 of its 11 colleges has a number in cases_2021. The other 10 are blank, including South Dakota State University, which has 1005 in cases. The New York Times notes say a blank means the college didn't report, not zero cases. Puerto Rico is the same: 1 of 13. Your min_count=1 tip doesn't catch these. How do I show, next to each state's total, how many of its colleges actually reported a 2021 number?
+
+The reply, recorded from the same conversation, agreed: South Dakota's 43 "looks complete but isn't", and a state with blanks only gives a lower bound. It used named aggregation, with `count` for the colleges that reported and `size` for all of them:
+
+```{python}
+#| label: ai-fix
+summary = colleges.groupby('state').agg(
+    total_2021=('cases_2021', 'sum'),
+    reported=('cases_2021', 'count'),   # colleges with a number
+    colleges=('college', 'size'),       # all colleges, blanks included
+)
+summary['share_reported'] = summary['reported'] / summary['colleges']
+
+summary.sort_values('total_2021').head(10)
+```
+
+Now each total says what it rests on: South Dakota's 43 comes from 1 of 11 colleges, Puerto Rico's 20 from 1 of 13, and the Marshall Islands' 0 from no reports at all. The reply then suggested ranking only the states where every college reported, or keeping them all with a flag, and said that either way you have to say which you chose.
+
+The first code ran and sorted correctly. What it didn't show was how much of each state the totals covered, and only looking at the rows could tell you.
+
+::: {.callout-note title="My take"}
+I don't trust a grouped total or average until I've seen how many rows went into each group. A `size` or `count` column costs one more line, and it's the line that would have caught South Dakota.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `homes['price'].mean()` give back?
+
+   - [x] One number, the average of the column
+   - [ ] A new column, one average per row
+   - [ ] A Series with one average per house
+   - [ ] The price of the middle house
+
+   A summary collapses every row of the column into a single value. A row-by-row calculation, like dividing two columns, is the one that gives an answer per row.
+
+2. A column has 10 rows, and 3 of them are blank. What does `.count()` give?
+
+   - [x] 7
+   - [ ] 10
+   - [ ] 3
+   - [ ] An error
+
+   `.count()` counts the values that aren't blank. `len()`, or `'size'` in a grouped summary, counts every row.
+
+3. What does `homes.agg({'price': ['mean'], 'sqft': ['max']})` show in the `price` column of the `max` row?
+
+   - [x] `NaN`, because you didn't ask for it
+   - [ ] The highest price
+   - [ ] An error, since the lists differ
+   - [ ] 0
+
+   With a dictionary, each column gets only the summaries you listed. pandas fills the other cells with `NaN`.
+
+4. After `homes.groupby('neighborhood')['price'].mean()`, where are the neighborhood names?
+
+   - [x] In the index of the result
+   - [ ] In a column named `neighborhood`
+   - [ ] In the Series's name
+   - [ ] They're dropped
+
+   The group values become the index. Add `.reset_index()`, or use `as_index=False`, to get them back as a column.
+
+5. `homes.groupby(['neighborhood', 'bedrooms'])` makes how many groups?
+
+   - [x] One for each combination in the data
+   - [ ] One per neighborhood, plus one per bedroom count
+   - [ ] Every possible pair, even ones with no houses
+   - [ ] One per neighborhood only
+
+   Grouping by two columns makes a group for each pair that appears. Gilbert has no 2-bedroom houses, so that pair has no row.
+
+6. In AI in practice, why was South Dakota's 2021 total of 43 misleading?
+
+   - [x] `.sum()` skipped 10 colleges that didn't report
+   - [ ] South Dakota really had the fewest cases
+   - [ ] `.sum()` added `cases` and `cases_2021`
+   - [ ] The code sorted the states the wrong way
+
+   Ten of South Dakota's eleven colleges are blank in `cases_2021`, and `.sum()` skips blanks. A `count` column next to the total shows it rests on one college.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the file by its GitHub address: `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv`.
+
+1. **Summarize a column.** Import pandas and load the colleges file as `colleges`. Find the total, the mean and the median of `cases`. Why is the mean so much bigger than the median?
+2. **Summarize a text column.** How many different values does the `state` column have? Which three states have the most colleges in the data?
+3. **Several at once.** Use `.agg()` with a dictionary to get the sum, mean and maximum of `cases`, and the sum and count of `cases_2021`, in one table.
+4. **By group.** Total the `cases` for each state, and show the five states with the most.
+5. **Two columns.** Keep only the Ohio colleges (the file writes `'Ohio'`), then total their `cases` by `county`. Which three counties have the most? The University of Cincinnati is in Hamilton County.
+
+::: {.notebook-only}
+::: {.answer}
+```python
 import pandas as pd
 
-data_url = "https://raw.githubusercontent.com/nytimes/covid-19-data/refs/heads/master/colleges/colleges.csv"
-college_df = pd.read_csv(data_url)
-college_df.head()
+colleges = pd.read_csv('data/colleges.csv')
+print('Total:', colleges['cases'].sum())      # 708173
+print('Mean:', colleges['cases'].mean())      # about 363.5
+print('Median:', colleges['cases'].median())  # 114.5
 ```
 
+A few very large universities report thousands of cases each. They pull the mean up, while the median is the middle college and isn't moved by how big the biggest ones are.
 :::
 
-::: {.callout collapse="true"}
-## Step 2: Compute the average number of `cases` reported across all colleges
-
-* What function will help you find the average (mean) value of a column?
-* What is the average value of `cases`?
-
+::: {.answer}
 ```python
-college_df['cases'].____()
+print(colleges['state'].nunique())             # 57: the 50 states, Washington, D.C., and 6 places such as Guam
+colleges['state'].value_counts().head(3)       # New York 210, Florida 141, Pennsylvania 117
 ```
-
 :::
 
-::: {.callout collapse="true"}
-## Step 3: Compute the total number of `cases` and total number of `cases_2021`
-
-* What is the average value of `cases`?
-* How do these two numbers compare? Why might they be different? Hint: Read the variable definitions in the [NYT GitHub repo](https://github.com/nytimes/covid-19-data/tree/master/colleges). Are these columns measuring the same thing?
-
+::: {.answer}
 ```python
-college_df[['cases', 'cases_2021']].____()
+colleges.agg({
+    'cases': ['sum', 'mean', 'max'],
+    'cases_2021': ['sum', 'count'],
+})
 ```
 
+The `count` of `cases_2021` is 1,611, not 1,948: 337 colleges are blank.
 :::
 
-::: {.callout collapse="true"}
-## Step 4: Compute the total number of cases by state
-
-* Use `groupby()` and `sum()` to find the total cases reported by colleges **in each state**.
-* Which state had the **most** cases?
-* Which had the **fewest**?
-
+::: {.answer}
 ```python
-college_df.groupby('state')[['cases']].____()
+colleges.groupby('state')['cases'].sum().sort_values(ascending=False).head(5)
+# Texas 51632, New York 38967, Pennsylvania 36732, Florida 35499, Indiana 31937
 ```
-
 :::
 
-
-::: {.callout collapse="true"}
-## Step 5: Focus on colleges in Ohio
-
-Filter the data to show only colleges in Ohio. Then compute:
-
-* The **total number of cases**
-* The **average (mean)** number of cases across Ohio colleges
-
+::: {.answer}
 ```python
-ohio_df = college_df[college_df['state'] == '____']
-
-# Your aggregations go here
+ohio = colleges[colleges['state'] == 'Ohio']
+ohio.groupby('county')['cases'].sum().sort_values(ascending=False).head(3)
+# Franklin 8561, Hamilton 3540, Butler 3429
 ```
 
+You could also group by both columns, `colleges.groupby(['state', 'county'])`, which is safer when county names repeat across states.
 :::
+:::
+
+Once your grouped totals work, hand a bigger summary to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: a summary that shows its coverage"}
+Ask your AI assistant for code that loads the colleges data from `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/colleges.csv` and makes one table with a row per state. It should have the number of colleges, the number that reported a 2021 count, the average of `cases_2021`, and the median of `cases`. Run what it gives you, then check it:
+
+- [ ] It has 57 rows.
+- [ ] The number-of-colleges column adds up to 1,948, and the reported column to 1,611.
+- [ ] Ohio's row shows 71 colleges, 60 reporting, and an average 2021 count of about 168.6.
+- [ ] South Dakota's row shows 11 colleges and 1 reporting.
+- [ ] The Marshall Islands' row shows 1 college, 0 reporting, and `NaN` for the 2021 average.
+
+The two counts are where code goes wrong. If both columns use `count` on `cases_2021`, Ohio shows 60 colleges; if both use `size`, every state shows full reporting. The Marshall Islands row is the boundary case: with nothing to average, the honest answer is `NaN`, not 0. Ask the assistant why it isn't 0, and check its answer against the `count` column.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+colleges = pd.read_csv('data/colleges.csv')
+by_state = colleges.groupby('state').agg(
+    colleges=('college', 'size'),
+    reported_2021=('cases_2021', 'count'),
+    avg_2021=('cases_2021', 'mean'),
+    median_cases=('cases', 'median'),
+)
+
+print(by_state.shape)                                            # (57, 4)
+print(by_state['colleges'].sum(), by_state['reported_2021'].sum())  # 1948 1611
+by_state.loc[['Ohio', 'South Dakota', 'Marshall Islands']]
+```
+
+Ohio: 71, 60, 168.6. South Dakota: 11, 1, 43.0. Marshall Islands: 1, 0, `NaN`, because a mean of no values isn't 0.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"A group's total covers every row in the group."* `.sum()` skips blanks without a word. South Dakota's 2021 total of 43 came from 1 of its 11 colleges. Put a `count` column next to it.
+- *"`.count()` counts the rows."* It counts the values that aren't blank. Use `'size'` in `.agg()`, or `len()`, for the number of rows; the two differ exactly when a column has blanks.
+- *"The top group in a ranking is the answer."* GrnHill ranked fourth in Ames on 2 sales, and the NAmes 2-bedroom "average" was one house. Look at the group's size before you believe its summary.
+
+## Going deeper
+
+- **[Method Chaining](method-chaining.qmd)**: writing group, summarize, sort and keep as one readable chain, the style the assistant used.
+- **[Relational Data](joining-data.qmd)**: the next lesson, on joining tables, often to add a grouped summary back onto the rows it came from.
+- **[Manipulating Data](manipulating-data.qmd)**: the row-by-row calculations a summary is the opposite of, and handling missing values before you summarize.
+- **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: summaries and plots together, to see the spread a single average hides.
+- **[pandas: Group by: split-apply-combine](https://pandas.pydata.org/docs/user_guide/groupby.html)**: the official guide, including named aggregation and the full list of summaries.
+
+## Sources
+
+- [pandas user guide: Group by: split-apply-combine](https://pandas.pydata.org/docs/user_guide/groupby.html): the three steps, group keys sorted and used as the index by default, `as_index=False`, named aggregation, and `size` versus `count`, read 2026-11-30.
+- [pandas API reference: DataFrame.agg](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html): a list or a dictionary of summaries, and `NaN` where a summary wasn't asked for, read 2026-11-30.
+- [New York Times COVID-19 data: colleges](https://github.com/nytimes/covid-19-data/tree/master/colleges): the source of `data/colleges.csv`, the meaning of `cases` and `cases_2021`, and that a college that didn't report is left blank, read 2026-11-30.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
