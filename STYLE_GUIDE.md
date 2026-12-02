@@ -322,7 +322,7 @@ Every topic section before Putting it together gets an SVG illustration of its i
 
 ### Widgets
 
-A widget is a small interactive calculator or explorer. Every topic section before Putting it together and AI in practice gets one, unless it would add nothing: the idea has no input worth changing, or the next section's widget already covers it. Python Basics has three: a string slicer, a comparison playground, and a revenue-goal calculator.
+A widget is a small interactive calculator or explorer. Every topic section before Putting it together and AI in practice gets one, unless it would add nothing: the idea has no input worth changing, or the next section's widget already covers it. Python Basics has four, one per idea: a string slicer, a Python playground for variables, a comparison playground, and a revenue-goal calculator.
 
 - **One widget per idea, in the section that teaches it.** Prefer one script with a mode per section over a separate script for each, so a lesson usually has one to three scripts. Manipulating Data's column explorer has rename, arithmetic and replace modes.
 - **Show the data, mark it, then show the code and its output.** Start from the data the code runs on (the column, or the whole small table), mark what the code touches (the cells a selection keeps; a ✓ or ✗ beside each value a condition tests), then show the line it ran and what pandas gave back. The reader sees the cause and the result together.
@@ -390,6 +390,6 @@ Recorded 2026-11-30 from the review of wrangling stage 3:
 
 Recorded 2026-12-01 from the review of wrangling stage 4:
 
-14. **Lessons open with an Objective callout,** saying what the reader can do by the end, in tasks rather than functions, replacing the In short summary. Stage 4 uses it first; earlier stages follow.
+14. **Lessons open with an Objective callout,** saying what the reader can do by the end, in tasks rather than functions, replacing the In short summary. Every wrangling lesson uses it.
 15. **Every topic section gets an illustration and a widget** unless it would only add clutter. Stage 4 has one in each section, with the exceptions explained in the review.
 16. **Putting it together answers a business question,** opening with who asks and why, and ending with the answer in their terms and a caveat.
