@@ -44,7 +44,7 @@ calories / price  # calories per dollar
 
 Notice that only the division shows. The first two lines ran, but only the last line's value is displayed. To show more than one value, wrap each in `print()`.
 
-Try it on the same cell below. Each checkbox changes one line: wrap line 3 or line 4 in `print()`, or add a last line that's just `price`. Before you tick each one, predict what will show under the cell. Each line is marked with whether it shows anything.
+Try it on the same cell below. Each checkbox changes one line: wrap line 3 or line 4 in `print()`, or add a last line that's only `price`. Before you tick each one, predict what will show under the cell. Each line is marked with whether it shows anything.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/run-order.css">
@@ -102,7 +102,7 @@ Markdown is what turns a pile of code into an analysis someone can follow. A goo
 
 ## The kernel and run order
 
-When you run a code cell, the notebook sends it to the **kernel**: the Python program running behind the notebook. The kernel keeps every variable you create in memory, so a later cell can use a variable from an earlier one. That's what lets you work in small steps.
+When you run a code cell, the notebook sends it to the **kernel**: the Python program running behind the notebook. The kernel keeps every variable you create in memory, so a later cell can use a variable from an earlier one. That's what lets you work in small steps. Think of it as a whiteboard: every cell you run writes on it, and every later cell reads whatever is there, no matter which cell wrote it or when.
 
 The kernel only knows what you've run. If a cell uses a name that no cell has created yet, Python stops with a `NameError`:
 
@@ -114,7 +114,7 @@ print(snack_budget)
 
 Read the last line: `name 'snack_budget' is not defined`. No cell has run `snack_budget = ...`, so the kernel has never heard of it.
 
-Here's the part that surprises people. The kernel runs cells in the order *you* run them, not the order they sit on the page. You can run the third cell, then the first, then the second. Each run gets a number, shown next to the cell as `In [3]` or `[3]`, so you can see the order afterward. Run a cell twice and it gets a new number.
+The kernel runs cells in the order *you* run them, not the order they sit on the page. You can run the third cell, then the first, then the second. Each run gets a number, shown next to the cell as `In [3]` or `[3]`, so you can see the order afterward. Run a cell twice and it gets a new number.
 
 That freedom causes two kinds of trouble. A cell can work only because you ran a later cell first, and break for anyone who runs top to bottom. Or you can change a value further down, rerun a cell above it, and get an answer that doesn't match the code you can see.
 
@@ -130,7 +130,7 @@ Look at the third preset. Cell 2 shows `77.78`, but cell 1 still says `price = 7
 
 The `In [ ]` numbers are the clue. They read 1, 4, 3 down the page, so the cells didn't run top to bottom.
 
-The cure is to start over. **Restarting** the kernel wipes its memory, as if you'd just opened the notebook. **Restart and run all** then runs every cell from the top, which is exactly what the next person will do. In Colab, it's **Runtime > Restart session and run all**. In JupyterLab, it's **Kernel > Restart Kernel and Run All Cells**. In VS Code, click **Restart**, then **Run All**, in the notebook toolbar. Colab also deletes the machine behind an idle notebook after a while, so a notebook you left open overnight may have lost its memory anyway.
+The cure is to start over. **Restarting** the kernel wipes its memory, as if you'd opened the notebook fresh. **Restart and run all** then runs every cell from the top, which is exactly what the next person will do. In Colab, it's **Runtime > Restart session and run all**. In JupyterLab, it's **Kernel > Restart Kernel and Run All Cells**. In VS Code, click **Restart**, then **Run All**, in the notebook toolbar. Colab also deletes the machine behind an idle notebook after a while, so a notebook you left open overnight may have lost its memory anyway.
 
 ::: {.notebook-only}
 **Try it:** in this notebook, choose **Runtime > Restart session**, then run only the cell below. What error do you get, and why?
@@ -156,7 +156,7 @@ An AI assistant sees only what you paste. It can't see your kernel's memory or t
 You can finish this path without ever running a `.py` file: everything you'll do here happens in notebooks. But as your work grows, you'll run into scripts, in other people's projects and in your own. It's worth tinkering with the two cells below now, so the idea is familiar when you need it.
 :::
 
-A notebook isn't the only place Python lives. A **script** is a plain text file of Python code, with a name ending in `.py`, and no cells, outputs or Markdown. As your work grows, you'll keep reusable code in scripts and call it from notebooks.
+A notebook isn't the only place Python lives. A **script** is a plain text file of Python code, with a name ending in `.py`, and no cells, outputs or Markdown.
 
 You can create a small script right from a notebook. A cell that starts with `%%writefile` saves the rest of the cell to a file instead of running it:
 
@@ -222,7 +222,7 @@ Notebooks shine when you're exploring a dataset, learning, trying an idea, or ex
 
 They get harder to manage as a project grows:
 
-- **Hidden state.** Run order can leave a notebook that only works on your machine, as the run-order explorer in [The kernel and run order](#the-kernel-and-run-order) showed. A script runs top to bottom every time.
+- **Hidden state.** Run order can leave a notebook that works on your machine and nowhere else, the bug behind programming's oldest excuse, "but it works on my machine." You saw it happen in [The kernel and run order](#the-kernel-and-run-order). A script runs top to bottom every time.
 - **Hard to reuse and test.** Code that several notebooks need ends up copied into each one. A script can be imported once and tested on its own.
 - **Hard to track changes.** A `.ipynb` file stores your code, its outputs and extra settings together in one long file. Tools that track changes line by line, like Git, show a small edit as a wall of changes. A `.py` file is plain text, so they show exactly what changed.
 
@@ -236,7 +236,7 @@ Restart and run all is the most useful habit in this lesson. It takes seconds, a
 
 Let's ask an AI assistant about a notebook that broke overnight. The numbers are snack combo prices, so there's nothing private here.
 
-You can follow along with any assistant. In Colab, click the Gemini spark icon in the notebook footer to open Colab's AI chat (Google requires an account age of 18 or older for it). Or paste the prompt into a chat assistant such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Copilot](https://copilot.microsoft.com). Your reply won't match the one below word for word, because assistants vary from run to run, even with the same prompt. That's expected. Check yours the same way.
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
 
 **The task.** A student's notebook worked yesterday. Today it fails when run from the top. Here's the prompt, with the cells pasted in the order they sit in the notebook:
 
