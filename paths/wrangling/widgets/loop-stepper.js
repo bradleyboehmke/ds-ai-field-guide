@@ -1,4 +1,4 @@
-// Loop stepper, for the Iteration Statements lesson.
+// Loop stepper, for the Repeating Work with Loops lesson.
 //
 // Markup:
 //   <div class="loop-stepper" data-items="54535, 44380, 53259" data-body="total"

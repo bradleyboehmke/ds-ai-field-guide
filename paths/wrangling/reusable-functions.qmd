@@ -1,0 +1,664 @@
+---
+title: "Functions Other People Can Use"
+description: "Document a function with type hints and a docstring, stop bad input with a clear error, and keep a loop over many files going when one fails."
+tier: extension
+stage: 6
+order: 8
+extends:
+  text: "Writing Your Own Functions"
+  href: functions.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/reusable-functions.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can document a function for teammates who won't read its body, and make it reject input that would quietly give a wrong answer. You can also keep a loop over many files going when one fails, without hiding the errors you didn't plan for.
+:::
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+```
+
+## Notes for the next person
+
+In [Writing Your Own Functions](functions.qmd) you wrote `check_month()`, which reads one month of card transactions and flags it when more than 12% were declined. The data is the [monthly transactions](../../resources/datasets.qmd#monthly-transactions) files, one CSV per month in the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data). Now the rest of the payments team wants to call it. They won't read its body, and they shouldn't have to. Two things tell them how to call it.
+
+A **type hint** says what type each parameter expects and what the function returns. `threshold: float = 12` means "pass a number, or leave it at 12", and `-> dict` after the parentheses means "you'll get a dictionary back". Editors such as VS Code and Colab show the hints while you type a call.
+
+A **docstring** is a string in triple quotes on the first line of the body. It says what the function does, what each parameter means and what comes back. Most data science libraries, pandas included, lay it out the NumPy way, with a heading per part:
+
+![](images/reusable-functions-docstring.svg){fig-alt="The check_month definition with type hints and a docstring. The hints str and float say what each parameter expects, and -> dict says what comes back. The docstring under the def line says what the function does, what each parameter means, including that threshold is a percent where 12 means 12%, and what it returns. help(check_month) prints it, and editors show the hints and docstring as you type a call. Python checks neither when the code runs: check_month with threshold=0.12 runs and flags January, at 11.8%."}
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/monthly_data/Month-01.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
+
+```{python}
+#| label: docstring
+import pandas as pd
+
+def check_month(path: str, threshold: float = 12) -> dict:
+    """
+    Check one month of card transactions for a high decline rate.
+
+    Parameters
+    ----------
+    path : str
+        The month's CSV file, with Transaction_Status and Month columns.
+    threshold : float, default 12
+        The decline rate, as a percent, above which a month is flagged.
+        12 means 12%.
+
+    Returns
+    -------
+    dict
+        month, transactions, decline_pct (rounded to 1 place) and flagged.
+    """
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+help(check_month)
+```
+
+The body is the same as before. `help()` prints the first line of the definition, hints included, then the docstring. A hint written `float` accepts whole numbers too, so `12` fits it.
+
+The hints and the docstring are notes for people and editors. Python doesn't check either one when the code runs. Suppose a teammate thinks of rates as fractions and passes `0.12` for 12%:
+
+```{python}
+#| label: hints-not-checked
+check_month('data/monthly_data/Month-01.csv', threshold=0.12)
+```
+
+January's rate is 11.8%, under the team's 12%, and it came back flagged. `0.12` is a float, so even the hint is satisfied. The function did what it was told: 11.8% is more than 0.12%. Every month's decline rate is somewhere around 11% or 12%, far above 0.12%, so every month would be flagged, and the report would say the whole year is on fire.
+
+::: {.notebook-only}
+**Try it:** in Colab, start typing `check_month(` in a new cell and pause. The hints and docstring pop up.
+
+**Your turn:** call `help(pd.read_csv)` and find the `sep` parameter in its docstring. What's its default?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+help(pd.read_csv)   # sep : str, default ','
+```
+:::
+:::
+
+## Stopping with a clear message
+
+`raise` stops a function and reports an error, with a message you write. Put checks at the top of the body, before any work, so bad input never gets as far as a result. Two kinds of error cover most checks. A `TypeError` means a value of the wrong type, such as text where a number belongs. A `ValueError` means the right type with a value that doesn't make sense, which is what `0.12` is here.
+
+No one on this team would set a decline threshold under 1%, so a threshold below 1 almost always means a fraction. Above 100 isn't a percent at all. The check below rejects both:
+
+![](images/reusable-functions-raise.svg){fig-alt="Three calls to check_month going through the threshold check at the top of the function. threshold=12 passes the check and returns February's result, flagged True. threshold=0.12 fails the check and raises ValueError: threshold is a percent from 1 to 100, such as 12. Got 0.12. threshold=120 fails the same check with the same kind of message."}
+
+```{python}
+#| label: raise
+#| error: true
+def check_month(path: str, threshold: float = 12) -> dict:
+    """Check one month of card transactions for a high decline rate."""
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+check_month('data/monthly_data/Month-01.csv', threshold=0.12)
+```
+
+`repr()` writes a value the way Python would type it, so the message shows exactly what came in. Two strings side by side in parentheses join into one, which keeps a long message readable. The docstring here is cut to one line to save space; keep the full one in your own copy.
+
+Now the teammate gets an error that says what went wrong and how to fix it, instead of a table with every month flagged. A good message names the value it got and the value it wanted. "Invalid input" makes the caller guess; "Got 0.12" doesn't.
+
+The usual call still works:
+
+```{python}
+#| label: raise-ok
+check_month('data/monthly_data/Month-02.csv')
+```
+
+February, at 12.0%, is flagged, as it was in Writing Your Own Functions. The check costs nothing when the input is fine.
+
+::: {.notebook-only}
+**Your turn:** add a second check that raises a `TypeError` when `threshold` is text. `isinstance(threshold, str)` is `True` for text. Test it with `threshold='12'`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+def check_month(path, threshold=12):
+    if isinstance(threshold, str):
+        raise TypeError('threshold should be a number, such as 12, not text. '
+                        'Got ' + repr(threshold) + '.')
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+try:
+    check_month('data/monthly_data/Month-01.csv', threshold='12')
+except TypeError as error:
+    print(error)
+```
+
+The text check has to come first. With it second, `'12' < 1` would raise its own, less helpful, `TypeError`.
+:::
+:::
+
+## Keeping a loop going
+
+In [Repeating Work with Loops](iteration-statements.qmd) you ran `check_month()` on all 11 files. Real lists of files go wrong: a file arrives late, or a path gets typed by hand. Here's a list with a typo in it. See if you can spot it before running anything:
+
+```{python}
+#| label: paths
+paths = [
+    'data/monthly_data/Month-01.csv',
+    'data/monthly_data/Month-02.csv',
+    'data/monthly_data/Month-03.csv',
+    'data/monthly_data/Month-04.csv',
+    'data/monthly_data/Month-05.csv',
+    'data/monthly_data/Month-6.csv',
+    'data/monthly_data/Month-07.csv',
+    'data/monthly_data/Month-08.csv',
+    'data/monthly_data/Month-09.csv',
+    'data/monthly_data/Month-10.csv',
+    'data/monthly_data/Month-11.csv',
+]
+```
+
+June is missing its leading zero, so that file doesn't exist. A plain loop stops at the first error, and nothing after it runs:
+
+```{python}
+#| label: loop-stops
+#| error: true
+results = []
+for path in paths:
+    results.append(check_month(path))
+```
+
+```{python}
+#| label: loop-stops-count
+print('Months checked:', len(results))
+```
+
+Five months made it into `results`. June failed, and the five months after it never ran. On a team, this is the scheduled job that died at 2 a.m. and left half a report.
+
+`try` runs a block of code. If that block raises the error you name, Python runs the `except` block instead of stopping, then carries on with the next pass of the loop:
+
+![](images/reusable-functions-try.svg){fig-alt="Eleven file paths go into a loop with try and except FileNotFoundError around check_month. Ten paths, Month-01 to Month-05 and Month-07 to Month-11, return results and become ten rows of the results table. Month-6.csv, with no leading zero, raises FileNotFoundError and goes into a separate skipped list, so the loop finishes and the report says which file is missing."}
+
+```{python}
+#| label: try-except
+results = []
+skipped = []
+for path in paths:
+    try:
+        results.append(check_month(path))
+    except FileNotFoundError as error:
+        skipped.append(path)
+        print('Skipped:', error)
+
+checked = pd.DataFrame(results)
+print('Checked', len(checked), 'of', len(paths), 'files')
+checked
+```
+
+`as error` gives the error a name, so you can print its message. The loop finished, ten months are in the table, and February, March and November are still the three flagged. The `skipped` list is the part people leave out. A table with ten rows looks complete, and nobody counts the rows. Print or return what you skipped, so the reader of the report knows June isn't in it.
+
+Name the error you expect, `FileNotFoundError` here, rather than catching everything. A bare `except:`, with no error named, also catches the mistakes you didn't plan for. Misspell a column name inside `check_month()`, and every file raises a `KeyError`. A bare `except:` files all eleven under "skipped", and the bug looks like a bad batch of data. Naming the error lets your own bugs crash loudly, which is what you want from a bug.
+
+::: {.notebook-only}
+**Try it:** fix the June path in `paths`, run the loop again, and check that all 11 months are in the table with nothing skipped.
+:::
+
+::: {.callout-ai title="Asking AI to make a function safe to share"}
+Tell your assistant what each parameter means, units included ("threshold is a percent, so 12 means 12%"), and who will call it. Then ask what it does with a value of the right type and the wrong meaning. Assistants check types and ranges well, but they can't know your team's units unless you say, and a range check can still let a wrong value through.
+:::
+
+## AI in practice
+
+Let's ask an assistant to get `check_month()` ready for the team, then test it with input a teammate might give it. The files are in the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data), from the [Datasets](../../resources/datasets.qmd#monthly-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning Python and pandas. My team checks each month of card transactions with this function. Each file has a Transaction_Status column that is 'Approved' or 'Declined', and a Month column like 'Jan'. The threshold is a percent, so 12 means 12%.
+>
+> ```python
+> def check_month(path, threshold=12):
+>     data = pd.read_csv(path)
+>     decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+>     return {
+>         'month': data['Month'].iloc[0],
+>         'transactions': len(data),
+>         'decline_pct': round(decline_pct, 1),
+>         'flagged': decline_pct > threshold,
+>     }
+> ```
+>
+> Other people on my team are going to start calling it. Add type hints and a docstring, and make it raise a clear error when it gets input it can't handle. Then write a loop that runs it on our 11 files, data/monthly_data/Month-01.csv to data/monthly_data/Month-11.csv, and keeps going if one file fails.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-02. It opened by saying it hadn't run the code, because it couldn't see the files. Then it gave this function:
+
+```{python}
+#| label: ai-response
+from pathlib import Path
+
+import pandas as pd
+
+VALID_STATUSES = {"Approved", "Declined"}
+
+
+def check_month(
+    path: str | Path, threshold: float = 12
+) -> dict[str, str | int | float | bool]:
+    """Check one month of card transactions for a high decline rate.
+
+    Args:
+        path: CSV file for a single month. It must have a
+            ``Transaction_Status`` column ('Approved' or 'Declined') and a
+            ``Month`` column (like 'Jan') with the same value on every row.
+        threshold: Decline rate, as a percent from 0 to 100, above which the
+            month is flagged. 12 means 12%.
+
+    Returns:
+        A dict with:
+            month: the month label, e.g. 'Jan'
+            transactions: number of rows in the file
+            decline_pct: percent of transactions declined, rounded to 1 decimal
+            flagged: True if the (unrounded) decline rate is above threshold
+
+    Raises:
+        FileNotFoundError: if ``path`` does not exist.
+        ValueError: if ``threshold`` is not a number from 0 to 100, or the
+            file is empty, is missing a required column, has more than one
+            month, or has a status other than 'Approved' or 'Declined'
+            (blank values count as bad).
+    """
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        raise ValueError(f"threshold must be a number, got {threshold!r}")
+    if not 0 <= threshold <= 100:
+        raise ValueError(f"threshold is a percent from 0 to 100, got {threshold}")
+
+    data = pd.read_csv(path)  # raises FileNotFoundError / EmptyDataError itself
+
+    missing = {"Transaction_Status", "Month"} - set(data.columns)
+    if missing:
+        raise ValueError(f"{path}: missing column(s) {sorted(missing)}")
+    if data.empty:
+        raise ValueError(f"{path}: file has headers but no transactions")
+
+    bad = data.loc[~data["Transaction_Status"].isin(VALID_STATUSES), "Transaction_Status"]
+    if not bad.empty:
+        examples = bad.drop_duplicates().head(3).tolist()
+        raise ValueError(
+            f"{path}: {len(bad)} row(s) have a status other than "
+            f"'Approved' or 'Declined', e.g. {examples}"
+        )
+
+    months = data["Month"].dropna().unique()
+    if len(months) != 1:
+        raise ValueError(f"{path}: expected exactly one month, found {list(months)}")
+
+    decline_pct = 100 * (data["Transaction_Status"] == "Declined").mean()
+    return {
+        "month": str(months[0]),
+        "transactions": len(data),
+        "decline_pct": round(decline_pct, 1),
+        "flagged": bool(decline_pct > threshold),
+    }
+```
+
+And this loop:
+
+```python
+results = []
+failures = {}
+
+for i in range(1, 12):  # range stops before 12, so this is 1 to 11
+    path = f"data/monthly_data/Month-{i:02d}.csv"  # :02d pads to 01, 02, ...
+    try:
+        results.append(check_month(path))
+    except (OSError, ValueError) as err:
+        failures[path] = str(err)
+
+summary = pd.DataFrame(results)
+print(summary)
+
+if failures:
+    print(f"\n{len(failures)} file(s) failed:")
+    for path, reason in failures.items():
+        print(f"  {path}: {reason}")
+```
+
+It's more thorough than the lesson's version. The function checks the columns, an empty file, and any status other than `'Approved'` or `'Declined'`, which it said "would have silently lowered the decline rate". Two choices differ from the lesson's. It allows a threshold from 0 to 100, where ours started at 1. And it raises a `ValueError` for text, where a `TypeError` fits better. The loop names the errors it expects, two in a tuple. The reply explained why: a real bug, such as a typo in the code, still crashes instead of being filed as a bad file. It collects failures rather than only printing them. It wrapped `flagged` in `bool()`, so it prints as `True` rather than NumPy's `np.True_`, which you'll see in the lesson's own output. It also warned that a month at 12.04% shows as 12.0 and is flagged, which could confuse people. Its docstring uses the Google layout (`Args:`, `Returns:`) rather than the NumPy one. Both are common, and `help()` prints either.
+
+::: {.callout-note title="What's an f-string?"}
+A string with `f` before the quote fills in anything in curly braces with its value. With `i` at 3, `f"Month-{i:02d}.csv"` gives `"Month-03.csv"`. The `:02d` pads the number to two digits. `{threshold!r}` uses `repr()`. The [Python docs](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) cover the rest.
+:::
+
+**The check.** Running the loop as written prints:
+
+```{python}
+#| label: site-only-ai-run
+#| echo: false
+results = []
+failures = {}
+
+for i in range(1, 12):  # range stops before 12, so this is 1 to 11
+    path = f"data/monthly_data/Month-{i:02d}.csv"  # :02d pads to 01, 02, ...
+    try:
+        results.append(check_month(path))
+    except (OSError, ValueError) as err:
+        failures[path] = str(err)
+
+summary = pd.DataFrame(results)
+print(summary)
+
+if failures:
+    print(f"\n{len(failures)} file(s) failed:")
+    for path, reason in failures.items():
+        print(f"  {path}: {reason}")
+```
+
+::: {.notebook-only}
+The recorded loop builds each file's path with an f-string, which this notebook can't point at GitHub, so it isn't run here. The cells below test the function itself, which runs in Colab.
+:::
+
+Eleven rows, no failures, and the same three flagged months as in Repeating Work with Loops, February, March and November. October shows 12.0 too and isn't flagged, because its unrounded rate, 11.981%, is under 12. That's the confusion the assistant warned about, in the other direction.
+
+Now the teammate's call:
+
+```{python}
+#| label: ai-check
+check_month('data/monthly_data/Month-01.csv', threshold=0.12)
+```
+
+No error, and January is flagged. The function checks that the threshold is between 0 and 100, and 0.12 is. The prompt said "12 means 12%", and the range check still let a fraction through.
+
+::: {.callout-note title="Try it: open the file yourself"}
+Download `Month-01.csv` from the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data) and open it in Excel or Google Sheets. Filter `Transaction_Status` to `Declined`: you should count 6,430 of the 54,535 rows. That's about 12 in every 100, not 12 in every 10,000, so a threshold of 0.12 can't be what anyone meant.
+:::
+
+**The fix.** Tell it what happened, and what your team would never do:
+
+> I ran it and the table looks right: Feb, Mar and Nov are flagged. But a teammate called check_month(path, threshold=0.12), because she thinks of rates as fractions. Every one of the 11 months came back flagged, with no error, because 0.12 is between 0 and 100. Nobody on our team would ever use a threshold under 1%. Can you change the check so that mistake raises a clear error?
+
+The reply, recorded from the same conversation, added a third check after the other two, and updated the docstring to match:
+
+```python
+    if 0 < threshold < 1:
+        raise ValueError(
+            f"threshold is a percent, so {threshold} would mean {threshold}%. "
+            f"If you meant {threshold:.0%}, pass {threshold * 100:g} instead."
+        )
+```
+
+It kept `threshold=0` allowed, since "flag any month with at least one decline" is a fair request. It also named a gap it left open: a teammate who means 100% and passes `1` still gets through. It suggested testing the bad call and the normal one. Here's the function with the new check in place. Its file checks are left out so it fits on the page:
+
+```{python}
+#| label: ai-fix
+#| error: true
+def check_month(path: str, threshold: float = 12) -> dict:
+    """Check one month of card transactions for a high decline rate."""
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        raise ValueError(f"threshold must be a number, got {threshold!r}")
+    if not 0 <= threshold <= 100:
+        raise ValueError(f"threshold is a percent from 0 to 100, got {threshold}")
+    if 0 < threshold < 1:
+        raise ValueError(
+            f"threshold is a percent, so {threshold} would mean {threshold}%. "
+            f"If you meant {threshold:.0%}, pass {threshold * 100:g} instead."
+        )
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data["Transaction_Status"] == "Declined").mean()
+    return {
+        "month": str(data["Month"].iloc[0]),
+        "transactions": len(data),
+        "decline_pct": round(decline_pct, 1),
+        "flagged": bool(decline_pct > threshold),
+    }
+
+check_month('data/monthly_data/Month-01.csv', threshold=0.12)
+```
+
+The message names the value and the fix. Then the boundary pair, February and October, which both show 12.0:
+
+```{python}
+#| label: ai-fix-check
+print(check_month('data/monthly_data/Month-02.csv'))
+print(check_month('data/monthly_data/Month-10.csv'))
+```
+
+February is flagged and October isn't, as before. The assistant could only catch the fraction once it knew a fact about the team: nobody uses a threshold under 1%. That's the part of a shared function only you can supply.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. `check_month()` has the hint `threshold: float`. What does Python do with that hint when someone calls it?
+
+   - [x] Nothing; it's a note for people
+   - [ ] Converts the value to a float first
+   - [ ] Raises an error for a non-float value
+   - [ ] Warns, then runs the function anyway
+
+   Type hints aren't checked when code runs. Editors show them and `help()` prints them, but `threshold=0.12` ran and flagged January.
+
+2. A teammate passes `threshold=0.12` to a function that expects a percent. Which error fits a check for that?
+
+   - [x] `ValueError`, for a value that makes no sense
+   - [ ] `TypeError`, for a value of the wrong type
+   - [ ] `KeyError`, for a key that doesn't exist
+   - [ ] `NameError`, for a name that isn't defined
+
+   0.12 is the right type, a number, with a value that doesn't make sense for this team. That's a `ValueError`. A `TypeError` fits text where a number belongs.
+
+3. A loop over 11 paths wraps `check_month()` in `try` and `except FileNotFoundError`. One path has a typo. What happens?
+
+   - [x] Ten months are checked and one is skipped
+   - [ ] The loop stops at the bad path
+   - [ ] All eleven months are checked anyway
+   - [ ] The bad path is checked with empty data
+
+   The `except` block runs for the missing file, then the loop moves on. Ten results, and one path in `skipped`.
+
+4. Why name the error in `except FileNotFoundError` instead of using a bare `except:`?
+
+   - [x] So bugs in your own code still stop the loop
+   - [ ] Because a bare `except:` is a syntax error
+   - [ ] So Python can run the loop faster
+   - [ ] Because a bare `except:` skips every file
+
+   A bare `except:` catches everything, so a typo in your own code looks like eleven bad files. Naming the error catches only the problem you planned for.
+
+5. The assistant's function checked that the threshold was between 0 and 100. Why did `threshold=0.12` still get through?
+
+   - [x] 0.12 is inside that range
+   - [ ] The check only ran on whole numbers
+   - [ ] The check ran after the file was read
+   - [ ] The loop caught the error and hid it
+
+   A range check only rules out values outside the range. Ruling out fractions needed a fact about the team: nobody uses a threshold under 1%.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. They use the `paths` list from the lesson: `paths[0]` is January's file and `paths[1]` is February's.
+
+1. **Document it.** Import pandas. Write `approval_pct(path)` that reads a monthly file and returns the percent of rows whose `Transaction_Status` is `'Approved'`, rounded to 1 place. Add type hints and a NumPy-style docstring, and read it back with `help(approval_pct)`. `approval_pct(paths[0])` should give `88.2`.
+2. **Stop on bad input.** Add a `digits` parameter, defaulting to `1`, for the rounding. Raise a `ValueError` with a clear message when `digits` is below 0. Test it with `digits=2` and with `digits=-1`.
+3. **Keep the loop going.** Loop `approval_pct()` over three paths: `paths[0]`, `'data/monthly_data/Month-12.csv'` and `paths[1]`. December's file doesn't exist yet. Catch that error by name, collect the results in a dictionary keyed by path, and keep a list of the paths you skipped. You should get two results and one skipped path.
+4. **Fix this code.** This loop runs without an error and prints an empty dictionary. Find the bug, then change the `except` so the bug shows itself.
+
+   ```python
+   rates = {}
+   for path in paths[:2]:
+       try:
+           data = pd.read_csv(path)
+           rates[path] = 100 * (data['Transaction_status'] == 'Declined').mean()
+       except:
+           pass
+   print(rates)
+   ```
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+def approval_pct(path: str) -> float:
+    """
+    Percent of one month's transactions that were approved.
+
+    Parameters
+    ----------
+    path : str
+        The month's CSV file, with a Transaction_Status column.
+
+    Returns
+    -------
+    float
+        The approval rate as a percent, rounded to 1 place.
+    """
+    data = pd.read_csv(path)
+    return round(100 * (data['Transaction_Status'] == 'Approved').mean(), 1)
+
+help(approval_pct)
+approval_pct(paths[0])   # 88.2
+```
+:::
+
+::: {.answer}
+```python
+def approval_pct(path: str, digits: int = 1) -> float:
+    """Percent of one month's transactions that were approved."""
+    if digits < 0:
+        raise ValueError('digits should be 0 or more. Got ' + repr(digits) + '.')
+    data = pd.read_csv(path)
+    return round(100 * (data['Transaction_Status'] == 'Approved').mean(), digits)
+
+print(approval_pct(paths[0], digits=2))   # 88.21
+try:
+    approval_pct(paths[0], digits=-1)
+except ValueError as error:
+    print(error)
+```
+:::
+
+::: {.answer}
+```python
+rates = {}
+skipped = []
+for path in [paths[0], 'data/monthly_data/Month-12.csv', paths[1]]:
+    try:
+        rates[path] = approval_pct(path)
+    except FileNotFoundError:
+        skipped.append(path)
+
+print(rates)     # two results: 88.2 and 88.0
+print(skipped)   # ['data/monthly_data/Month-12.csv']
+```
+:::
+
+::: {.answer}
+```python
+rates = {}
+for path in paths[:2]:
+    try:
+        data = pd.read_csv(path)
+        rates[path] = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    except FileNotFoundError:
+        print('Skipped:', path)
+print(rates)
+```
+
+The column is `Transaction_Status`, with a capital S. The misspelling raised a `KeyError` on every pass, and the bare `except:` hid it. With `except FileNotFoundError`, the same typo stops the loop with `KeyError: 'Transaction_status'`, which points straight at it.
+:::
+:::
+
+Once your loop works, hand a bigger version to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: a check_months() function"}
+Ask your AI assistant for `check_months(paths, threshold=12)`. It should run `check_month()` on a list of paths (paste in your version with the threshold check). It should return two things: a DataFrame of results and a list of the paths it skipped. A missing file should be skipped; anything else should stop it. Run what it gives you, then check it:
+
+- [ ] On the 11 correct paths, the table has 11 rows, three of them flagged: February, March and November.
+- [ ] October's row shows 12.0 and is not flagged.
+- [ ] With `'data/monthly_data/Month-12.csv'` added to the list, the table still has 11 rows and that one path is skipped.
+- [ ] `check_months(paths, threshold=0.12)` raises a `ValueError`. It doesn't return an empty table with every path skipped.
+
+The last item is the one to watch. A version that catches `ValueError` around each file treats your teammate's mistake as eleven bad files. A bad threshold is the caller's mistake, not a file's, so it should stop the whole call.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+def check_months(paths: list, threshold: float = 12):
+    """Run check_month() on each path. Return a results table and the skipped paths."""
+    results = []
+    skipped = []
+    for path in paths:
+        try:
+            results.append(check_month(path, threshold))
+        except FileNotFoundError:
+            skipped.append(path)
+    return pd.DataFrame(results), skipped
+
+paths[5] = 'data/monthly_data/Month-06.csv'   # fix June's typo
+table, skipped = check_months(paths + ['data/monthly_data/Month-12.csv'])
+print(len(table), skipped)   # 11 ['data/monthly_data/Month-12.csv']
+```
+
+Catching only `FileNotFoundError` lets the threshold check's `ValueError` stop the call, as it should. `paths` is the list from the lesson, with June's path fixed in the first line.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"Type hints make Python check my inputs."* They're notes for people and editors. The hinted `check_month()` took `threshold=0.12` and flagged January. Only a check with `raise` stops bad input.
+- *"No error means the input was fine."* The assistant's range check passed 0.12, and every month would have been flagged. Ask what a wrong value of the right type does.
+- *"Catch every error so the loop finishes."* A bare `except:` turns a typo in your own code into a list of skipped files. Catch the error you planned for, by name, and report what you skipped.
+
+## Going deeper
+
+- **[Writing Your Own Functions](functions.qmd)**: the lesson this one extends, where `check_month()` was first written and tested.
+- **[Repeating Work with Loops](iteration-statements.qmd)**: running `check_month()` on all 11 files and collecting the results into one table.
+- **[More Control Flow](more-control-flow.qmd)**: `break`, `continue` and `while`, other ways to change what a loop does next.
+- **Writing tests**: small functions that call yours with known inputs, such as January and the 0.12 threshold, and check the answers, so a later change can't quietly break them. pytest is the usual tool.
+
+## Sources
+
+- [typing, Python documentation](https://docs.python.org/3/library/typing.html): "The Python runtime does not enforce function and variable type annotations", read 2026-12-02.
+- [numpydoc docstring guide](https://numpydoc.readthedocs.io/en/latest/format.html): the NumPy docstring layout (summary, Parameters, Returns), read 2026-12-02.
+- [Errors and Exceptions, Python tutorial](https://docs.python.org/3/tutorial/errors.html): `raise`, `try` and `except`, and catching a named exception, read 2026-12-02.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

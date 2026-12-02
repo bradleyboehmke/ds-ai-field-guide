@@ -6,12 +6,11 @@ const test = require("node:test");
 const W = require("../../paths/wrangling/widgets/call-binder.js");
 const X = require("./call-binder.expected.json");
 
-// Calls that run fine in Python but need a total the widget doesn't hold
-// (a store or a column outside its data). It still shows the matching, then
-// says to run the call in the notebook, rather than guessing a number.
+// Calls whose matching works but whose comparison pandas hands to NumPy (a
+// lesson variable against text). NumPy's error differs from Python's, so the
+// widget shows the matching, then says to run the call in the notebook.
 const NEEDS_NOTEBOOK = new Set([
-  "store_sales(transactions, 367, 48, 'quantity')",
-  "store_sales(transactions, 309, 48)",
+  "is_flagged(feb_pct, '12')",
 ]);
 
 for (const r of X.results) {
@@ -30,25 +29,28 @@ for (const r of X.results) {
   });
 }
 
-test("the widget's data is the recorded pandas totals", () => {
-  for (const store of X.stores) {
-    for (const col of X.columns) {
-      for (let week = 1; week <= 53; week++) {
-        const got = W.run("store_sales(transactions, " + store + ", " + week + ", '" + col + "')");
-        assert.equal(got.output, X.totals[String(store)][col][week - 1]);
-      }
-    }
-  }
+test("the widget's data is the recorded pandas decline rates", () => {
+  assert.deepEqual(W.DATA.names, X.names);
+});
+
+test("errors for extra or missing arguments name is_flagged and its 1 to 2 parameters", () => {
+  assert.match(W.run("is_flagged(1, 2, 3)").error, /takes from 1 to 2 positional/);
+  assert.match(W.run("is_flagged()").error, /^TypeError: is_flagged\(\) missing/);
+});
+
+test("the def it shows is the lesson's function, with its default", () => {
+  assert.equal(W.DEF, "def is_flagged(decline_pct, threshold=12):\n    return decline_pct > threshold");
 });
 
 test("calls it can't read get a note, never an invented error", () => {
   for (const call of [
-    "store_sales(transactions, 367 + 1, 48)",
-    "store_sales(transactions, 367, 48",
+    "is_flagged(feb_pct + 1)",
+    "is_flagged(feb_pct, 12",
     "print('hi')",
-    "store_sales(transactions.head(), 367, 48)",
-    "store_sales(transactions, None, 48)",
-    "store_sales(transactions, True, 48)",
+    "is_flagged(None)",
+    "is_flagged(True)",
+    "is_flagged(feb_pct, [12])",
+    "is_flagged('12', feb_pct)",
     "",
   ]) {
     const got = W.run(call);
@@ -58,14 +60,9 @@ test("calls it can't read get a note, never an invented error", () => {
   }
 });
 
-test("a store that's in the data but outside the widget's totals still matches", () => {
-  const got = W.run("store_sales(transactions, store=309, week=48)");
-  assert.deepEqual(got.bound.map((b) => b.how), ["position 1", "keyword", "keyword", "default"]);
-  assert.ok(got.note);
-});
-
-test("the note for a total it doesn't hold names the stores and columns it does hold", () => {
-  const got = W.run("store_sales(transactions, 367, 48, 'quantity')");
-  for (const store of X.stores) assert.match(got.note, new RegExp("\\b" + store + "\\b"));
-  for (const col of X.columns) assert.match(got.note, new RegExp("\\b" + col + "\\b"));
+test("presets all run, and the swapped one is the quiet False", () => {
+  for (const [, call] of W.PRESETS) assert.ok(W.run(call), call);
+  const swapped = W.PRESETS.find((p) => p[0] === "swapped")[1];
+  assert.equal(W.run(swapped).output, "False");
+  assert.equal(W.run(swapped).error, null);
 });
