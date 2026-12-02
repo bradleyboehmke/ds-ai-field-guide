@@ -11,7 +11,7 @@ how the widget numbers them. For each pass of the loop it records:
 - cond: whether the `if` test was True or False (None when there's no `if`);
 - status: "ran" (the body's work line ran), "skipped" (`continue` ran) or
   "stopped" (`break` ran);
-- acc: the repr of the accumulator (`total` or `kept`) when the pass ends, or
+- acc: the repr of the accumulator (`total`, `kept` or `thousands`) when the pass ends, or
   None when it doesn't exist yet or the body has no accumulator.
 It also records what print() wrote and the error that stopped the cell.
 """
@@ -25,7 +25,7 @@ results = []
 
 
 def acc_repr(frame_locals):
-    for name in ("total", "kept"):
+    for name in ("total", "kept", "thousands"):
         if name in frame_locals:
             return repr(frame_locals[name])
     return None

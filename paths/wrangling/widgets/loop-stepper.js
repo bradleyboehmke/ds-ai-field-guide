@@ -4,10 +4,14 @@
 //   <div class="loop-stepper" data-items="54535, 44380, 53259" data-body="total"
 //        data-control="none" data-op=">" data-limit="55000"
 //        data-try="Label|body|control|op|limit;..."></div>
+//   <div class="loop-stepper" data-items="..." data-body="total" data-controls="off"
+//        data-bodies="total,reset,compute" data-try="Label|body;..."></div>
 //
 // The learner picks what the loop's body does (keep a running total, reset the
-// total inside the loop by mistake, collect values in a list, or print each
-// value) and, optionally, an `if` with `continue` or `break`. The widget builds
+// total inside the loop by mistake, collect values in a list, build a new list
+// of each value in thousands, or print each value) and, optionally, an `if`
+// with `continue` or `break`. data-controls="off" leaves the `if` out, for a
+// first look at loops; data-bodies limits the body menu to the ones listed. The widget builds
 // the Python, then steps through the loop one pass at a time: each item is
 // marked as run, skipped or stopped (items after a break are greyed out), with
 // the value of `row_count`, the `if` test, the accumulator after the pass, and what
@@ -36,6 +40,10 @@
              start: undefined, step: function (acc, item) { return item; }, accName: "total", prints: false },
     collect: { before: ["kept = []"], inside: ["kept.append(row_count)"], after: "print(kept)",
                start: [], step: function (acc, item) { return acc.concat([item]); }, accName: "kept", prints: false },
+    // Python's // rounds down, toward minus infinity, as Math.floor does.
+    compute: { before: ["thousands = []"], inside: ["thousands.append(row_count // 1000)"], after: "print(thousands)",
+               start: [], step: function (acc, item) { return acc.concat([Math.floor(item / 1000)]); },
+               accName: "thousands", prints: false },
     print: { before: [], inside: ["print(row_count)"], after: null,
              start: undefined, step: function (acc) { return acc; }, accName: null, prints: true },
   };
@@ -131,17 +139,25 @@
     const d = root.dataset;
     const items = el("input"); items.type = "text"; items.value = d.items || "54535, 44380, 53259";
     items.setAttribute("aria-label", "monthly_rows values");
-    const body = select([["total", "add to a running total"], ["reset", "total = 0 inside the loop"],
-                         ["collect", "append to a list"], ["print", "print each value"]], d.body || "total");
+    const bodyChoices = [["total", "add to a running total"], ["reset", "total = 0 inside the loop"],
+                         ["collect", "append to a list"], ["compute", "build a list in thousands"],
+                         ["print", "print each value"]];
+    const allowed = d.bodies ? d.bodies.split(",").map(function (b) { return b.trim(); }) : null;
+    const body = select(bodyChoices.filter(function (b) { return !allowed || allowed.includes(b[0]); }),
+                        d.body || "total");
+    const withControls = d.controls !== "off";
     const control = select([["none", "no if"], ["continue", "if ... continue"], ["break", "if ... break"]],
                            d.control || "none");
+    if (!withControls) control.value = "none";
     const op = select([[">", ">"], ["<", "<"], ["==", "=="], [">=", ">="], ["<=", "<="]], d.op || ">");
     const limit = el("input"); limit.type = "number"; limit.step = "1000"; limit.value = d.limit || "55000";
 
     const grid = el("div", "ls-grid");
     const ifRow = el("div", "ls-if");
     ifRow.append(field("Control", control), field("Test", op), field("Limit", limit));
-    grid.append(field("monthly_rows", items), field("The body", body), ifRow);
+    grid.append(field("monthly_rows", items), field("The body", body));
+    if (withControls) grid.append(ifRow);
+    else grid.classList.add("no-if");
 
     const presets = el("div", "ls-presets");
     if (d.try) {
@@ -150,7 +166,8 @@
         const p = t.split("|");
         const b = el("button", null, p[0]); b.type = "button";
         b.addEventListener("click", function () {
-          body.value = p[1]; control.value = p[2]; op.value = p[3]; limit.value = p[4];
+          body.value = p[1];
+          if (withControls) { control.value = p[2]; op.value = p[3]; limit.value = p[4]; }
           at = -1; update();
         });
         presets.append(b);

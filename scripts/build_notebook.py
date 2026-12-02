@@ -62,6 +62,7 @@ WIDGET_NAMES = {
     "loop-stepper": "loop stepper",
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
+    "if-runner": "if runner",
 }
 
 
