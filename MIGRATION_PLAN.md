@@ -36,7 +36,7 @@ Each 4080 module becomes one stage. The module number is still the week number i
 | 3 | DataFrames and importing data | 3 |
 | 4 | Manipulating data | 4 |
 | 5 | Visualization and EDA | 5 |
-| 6 | Writing efficient code | 6 |
+| 6 | Automating repeated work | 6 |
 
 **Machine Learning with Python** (`paths/ml/`)
 
@@ -74,7 +74,7 @@ Every chapter is assigned reading in at least one course, so all of them start a
 | `14-advanced-data-viz` | Advanced Data Visualization | wrangling / 5 | `advanced-data-viz` |
 | `15-exploratory-data-analysis` | Exploratory Data Analysis | wrangling / 5 | `exploratory-data-analysis` |
 | `16-control-statements` | Conditional Statements | wrangling / 6 | `control-statements` |
-| `17-iteration-statements` | Iteration Statements | wrangling / 6 | `iteration-statements` |
+| `17-iteration-statements` | Repeating Work with Loops | wrangling / 6 | `iteration-statements` |
 | `18-functions` | Writing Your Own Functions | wrangling / 6 | `functions` |
 | `19-intro-ml-ai` | Introduction to ML and AI | ml / 1 | `intro-ml-ai` |
 | `20-before-we-build` | Before You Build | ml / 1 | `before-you-build` |
