@@ -62,6 +62,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py plot-explorer
 	uv run --project paths/wrangling python -I tests/widgets/figure_reference.py tests/widgets/figure-explorer.cases.json > tests/widgets/figure-explorer.expected.json
 	python3 scripts/build_widget_data.py figure-explorer
+	uv run --project paths/wrangling python -I tests/widgets/segment_reference.py tests/widgets/segment-explorer.cases.json > tests/widgets/segment-explorer.expected.json
+	python3 scripts/build_widget_data.py segment-explorer
 	uv run --project paths/wrangling python -I tests/widgets/column_reference.py tests/widgets/column-explorer.cases.json > tests/widgets/column-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/join_reference.py tests/widgets/join-explorer.cases.json > tests/widgets/join-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/run_order_reference.py tests/widgets/run-order.cases.json > tests/widgets/run-order.expected.json

@@ -3,6 +3,7 @@
 Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py plot-explorer
     python3 scripts/build_widget_data.py figure-explorer
+    python3 scripts/build_widget_data.py segment-explorer
 
 Some widgets draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -33,7 +34,13 @@ def figure_explorer(x):
     }
 
 
-WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer}
+def segment_explorer(x):
+    p = x["profiles"]
+    return {"spend": p["spend"], "trips": p["trips"], "labels": p["labels"]}
+
+
+WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
+           "segment-explorer": segment_explorer}
 
 
 def main(name):

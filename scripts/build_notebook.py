@@ -55,6 +55,7 @@ WIDGET_NAMES = {
     "join-explorer": "join explorer",
     "plot-explorer": "plot explorer",
     "figure-explorer": "figure explorer",
+    "segment-explorer": "segment explorer",
 }
 
 
