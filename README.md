@@ -43,9 +43,10 @@ Grades, policies and deadlines stay in Canvas.
 Every lesson teaches the skill first, then shows how an AI assistant can speed it up, then asks you to check the AI's work. [Python Basics](https://bradleyboehmke.github.io/ds-ai-field-guide/paths/wrangling/python-basics.html) is the reference lesson.
 
 - **Open in Colab.** A banner at the top opens the lesson's companion notebook in Google Colab. Nothing to install.
-- **In short.** The whole lesson in a few sentences, ending on the caveat that matters most.
+- **Objective.** What you'll be able to do by the end of the lesson, including the mistake it teaches you to avoid.
 - **One section per idea.** Each idea is explained once, next to its illustration, its code and its real output.
-- **Interactive widgets.** Small calculators and playgrounds that show the Python updating as you change the inputs.
+- **Interactive widgets.** Most sections have one: a small explorer that shows the data, marks what the code touches, and shows the Python and its output as you change the inputs.
+- **Putting it together.** A realistic business question, answered with the lesson's skills, ending in the answer and a caveat.
 - **AI in practice.** One worked example with a recorded AI response, checked a second way and fixed where it went wrong.
 - **Check yourself.** A short quiz answered from memory, with instant feedback.
 - **Practice.** Skill exercises, then an AI challenge with a checklist for testing what the assistant gives you.
