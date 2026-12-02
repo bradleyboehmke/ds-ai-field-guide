@@ -67,6 +67,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/column_reference.py tests/widgets/column-explorer.cases.json > tests/widgets/column-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/join_reference.py tests/widgets/join-explorer.cases.json > tests/widgets/join-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/run_order_reference.py tests/widgets/run-order.cases.json > tests/widgets/run-order.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/loop_reference.py tests/widgets/loop-stepper.cases.json > tests/widgets/loop-stepper.expected.json
 
 preview:
 	quarto preview

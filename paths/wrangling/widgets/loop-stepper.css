@@ -1,0 +1,51 @@
+/* Loop stepper (widgets/loop-stepper.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. */
+.loop-stepper {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.loop-stepper .ls-grid { display: grid; grid-template-columns: 1.2fr 1.2fr 1.6fr; gap: .8rem; align-items: end; }
+.loop-stepper .ls-if { display: grid; grid-template-columns: 1.3fr .8fr 1fr; gap: .5rem; }
+.loop-stepper .ls-if.off .ls-field:not(:first-child) { opacity: .45; }
+@media (max-width: 720px) {
+  .loop-stepper .ls-grid { grid-template-columns: 1fr; }
+}
+.loop-stepper .ls-field { display: flex; flex-direction: column; font-size: .8rem; color: var(--bs-secondary-color); margin: 0; min-width: 0; }
+.loop-stepper input, .loop-stepper select {
+  font: inherit; font-size: .9rem; color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .3rem .5rem; margin-top: .2rem; width: 100%; min-width: 0;
+}
+.loop-stepper .ls-presets { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0 0; }
+.loop-stepper .ls-presets span { font-size: .8rem; color: var(--bs-secondary-color); }
+.loop-stepper .ls-presets button, .loop-stepper .ls-nav button {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .7rem;
+}
+.loop-stepper button:hover:not(:disabled), .loop-stepper button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.loop-stepper button:disabled { opacity: .4; cursor: default; }
+.loop-stepper .ls-code { margin: .8rem 0 0; font-size: .85rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.loop-stepper .ls-tiles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0 0; }
+.loop-stepper .ls-tile {
+  display: flex; flex-direction: column; align-items: center; min-width: 4.6rem;
+  border: 2px solid var(--bs-border-color); border-radius: 8px; padding: .25rem .5rem; font-size: .8rem;
+}
+.loop-stepper .ls-val { font-family: var(--bs-font-monospace); font-size: .85rem; }
+.loop-stepper .ls-mark { color: var(--bs-secondary-color); font-size: .72rem; }
+.loop-stepper .ls-tile.ran:not(.pending) { border-color: #198754; }
+.loop-stepper .ls-tile.skipped:not(.pending) { border-color: #d6336c; }
+.loop-stepper .ls-tile.stopped:not(.pending) { border-color: #e03131; }
+.loop-stepper .ls-tile.unreached:not(.pending) { opacity: .45; border-style: dashed; }
+.loop-stepper .ls-tile.current { box-shadow: 0 0 0 3px rgba(232, 89, 12, .45); }
+.loop-stepper .ls-tile.pending { opacity: .7; }
+.loop-stepper .ls-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
+.loop-stepper .ls-status { margin: .7rem 0 0; padding: .55rem .8rem; border-radius: 6px; background: rgba(134, 142, 150, .12); }
+.loop-stepper .ls-status.bad { background: rgba(220, 53, 69, .10); }
+.loop-stepper .ls-out-label { margin: .7rem 0 0; font-size: .75rem; color: var(--bs-secondary-color); }
+.loop-stepper .ls-output {
+  margin: .2rem 0 0; padding: .4rem .7rem; font-size: .85rem; min-height: 2rem;
+  border-left: 3px solid var(--bs-border-color); background: transparent; white-space: pre-wrap;
+}
+.loop-stepper .ls-err { color: var(--bs-danger); }

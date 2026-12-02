@@ -56,6 +56,7 @@ WIDGET_NAMES = {
     "plot-explorer": "plot explorer",
     "figure-explorer": "figure explorer",
     "segment-explorer": "segment explorer",
+    "loop-stepper": "loop stepper",
 }
 
 

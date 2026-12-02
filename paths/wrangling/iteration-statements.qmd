@@ -9,563 +9,637 @@ prerequisites:
     href: control-statements.qmd
 courses: [bana-7025, bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/iteration-statements.ipynb"
+resources:
+  - widgets/loop-stepper.js
+  - widgets/loop-stepper.css
 ---
 
-::: {.callout}
-# Think About It 💭
-
-Have you ever worked through a spreadsheet, applying the same operation across dozens—or even hundreds—of rows? What if you could teach your computer to do that for you?
+::: {.callout-tip title="Objective"}
+By the end you can repeat a step for every item in a list, every key in a dictionary or every file in a folder, collect the results as you go, and skip or stop on a condition. You'll also know the two ways loops most often go wrong: a result that's reset inside the loop, so only the last pass survives, and a `while` loop whose condition never turns false.
 :::
 
-Repetition is common in data science tasks—from looping through rows of a dataset to applying transformations across multiple features or files. Fortunately, programming languages like Python provide **iteration statements** to handle these repetitive tasks efficiently and clearly.
+## `for` loops {#for-loop}
 
-In this chapter, you'll learn how to use `for` and `while` loops to perform repetition in your code. You'll also learn how to control loop behavior using `break` and `continue`, explore the concept of **iterables**, and practice using **list comprehensions**—a powerful and Pythonic way to iterate and transform data collections.
-
-These tools are foundational in data mining and data science work, where we often need to process large amounts of data, automate repetitive operations, and build reusable code structures.
-
-::: {.callout}
-## Video 🎥:
-
-First, check out this video for a simple introduction to `for` and `while` loops. Then move on to the lesson that follows which will reiterate and build upon these basic concepts.
-
-{{< video https://www.youtube.com/watch?v=DZwmZ8Usvnk >}}
-:::
-
-By the end of this lesson you will be able to:
-
-* Apply `for` and `while` loops to execute repetitive code statements.
-* Incorporate `break` and `continue` to control looping statements.
-* Explain what a list comprehension is and implement variations of them.
-* Discuss the concept of iterables.
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/iteration-statements.ipynb) in Google Colab (or other editor of choice). This interactive notebook lets you run code examples covered in the chapter—and experiment with your own ideas.
-
-👉 Open the [Iteration Statements Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/iteration-statements.ipynb).
-:::
-
-## Prerequisites
+Some work is the same step, repeated. Read eleven monthly files. Add up eleven row counts. Check every month for a problem. Copying a line eleven times works until month twelve shows up. A **`for` loop** writes the step once and runs it for each item in a collection:
 
 ```{python}
-#| include: false
-# The original book ran from its book/ folder, so this lesson's code reads '../data/...'.
-# Running from paths/ makes those paths resolve to the repo's data/ folder.
-import os
-os.chdir("paths")
+#| label: first-loop
+months = ['Jan', 'Feb', 'Mar']
+
+for month in months:
+    print('Reading', month)
 ```
+
+The first line says what to walk through (`months`) and gives each item a name (`month`). The indented lines under it are the loop's **body**, and they run once per item. Each run is called a **pass**, or an iteration. The name `month` is a variable like any other, from [Python Basics](python-basics.qmd#variables): on each pass, Python moves the label to the next item. Indentation decides what's inside the loop, the same way it does for `if` in [Control Statements](control-statements.qmd). A line that isn't indented runs once, after the loop finishes.
+
+When you need a count rather than a collection, `range()` makes one. `range(3)` gives 0, 1 and 2. Like a slice, it stops before the number you give it, so `range(3)` has three numbers and never reaches 3:
 
 ```{python}
-import glob
-import os
-import random
-import pandas as pd
-```
-
-## `for` loop
-
-The `for` loop is used to execute repetitive code statements for a particular number of times. The general syntax is provided below where `i` is the counter and as `i` assumes each sequential value the code in the body will be performed for that ith value.
-
-```python
-# syntax of for loop
-# !! this code won't run but, rather, gives you an idea of what the syntax looks like !!
-for i in sequence:
-    <do stuff here with i>
-```
-
-There are three main components of a `for` loop to consider:
-
-1. __Sequence__: The sequence represents each element in a list or tuple, each key-value pair in a dictionary, or each column in a DataFrame.
-2. __Body__: apply some function(s) to the object we are iterating over.
-3. __Output__: You must specify what to do with the result.  This may include printing out a result or modifying the object in place.
-
-For example, say we want to iterate N times, we can perform a for loop using the `range()` function:
-
-```{python}
-for number in range(10):
+#| label: range
+for number in range(3):
     print(number)
-
 ```
 
-We can add multiple lines to our `for` loop; we just need to ensure that each line follows the same indentation patter:
-
-```{python}
-
-for number in range(10):
-    squared = number * number
-    print(f'{number} squared = {squared}')
-
-```
-
-Rather than just print out some result, we can also assign the computation to an object. For example, say we wanted to assign the squared result in the previous `for` loop to a dictionary where the key is the original number and the value is the squared value.
-
-```{python}
-
-squared_values = {}
-
-for number in range(10):
-    squared = number * number
-    squared_values[number] = squared
-
-squared_values
-
-```
-
-### Knowledge check
-
-We can see all data sets that we have in the “[data/monthly_data](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data)” folder with `glob.glob`:
-
-```{python}
-monthly_data_files = sorted(glob.glob("../data/monthly_data/*"))
-monthly_data_files
-```
-
-If you wanted to get just the file name from the string path we can use `os.path.basename`:
-
-```{python}
-file_name = os.path.basename(monthly_data_files[0])
-file_name
-```
-
-And if we wanted to just get the name minus the file extension we can apply some simple string indexing to remove the last four characters (`.csv`):
-
-```{python}
-file_name[:-4]
-```
-
-::: {.callout}
-## Try it yourself:
-
-Use this knowledge to:
-
-1. Create an empty dictionary called `monthly_data`.
-2. Loop over `monthly_data_files` and assign the file name as the dictionary key and assign the file path as the value.
-3. Loop over `monthly_data_files` and assign the file name as the dictionary key, import the data with `pd.read_csv()` and assign the imported DataFrame as the value in the dictionary.
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/Eqht_daVbb4?si=Ck1M_KW0GLmJD_xw >}}
+::: {.notebook-only}
+**Try it:** change `range(3)` to `range(1, 4)`. Predict the first and last number before you run it.
 :::
 
-## Controlling sequences
+### Keeping a running total
 
-There are two ways to control the progression of a loop:
-
-* `continue`: terminates the current iteration and advances to the next.
-* `break`: exits the entire for loop.
-
-Both are used in conjunction with if statements. For example, this for loop will iterate for each element in `year`; however, when it gets to the element that equals the year of `covid` (2020) it will `break` out and end the for loop process.
+Printing is useful for seeing a loop work, but most loops build a result. The pattern has three steps: create the result before the loop, update it inside, and use it after. These are the row counts of the first three monthly files in the [monthly transactions data](../../resources/datasets.qmd#monthly-transactions), typed in so you can see them whole:
 
 ```{python}
+#| label: running-total
+monthly_rows = [54535, 44380, 53259]
 
-# range will produce numbers starting at 2018 and up to but not include 2023
-years = range(2018, 2023)
-list(years)
+total = 0
+for rows in monthly_rows:
+    total = total + rows
 
+print('Rows in the first quarter:', total)
 ```
+
+![](images/iteration-statements-for-pass.svg){fig-alt="A for loop over three monthly row counts. On pass 1 the label rows sits on 54535 and total becomes 54535. On pass 2 rows moves to 44380 and total becomes 98915. On pass 3 rows moves to 53259 and total becomes 152174."}
+
+`total = total + rows` reads as "total gets its old value plus this month's rows". You'll also see it written `total += rows`, which means the same thing. The result is called an **accumulator**, because it accumulates something on every pass. It works like a tally on a whiteboard at the door of an event: you write 0 before anyone arrives and add one for each person. Wipe the board after every guest and you'll report one person, however full the room is.
+
+Now move `total = 0` one line down, inside the loop. The code still runs, with no error:
 
 ```{python}
+#| label: reset-inside
+total = 0
+for rows in monthly_rows:
+    total = 0
+    total = total + rows
 
-covid = 2020
-
-for year in years:
-    if year == covid: break
-    print(year)
-
+print('Rows in the first quarter:', total)
 ```
 
-The `continue` argument is useful when we want to skip the current iteration of a loop without terminating it. On encountering `continue`, the Python parser skips further evaluation and starts the next iteration of the loop. In this example, the for loop will iterate for each element in year; however, when it gets to the element that equals covid it will skip the rest of the code execution simply jump to the next iteration.
+That's only March. Every pass wiped the total, then added one month, so only the last pass survived. Nothing crashed, and the answer is wrong by about two thirds. When a loop's answer looks like its last item, look for a reset inside the loop.
 
-```{python}
+Step through it yourself. The stepper holds the first six months' row counts. Pick what the body does, then press Next pass and watch `total` after each one. Predict before you click: with the reset inside, what does `total` hold after pass 2?
 
-for year in years:
-    if year == covid: continue
-    print(year)
-
+```{=html}
+<link rel="stylesheet" href="widgets/loop-stepper.css">
+<div class="loop-stepper" data-items="54535, 44380, 53259, 51033, 55079, 59666" data-body="total" data-control="none" data-op=">" data-limit="55000" data-try="Running total|total|none|>|55000;Reset inside the loop|reset|none|>|55000;Collect in a list|collect|none|>|55000;Print each value|print|none|>|55000"></div>
+<script src="widgets/loop-stepper.js"></script>
 ```
 
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-Modify the following for `loop` with a `continue` or `break` statement to:
-
-1. only import Month-01 through Month-07
-2. only import Month-08 through Month-10
+::: {.notebook-only}
+**Your turn:** start an empty list called `rows_in_thousands`. Loop over `monthly_rows` and `.append()` each count divided by 1000, then print the list.
 
 ```python
-monthly_data_files = glob.glob("../data/monthly_data/*")
+# Your code here
+```
+
+::: {.answer}
+```python
+rows_in_thousands = []
+for rows in monthly_rows:
+    rows_in_thousands.append(rows / 1000)
+print(rows_in_thousands)   # [54.535, 44.38, 53.259]
+```
+:::
+:::
+
+### What a loop can walk through
+
+Anything Python can hand over one item at a time can go after `in`. Python calls these **iterables**. Lists and `range()` are two. A string gives its characters, and a dictionary gives its keys. Wrapping one in `list()` shows exactly what a loop would see:
+
+::: {.op-tiles}
+- `list(range(3))` `[0, 1, 2]` numbers from 0
+- `list('Jan')` `['J', 'a', 'n']` a string's characters
+- `list({'Jan': 54535, 'Feb': 44380})` `['Jan', 'Feb']` a dictionary's keys
+:::
+
+For a dictionary's keys and values together, loop over `.items()`, which you met in [Data Structures](data-structures.qmd#dictionaries). Each item is a key and value pair, and naming two variables in the loop unpacks it. This loop reads three real files, one per pass, and keeps each DataFrame in a new dictionary under its month:
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/monthly_data/Month-01.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
+
+```{python}
+#| label: dict-of-files
+import pandas as pd
+
+files = {
+    'Jan': 'data/monthly_data/Month-01.csv',
+    'Feb': 'data/monthly_data/Month-02.csv',
+    'Mar': 'data/monthly_data/Month-03.csv',
+}
+
 monthly_data = {}
-
-for file in monthly_data_files:
-    file_name = os.path.basename(file)[:-4]
-    monthly_data[file_name] = pd.read_csv(file)
-
+for month, path in files.items():
+    monthly_data[month] = pd.read_csv(path)
+    print(month, monthly_data[month].shape)
 ```
 
-Try the above yourself and then see my approach here:
+The row counts match the ones typed in above, so the files and the list agree. A DataFrame is iterable too, and a loop over one gives its column names, not its rows:
 
-{{< video https://www.youtube.com/embed/dBeeIiq_I1w?si=pVxyskk9uepYBL83 >}}
+```{python}
+#| label: loop-dataframe
+for column in monthly_data['Jan']:
+    print(column)
+```
+
+That surprises people who expect rows. To work down rows, use the vectorized column operations from [Manipulating Data](manipulating-data.qmd), which are faster than any loop you'd write. One more you'll see in AI code: `enumerate(months)` gives each item with its position, as `(0, 'Jan')`, `(1, 'Feb')` and so on.
+
+::: {.notebook-only}
+**Try it:** loop over `monthly_data` itself, without `.items()`. What does each pass get?
 :::
 
-## List comprehensions
+## Skipping and stopping {#controlling-sequences}
 
-List comprehensions offer a shorthand syntax for `for` loops and are very common in the Python community. Although a little odd at first, the way to think of list comprehensions is as a backward `for` loop where we state the expression first, and then the sequence.  
+Sometimes one item shouldn't get the full treatment. Two words, each used inside an `if`, change what a loop does next:
+
+- **`continue`** ends this pass early and moves on to the next item.
+- **`break`** ends the whole loop. Items after it never get a pass.
+
+Said aloud, `continue` means "not this one" and `break` means "that's enough".
+
+The same test, `rows < 50000`, does very different things with each:
+
+![](images/iteration-statements-break-continue.svg){fig-alt="The same six monthly row counts with the test rows < 50000. With continue, 44380 is skipped and the other five run. With break, 54535 runs, the loop ends at 44380, and the last four values are never reached."}
+
+Here's `continue` skipping the short month:
+
+```{python}
+#| label: continue
+monthly_rows = [54535, 44380, 53259, 51033, 55079, 59666]
+
+for rows in monthly_rows:
+    if rows < 50000:
+        continue
+    print(rows)
+```
+
+And `break`, with the same test, stopping at it:
+
+```{python}
+#| label: break
+for rows in monthly_rows:
+    if rows < 50000:
+        break
+    print(rows)
+```
+
+One line printed, because the loop ended on its second pass. That's what you want when the rest of the list doesn't matter, such as looking for the first month over a target. It's a bug when you meant "skip this one". The two words get swapped often, and both versions run without complaint.
+
+Try both in the stepper. Predict how many items get a pass before you click Run to the end. The last preset has a trap: the reset version of the total, with every month skipped.
+
+```{=html}
+<div class="loop-stepper" data-items="54535, 44380, 53259, 51033, 55079, 59666" data-body="total" data-control="continue" data-op="<" data-limit="50000" data-try="Skip the short month|total|continue|<|50000;Stop at the short month|total|break|<|50000;Stop past 55,000|collect|break|>|55000;Skip every month|reset|continue|>|0"></div>
+```
+
+::: {.notebook-only}
+**Your turn:** loop over `monthly_rows` and print the first count above 55,000, then stop.
 
 ```python
-# !! this code won't run but, rather, gives you an idea of what the syntax looks like !!
-
-# syntax of for loop
-for i in sequence:
-    expression
-  
-# syntax for a list comprehension
-[expression for i in sequence]
+# Your code here
 ```
 
-Often, we'll see a pattern like the following where we:
-
-1. create an empty object (list in this example)
-2. loop over an object and perform some computation
-3. save the result to the empty object
-
-```{python}
-
-squared_values = []
-for number in range(5):
-    squared = number * number
-    squared_values.append(squared)
-
-squared_values
-
+::: {.answer}
+```python
+for rows in monthly_rows:
+    if rows > 55000:
+        print(rows)   # 55079
+        break
 ```
-
-A list comprehension allows us to condense this pattern to a single line:
-
-```{python}
-
-squared_values = [number * number for number in range(5)]
-squared_values
-
-```
-
-List comprehensions even allow us to add conditional statements. For example, here we use a conditional statement to skip even numbers:
-
-```{python}
-
-squared_odd_values = [number * number for number in range(10) if number % 2 != 0]
-squared_odd_values
-
-```
-
-For more complex conditional statements, or if the list comprehension gets a bit long, we can use multiple lines to make it easier to digest:
-
-```{python}
-
-squared_certain_values = [
-    number * number for number in range(10)
-    if number % 2 != 0 and number != 5
-    ]
-
-squared_certain_values
-
-```
-
-There are other forms of comprehensions as well. For example, we can perform a dictionary comprehension where we follow the same patter; however, we use dict brackets (`{`) instead of list brackets (`[`):
-
-```{python}
-
-squared_values_dict = {number: number*number for number in range(10)}
-squared_values_dict
-
-```
-
-::: {.callout-tip}
-## Video 🎥:
-
-Check out this video that provides more discussion and examples of using comprehensions.
-
-{{< video https://www.youtube.com/watch?v=3dt4OGnU5sM >}}
+:::
 :::
 
-### Knowledge check
+## Comprehensions {#list-comprehensions}
 
-::: {.callout}
-## Try it yourself:
+The "start empty, loop, append" pattern is so common that Python has a one-line version of it, the **list comprehension**. It's a loop written inside square brackets:
 
-Re-write the following `for` loop using a dictionary comprehension:
+```{python}
+#| label: list-comprehension
+rows_in_thousands = [rows / 1000 for rows in monthly_rows]
+print(rows_in_thousands)
+```
+
+Read it as "`rows / 1000`, for each `rows` in `monthly_rows`". An `if` at the end keeps only some items:
+
+```{python}
+#| label: comprehension-if
+busy_thousands = [rows / 1000 for rows in monthly_rows if rows > 55000]
+print(busy_thousands)
+```
+
+![](images/iteration-statements-comprehension.svg){fig-alt="A loop that builds a list next to the list comprehension that builds the same list. The value to keep, rows / 1000, is orange in both; the for clause is green; the optional if clause is pink. In the comprehension, the value comes first, then the for clause, then the if clause."}
+
+The odd part is the order. The loop says what to keep last, and the comprehension says it first. Curly braces and a `key: value` pair make a **dictionary comprehension**, which builds a dictionary the same way. This one turns the three DataFrames from earlier into row counts:
+
+```{python}
+#| label: dict-comprehension
+rows_by_month = {month: len(data) for month, data in monthly_data.items()}
+print(rows_by_month)
+```
+
+A comprehension isn't faster to read when it holds three conditions and a calculation. When one stops fitting comfortably on a line, write the loop. Nobody grades code on how few lines it has.
+
+::: {.notebook-only}
+**Your turn:** write a list comprehension that keeps the months in `rows_by_month` with fewer than 50,000 rows.
 
 ```python
-monthly_data_files = glob.glob("../data/monthly_data/*")
-monthly_data = {}
-
-for file in monthly_data_files:
-    file_name = os.path.basename(file)[:-4]
-    monthly_data[file_name] = pd.read_csv(file)
-
+# Your code here
 ```
 
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/uKNlXV_eO8E?si=j2bHocgmCbKFwltn >}}
+::: {.answer}
+```python
+short_months = [month for month, rows in rows_by_month.items() if rows < 50000]
+print(short_months)   # ['Feb']
+```
+:::
 :::
 
+## `while` loops {#while-loop}
 
-## `while` loop
+A `for` loop knows its length before it starts: one pass per item. Sometimes you don't know how many passes you need, only when to stop. A **`while` loop** repeats as long as its condition is `True`, checking before every pass:
 
-We may not always know how many iterations we need to make. Rather, we simply want to perform some task while a particular condition exists. This is the job of a `while` loop. A `while` loop follows the same logic as a `for` loop, except, rather than specify a sequence we want to specify a condition that will determine how many iterations.
+![](images/iteration-statements-while.svg){fig-alt="A while loop as a cycle: check whether the condition is True; if so, run the body once and go back to the check; if False, leave the loop. A red box warns that if the body never changes the condition, the loop never ends."}
+
+How many coin flips does it take to get three heads in a row? Nobody knows before flipping. `random.choice()` picks one item from a list at random, and `random.seed()` makes the run repeatable, as in [Libraries](libraries.qmd):
+
+```{python}
+#| label: while-flips
+import random
+
+random.seed(42)
+flips = 0
+heads_in_a_row = 0
+while heads_in_a_row < 3:
+    flip = random.choice(['heads', 'tails'])
+    flips = flips + 1
+    if flip == 'heads':
+        heads_in_a_row = heads_in_a_row + 1
+    else:
+        heads_in_a_row = 0
+
+print('Flips needed:', flips)
+```
+
+Every pass changes `heads_in_a_row`, so the condition eventually turns `False`. Leave out the line that changes it and the loop never ends. That's an **infinite loop**, and the cell sits there running, with a spinning icon and no output. In Colab or Jupyter, press the stop button (or Interrupt) to break out. A cap on the number of passes is cheap insurance: `while heads_in_a_row < 3 and flips < 1000:` stops after 1,000 flips whatever happens.
+
+Most data work uses `for`, because the data says how many items there are. Reach for `while` when the stopping point depends on what happens along the way: a simulation, retries, or a total that has to reach a target.
+
+::: {.notebook-only}
+**Try it:** change `random.seed(42)` to `random.seed(7)`, then try `3` heads as `5`. How many more flips does five in a row take?
+:::
+
+## Putting it together
+
+**A payments team lead asks: as card volume grew this year, did the share of declined transactions grow with it?** More transactions can mean more fraud attempts or more customers near their limits, and she wants to know whether declines need a closer look before the holiday rush.
+
+The answer needs every monthly file, read the same way, with the same two numbers from each: how many transactions, and how many were declined. That's a loop over file names, with an accumulator. A list of dictionaries, one per month, becomes a DataFrame at the end, as in [Data Structures](data-structures.qmd):
+
+```{python}
+#| label: pit-loop
+folder = 'data/monthly_data/'
+file_names = ['Month-01.csv', 'Month-02.csv', 'Month-03.csv', 'Month-04.csv',
+              'Month-05.csv', 'Month-06.csv', 'Month-07.csv', 'Month-08.csv',
+              'Month-09.csv', 'Month-10.csv', 'Month-11.csv']
+
+summary = []
+for file_name in file_names:
+    month_data = pd.read_csv(folder + file_name)
+    declined = (month_data['Transaction_Status'] == 'Declined').sum()
+    summary.append({
+        'month': month_data['Month'].iloc[0],
+        'transactions': len(month_data),
+        'declined_pct': round(100 * declined / len(month_data), 1),
+    })
+
+monthly_summary = pd.DataFrame(summary)
+monthly_summary
+```
+
+The folder stops at November: there's no `Month-12.csv`. Before answering, check that the loop read every file once, and that nothing was dropped along the way. The AI challenge in [Importing Data](importing-data.qmd#practice) stacks the same files into 698,159 rows:
+
+```{python}
+#| label: pit-check
+print('Months read:', monthly_summary['month'].nunique())
+print('Total transactions:', monthly_summary['transactions'].sum())
+```
+
+Eleven distinct months, and the same 698,159 rows. Now the answer, from the busiest and quietest months and the range of the declined share:
+
+```{python}
+#| label: pit-answer
+print('Fewest transactions:', monthly_summary['transactions'].min())
+print('Most transactions:', monthly_summary['transactions'].max())
+print('Declined share, lowest:', monthly_summary['declined_pct'].min())
+print('Declined share, highest:', monthly_summary['declined_pct'].max())
+```
+
+**The answer:** no. Volume more than doubled, from 44,380 transactions in February to 94,315 in November, but the declined share stayed between 10.8% and 12.1% every month. Declines grew in number because volume did, not as a share. The caveat for the team lead: the data covers January to November only, so it says nothing yet about December. It also can't say why a transaction was declined, so a steady share could still hide a change in the reasons.
+
+::: {.notebook-only}
+**Try it:** add `'declined': declined` to the dictionary in the loop and rerun both cells. Which month had the most declines, and is it the month with the highest share?
+:::
+
+## AI in practice
+
+Let's ask an assistant for a loop over the same files, then check its answer. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** The question has a trap in it. An account that shops in January and in March is one account, not two. Here's the prompt:
+
+> I'm learning Python loops. I have 11 CSV files of card transactions, data/monthly_data/Month-01.csv through data/monthly_data/Month-11.csv (January to November). Each row is one transaction, and the Account_ID column says which account made it. Write a for loop that reads each file with pandas and counts how many different accounts made a transaction that month. Then tell me how many different accounts made a transaction across all 11 months.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-02. It opened by saying it couldn't run code or read files, so it hadn't opened the CSVs. Then it gave this code:
 
 ```python
-# syntax of for loop
-while condition_holds:
-    <do stuff here with i>
+import pandas as pd
+
+all_accounts = set()          # every account seen so far, across all months
+
+for month in range(1, 12):    # 1 through 11 (range stops before 12)
+    path = f"data/monthly_data/Month-{month:02d}.csv"   # :02d pads 1 -> "01"
+    df = pd.read_csv(path)
+
+    accounts = df["Account_ID"].unique()                # different accounts this month
+    print(f"Month-{month:02d}: {len(accounts)} different accounts")
+
+    all_accounts.update(accounts)                       # add them to the running set
+
+print(f"\nDifferent accounts across all 11 months: {len(all_accounts)}")
 ```
 
-For example, the probability of flipping 10 coins and getting all heads or tails is $(\frac{1}{2})^{10} = 0.0009765625$ (1 in 1024 tries). Let's implement this and see how many times it'll take to accomplish this feat.
+It saw the trap. Adding up the 11 monthly counts would be wrong, it said, "because an account active in several months would be counted several times". So it used a **set**, a collection that keeps one copy of each value, to count each account once. It also suggested a check: the total should be at least the biggest monthly count and no more than the sum of all 11.
 
-The following `while` statement will check if the number of unique values for 10 flips are 1, which implies that we flipped all heads or tails. If it is not equal to 1 then we repeat the process of flipping 10 coins and incrementing the number of tries. When our condition statement `ten_of_a_kind == True` then our while loop will stop.
+**The check.** Running the code as written:
 
 ```{python}
+#| label: site-only-ai-run
+all_accounts = set()          # every account seen so far, across all months
 
-# create a coin
-coin = ['heads', 'tails']
+for month in range(1, 12):    # 1 through 11 (range stops before 12)
+    path = f"data/monthly_data/Month-{month:02d}.csv"   # :02d pads 1 -> "01"
+    df = pd.read_csv(path)
 
-# we'll use this to track how many tries it takes to get 10 heads or 10 tails
-n_tries = 0
+    accounts = df["Account_ID"].unique()                # different accounts this month
+    print(f"Month-{month:02d}: {len(accounts)} different accounts")
 
-# signals if we got 10 heads or 10 tails
-ten_of_a_kind = False
+    all_accounts.update(accounts)                       # add them to the running set
 
-while not ten_of_a_kind:
-    # flip coin 10 times
-    ten_coin_flips = [random.choice(coin) for flip in range(11)]
-
-    # check if there
-    ten_of_a_kind = len(set(ten_coin_flips)) == 1
-
-    # add iteration to counter
-    n_tries += 1
-
-
-print(f'After {n_tries} flips: {ten_coin_flips}')
-
+print(f"\nDifferent accounts across all 11 months: {len(all_accounts)}")
 ```
 
-### Knowledge check
-
-::: {.callout}
-## Try it yourself:
-
-An elementary example of a random walk is the random walk on the integer number line, $Z$, which starts at 0 and at each step moves +1 or −1 with equal probability.
-
-Fill in the incomplete code chunk below to perform a random walk starting at value 0, with each step either adding or subtracting 1. Have your random walk stop if the value it exceeds 100 or if the number of steps taken exceeds 10,000.
-
-```python
-value = 0
-n_tries = 0
-exceeds_100 = False
-
-while not exceeds_100 or _______:
-    # randomly add or subtract 1
-    random_value = random.choice([-1, 1])
-    value += _____
-
-    # check if value exceeds 100
-    exceeds_100 = ______
-
-    # add iteration to counter
-    n_tries += _____
-
-  
-print(f'The final value was {value} after {n_tries} iterations.')
-
-```
-
-Try the above yourself and then see my approach here:
-
-{{< video https://www.youtube.com/embed/3maa-7Jdzgc?si=_AC2qrQR4rAuL7DX >}}
+::: {.notebook-only}
+The recorded code builds each file's path with an f-string, which this notebook can't point at GitHub, so it isn't run here. The rewritten version under The fix gives the same counts and runs in Colab.
 :::
 
-
-## Iterables
-
-Python strongly leverages the concept of _iterable objects_. An object is considered _iterable_ if it is either a physically stored sequence, or an object that produces one result at a time in the context of an interation tool like a `for` loop. Up to this point, our example looping structures have primarily iterated over a DataFrame or a list.
-
-When our `for` loop iterates over a DataFrame, underneath the hood it is first accessing the iterable object, and then iterating over each item. As the following illustrates, the default iterable components of a DataFrame are the columns:
+The assistant's own bounds hold: 475,413 is more than November's 73,942, and less than 541,511, the sum of the 11 monthly counts. But bounds only say the answer is possible. The real question is whether accounts repeat across months, because if they don't, the sum would be right too. Two files settle it:
 
 ```{python}
-
-df = pd.DataFrame({'col1': [1, 2, 3], 'col2': [3, 4, 5], 'col3': [6, 6, 6]})
-
-I = df.__iter__() # access iterable object
-print(next(I))    # first iteration
-print(next(I))    # second iteration
-print(next(I))    # third iteration
-
+#| label: ai-check-repeat
+jan_accounts = pd.read_csv('data/monthly_data/Month-01.csv')['Account_ID']
+feb_accounts = pd.read_csv('data/monthly_data/Month-02.csv')['Account_ID']
+repeat_accounts = jan_accounts[jan_accounts.isin(feb_accounts)].nunique()
+print('January accounts that also shop in February:', repeat_accounts)
 ```
 
-When our `for` loop iterates over a list, the same procedure unfolds. Note that when no more items are available to iterate over, a `StopIteration` is thrown which signals to our `for` loop that no more itertions should be performed. 
+4,638 accounts shop in both months, and adding January's count to February's counts each of them twice. The set version is right, and the sum would overstate the answer by 66,098 accounts.
+
+**The fix.** The answer is correct, but two of its tools, sets and f-strings, aren't ones this path has taught. You can't check code you can't read, so the follow-up asks for what you know:
+
+> I haven't learned sets or f-strings yet. Can you rewrite it using only lists, dictionaries, for loops and if statements?
+
+The code from the reply, recorded from the same conversation:
 
 ```{python}
-#| warning: true
-#| error: true
+#| label: ai-fix
+import pandas as pd
 
-names = ['Robert', 'Sandy', 'John', 'Patrick']
+all_accounts = {}        # dictionary: keys are Account_IDs we've seen in any month
+monthly_counts = {}      # dictionary: month name -> number of different accounts
 
-I = names.__iter__() # access iterable object
-print(next(I))       # first iteration
-print(next(I))       # second iteration
-print(next(I))       # third iteration
-print(next(I))       # fourth iteration
-print(next(I))       # no more items
+for month in range(1, 12):              # 1 through 11
+    # build the month number as two characters: 1 -> "01", 11 -> "11"
+    if month < 10:
+        month_text = "0" + str(month)
+    else:
+        month_text = str(month)
 
+    name = "Month-" + month_text
+    path = "data/monthly_data/" + name + ".csv"
+    df = pd.read_csv(path)
+
+    accounts_this_month = df["Account_ID"].unique()   # each account once
+    monthly_counts[name] = len(accounts_this_month)
+    print(name + ": " + str(len(accounts_this_month)) + " different accounts")
+
+    # remember every account, but only once
+    for account in accounts_this_month:
+        if account not in all_accounts:
+            all_accounts[account] = True
+
+print("Different accounts across all 11 months: " + str(len(all_accounts)))
 ```
 
-Dictionaries and tuples are also iterable objects. Iterating over dictionary automatically returns one key at a time, which allows us to have the key and index for that key at the same time:
+Same 475,413. A dictionary stands in for the set, because a dictionary can't hold the same key twice. Notice the loop inside a loop: for each month, an inner loop visits that month's accounts. Why a dictionary and not a list? The reply explained that checking `not in` on a list means scanning every item, which gets slow with hundreds of thousands of accounts.
 
-```{python}
-
-D = {'a':1, 'b':2, 'c':3}
-
-I = D.__iter__()  # access iterable object
-print(next(I))    # first iteration
-print(next(I))    # second iteration
-print(next(I))    # third iteration
-
-```
-
-```{python}
-
-for key in D:
-    print(key, D[key])
-
-```
-
-Although using these iterables in a for loop is quite common, you will often see two other approaches which include the iterables `range()` and `enumerate()`. range is often used to generate indexes in a for loop but you can use it anywhere you need a series of integers. However, range is an iterable that generates items on demand:
-
-```{python}
-
-values = range(5)
-
-I = values.__iter__()
-print(next(I))
-print(next(I))
-print(next(I))
-
-```
-
-So if you wanted to iterate over each column in our DataFrame, an alternative is to use range. In this example, range produces the numeric index for each column so we simply use that value to index for the column within the for loop:
-
-```{python}
-
-unique_values = []
-for col in range(len(df.columns)):
-  value = df.iloc[:, col].nunique()
-  unique_values.append(value)
-
-unique_values
-
-```
-
-Another common iterator you will see is `enumerate`. Actually, the `enumerate` function returns a **generator object**, which also supports this iterator concept. The benefit of `enumerate` is that it returns a (index, value) tuple each time through the loop:
-
-```{python}
-
-E = enumerate(df) # access iterable object
-print(next(E))    # first iteration
-print(next(E))    # second iteration
-print(next(E))    # third iteration
-
-```
-
-The `for` loop steps through these tuples automatically and allows us to unpack their values with tuple assignment in the header of the `for` loop. In the following example, we unpack the tuples into the variables `index` and `col` and we can now use both of these values however necessary in a for loop.
-
-```{python}
-
-for index, col in enumerate(df):
-    print(f'{index} - {col}')
-
-```
-
-```{note}
-There are additional iterable objects that can be used in looping structures (i.e. zip, map); however, the ones discussed here are the most common you will come across and likely use.
-```
-
-::: {.callout-tip}
-## Video 🎥:
-
-Learn more about iterables and a similar, yet different concept -- _'iterators'_ with this video.
-
-{{< video https://www.youtube.com/watch?v=jTYiNjvnHZY >}}
+::: {.callout-note title="My take"}
+The assistant got the hard part right without being asked, and I still wouldn't hand in the first version. You'd be defending code with two tools you've never seen. Asking it to "use only what I've learned" costs one sentence and gives you code you can explain line by line.
 :::
 
+## Check yourself
 
-## Summary
+Answer from memory, without scrolling up.
 
-In this chapter, you learned how to use **iteration statements** to write more efficient and powerful Python code. These tools are essential for any data scientist or analyst, especially when working with large datasets or needing to automate repetitive tasks.
+::: {.check-yourself}
+1. A loop's body is `total = 0` then `total = total + rows`, over `[5, 3, 4]`. What is `total` after the loop?
 
-You explored how:
+   - [x] `4`
+   - [ ] `12`
+   - [ ] `0`
+   - [ ] `5`
 
-* The `for` loop allows you to iterate over sequences like lists, dictionaries, and DataFrames.
-* The `while` loop executes code repeatedly until a specified condition is no longer true.
-* `break` and `continue` give you more control over loop execution.
-* List and dictionary comprehensions provide a compact and readable way to create new collections.
-* Iterables and iterator objects, such as `range()` and `enumerate()`, form the foundation of Python looping behavior and data traversal.
+   The reset runs on every pass, so each pass throws away the last one. Only the final item, 4, survives. Create the accumulator before the loop.
 
-Understanding these concepts sets you up for more advanced programming patterns, where **repetition, transformation, and control flow** are crucial.
+2. A loop over `[54535, 44380, 53259]` has `if rows < 50000: break` before `print(rows)`. What prints?
 
-But iteration isn’t the only way to make your code more concise and reusable. In the next chapter, you’ll take your skills a step further by learning how to write your own **functions**. Functions allow you to encapsulate logic into clean, modular blocks of code—another key capability for data scientists who want to write readable, efficient, and maintainable analysis pipelines.
+   - [x] Only `54535`
+   - [ ] `54535` and `53259`
+   - [ ] Only `44380`
+   - [ ] All three counts
 
-## Exercise: Practicing Looping and Iteration Patterns
+   `break` ends the whole loop at 44380, so 53259 never gets a pass. With `continue`, the answer would be 54535 and 53259.
 
-In this exercise set, you’ll practice using `for` loops, `while` loops, conditional logic, and comprehensions. These tasks will help you build fluency with the iteration patterns that show up frequently in data wrangling and automation tasks.
+3. What does `for column in monthly_data['Jan']:` give on each pass?
 
-You can run these exercises in your own Python editor or in the [companion notebook](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/iteration-statements.ipynb).
+   - [x] One column name
+   - [ ] One row of data
+   - [ ] One cell value
+   - [ ] One index label
 
-::: {.callout-tip}
-## 💡 Stuck or Unsure?
+   A loop over a DataFrame walks its column names. To work down rows, use column operations instead of a loop.
 
-Don’t hesitate to ask for help! Use **ChatGPT**, **GitHub Copilot**, or any other AI coding assistant to get guidance or debug your code. It's a great way to reinforce learning and explore alternate solutions.
+4. Which list does `[rows for rows in [3, 8, 1] if rows > 2]` give?
+
+   - [x] `[3, 8]`
+   - [ ] `[8]`
+   - [ ] `[True, True, False]`
+   - [ ] `[3, 8, 1]`
+
+   The `if` at the end keeps only the items that pass the test, and `rows` before `for` keeps each one as it is.
+
+5. A `while` loop's body never changes anything its condition tests. What happens?
+
+   - [x] It runs until you stop it
+   - [ ] It runs once and stops
+   - [ ] Python raises an error
+   - [ ] It never runs at all
+
+   Unless the condition is `False` from the start, it stays `True` forever. Press stop, then add the line that moves it toward `False`, or a cap on passes.
+
+6. Eleven monthly files each give a count of distinct accounts. Why not add them up for the year?
+
+   - [x] Accounts that repeat get counted twice
+   - [ ] The files have different column names
+   - [ ] A for loop can't add up numbers
+   - [ ] The months have different row counts
+
+   4,638 January accounts also shop in February. The sum, 541,511, overstates the true 475,413.
 :::
 
-::: {.callout collapse="true"}
-## 1. Filter Capitalized Names with a Comprehension
+## Practice
 
-Use the list of names below to write a **list comprehension** that returns only the values that start with a capital letter (i.e. a "title case" word).
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
 
-```python
-names = ['Steve Irwin', 'koala', 'kangaroo', 'Australia', 'Sydney', 'desert']
-```
+1. **Sum with a skip.** Use a `for` loop over `range(101)` to add up the numbers from 0 to 100. Skip the ones in `skip_these_numbers = [8, 29, 43, 68, 98]` with `continue`. (`if number in skip_these_numbers:` tests whether a number is in the list.) What's the total?
+2. **Fibonacci.** The Fibonacci sequence starts with 0 and 1. Each number after that is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, and so on. Start with `fibonacci = [0, 1]` and use a `for` loop to append numbers until the list holds the first 25. Print the last one.
+3. **Capitalized names.** Given `names = ['Steve Irwin', 'koala', 'kangaroo', 'Australia', 'Sydney', 'desert']`, write a list comprehension that keeps only the names whose first letter is a capital. The string method `.istitle()` gives `True` for those.
+4. **A random walk.** Import `random` and set `random.seed(1)`. Start `position = 0` and `steps = 0`. With a `while` loop, add `random.choice([-1, 1])` to `position` on each pass until `position` reaches 10 or -10, with a cap of 10,000 steps. Print `position` and `steps`.
+5. **Rows by month.** Load `'data/monthly_data/Month-04.csv'`, `'data/monthly_data/Month-05.csv'` and `'data/monthly_data/Month-06.csv'` into a dictionary keyed by `'Apr'`, `'May'` and `'Jun'` with a `for` loop over a dictionary of paths. Then use a dictionary comprehension to get each month's number of declined transactions (`Transaction_Status` is `'Declined'`).
 
-*Hint: Try using the `.istitle()` method.*
-
-Which names are included in the result?
-
-:::
-
-
-::: {.callout collapse="true"}
-## 2. Generate the Fibonacci Sequence
-
-The **Fibonacci Sequence** starts with the numbers 0 and 1, and each subsequent number is the sum of the two previous numbers. For example:
-`[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, ...]`
-
-Write a `for` loop that generates the **first 25 Fibonacci numbers** and stores them in a list.
-
-:::
-
-::: {.callout collapse="true"}
-## 3. Sum with Conditional Skip
-
-Write a `for` loop that computes the sum of all numbers from 0 through 100, **excluding** the numbers in the list below:
-
+::: {.notebook-only}
+::: {.answer}
 ```python
 skip_these_numbers = [8, 29, 43, 68, 98]
+total = 0
+for number in range(101):
+    if number in skip_these_numbers:
+        continue
+    total = total + number
+print(total)   # 4804: 5050 minus the 246 skipped
+```
+:::
+
+::: {.answer}
+```python
+fibonacci = [0, 1]
+for position in range(23):   # 2 numbers to start, 23 more makes 25
+    fibonacci.append(fibonacci[-1] + fibonacci[-2])
+print(len(fibonacci))   # 25
+print(fibonacci[-1])    # 46368
+```
+:::
+
+::: {.answer}
+```python
+names = ['Steve Irwin', 'koala', 'kangaroo', 'Australia', 'Sydney', 'desert']
+capitalized = [name for name in names if name.istitle()]
+print(capitalized)   # ['Steve Irwin', 'Australia', 'Sydney']
+```
+:::
+
+::: {.answer}
+```python
+import random
+
+random.seed(1)
+position = 0
+steps = 0
+while position != 10 and position != -10 and steps < 10000:
+    position = position + random.choice([-1, 1])
+    steps = steps + 1
+print('Position:', position)
+print('Steps:', steps)
 ```
 
-Use a `continue` statement to skip over those values. What is the resulting sum?
-
+Without the cap, a walk that wanders for a very long time would keep the cell running.
 :::
+
+::: {.answer}
+```python
+import pandas as pd
+
+files = {
+    'Apr': 'data/monthly_data/Month-04.csv',
+    'May': 'data/monthly_data/Month-05.csv',
+    'Jun': 'data/monthly_data/Month-06.csv',
+}
+quarter_data = {}
+for month, path in files.items():
+    quarter_data[month] = pd.read_csv(path)
+
+declined_by_month = {month: int((data['Transaction_Status'] == 'Declined').sum())
+                     for month, data in quarter_data.items()}
+print(declined_by_month)   # {'Apr': 5839, 'May': 6183, 'Jun': 6640}
+```
+
+`int()` turns pandas' count into a plain Python number, so the dictionary prints cleanly.
+:::
+:::
+
+Once your loops work, hand a longer one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: the first big month"}
+Ask your AI assistant for a loop that reads the monthly files in order, starting at `Month-01.csv`, and stops with `break` at the first month with more than 60,000 transactions. It should print each file name as it reads it, and the month and count it stopped at. Tell it the files live in `data/monthly_data/` (in Colab, give it the GitHub address the notebook uses). Run what it gives you, then check it:
+
+- [ ] It stops at July, with 64,268 transactions.
+- [ ] It prints exactly seven file names, `Month-01.csv` to `Month-07.csv`, so `break` really stopped the reading.
+- [ ] Changing the target to 90,000 stops it at November, with 94,315.
+- [ ] Changing the target to 100,000 reads all eleven files and says no month passed it, without an error.
+
+The last check is the one most likely to fail. Code that assumes some month will pass the target either prints nothing at all or crashes on a variable that was never set. Also watch for code that reads every file first and then searches: it gets the right month, but the second check shows it never stopped early.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+folder = 'data/monthly_data/'
+file_names = ['Month-01.csv', 'Month-02.csv', 'Month-03.csv', 'Month-04.csv',
+              'Month-05.csv', 'Month-06.csv', 'Month-07.csv', 'Month-08.csv',
+              'Month-09.csv', 'Month-10.csv', 'Month-11.csv']
+target = 60000
+
+found = False
+for file_name in file_names:
+    print('Reading', file_name)
+    month_data = pd.read_csv(folder + file_name)
+    if len(month_data) > target:
+        print('First month over the target:', month_data['Month'].iloc[0], len(month_data))
+        found = True
+        break
+
+if not found:
+    print('No month passed', target)
+```
+
+`found` starts as `False` and only turns `True` inside the `if`, so the last two lines can tell "stopped early" from "read everything".
+:::
+:::
+:::
+
+## What to avoid
+
+- *"Setting the total to zero inside the loop is fine, since it starts at zero anyway."* It starts at zero on every pass. The reset version above printed 53,259, March alone, instead of 152,174.
+- *"`break` and `continue` both skip the item that matches."* `continue` skips one pass; `break` ends the loop. With the same test, `continue` printed five months and `break` printed one.
+- *"Adding up counts from each file gives the total for all of them."* Only when nothing repeats across files. Distinct accounts did: the sum of monthly counts, 541,511, overstates the true 475,413.
+
+## Going deeper
+
+- **[Writing Your Own Functions](functions.qmd)**: the next lesson packages a loop's body as a named, reusable step, so the same check runs on any file.
+- **[Control Statements](control-statements.qmd)**: the `if` statements that `break` and `continue` sit inside.
+- **[Manipulating Data](manipulating-data.qmd)**: vectorized column operations, the faster alternative to looping over a DataFrame's rows.
+- **[Importing Data](importing-data.qmd)**: its AI challenge stacks the same monthly files into one DataFrame with `pd.concat()`.
+- **[Control flow and functions cheat sheet](../../resources/cheatsheets/control-flow-functions.qmd)**: loop, `break`, `continue` and comprehension syntax on one page.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
