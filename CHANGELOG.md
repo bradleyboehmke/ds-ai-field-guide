@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Stage 6 restructure: Functions Other People Can Use (new extension)
+
+- **New extension lesson of Writing Your Own Functions** (`paths/wrangling/reusable-functions.qmd`, `tier: extension`, `courses: []`), holding the material #48 moves out of the core functions lesson. It builds on `check_month(path, threshold=12)` in three topic sections: type hints, a NumPy docstring and `help()` (hints aren't checked, so `threshold=0.12` flags January at 11.8%), `raise ValueError` with a message that names the bad value, and `try`/`except FileNotFoundError` in a loop over the 11 monthly files with one mistyped path, so ten months are checked, the skipped path is reported, and Feb, Mar and Nov are still flagged. Why to name the error rather than use a bare `except:` closes the section.
+- **AI in practice** asks an assistant to make `check_month()` safe for a team. The recorded code is careful (column, status and month checks, a named-error loop), but its 0 to 100 range check lets a fraction, 0.12, through; the follow-up adds a check for thresholds between 0 and 1. Recordings are in `notes/wrangling/reusable-functions/`.
+- **Three SVG illustrations** (hints and a docstring, the threshold check, a loop that skips one missing file). No widget: the ideas have no input worth changing that the code cells don't already show.
+- **Word count:** 2,161, with no em dashes or banned-word flags. Refs #48.
+
 ## 2026-12-02: Stage 6 rewrite: Iteration Statements
 
 - **Rewritten to the style guide, in the author's voice.** Four topic sections: `for` loops (one pass per item, `range()`, the running-total accumulator and the reset-inside-the-loop bug, then what a loop can walk through: strings, dictionary keys, `.items()`, a DataFrame's column names), skipping and stopping with `continue` and `break`, list and dictionary comprehensions, and `while` loops (three heads in a row, infinite loops and a cap on passes). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Think About It callout, objectives list, three videos, `__iter__`/`next()` walkthrough, Summary and the five "Try it yourself" video exercises are gone; the `os.chdir("paths")` workaround and `glob` reads are replaced by `data/` paths that the notebook points at GitHub. Section anchors used by the control-flow cheat sheet are kept.
