@@ -12,10 +12,12 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/missing-explorer.js
   - widgets/missing-explorer.css
+  - widgets/column-explorer.js
+  - widgets/column-explorer.css
 ---
 
-::: {.callout-tip title="In short"}
-Manipulating data means reshaping a table's contents so it's ready to analyze: renaming columns, making new columns from old ones, recoding values, and dealing with missing ones. Column arithmetic such as `ames['saleprice'] / 1000` runs on every row at once, and `df['new'] = ...` stores the result as a column. Methods such as `.rename()`, `.replace()` and `.fillna()` hand back a new table, so you assign the result to keep it. The hard part is missing values: a `NaN` can mean "this house has no pool" or "nobody wrote it down", and only the data's documentation tells you which.
+::: {.callout-tip title="Objective"}
+By the end you can rename columns, create new columns from existing ones, and change the values in a column so the changes stick, while knowing which changes can quietly create missing values. You can also find the missing values in a real dataset and decide how to handle each one based on what it means: a gap that says "doesn't have one" or a value nobody recorded.
 :::
 
 ## Renaming columns
@@ -70,6 +72,14 @@ Leave out `columns=` and pandas assumes you mean the row labels, the index. No r
 ames.rename({'SalePrice': 'price'}).columns[-3:]
 ```
 
+Try the four combinations of `ames =` and `columns=` in the explorer below. Before you tick a box, predict what `ames.columns[-3:]` shows afterwards: `SalePrice` or `price`. Only one combination changes `ames`.
+
+```{=html}
+<link rel="stylesheet" href="widgets/column-explorer.css">
+<div class="column-explorer" data-mode="rename"></div>
+<script src="widgets/column-explorer.js"></script>
+```
+
 Renaming one at a time is fine for a few columns. To fix all 82, change the whole `.columns` list at once. The `.str` accessor applies a string method, like the ones in [Python Basics](python-basics.qmd), to every name:
 
 ```{python}
@@ -117,6 +127,12 @@ Arithmetic between two columns works row by row. Price per square foot of living
 ![](images/manipulating-data-vectorized.svg){fig-alt="Left: a column and a single number. ames['saleprice'] / 1000 divides every value by the same 1000: 215000 becomes 215.0, 105000 becomes 105.0, 172000 becomes 172.0. Right: two columns. ames['saleprice'] / ames['gr_liv_area'] pairs the values row by row: 215000 / 1656 is 129.83, 105000 / 896 is 117.19, 172000 / 1329 is 129.42."}
 
 pandas pairs the values by row label, not by position. In one DataFrame the labels always line up, so you can think of it as "same row".
+
+Build a line of your own in the explorer below, on the first six homes. Try a number after the operator, then a column. Before you look, predict the first home's value in the new column. Then try `* 1.5` and `* 2`, and watch the `dtype` line: which one gives decimals?
+
+```{=html}
+<div class="column-explorer" data-mode="arithmetic"></div>
+```
 
 To keep a result, assign it to a column name in brackets. A new name adds a column at the end:
 
@@ -196,6 +212,8 @@ ames['garage_type'].replace(garage_words).value_counts()
 
 `BuiltIn`, `Basment` and the others are untouched. `.map()` looks similar, and you'll see it in other people's code and in AI answers. The difference is what happens to a value the dictionary doesn't list: `.map()` turns it into a missing value.
 
+![](images/manipulating-data-replace-map.svg){fig-alt="The same dictionary, garage_words = {'Attchd': 'Attached', 'Detchd': 'Detached'}, used two ways on the garage_type values Attchd, Detchd, BuiltIn and NaN. With .replace(), Attchd and Detchd become Attached and Detached, and BuiltIn, which isn't in the dictionary, is kept as it is. With .map(), Attchd and Detchd become Attached and Detached too, but BuiltIn becomes NaN. NaN stays NaN in both."}
+
 ```{python}
 #| label: map-partial
 print('Missing before:', ames['garage_type'].isna().sum())
@@ -203,6 +221,12 @@ print('Missing after .map():', ames['garage_type'].map(garage_words).isna().sum(
 ```
 
 That's 417 missing, up from 157. `.map()` wiped out 260 garage types it had no entry for, with no warning. Use `.map()` only when your dictionary covers every value, and count missing values before and after.
+
+In the explorer below, tick which garage types go in `garage_words`. Both lines count with `.value_counts(dropna=False)`, which counts the `NaN`s too. Before each tick, predict how many missing values `.map()` leaves. Which setting makes the two methods agree?
+
+```{=html}
+<div class="column-explorer" data-mode="replace"></div>
+```
 
 Text has to match exactly here too, capitals and spaces included, as it did for filters in [Subsetting Data](subsetting-data.qmd#filtering-rows). Run `.unique()` on the column first and copy the values from what it prints.
 
@@ -311,27 +335,66 @@ homes6['lot_frontage'].fillna(0)   # houses 11 and 213, which had NaN
 
 ## Putting it together
 
-Let's prepare the full data for a question about price: add price per square foot, and fill the columns where `NaN` means "doesn't have one". The names are already clean:
+Say a real estate agency asks: **how much less do homes without a garage sell for?** Their sellers want to know whether a missing garage is worth mentioning in a listing's price. Answering it takes every skill in this lesson.
+
+Start from the raw file, the way you would on a new question. Clean the names, and rename `saleprice` to the shorter `price`:
 
 ```{python}
-#| label: together
-ames['price_per_sqft'] = ames['saleprice'] / ames['gr_liv_area']
-ames = ames.fillna({'pool_qc': 'No pool', 'garage_type': 'No garage'})
-ames['pool_qc'].value_counts()
+#| label: together-load
+ames = pd.read_csv('data/ames_raw.csv')
+ames.columns = ames.columns.str.lower().str.replace(' ', '_')
+ames = ames.rename(columns={'saleprice': 'price'})
 ```
 
-2,917 homes now say `'No pool'`. Check that against a column that measures the same thing another way, `pool_area`, the pool's size in square feet:
+Homes without a garage also tend to be smaller, so comparing total prices would mix up "no garage" with "fewer square feet". Price per square foot of living area puts every home on the same footing:
+
+```{python}
+#| label: together-ppsf
+ames['price_per_sqft'] = ames['price'] / ames['gr_liv_area']
+```
+
+Now the garages. `garage_type` holds codes, and the homes this question is about don't appear at all:
+
+```{python}
+#| label: together-garages-before
+ames['garage_type'].value_counts()
+```
+
+There's no "no garage" row. Those 157 homes are `NaN`, which `.value_counts()` leaves out, so any comparison built from this column would quietly skip them. The documentation says NA means "No Garage", so fill it with a label that says so, then spell out the codes the agency will read:
+
+```{python}
+#| label: together-garages-after
+garage_words = {'Attchd': 'Attached', 'Detchd': 'Detached', 'BuiltIn': 'Built-in'}
+ames['garage_type'] = ames['garage_type'].fillna('No garage').replace(garage_words)
+ames['garage_type'].value_counts()
+```
+
+Before trusting the new label, check it against a column that measures the same thing another way, `garage_area`, the garage's size in square feet:
 
 ```{python}
 #| label: together-check
-print('No pool label:', (ames['pool_qc'] == 'No pool').sum())
-print('Pool area of 0:', (ames['pool_area'] == 0).sum())
+print('No garage label:', (ames['garage_type'] == 'No garage').sum())
+print('Garage area of 0:', (ames['garage_area'] == 0).sum())
 ```
 
-The two counts agree, so the fill matches the data. Two independent columns telling the same story is a better check than the code running without an error. `lot_frontage` still has its 490 gaps, on purpose: they're unknown, and a later step can decide how to handle them.
+The counts agree, so the fill matches the data. Now filter each group, as in [Subsetting Data](subsetting-data.qmd), and average its price per square foot:
+
+```{python}
+#| label: together-answer
+no_garage = ames.loc[ames['garage_type'] == 'No garage', 'price_per_sqft'].mean()
+attached = ames.loc[ames['garage_type'] == 'Attached', 'price_per_sqft'].mean()
+
+print('No garage:', round(no_garage, 2))
+print('Attached garage:', round(attached, 2))
+print('Difference:', round(attached - no_garage, 2))
+```
+
+Homes without a garage sold for about $92 per square foot, against about $131 for homes with an attached garage: roughly $39 less per square foot, or 30%.
+
+That's the number the agency asked for, with one caveat to pass on. It describes the homes, not the garage alone. Homes without a garage are also older (a median build year of 1945, against 1990 for attached garages) and mostly in a few older neighborhoods such as Edwards and OldTown. So adding a garage wouldn't by itself add $39 a square foot. Say so when you report it.
 
 ::: {.notebook-only}
-**Try it:** do the same check for garages. Compare `(ames['garage_type'] == 'No garage').sum()` with `(ames['garage_area'] == 0).sum()`.
+**Try it:** compare detached garages with attached ones the same way. Is the gap bigger or smaller than for no garage?
 :::
 
 ## AI in practice

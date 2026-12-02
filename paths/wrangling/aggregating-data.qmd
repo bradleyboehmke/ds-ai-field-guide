@@ -12,10 +12,12 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/groupby-explorer.js
   - widgets/groupby-explorer.css
+  - widgets/summary-explorer.js
+  - widgets/summary-explorer.css
 ---
 
-::: {.callout-tip title="In short"}
-A summary, also called an **aggregation**, boils many rows down to one value: a total, an average, a count. Methods such as `.sum()`, `.mean()` and `.count()` summarize one column, and `.agg()` runs several summaries at once. `.groupby()` splits the rows into groups, such as one group per neighborhood, summarizes each group, and gives back one row per group. The catch is that a summary hides how many values went into it: a group of two looks just as solid as a group of two hundred, and blank cells are skipped without a word. Put a count next to every summary.
+::: {.callout-tip title="Objective"}
+By the end you can boil a column down to a single number, such as a total, an average or a count, get several of these at once, and compare groups in one table, such as the average sale price in each neighborhood. You'll also know how to tell when a summary rests on too few values or quietly skips blank cells, and to report how many values are behind each one.
 :::
 
 ## Summarizing a column
@@ -70,6 +72,16 @@ Notice that `.value_counts()` doesn't give one number. It gives one count per ne
 
 One more thing about `.count()`: it counts the values that aren't blank, not the rows. These eight houses have no blanks, so it says 8. In the [DataFrames AI challenge](dataframes.qmd#practice), `colleges['cases_2021'].count()` gave 1,611 for a column with 1,948 rows. When you need the number of rows, use `len(homes)`.
 
+Blanks change the other summaries too. Below is a real column with blanks in it: the 2021 cases at Hawaii's nine colleges, from the same colleges data (`hawaii = colleges[colleges['state'] == 'Hawaii']`). Two colleges are blank (`NaN`) and three reported 0. Pick a summary, and the cells it used light up, while the blanks it skipped are struck through. Before you click `.mean()`, predict: does it divide the total by 9, or by 7?
+
+```{=html}
+<link rel="stylesheet" href="widgets/summary-explorer.css">
+<div class="summary-explorer" data-mode="column"></div>
+<script src="widgets/summary-explorer.js"></script>
+```
+
+A 0 is a value, so every summary counts it. A blank isn't, so every summary except `.size` (the number of rows, blanks included) skips it. Hawaii's average of 13.0 is an average over the seven colleges that reported.
+
 ::: {.notebook-only}
 **Try it:** change one price in the dictionary to `1050000`, a house ten times dearer, and run both cells again. Which moves more, the average or the median?
 
@@ -108,7 +120,13 @@ Notice that `neighborhood` is missing: by default, `.describe()` only summarizes
 homes['price'].agg(['mean', 'median', 'max'])
 ```
 
-The result is a Series, labeled by the summary names. To summarize several columns, each in its own way, pass a dictionary: each key is a column, and each value is the list of summaries for that column.
+The result is a Series, labeled by the summary names. Tick a few summaries below to build the list for Hawaii's column, and watch one row appear for each. Before you tick `'size'` next to `'count'`, predict whether they'll agree.
+
+```{=html}
+<div class="summary-explorer" data-mode="agg"></div>
+```
+
+To summarize several columns, each in its own way, pass a dictionary: each key is a column, and each value is the list of summaries for that column.
 
 ```{python}
 #| label: agg-dict
@@ -119,6 +137,8 @@ homes.agg({
 ```
 
 Now you get a DataFrame: one column per column you named, one row per summary. A cell shows `NaN`, pandas' marker for a missing value, where you didn't ask for that summary of that column. That's expected, not an error.
+
+![](images/aggregating-data-agg-dict.svg){width="480" fig-alt="How homes.agg() with a dictionary builds its result. The dictionary asks for the mean and median of price and the min and max of sqft. The result is a table with one column per key, price and sqft, and one row per summary named anywhere: mean, median, min and max. price has 190800.0 and 193500.0 in its mean and median rows; sqft has 896.0 and 2110.0 in its min and max rows. The other four cells are NaN, because nobody asked for them."}
 
 ::: {.notebook-only}
 **Your turn:** use `.agg()` with a dictionary to get the smallest and largest number of bedrooms and the total and average sale price.
@@ -229,7 +249,9 @@ homes.groupby(['neighborhood', 'bedrooms'])['price'].mean().reset_index()
 
 ## Putting it together
 
-Eight houses are easy to check by eye. The real [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) has 2,930 sales, in 28 neighborhoods; its [entry on the Datasets page](../../resources/datasets.qmd#ames-housing) has a preview and a download link. Here's a question a home buyer might ask: which neighborhoods have the highest typical sale price? Use the median, since a few very expensive houses pull an average up, as you saw in [Deeper Dive on DataFrames](dataframes.qmd#putting-it-together).
+Say a real estate brokerage asks: **which neighborhood should our new agent specialize in?** An agent earns a share of each sale's price, so they want the neighborhood where the most money changes hands, and they want to know whether it comes from a few expensive homes or many cheaper ones. Answering it takes every skill in this lesson.
+
+The eight houses were for seeing how summaries work. The question needs every sale, so start from the raw file. The real [Ames Housing data](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_raw.csv) has 2,930 sales, from 2006 to July 2010; its [entry on the Datasets page](../../resources/datasets.qmd#ames-housing) has a preview and a download link.
 
 ```{python}
 #| label: ames-read
@@ -241,28 +263,69 @@ ames.shape
 This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'` and `'data/colleges.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
 :::
 
-Group the sales by neighborhood, and keep two numbers for each: the median price and how many sales it comes from.
+First, the whole market, summarized one column at a time. These three numbers are what the neighborhoods should add back up to later:
+
+```{python}
+#| label: ames-market
+print('Sales:', len(ames))
+print('Total dollars:', ames['SalePrice'].sum())
+print('Median price:', ames['SalePrice'].median())
+```
+
+Now the same summaries for each neighborhood, with named aggregation. `total` answers "where does the most money change hands", `median_price` answers "expensive or cheaper homes", and `sales` says how many sales each of the other two rests on:
 
 ```{python}
 #| label: ames-by-neighborhood
 by_neighborhood = ames.groupby('Neighborhood').agg(
-    median_price=('SalePrice', 'median'),
     sales=('SalePrice', 'size'),
+    median_price=('SalePrice', 'median'),
+    total=('SalePrice', 'sum'),
 )
-by_neighborhood.shape
 ```
 
-28 rows, one per neighborhood. To rank them, sort by the median, largest first. `.sort_values()` takes the column to sort by, and `ascending=False` puts the biggest at the top:
+Before ranking anything, check that the groups add back up to the whole market. Every sale should land in exactly one neighborhood:
 
 ```{python}
-#| label: ames-sorted
+#| label: ames-check
+print('Neighborhoods:', len(by_neighborhood))
+print('Sales:', by_neighborhood['sales'].sum())
+print('Total dollars:', by_neighborhood['total'].sum())
+```
+
+28 neighborhoods, and both sums match the whole market, so no sale was dropped or counted twice.
+
+The obvious first ranking is by price. `.sort_values()` takes the column to sort by, and `ascending=False` puts the biggest at the top:
+
+```{python}
+#| label: ames-by-median
 by_neighborhood.sort_values('median_price', ascending=False).head(6)
 ```
 
-StoneBr, NridgHt and NoRidge lead, each with dozens of sales or more. Now look at GrnHill, in fourth place. Its median comes from 2 sales. That's a fact about two houses, not about a neighborhood. Without the `sales` column, you'd have no way to tell.
+StoneBr has the highest median, but only 51 sales, about $16.5 million in all. And look at GrnHill, in fourth place: its median comes from 2 sales. That's a fact about two houses, not about a neighborhood, and without the `sales` column you'd have no way to tell. The priciest neighborhoods aren't where the most money changes hands, so rank by the total instead:
+
+```{python}
+#| label: ames-by-total
+by_neighborhood.sort_values('total', ascending=False).head(5)
+```
+
+NAmes leads, with about $64.3 million. It gets there on volume: 443 sales at a median of $140,000, 18th of the 28 by price. CollgCr and NridgHt come next, at about $53.9 and $53.5 million, and they get there differently: CollgCr with 267 sales at a median of $200,000, NridgHt with 166 at $317,750. The `sales` column is what tells the three stories apart.
+
+Is NAmes' lead steady, or one good year? Group by neighborhood and year, and look up the three leaders with `.loc`:
+
+```{python}
+#| label: ames-by-year
+by_year = ames.groupby(['Neighborhood', 'Yr Sold'])['SalePrice'].sum()
+by_year.loc[['NAmes', 'CollgCr', 'NridgHt']]
+```
+
+NAmes beats CollgCr in every year, and NridgHt in four of the five (2010 only runs to July). In 2009, NridgHt's sales came to about $14.8 million, against $13.6 million for NAmes.
+
+So the answer for the brokerage: point the new agent at North Ames (NAmes), where about $64.3 million of homes sold from 2006 to mid-2010, 12% of all the money spent on homes in Ames and more than in any other neighborhood. Report the count with it, because it changes what the job looks like: that money came from 443 sales at a median of $140,000, so expect a lot of modest sales. Northridge Heights (NridgHt) brought in nearly as much, about $53.5 million, from 166 sales, fewer than half as many.
+
+The caveat to pass on: the lead is narrow. NridgHt outsold NAmes in dollars in 2009, so the ranking can flip from one year to the next. If the brokerage already does well with expensive homes, NridgHt may be the better bet.
 
 ::: {.notebook-only}
-**Try it:** change `ascending=False` to `ascending=True`. Which neighborhood has the lowest median price, and how many sales is it based on?
+**Try it:** sort `by_neighborhood` by `sales` with `ascending=True`. Which neighborhoods have fewer than 10 sales, and would you trust their medians?
 :::
 
 ## AI in practice

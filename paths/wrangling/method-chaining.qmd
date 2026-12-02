@@ -9,10 +9,13 @@ extends:
   href: manipulating-data.qmd
 courses: [bana-7025]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/method-chaining.ipynb"
+resources:
+  - widgets/chain-stepper.js
+  - widgets/chain-stepper.css
 ---
 
-::: {.callout-tip title="In short"}
-Method chaining writes several DataFrame steps as one expression, one step per line, with no `ames = ames...` in between. It works because methods such as `.drop()` and `.fillna()` give back a new table, so you can call the next method straight on the result. `.assign()` adds columns inside a chain, and a short `lambda` function lets each step use the table as it is at that point. `.pipe()` lets you slip your own function into the chain, such as one that prints the table's size. The catch is that a chain hides the tables in between, and the order of its steps can change the answer, so check what each step passes on.
+::: {.callout-tip title="Objective"}
+By the end you can write a multi-step cleanup, such as renaming, adding columns, filtering and summarizing, as one readable sequence instead of a string of reassignments. You can also check what each step hands to the next, and spot when changing the order of the steps changes the answer.
 :::
 
 ```{python}
@@ -70,6 +73,16 @@ You've seen this shape before. The assistant's answer in [Summarizing Data](aggr
 
 Without the parentheses, Python ends the statement at the first line break and the next line, starting with a dot, is an error. The closing parenthesis goes on a line of its own, so adding a step at the end is one new line.
 
+Try the same chain below on eight homes from the file, called `homes`. Click a line to see the table it hands to the next one: what it removed stays in view, struck through. Before you click the `.dropna()` line, predict how many of the eight homes it keeps.
+
+```{=html}
+<link rel="stylesheet" href="widgets/chain-stepper.css">
+<div class="chain-stepper" data-chain="steps"></div>
+<script src="widgets/chain-stepper.js"></script>
+```
+
+Notice that `.rename()` changes no rows and no values, only a column's name, and that only the last table, at the closing parenthesis, is the one the chain gives back.
+
 ::: {.notebook-only}
 **Try it:** add a fifth line to the chain, `.head(3)`, just above the closing parenthesis. What does `ames.shape` show now?
 
@@ -125,6 +138,10 @@ homes = (
 )
 homes[['price', 'area', 'price_per_sqft']].head(3)
 ```
+
+Here are the two `.assign()` lines side by side. The difference is which table each one reaches:
+
+![](images/method-chaining-assign.svg){fig-alt="Two ways to write the same .assign() line in a chain that has just renamed Gr Liv Area to area. ames['price'] / ames['area'] looks up the table stored as ames before the chain, which has price and Gr Liv Area but no area, so it raises KeyError: 'area'. lambda d: d['price'] / d['area'] is handed the table at that step, which has price and area, so it works."}
 
 `d` is just a name for the incoming table, like the `x` in a math function; any name works, and you'll often see `df`. The same trick works in other steps:
 
@@ -213,6 +230,14 @@ The same 783 homes, but the share fell from 0.907 to 0.498. In the second chain,
 
 Both ran without an error, and only one answers the question. There's a quick sanity check here: about half of any group is above its own median, so a share near 0.5 means the median came from the filtered rows. Steps that work row by row, such as `price_per_sqft`, give the same values wherever they go. Steps that look at a whole column (a median, a mean, a total, a rank) are the ones to place with care.
 
+Try both orders on the eight homes. Each version drops the ID columns, then flags and filters in its own order. Click the `.assign()` line in each version, and predict the median it compares with before you click: of how many homes is it the median?
+
+```{=html}
+<div class="chain-stepper" data-chain="order" data-start="3"></div>
+```
+
+Four of the eight homes were built in 2000 or later, and both versions keep the same four. Flag first and three of them are above the median of all eight; filter first and two are: half of the four, just as the full file gave 0.498.
+
 ::: {.notebook-only}
 **Try it:** in `filter_first`, change `.median()` to `.mean()`. Is the share still close to one half?
 
@@ -255,6 +280,14 @@ ames = (
 ```
 
 `def` makes a named function: `peek` takes a table, prints its shape, and hands the same table back, so the chain carries on as if it weren't there. [Functions](functions.qmd) teaches `def`. The printout shows the filter kept 2,413 of 2,930 sales and the `.assign()` added one column. If the filter's line had said `0`, you'd know which line to fix.
+
+The stepper below shows that shape, rows and columns, under each table. This chain on the eight homes gives back an empty table. Click down its lines, as written, and find the line where the homes disappear. Then switch to the fixed version and see what changed in the code.
+
+```{=html}
+<div class="chain-stepper" data-chain="check" data-start="4"></div>
+```
+
+The stepper runs only these chains. To check a chain of your own, run it in the notebook with `.pipe(peek)`.
 
 **Compare with the step-by-step version.** When you turn working code into a chain, keep the old result and compare. `.equals()` gives `True` only if two tables have the same rows, columns and values:
 
@@ -302,30 +335,50 @@ homes = (
 
 ## Putting it together
 
-Chains shine when cleaning runs straight into a summary. Which neighborhoods have the highest typical price per square foot, on normal sales? Clean, filter, add the column, then group as in [Summarizing Data](aggregating-data.qmd), keeping a count next to each median and dropping neighborhoods with fewer than 20 sales:
+Say a buyer's agent asks: **which Ames neighborhoods give a client the most living space for the money?** Their client wants as much house as a modest budget will buy, and the agent wants a short list of neighborhoods to search first. Chains shine here, because the answer is cleaning that runs straight into a summary.
+
+Each line of the chain serves the question. Start from the raw file and clean the names. Keep only normal sales, since foreclosures and family sales aren't prices the client could expect to pay. Add price per square foot, so a big house and a small one are compared on the same footing. Then group as in [Summarizing Data](aggregating-data.qmd): the median price per square foot for each neighborhood, its median build year, which the client will want to know too, and a count of sales, so a neighborhood with two sales can't make the list by luck. Keep neighborhoods with 20 or more sales, and sort from cheapest up. Two `.pipe(peek)` lines check the rows as they go:
 
 ```{python}
 #| label: together
-by_neighborhood = (
+best_value = (
     pd.read_csv('data/ames_raw.csv')
     .rename(columns=lambda c: c.lower().replace(' ', '_'))
     .loc[lambda d: d['sale_condition'] == 'Normal']
+    .pipe(peek)
     .assign(price_per_sqft=lambda d: d['saleprice'] / d['gr_liv_area'])
     .groupby('neighborhood')
-    .agg(median_ppsf=('price_per_sqft', 'median'), sales=('price_per_sqft', 'size'))
+    .agg(
+        median_ppsf=('price_per_sqft', 'median'),
+        median_year_built=('year_built', 'median'),
+        sales=('price_per_sqft', 'size'),
+    )
     .loc[lambda d: d['sales'] >= 20]
-    .sort_values('median_ppsf', ascending=False)
+    .pipe(peek)
+    .sort_values('median_ppsf')
     .head(5)
 )
-by_neighborhood
+best_value
 ```
 
-Read it as a sentence: read, clean the names, keep normal sales, add price per square foot, group by neighborhood, take the median and the count, keep the groups with 20 or more sales, sort, top five. NridgHt leads at about $158 a square foot, on 100 sales.
+Check the peeks before reading the answer. The first shows the filter kept 2,413 normal sales, the same number as in Checking a chain. The second shows 23 neighborhoods left with 20 or more sales each, enough to trust a median.
 
-Notice the second `.loc[lambda d: ...]`. After `.agg()`, `d` is the summary table, one row per neighborhood, so `d['sales']` is the count column. Without that line, GrnHill would top the list on 2 sales, the same trap Summarizing Data showed.
+Notice the second `.loc[lambda d: ...]`. After `.agg()`, `d` is the summary table, one row per neighborhood, so `d['sales']` is the count column. Here it changes nothing in the top five, but it keeps a fluke out: Landmrk sold one home, at about $104 a square foot, and without the line it would rank eighth cheapest.
+
+For comparison, `ames`, from Checking a chain, holds the same normal sales with their price per square foot:
+
+```{python}
+#| label: together-compare
+print('Median price per sq ft, all normal sales:', round(ames['price_per_sqft'].median(), 2))
+print('Median build year, all normal sales:', ames['year_built'].median())
+```
+
+So the agent can tell the client: start with SWISU, MeadowV, IDOTRR, OldTown and BrDale. Homes there typically sold for $85 to $97 a square foot, against about $119 across Ames, so the same budget buys about 23% to 40% more space. SWISU is the cheapest, at about $85, on 40 sales.
+
+The caveat to pass on: a low price per square foot is partly what the homes are, not a bargain. In SWISU, IDOTRR and OldTown the typical home was built in the 1920s, against 1971 for Ames as a whole, so the client may be buying space that needs work. MeadowV and BrDale are newer, but their typical home is small, about 1,100 square feet against about 1,430 across Ames.
 
 ::: {.notebook-only}
-**Try it:** comment out the `.loc[lambda d: d['sales'] >= 20]` line by putting `#` at its start. Which neighborhood leads now, and on how many sales?
+**Try it:** comment out the `.loc[lambda d: d['sales'] >= 20]` line by putting `#` at its start, and change `.head(5)` to `.head(10)`. Which neighborhood joins the list on a single sale?
 :::
 
 ## AI in practice
