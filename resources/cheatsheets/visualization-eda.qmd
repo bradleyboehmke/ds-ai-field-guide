@@ -7,277 +7,224 @@ A quick-reference summary of the essential ideas from the [Visualization and EDA
 
 ---
 
-## Which Tool Should I Use? {.unnumbered}
+## [Pick the plot from the question](../../paths/wrangling/data-viz-pandas.qmd#charts-straight-from-a-dataframe) {.unnumbered}
 
-| Goal | Reach for |
-|------|-----------|
-| Quick exploration directly from a DataFrame | **Pandas** `.plot()` |
-| Statistical visualization — distributions, comparisons, relationships | **Seaborn** |
-| Full layout control, publication-quality output, annotations | **Matplotlib** |
-| Interactive charts — hover, zoom, pan for stakeholder exploration | **Bokeh** |
+> An **exploratory** plot is a quick one for you. An **explanatory** plot is the polished one you show someone else.
 
-The libraries build on each other: Pandas wraps Matplotlib; Seaborn wraps Matplotlib; the `ax` object returned by any of them accepts Matplotlib customization. Learning Matplotlib once pays dividends across the entire ecosystem.
+| Question | Plot | pandas call |
+|----------|------|-------------|
+| How are the values spread? | Histogram or box plot | `.plot.hist()`, `.plot.box()` |
+| How do groups compare? | Horizontal bar plot | `.plot.barh()` |
+| How does it change over time? | Line plot | `.plot.line()` |
+| Do two numbers move together? | Scatter plot | `.plot.scatter(x=, y=)` |
 
----
-
-## [Pandas `.plot()`](../../paths/wrangling/data-viz-pandas.qmd) {.unnumbered}
-
-> **`.plot()`** is a DataFrame method that delegates to Matplotlib. It is the fastest path from a DataFrame to a chart.
+Every Series and DataFrame has a `.plot` attribute. The examples use the Complete Journey grocery data:
 
 ```python
 import pandas as pd
 import matplotlib.pyplot as plt
-
-# Common plot types
-df['col'].plot(kind='hist', bins=30)
-df['col'].plot(kind='box')
-df.plot(kind='bar',  x='category', y='value')
-df.plot(kind='barh', x='category', y='value')   # horizontal bars
-df.plot(kind='scatter', x='col_a', y='col_b')
-df.plot(kind='line')                              # default for numeric index
-
-# Key shared parameters
-df.plot(kind='bar', figsize=(10, 5), title='My Chart',
-        xlabel='X Label', ylabel='Y Label', legend=True)
-
-# Access the underlying Axes object to apply Matplotlib customization
-ax = df.plot(kind='bar', figsize=(10, 5))
-ax.set_title('Refined Title', fontsize=14)
-```
-
----
-
-## [Seaborn](../../paths/wrangling/advanced-data-viz.qmd#seaborn) {.unnumbered}
-
-> **Seaborn** is a statistical visualization library built on Matplotlib. It works natively with DataFrames and adds distribution analysis, group comparison, and relational plots with minimal code.
-
-```python
 import seaborn as sns
+from completejourney_py import get_data
 
-# Distribution — histogram with optional KDE overlay
-sns.histplot(df['col'], bins=40, kde=True)
-sns.histplot(df['col'], bins=40, kde=True, ax=ax)  # pass an Axes object
-
-# Group comparison — box or violin
-sns.boxplot(data=df, x='category', y='numeric_col', order=['A', 'B', 'C'])
-sns.violinplot(data=df, x='category', y='numeric_col')
-
-# Relational — scatter with a third dimension as color
-sns.scatterplot(data=df, x='col_a', y='col_b',
-                hue='group',
-                palette={'Group 1': '#e63946', 'Group 2': '#457b9d'},
-                s=80)
-
-# Heatmap — requires a pivot table as input
-pivot = df.pivot_table(index='row_var', columns='col_var', values='metric', aggfunc='sum')
-sns.heatmap(pivot, cmap='YlOrRd', annot=True, fmt='.0f',
-            cbar_kws={'label': 'Metric'})
-```
-
-| Function | Use when |
-|----------|----------|
-| `histplot` | Understanding the distribution of one numeric variable |
-| `boxplot` / `violinplot` | Comparing a numeric variable across categories |
-| `scatterplot` | Showing the relationship between two numeric variables, optionally colored by a third |
-| `heatmap` | Visualizing a matrix of values across two categorical dimensions |
-
-::: {.callout-tip}
-The `hue` parameter is Seaborn's built-in mechanism for adding a third dimension to almost any plot type — it maps a column to color without any extra code.
-:::
-
----
-
-## [Matplotlib](../../paths/wrangling/advanced-data-viz.qmd#matplotlib) {.unnumbered}
-
-> **Matplotlib** is the foundation of Python visualization. Every other library is built on it. Use it when you need full control over figure layout, annotations, tick formatting, and multi-panel composition.
-
-**The standard starting pattern:**
-
-```python
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mtick
-
-fig, ax = plt.subplots(figsize=(width, height))
-# ... build the plot on ax ...
-plt.tight_layout()
-```
-
-**Multi-panel layout:**
-
-```python
-fig, axes = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
-axes[0].bar(x, y, color='steelblue')   # left panel
-axes[1].hist(values, bins=40)           # right panel
-fig.suptitle('Shared Title', fontsize=14, fontweight='bold');
-```
-
-**Common `ax.*` methods:**
-
-| Method | What it does |
-|--------|-------------|
-| `ax.plot(x, y)` | Line chart |
-| `ax.bar(x, y)` / `ax.barh(x, y)` | Vertical / horizontal bar chart |
-| `ax.scatter(x, y)` | Scatter plot |
-| `ax.hist(values, bins=n)` | Histogram |
-| `ax.set_title('text')` | Chart title |
-| `ax.set_xlabel('text')` | x-axis label |
-| `ax.set_ylabel('text')` | y-axis label |
-| `ax.set_xlim(lo, hi)` / `ax.set_ylim(lo, hi)` | Axis limits |
-| `ax.set_xscale('log')` | Log scale axis |
-| `ax.grid(linestyle='dashed', alpha=0.4)` | Grid lines |
-| `ax.annotate('text', xy=..., xytext=..., arrowprops=...)` | Arrow + label annotation |
-
-**Tick formatting:**
-
-```python
-import matplotlib.ticker as mtick
-
-ax.yaxis.set_major_formatter(mtick.StrMethodFormatter('${x:,.0f}'))  # dollar format
-ax.yaxis.set_major_formatter(mtick.PercentFormatter())                # percent format
-plt.xticks(rotation=45, ha='right')                                   # rotate labels
-```
-
-**Built-in styles:**
-
-```python
-plt.style.use('fivethirtyeight')   # apply a style
-# ... build chart ...
-plt.style.use('default')           # always reset after to avoid side effects
-
-print(plt.style.available)         # list all available styles
+cj_data = get_data()
+transactions = cj_data['transactions']
+demographics = cj_data['demographics']
 ```
 
 ---
 
-## [Bokeh](../../paths/wrangling/advanced-data-viz.qmd#bokeh) {.unnumbered}
+## [How values are spread](../../paths/wrangling/data-viz-pandas.qmd#how-values-are-spread) {.unnumbered}
 
-> **Bokeh** produces interactive charts that run in a web browser — users can zoom, pan, hover for details, and filter. Use it when your audience needs to explore the data themselves.
+> A **histogram** splits the range into equal-width **bins** and draws one bar per bin. Data is **skewed** when a long tail of rare big values stretches out to one side.
 
-**Setup:**
+```python
+# One tall bar? Drop $0 rows, add bins, use a log scale
+(
+    transactions.loc[transactions['sales_value'] > 0, 'sales_value']
+    .plot.hist(bins=50, log=True, title='Price paid per product')
+);
+
+basket_spend = transactions.groupby('basket_id')['sales_value'].sum()
+basket_spend.describe()            # median $17.50, mean $29.49: skewed
+basket_spend.plot.box(vert=False);  # box = middle half, line = median
+```
+
+A `;` at the end of a plotting line hides pandas' text about the plot object.
+
+---
+
+## [Comparing groups](../../paths/wrangling/data-viz-pandas.qmd#comparing-groups) {.unnumbered}
+
+`.plot.barh()` draws the first row at the bottom, so `.sort_values()` smallest first. A total grows with the size of the group. [Divide by the group's size](../../paths/wrangling/data-viz-pandas.qmd#putting-it-together) before you name the biggest spender:
+
+```python
+with_age = transactions.merge(demographics, on='household_id')
+spend_by_age = with_age.groupby('age')['sales_value'].sum()
+households_by_age = demographics['age'].value_counts()
+spend_per_household = spend_by_age / households_by_age   # 35-44 leads, not 45-54
+spend_per_household.plot.bar(rot=0, ylabel='sales ($)');
+```
+
+---
+
+## [Change over time](../../paths/wrangling/data-viz-pandas.qmd#change-over-time) {.unnumbered}
+
+> To **resample** is to sort time-stamped rows into one bucket per period and summarize each bucket.
+
+```python
+sales = transactions.set_index('transaction_timestamp')['sales_value']
+daily_sales = sales.resample('D').sum()    # 'h' hour, 'D' day, 'W' week, 'MS' month start
+daily_sales.plot.line(figsize=(10, 4), title='Sales per day');
+daily_sales.loc['2017-12-25']              # 0.0: stores closed, but the day still gets a bucket
+```
+
+Check that the first and last buckets cover a full period.
+
+---
+
+## [Two numbers together](../../paths/wrangling/data-viz-pandas.qmd#two-numbers-together) {.unnumbered}
+
+Decide what one dot should be, then build a table with one row per dot:
+
+```python
+per_household = transactions.groupby('household_id').agg(
+    trips=('basket_id', 'nunique'),
+    spend=('sales_value', 'sum'),
+)
+per_household.plot.scatter(x='trips', y='spend', alpha=0.3);   # alpha: see-through dots
+```
+
+---
+
+## [Picking a library](../../paths/wrangling/advanced-data-viz.qmd#picking-a-library) {.unnumbered}
+
+| Library | Buys you |
+|---------|----------|
+| **seaborn** | Statistical plots in one call, less control |
+| **Matplotlib** | Control over every part, more code |
+| **Bokeh** | Hover, zoom and pan in a browser |
+
+pandas and seaborn both draw with Matplotlib, so `ax` methods work on their plots too.
+
+---
+
+## [Seaborn](../../paths/wrangling/advanced-data-viz.qmd#seaborn-statistical-charts-in-one-call) {.unnumbered}
+
+> You hand **seaborn** the rows and name a column for each part of the plot. `hue=` splits each group by a third column, in color.
+
+```python
+households = (                                # one row per household with demographics: 801
+    transactions
+    .groupby('household_id', as_index=False)
+    .agg(spend=('sales_value', 'sum'), trips=('basket_id', 'nunique'))
+    .merge(demographics, on='household_id')
+)
+
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.barplot(data=households, x='household_size', y='spend', hue='marital_status',
+            order=['1', '2', '3', '4', '5+'], errorbar=None, ax=ax);
+```
+
+- **`sns.barplot()` averages each group** and adds a 95% **confidence interval** whisker, where the true average probably sits.
+
+---
+
+## [Matplotlib: figure and axes](../../paths/wrangling/advanced-data-viz.qmd#matplotlib-figure-and-axes) {.unnumbered}
+
+> The **figure** is the whole canvas. An **axes** is one plot on it, with its own title, labels and ticks.
+
+```python
+monthly = sales.resample('MS').sum().loc[:'2017-12']   # drop the partial January 2018
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(monthly.index.strftime('%b'), monthly)
+ax.set_title('Sales per month, 2017')
+ax.yaxis.set_major_formatter('${x:,.0f}')            # dollars, commas, no decimals
+```
+
+Pass `ax=` to draw pandas or seaborn on an axes. `plt.style.context()` styles only the plots inside its `with` block.
+
+---
+
+## [Bokeh](../../paths/wrangling/advanced-data-viz.qmd#bokeh-charts-readers-can-explore) {.unnumbered}
+
+> A **Bokeh** plot is a small web page. A **ColumnDataSource** wraps your DataFrame, and hover reads its columns with `@`.
 
 ```python
 from bokeh.plotting import figure, show
-from bokeh.models import HoverTool, ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.io import output_notebook
 
-output_notebook()   # render inline in Jupyter
-```
+output_notebook()   # show plots in the notebook
 
-**Core pattern — figure → glyph → show:**
-
-```python
-source = ColumnDataSource(df)   # wraps a DataFrame for Bokeh
-
-p = figure(title='Chart Title', width=700, height=400,
-           tools='pan,wheel_zoom,box_zoom,reset,save')
-
-p.line('x_col', 'y_col', source=source, line_width=2, color='steelblue')
-# or: p.scatter(), p.circle(), p.rect(), p.vbar()
-
+source = ColumnDataSource(households)
+p = figure(title='Trips and spend')
+p.scatter(x='trips', y='spend', source=source, alpha=0.5)
+p.add_tools(HoverTool(tooltips=[('Household', '@household_id'), ('Spend', '@spend{$0,0}')]))
 show(p)
 ```
 
-**HoverTool:**
-
-```python
-hover = HoverTool(tooltips=[
-    ('Label', '@column_name'),           # string column
-    ('Value', '@numeric_col{$0,0.00}'),  # dollar formatted
-    ('Date',  '@date_col{%F}'),          # date formatted
-], formatters={'@date_col': 'datetime'})
-p.add_tools(hover)
-```
-
-**Color encoding:**
-
-```python
-from bokeh.transform import factor_cmap
-from bokeh.palettes import Category10
-
-tiers = df['group'].unique().tolist()
-p.scatter('x', 'y', source=source,
-          color=factor_cmap('group', palette=Category10[3][:2], factors=tiers),
-          legend_field='group')
-```
-
-**Color mapper (continuous → color):**
-
-```python
-from bokeh.models import LinearColorMapper, ColorBar
-from bokeh.transform import transform
-from bokeh.palettes import YlOrRd9
-
-mapper = LinearColorMapper(palette=YlOrRd9[::-1],
-                           low=df['value'].min(),
-                           high=df['value'].max())
-p.rect(x='x_col', y='y_col', width=1, height=1, source=source,
-       fill_color=transform('value', mapper), line_color=None)
-color_bar = ColorBar(color_mapper=mapper, title='Value')
-p.add_layout(color_bar, 'right')
-```
-
-**Log axes:**
-
-```python
-p = figure(x_axis_type='log', y_axis_type='log', ...)
-```
+Use Bokeh for readers who'll explore, and Matplotlib for a printed report.
 
 ---
 
-## [EDA Workflow](../../paths/wrangling/exploratory-data-analysis.qmd) {.unnumbered}
+## [EDA: the question-first loop](../../paths/wrangling/exploratory-data-analysis.qmd#start-with-a-question) {.unnumbered}
 
-> **Exploratory Data Analysis (EDA)** is a systematic process for understanding a dataset before drawing conclusions. It is driven by questions, not random plotting.
+> **Exploratory data analysis (EDA)** is getting to know a dataset before you draw conclusions. It starts with a question.
 
-**The four-step framework:**
+A good EDA question names a **unit** (the household), a **measure** (spend) and a **decision** (who gets the offer). Then work the loop:
 
-1. **Start with a question** — specific enough to focus the analysis, open enough to allow discovery
-2. **Understand the structure first** — `.shape`, `.info()`, `.describe()`, `.isnull().sum()`
-3. **Explore distributions before relationships** — univariate before bivariate
-4. **Let the data surprise you** — follow unexpected findings; they are often the real insight
-
-**Common EDA patterns:**
+1. **[Ask a question.](../../paths/wrangling/exploratory-data-analysis.qmd#start-with-a-question)**
+2. **[Check the data.](../../paths/wrangling/exploratory-data-analysis.qmd#check-the-data-before-you-chart-it)**
+3. **[Build the table at the level of the question.](../../paths/wrangling/exploratory-data-analysis.qmd#build-the-table-at-the-level-of-the-question)** A table's **grain** is what one row stands for.
+4. **[Look at one variable at a time.](../../paths/wrangling/exploratory-data-analysis.qmd#look-at-one-variable-at-a-time)**
+5. **[Compare groups, and count them.](../../paths/wrangling/exploratory-data-analysis.qmd#compare-groups-and-count-them)**
+6. **[Ask who's missing.](../../paths/wrangling/exploratory-data-analysis.qmd#ask-whos-missing)**
+7. **[Write the findings](../../paths/wrangling/exploratory-data-analysis.qmd#putting-it-together)**, then loop back with the new questions.
 
 ```python
-# 1. Orient to the data
-df.shape          # (rows, columns)
-df.info()         # dtypes and null counts
-df.describe()     # summary stats for numeric columns
-df.isnull().sum() # missing value counts per column
+# 2. Check the data
+transactions[['quantity', 'sales_value']].describe()   # quantity max 89,638: gasoline
 
-# 2. Define the unit of analysis
-trips = (
-    transactions
-    .groupby(['household_id', 'basket_id'], as_index=False)
-    .agg(spend=('sales_value', 'sum'), items=('quantity', 'sum'))
-)
+# 3. One row per household, then check nothing went missing
+trips = (transactions.groupby(['household_id', 'basket_id'], as_index=False)
+         .agg(spend=('sales_value', 'sum')))
+households = (trips.groupby('household_id', as_index=False)
+              .agg(trips=('basket_id', 'count'), spend=('spend', 'sum')))
+round(households['spend'].sum(), 2) == round(transactions['sales_value'].sum(), 2)   # True
 
-# 3. Compute inter-event gaps
-df_sorted = df.sort_values(['id_col', 'date_col'])
-df_sorted['days_since_last'] = (
-    df_sorted.groupby('id_col')['date_col'].diff().dt.days
-)
+# 4. One variable: mean $1,861, median $1,210, so skewed
+households['spend'].describe()
 
-# 4. Classify into segments
-def classify(x):
-    if x <= 7:   return 'Frequent'
-    elif x <= 30: return 'Occasional'
-    else:         return 'Rare'
+# 5. Compare groups, with the count beside every average
+households['shopper_type'] = pd.cut(households['trips'], bins=[0, 11, 51, 103, households['trips'].max()],
+                                    labels=['less than monthly', 'monthly', 'weekly', 'twice a week or more'])
+profiles = households.merge(demographics, on='household_id')   # 801 households
+profiles.groupby('age')['spend'].agg(['size', 'mean'])
 
-df['segment'] = df['metric'].apply(classify)
-
-# 5. Normalize within groups for fair comparison
-df['pct'] = df.groupby('group')['count'].transform(lambda x: x / x.sum() * 100)
+# 6. Who's missing? Share of each group that has demographics
+households['has_demographics'] = households['household_id'].isin(demographics['household_id'])
+households.groupby('shopper_type', observed=True)['has_demographics'].agg(['size', 'sum', 'mean'])
 ```
+
+Write up the **Question**, **Data**, **Findings**, **Caveats** and **Next questions**.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | Fix |
-|---------|-----|
-| Forgot `plt.tight_layout()` → panels overlap | Add `plt.tight_layout()` or use `constrained_layout=True` in `plt.subplots()` |
-| `fig.suptitle()` prints text output in notebook | Add a trailing semicolon: `fig.suptitle('...');` |
-| `plt.style.use()` affects all subsequent plots | Always reset: `plt.style.use('default')` after a styled block |
-| Bokeh `wheel_zoom` captured by browser scroll | Add `box_zoom` to tools: `tools='pan,wheel_zoom,box_zoom,reset'` |
-| Seaborn `heatmap` missing categories | Use `.reindex(columns=order, fill_value=0)` instead of `[order]` column selection |
-| Hard y-axis limit hides all variation | Try log scale (`ax.set_yscale('log')`) or clip to a percentile before plotting |
+| Mistake | Why it happens | Fix |
+|---------|----------------|-----|
+| Trusting the default histogram | One $840 row stretched the bins | Add bins, or `log=True` |
+| Calling the biggest total the biggest spender | Totals grow with group size | Divide by households |
+| Reading a trend from a drop at the end | The last bucket was four hours | Check for a full period |
+| Thinking `resample()` skips empty days | Every period gets a bucket | Expect 0 on days like Christmas |
+| Reading a seaborn bar as a total | `sns.barplot()` averages | Say which the bars show |
+| Trusting a polished bar | The 200-249K dip was five households | Show the count |
+| Expecting `plt.style.use()` to change one plot | It changes every later plot | `plt.style.context()` |
+| Assuming timestamps are local time | The data doesn't say | Say which you assumed |
+| Making lots of plots to see what turns up | No question to answer | Start with a question |
+| Assuming code that ran built the right table | Rows can drop quietly | Check the totals match |
+| Treating the mean as the typical household | Skewed data pulls the mean up | Report the median too |
+| Ignoring a group's size | Small groups swing | Show the count |
+| Assuming households with demographics stand for everyone | None of the 345 light shoppers have them | Compare who's in with who isn't |

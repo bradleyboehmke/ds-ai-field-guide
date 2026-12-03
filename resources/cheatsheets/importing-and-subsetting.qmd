@@ -7,213 +7,239 @@ A quick-reference summary of the essential ideas from the [DataFrames and import
 
 ---
 
-## [Reading Tabular Data](../../paths/wrangling/importing-data.qmd#from-a-file-to-a-dataframe) {.unnumbered}
+## [From a file to a DataFrame](../../paths/wrangling/importing-data.qmd#from-a-file-to-a-dataframe) {.unnumbered}
 
-Pandas provides `read_*()` functions that import data directly into a DataFrame.
+> Reading a file copies it from disk into **memory** as a **DataFrame**, a table with named columns and numbered rows.
 
 ```python
 import pandas as pd
 
-# From a URL
-df = pd.read_csv('https://example.com/data.csv')
-
-# From a local file (relative path)
-df = pd.read_csv('../data/my_file.csv')
-
-# From an Excel workbook
-df = pd.read_excel('../data/my_file.xlsx', sheet_name='Sheet1')
+planes = pd.read_csv('data/planes.csv')
+planes.head()    # first five rows; empty values show as NaN
 ```
 
-| Format | Function |
-|--------|----------|
-| CSV / TSV | `pd.read_csv()` |
-| Excel `.xlsx` | `pd.read_excel()` |
-| JSON | `pd.read_json()` |
-| Pickle | `pd.read_pickle()` |
-| SQL database | `pd.read_sql()` |
+Changing the DataFrame leaves the file alone. Restart the session and it's gone.
 
 ---
 
-## [File Paths](../../paths/wrangling/importing-data.qmd#file-paths) {.unnumbered}
+## [File paths](../../paths/wrangling/importing-data.qmd#file-paths) {.unnumbered}
 
-> An **absolute path** gives the full location from the filesystem root. A **relative path** gives the location relative to your current working directory.
+> An **absolute path** starts from the top of the disk (`/content/planes.csv`). A **relative path** starts from your **working directory**, the folder Python is working in right now.
 
 ```python
-# Absolute — works from anywhere
-df = pd.read_csv('/Users/jane/project/data/file.csv')
-
-# Relative — works when your project layout matches
-df = pd.read_csv('data/file.csv')       # data/ is inside current dir
-df = pd.read_csv('../data/file.csv')    # go up one level, then into data/
-
-# Check where you are
 import os
-os.getcwd()
+
+os.getcwd()    # prints your working directory
 ```
 
-::: {.callout-tip}
-Use relative paths — they work on any machine when you share a project folder. Use `..` to navigate up one directory level.
-:::
+Jupyter and VS Code start in the notebook's folder. Colab starts in `/content`. `..` means "go up one folder first". A wrong path raises `FileNotFoundError`. In Colab, an uploaded file disappears with the session.
 
 ---
 
-## [Inspecting a DataFrame](../../paths/wrangling/importing-data.qmd#a-first-look-at-a-dataframe) {.unnumbered}
-
-Always run these after loading data to understand its shape, types, and completeness before analysis.
-
-| Task | Code | Notes |
-|------|------|-------|
-| Dimensions | `df.shape` | Returns `(rows, cols)` |
-| First N rows | `df.head(N)` | Default N = 5 |
-| Last N rows | `df.tail(N)` | Default N = 5 |
-| Column names | `df.columns` | Returns an Index object |
-| Data types | `df.dtypes` | One dtype per column |
-| Types + null counts | `df.info()` | Prints a full summary |
-| Numeric statistics | `df.describe()` | Count, mean, std, quartiles |
-
----
-
-## [Attributes vs Methods](../../paths/wrangling/importing-data.qmd#a-first-look-at-a-dataframe) {.unnumbered}
-
-> An **attribute** is a stored property — read with dot notation, no parentheses. A **method** is a function attached to an object — always requires parentheses.
-
-| Attributes (no `()`) | Methods (with `()`) |
-|----------------------|---------------------|
-| `df.shape` | `df.head()` |
-| `df.columns` | `df.tail(3)` |
-| `df.dtypes` | `df.info()` |
-| `df.index` | `df.describe()` |
-
-::: {.callout-tip}
-**Memory trick:** Methods = Actions = Parentheses. If it *does* something, it needs `()`.
-:::
-
----
-
-## [DataFrames and Series](../../paths/wrangling/dataframes.qmd#whats-inside-a-dataframe) {.unnumbered}
-
-> A **DataFrame** is a 2-dimensional labeled table (like a spreadsheet). A **Series** is a 1-dimensional labeled array — essentially a single column of a DataFrame.
+## [Reading from a URL](../../paths/wrangling/importing-data.qmd#reading-from-a-url) {.unnumbered}
 
 ```python
-# Single brackets → Series (1D)
-col = df['price']
-type(col)       # pandas.core.series.Series
-col.shape       # (n,)
-
-# Double brackets → DataFrame (2D)
-col_df = df[['price']]
-type(col_df)    # pandas.core.frame.DataFrame
-col_df.shape    # (n, 1)
-
-# Multiple columns → DataFrame
-subset = df[['price', 'quantity', 'category']]
+url = 'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/planes.csv'
+planes_online = pd.read_csv(url)
+planes_online.shape  # (3322, 9)
 ```
 
-::: {.callout-tip}
-Use `[[double brackets]]` when you need to keep DataFrame methods available for the next operation.
-:::
+A `github.com/.../blob/...` address is a web page, so pandas raises a `ParserError`. Click **Raw** on GitHub for the file itself.
 
 ---
 
-## [DataFrame Indexes](../../paths/wrangling/dataframes.qmd#the-index) {.unnumbered}
-
-> The **index** is the row-label system of a DataFrame or Series. By default it is a `RangeIndex` (0, 1, 2, …), but any column with unique values can be promoted to the index for faster label-based lookups.
+## [A first look at a DataFrame](../../paths/wrangling/importing-data.qmd#a-first-look-at-a-dataframe) {.unnumbered}
 
 ```python
-# View the current index
-df.index                         # RangeIndex(start=0, stop=N, step=1)
-
-# Set a column as the index
-df = df.set_index('product_id')
-
-# Look up a row by label with .loc
-df.loc['P001']
-
-# Reset back to integer index (moves old index back to a column)
-df = df.reset_index()
+planes.shape  # (3322, 9)
+planes.columns     # column names
+planes.info()      # each column's non-missing count and dtype
 ```
 
-::: {.callout-warning}
-Pandas allows duplicate index values, but this causes ambiguous `.loc[]` lookups. Always use a column with unique values as your index.
-:::
+- **Attribute.** A stored value, no parentheses: `planes.shape`. Adding them raises `TypeError`.
+- **Method.** A function that needs parentheses to run: `planes.head()`.
 
 ---
 
-## [Selecting Columns](../../paths/wrangling/subsetting-data.qmd#selecting-columns) {.unnumbered}
+## [Checking what pandas guessed](../../paths/wrangling/importing-data.qmd#checking-what-pandas-guessed) {.unnumbered}
 
-Column selection is called **selecting** — analogous to `SELECT` in SQL.
+> A CSV is only characters, so pandas guesses each column's **dtype** (data type). One odd value can change the guess for a whole column.
 
 ```python
-# One column → Series
-prices = df['sales_value']
+planes.dtypes    # year is float64: 70 planes have no year, and NaN is a float
 
-# One column → DataFrame (keeps 2D structure)
-prices_df = df[['sales_value']]
+ames = pd.read_csv('data/ames_raw.csv')
+ames['PID'].iloc[0]  # 526301100
+ames = pd.read_csv('data/ames_raw.csv', dtype={'PID': str})
+ames['PID'].iloc[0]  # '0526301100'
+```
 
-# Multiple columns → DataFrame
-subset = df[['household_id', 'product_id', 'sales_value']]
+Common dtypes: `int64`, `float64` (decimals, or numbers with missing values), `object` (text, usually) and `bool`.
+
+**Read IDs as text.** Read IDs and ZIP codes with `dtype=str` to keep leading zeros.
+
+---
+
+## [Excel and other formats](../../paths/wrangling/importing-data.qmd#excel-and-other-formats) {.unnumbered}
+
+```python
+workbook = pd.ExcelFile('data/products.xlsx')
+workbook.sheet_names  # ['metadata', 'products data', 'grocery list']
+
+pd.read_excel('data/products.xlsx').shape  # (0, 0)
+products = pd.read_excel('data/products.xlsx', sheet_name='products data')
+products.shape  # (151141, 5)
+```
+
+`read_excel()` reads the first sheet unless you pass `sheet_name=`, a name or a position from 0. Here the first sheet is empty, and nothing warns you.
+
+---
+
+## [What's inside a DataFrame](../../paths/wrangling/dataframes.qmd#whats-inside-a-dataframe) {.unnumbered}
+
+```python
+homes = pd.DataFrame({
+    'pid': ['0526301100', '0526350040', '0526351010', '0526353030', '0527105010', '0527105030'],
+    'neighborhood': ['NAmes', 'NAmes', 'NAmes', 'NAmes', 'Gilbert', 'Gilbert'],
+    'year_built': [1960, 1961, 1958, 1968, 1997, 1998],
+    'sqft': [1656, 896, 1329, 2110, 1629, 1604],
+    'price': [215000, 105000, 172000, 244000, 189900, 195500],
+})
+homes.shape  # (6, 5)
+homes.index    # RangeIndex(start=0, stop=6, step=1)
+```
+
+Each key becomes a column and each row is one house. The **index** labels the rows, from 0 by default.
+
+---
+
+## [Columns are Series](../../paths/wrangling/dataframes.qmd#columns-are-series) {.unnumbered}
+
+> A **Series** is one run of values, each with a label. A column is a Series that keeps the DataFrame's index.
+
+```python
+homes['price']           # labels 0 to 5, then Name: price, dtype: int64
+homes['price'].shape  # (6,)
 ```
 
 ---
 
-## [Filtering Rows](../../paths/wrangling/subsetting-data.qmd#filtering-rows) {.unnumbered}
+## [The index](../../paths/wrangling/dataframes.qmd#the-index) {.unnumbered}
 
-Row filtering uses a **boolean condition** — a True/False value for every row. Rows where the condition is `True` are kept.
+> An index label is a name for the row, not its position. `homes.loc[1]` means the row named 1, like a jersey number.
 
 ```python
-# Build a condition
-high_value = df['sales_value'] > 10
-
-# Apply with .loc (preferred)
-df.loc[high_value]
-
-# Inline form
-df.loc[df['sales_value'] > 10]
-
-# Combine conditions — use & (AND) and | (OR)
-df.loc[(df['sales_value'] > 10) & (df['week'] == 1)]
-df.loc[(df['state'] == 'OH') | (df['state'] == 'KY')]
+homes.loc[6]    # error: KeyError, no row is named 6
+homes = homes.set_index('pid')    # save it: set_index() returns a new DataFrame
+homes.loc['0526301100']
+homes = homes.reset_index()       # labels back into a column
 ```
-
-::: {.callout-warning}
-Use `&` and `|` — never `and` / `or` — when combining pandas conditions. Wrap each condition in parentheses.
-:::
 
 ---
 
-## [Combining Select + Filter with .loc\[\]](../../paths/wrangling/subsetting-data.qmd#rows-and-columns-together) {.unnumbered}
-
-> `.loc[rows, columns]` is the standard pattern for subsetting both dimensions in one step.
+## [Summarizing a column](../../paths/wrangling/dataframes.qmd#summarizing-a-column) {.unnumbered}
 
 ```python
-# Compact form
-result = df.loc[df['week'] == 1, ['household_id', 'sales_value']]
-
-# Readable multi-line form (preferred for complex conditions)
-rows = df['sales_value'] > 50
-cols = ['product_id', 'sales_value', 'quantity']
-result = df.loc[rows, cols]
+prices = homes['price']
+prices.mean()  # 186900.0
+prices.median()  # 192700.0
+prices.idxmax()  # 3
+prices.count()  # 6
 ```
 
-| Goal | Syntax |
-|------|--------|
-| All rows, some columns | `df.loc[:, ['col1', 'col2']]` |
-| Some rows, all columns | `df.loc[condition]` |
-| Some rows, some columns | `df.loc[condition, ['col1', 'col2']]` |
+- **`.idxmax()` answers "which row?"** with the row's index label.
+- **`.count()` counts values that aren't missing.** Compare it with `.shape`.
+- **Mean and median can disagree.** A few expensive houses pull the mean up. That's called **skewed** data.
 
 ---
 
-## [Views vs Copies](../../paths/wrangling/subsetting-data.qmd#changing-values-in-a-subset) {.unnumbered}
+## [Selecting columns](../../paths/wrangling/subsetting-data.qmd#selecting-columns) {.unnumbered}
 
-> **Chained indexing** (`df[...][...]`) can return a copy instead of a view, making assignments silently fail. Always use `.loc[]` when assigning values.
+> **Selecting** keeps some columns. **Filtering** keeps some rows.
 
 ```python
-# Unsafe — triggers SettingWithCopyWarning; original may not update
-df[df['week'] == 1]['sales_value'] = 0
-
-# Safe — single .loc[] call updates the original DataFrame
-df.loc[df['week'] == 1, 'sales_value'] = 0
+planes = pd.read_csv('data/planes.csv')
+planes['year']               # one name: a Series
+planes[['year', 'engines']]  # a list of names: a DataFrame, in the order you list them
+planes['year', 'engines']    # error: KeyError: ('year', 'engines')
 ```
+
+Names must match exactly, so `planes['Year']` is a `KeyError` too.
+
+---
+
+## [Filtering rows](../../paths/wrangling/subsetting-data.qmd#filtering-rows) {.unnumbered}
+
+> A **boolean mask** is a Series of `True` and `False`, one per row. Put it in the brackets and pandas keeps the `True` rows, with their original labels.
+
+```python
+embraer = planes[planes['manufacturer'] == 'EMBRAER']
+(planes['manufacturer'] == 'EMBRAER').sum()  # 299
+len(embraer)  # 299
+planes[planes['manufacturer'] == 'Embraer'].shape  # (0, 9)
+planes['manufacturer'].unique()   # the spellings really in the data
+```
+
+A mask that matches nothing gives an empty DataFrame, with no error.
+
+---
+
+## [Combining conditions](../../paths/wrangling/subsetting-data.qmd#combining-conditions) {.unnumbered}
+
+```python
+new_embraer = (planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)
+planes[new_embraer].shape  # (128, 9)
+```
+
+- **`&` means both, `|` means either.** Python's `and` and `or` raise `ValueError: The truth value of a Series is ambiguous`.
+- **Parentheses around each comparison.** Python does `&` before `>`, so without them the line fails.
+- **Missing values fail every comparison.** Embraer planes from 2004 on (128) and before 2004 (165) make 293, not 299. Six have no year.
+
+---
+
+## [Rows by label or position](../../paths/wrangling/subsetting-data.qmd#rows-by-label-or-position) {.unnumbered}
+
+```python
+embraer.loc[4, 'tailnum']  # 'N10575'
+embraer.iloc[4, 0]  # 'N11109'
+len(planes.iloc[0:5])  # 5
+len(planes.loc[0:5])  # 6
+embraer.loc[1]    # error: KeyError, the filter dropped label 1
+```
+
+| | `.loc` | `.iloc` |
+|---|---|---|
+| Uses | Labels | Positions, from 0 |
+| Slice end | Included | Left out |
+| Missing row | `KeyError` | `IndexError` |
+
+---
+
+## [Rows and columns together](../../paths/wrangling/subsetting-data.qmd#rows-and-columns-together) {.unnumbered}
+
+> `.loc[rows, columns]` filters and selects in one step. The rows can be a label, a slice or a mask.
+
+```python
+planes.loc[planes['manufacturer'] == 'EMBRAER', ['year', 'engines']]
+planes.loc[:, ['year', 'seats']]   # a lone colon means all rows
+```
+
+One row and one column give a single value. Lists or slices on both sides give a DataFrame.
+
+---
+
+## [Changing values in a subset](../../paths/wrangling/subsetting-data.qmd#changing-values-in-a-subset) {.unnumbered}
+
+> **Chained assignment** (`df[...][...] = value`) changes a temporary copy, so the original never changes.
+
+```python
+wrong_seats = planes['tailnum'] == 'N10156'
+planes[wrong_seats]['seats'] = 60          # wrong: SettingWithCopyWarning, still 55
+planes.loc[wrong_seats, 'seats'] = 60      # right: one .loc call changes planes
+planes.loc[wrong_seats, 'seats'].iloc[0]  # 60
+```
+
+pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same.
 
 ---
 
@@ -221,9 +247,12 @@ df.loc[df['week'] == 1, 'sales_value'] = 0
 
 | Mistake | Why it happens | Fix |
 |---------|----------------|-----|
-| `df.head` (no parentheses) | Confusing an attribute with a method | `df.head()` — methods always need `()` |
-| `KeyError: 'saleprice'` | Column names are case-sensitive | Use `df.columns` to see exact names |
-| `df['col1', 'col2']` | Missing the inner list | `df[['col1', 'col2']]` — double brackets for multiple columns |
-| `df[(cond1) and (cond2)]` | Python's `and` is not element-wise | Use `&` for AND and `|` for OR |
-| `FileNotFoundError` on import | File path doesn't match actual location | Run `os.getcwd()` and check relative path |
-| Assignment does nothing | Chained indexing returns a copy | Use `df.loc[condition, 'col'] = value` for all assignments |
+| Relative path fails | It starts from the working directory | Check `os.getcwd()` |
+| Trusting a read because it ran | Empty sheets and lost zeros raise no error | Check `shape` and `dtypes` |
+| Uploaded file gone in Colab | Google deletes idle machines | Upload again, or read a URL |
+| `set_index()` changes nothing | It returns a new DataFrame | `homes = homes.set_index('pid')` |
+| `.loc[0]` for the first row | It gets the row labeled 0 | `.iloc[0]` |
+| Adding overlapping columns | Code that runs can still double count | Read what each column means |
+| `and` / `or` between masks | They need one `True` or `False` | `&` and `|`, with parentheses |
+| `.loc[0:5]` for five rows | `.loc` includes the end | `.iloc[0:5]` |
+| Too few rows after a filter | Typos match nothing; `NaN` fails every comparison | Check the count and `.unique()` |

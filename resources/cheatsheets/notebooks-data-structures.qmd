@@ -1,228 +1,218 @@
 ---
 title: "Notebooks and Data Structures Cheat Sheet"
-subtitle: "Key concepts, definitions, and code from the The Python data science ecosystem stage"
+subtitle: "Key concepts, definitions, and code from the Python data science ecosystem stage"
 ---
 
-A quick-reference summary of the essential ideas from the [The Python data science ecosystem](../../paths/wrangling/index.qmd#stage-2) stage. Click any section heading to jump to the full coverage in its lesson.
-
----
-
-## [Cell Types](../../paths/wrangling/jupyter-notebooks.qmd#code-cells-and-text-cells) {.unnumbered}
-
-> A **Jupyter notebook** is a document that blends executable code, formatted text, and output (tables, plots) in a single shareable file.
-
-| Cell type | Purpose | Run with |
-|-----------|---------|----------|
-| **Code** | Write and execute Python | `Shift + Enter` |
-| **Markdown** | Add headings, explanations, equations | `Shift + Enter` |
-
-**Markdown quick reference:**
-
-```markdown
-# Heading 1     ## Heading 2      ### Heading 3
-**bold**         *italic*          `inline code`
-- bullet         1. numbered list
-$a^2 + b^2 = c^2$   (inline math equation)
-```
+A quick-reference summary of the essential ideas from the [Python data science ecosystem](../../paths/wrangling/index.qmd#stage-2) stage. Click any section heading to jump to the full coverage in its lesson.
 
 ---
 
-## [Kernel & Execution State](../../paths/wrangling/jupyter-notebooks.qmd#the-kernel-and-run-order) {.unnumbered}
+## [Code cells and text cells](../../paths/wrangling/jupyter-notebooks.qmd#code-cells-and-text-cells) {.unnumbered}
 
-The **kernel** is the running Python process behind your notebook. All variables defined in executed cells persist in memory until the kernel is restarted.
-
-::: {.callout-warning}
-Cells can be run out of order. Always **Restart & Run All** before sharing or submitting — this is the only way to confirm the notebook runs top-to-bottom without hidden state.
-:::
-
-| Action | When to use |
-|--------|-------------|
-| Restart kernel | Clear all variables and start fresh |
-| Restart & Run All | Verify notebook works top-to-bottom |
-| Clear outputs | Before committing or sharing |
-
----
-
-## [Notebooks vs .py Scripts](../../paths/wrangling/jupyter-notebooks.qmd#when-a-script-is-the-better-tool) {.unnumbered}
-
-| Use notebooks for… | Use `.py` scripts for… |
-|--------------------|----------------------|
-| Exploration & EDA | Reusable functions and modules |
-| Teaching & presentations | Production pipelines |
-| One-off analysis | Code that needs unit tests or version control |
-
-**Running a `.py` script from inside a notebook:**
+> A **notebook** (`.ipynb`) is a column of **cells**. A **code cell** holds Python you run, with the result underneath. A **text cell** holds writing that explains it.
 
 ```python
-%run my_script.py      # execute script; its variables enter notebook scope
-%load my_script.py     # paste script contents into a new cell to edit
-import my_module       # import functions from a .py file like a package
+price = 7.50
+calories = 500
+calories / price   # 66.66666666666667: only the last line's value shows
 ```
+
+Run a cell with Shift + Enter. To show more than one value, wrap each in `print()`.
+
+---
+
+## [Writing Markdown](../../paths/wrangling/jupyter-notebooks.qmd#writing-markdown) {.unnumbered}
+
+Text cells use **Markdown**: plain symbols that become formatting.
+
+```markdown
+# Title     ## Section     ### Subsection   (space after the #)
+**bold**    *italics*      `price`          (code font)
+- bullet    1. numbered
+$A = \pi r^2$                               (an equation, in LaTeX)
+```
+
+A good notebook reads like a short report: the question, the steps, then the answer in words.
+
+---
+
+## [The kernel and run order](../../paths/wrangling/jupyter-notebooks.qmd#the-kernel-and-run-order) {.unnumbered}
+
+> The **kernel** is the Python program running behind the notebook. It keeps every variable you create in memory, so later cells can use them.
+
+- **It runs cells in the order you run them**, not the order on the page. The `In [ ]` numbers show the real order.
+- **A name no cell has created yet** gives a `NameError`.
+- **Restart and run all** wipes the memory and runs every cell from the top. In Colab it's **Runtime > Restart session and run all**.
+
+If a notebook works only in a special order, it doesn't work yet.
+
+---
+
+## [Notebooks and `.py` files](../../paths/wrangling/jupyter-notebooks.qmd#notebooks-and-py-files) {.unnumbered}
+
+> A **script** is a plain text file of Python code ending in `.py`, with no cells, outputs or Markdown.
+
+```python
+%%writefile movie_snacks.py
+popcorn_price = 6.25
+drink_price = 4.75
+```
+
+```python
+%run movie_snacks.py           # runs the file; its variables land in the kernel
+popcorn_price + drink_price    # 11.0
+```
+
+Explore and explain in a notebook. Move code you'll reuse or schedule into a `.py` file.
 
 ---
 
 ## [Lists](../../paths/wrangling/data-structures.qmd#lists) {.unnumbered}
 
-> A **list** is an ordered, **mutable** collection. Use it when items need to stay in sequence and may change over time.
+> A **list** is an ordered, **mutable** (changeable) collection in square brackets. Each item's position is its **index**, counted from 0.
 
 ```python
-scores = [85, 90, 88, 92]
+temps = [79, 83, 81, 89, 78]   # five days of high temperatures
 
-scores[0]           # 85  — first element (zero-based indexing)
-scores[-1]          # 92  — last element
-scores.append(95)   # add to the end
-scores[1] = 91      # update in place
-len(scores)         # number of elements → 5
-scores.sort()       # sort in place (ascending)
-'apple' in scores   # membership check → False
-scores.remove(85)   # remove first occurrence of 85
-scores.pop()        # remove and return the last item
+temps[0]           # 79: the first day is zero steps in
+temps[-1]          # 78: -1 is always the last item
+temps[0] = 76      # replace an item
+temps.append(85)   # add to the end
+len(temps)         # 6
+sorted(temps)      # [76, 78, 81, 83, 85, 89]: a new list
+temps.sort()       # sorts temps in place and gives back None
 ```
 
-::: {.callout-warning}
-Python uses **zero-based indexing**: `scores[0]` is the first element, `scores[1]` is the second. Accessing `scores[5]` on a 5-item list raises an `IndexError`.
-:::
+A function attached to a value with a dot, like `.append()`, is a **method**.
 
 ---
 
 ## [Tuples](../../paths/wrangling/data-structures.qmd#tuples) {.unnumbered}
 
-> A **tuple** is an ordered, **immutable** collection. Use it for fixed groupings that should never change (coordinates, dates, function return values).
+> A **tuple** is like a list but **immutable**: once made, it can't change.
 
 ```python
-coordinates = (39.76, -84.19)
-birthday = (7, 14, 1998)
-
-coordinates[0]           # 39.76 — same indexing as lists
-# coordinates[0] = 41.0  # ← TypeError: tuples are immutable
-
-# Tuple unpacking — assign each element to its own variable
-lat, lon = coordinates
-month, day, year = birthday
+coordinates = (39.10, -84.51)   # Cincinnati
+coordinates[0]                  # 39.1: indexing works as for lists
+lat, lon = coordinates          # unpacking: one name per item
 ```
+
+Changing an item raises a `TypeError`.
 
 ---
 
 ## [Dictionaries](../../paths/wrangling/data-structures.qmd#dictionaries) {.unnumbered}
 
-> A **dictionary** is a mutable collection of **key-value pairs**. Use it when data has meaningful labels (like a row of named fields).
+> A **dictionary** stores each value under a label called its **key**. You look values up by key, not by position.
 
 ```python
-student = {'name': 'Jordan', 'score': 95, 'major': 'Data Science'}
+student = {"name": "Jordan", "score": 95, "major": "Data Science"}
 
-student['score']              # 95 — access by key
-student['score'] = 98         # update existing value
-student['grad_year'] = 2025   # add new key-value pair
-del student['major']          # remove a key
+student["score"]               # 95
+student["grad_year"] = 2027    # add a pair
+"gpa" in student               # False: in checks the keys
+student.get("gpa", 0)          # 0: a default instead of a KeyError
+```
 
-student.keys()                # all keys
-student.values()              # all values
-student.items()               # all (key, value) pairs as tuples
-'name' in student             # True — membership check on keys
-student.get('gpa', 0)         # safe access — returns 0 if key missing
+Keys are exact: `"Score"` isn't `"score"`. `max()` on a dictionary compares keys, so use `max(prices.values())` for the highest value.
+
+---
+
+## [Choosing a structure](../../paths/wrangling/data-structures.qmd#choosing-a-structure) {.unnumbered}
+
+| Find things by… | Values change? | Use |
+|-----------------|----------------|-----|
+| Label | Yes | `dict` |
+| Position | Yes | `list` |
+| Position | No | `tuple` |
+
+A list of dictionaries, one per row, is how a table looks in plain Python:
+
+```python
+houses = [
+    {"neighborhood": "NAmes", "price": 215000},
+    {"neighborhood": "Gilbert", "price": 189900},
+]
+houses[1]["price"]   # 189900: [1] picks the row, ["price"] the column
 ```
 
 ---
 
-## [Data Structure Comparison](../../paths/wrangling/data-structures.qmd#choosing-a-structure) {.unnumbered}
+## [Where code comes from](../../paths/wrangling/libraries.qmd#where-code-comes-from) {.unnumbered}
 
-| Structure | Syntax | Ordered | Mutable | Best for |
-|-----------|--------|---------|---------|---------|
-| `list` | `[1, 2, 3]` | ✓ | ✓ | Sequences that change |
-| `tuple` | `(1, 2, 3)` | ✓ | ✗ | Fixed groupings, function returns |
-| `dict` | `{'k': v}` | ✓* | ✓ | Labeled data, fast lookups |
+> A **module** is one file of reusable code. A **package** bundles modules in a folder. **Library** is the everyday word for either.
 
-*Insertion order preserved in Python 3.7+
+| Source | Examples | Before you use it |
+|--------|----------|-------------------|
+| Built in | `print()`, `len()` | Nothing |
+| Standard library | `math`, `random` | `import` it |
+| Third-party | `numpy`, `pandas` | Install it, then `import` it |
 
 ---
 
-## [Standard Library](../../paths/wrangling/libraries.qmd#the-standard-library) {.unnumbered}
-
-> The **standard library** ships with every Python installation — no `pip` needed.
+## [Importing a module](../../paths/wrangling/libraries.qmd#importing-a-module) {.unnumbered}
 
 ```python
 import math
-math.sqrt(144)        # → 12.0
-math.factorial(6)     # → 720
-math.ceil(9.2)        # → 10
+math.sqrt(9)                    # 3.0: the dot reaches inside math
 
-import os
-os.getcwd()           # current working directory
-os.listdir()          # list files in current directory
+import numpy as np              # an alias: write np.mean(), not numpy.mean()
 
-import datetime
-today = datetime.date.today()
-birthday = datetime.date(1998, 7, 14)
-(today - birthday).days   # days between two dates
+from statistics import median   # pulls one function out
+median([3, 1, 4, 1, 5])         # 3
+```
 
+An import lasts for the session, so import once near the top of the notebook.
+
+---
+
+## [The standard library](../../paths/wrangling/libraries.qmd#the-standard-library) {.unnumbered}
+
+> The **standard library** is the 200+ modules that come with every Python install.
+
+```python
 import random
-random.randint(1, 6)  # roll a 6-sided die
+random.seed(42)   # same seed, same "random" numbers every run
+print(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))   # 6 1 1
 ```
 
 ---
 
-## [Standard vs Third-Party Libraries](../../paths/wrangling/libraries.qmd#where-code-comes-from) {.unnumbered}
+## [Installing third-party packages](../../paths/wrangling/libraries.qmd#installing-third-party-packages) {.unnumbered}
 
-| | Standard library | Third-party library |
-|-|-----------------|---------------------|
-| **Available** | Automatically with Python | Install via `pip` |
-| **Examples** | `math`, `os`, `datetime`, `random` | `pandas`, `numpy`, `matplotlib`, `seaborn` |
-| **Internet needed** | No | Yes (to install) |
-
-**Install a third-party package:**
+> **Third-party packages** come from the **Python Package Index (PyPI)**, and you install them with **pip**.
 
 ```python
-# In terminal
-pip install pandas
-
-# Inside a Jupyter notebook cell
-%pip install pandas
+%pip install seaborn    # in a notebook cell
 ```
+
+- **Install once, import every session.** `ModuleNotFoundError` means it isn't installed. `NameError` means you haven't imported it.
+- **Install names can differ.** Install `scikit-learn`, import `sklearn`. The package's [pypi.org](https://pypi.org) page shows both.
 
 ---
 
-## [Importing Libraries](../../paths/wrangling/libraries.qmd#importing-a-module) {.unnumbered}
+## [Colab versus your own computer](../../paths/wrangling/libraries.qmd#colab-versus-your-own-computer) {.unnumbered}
 
-Import once at the top of your notebook. Use the conventional aliases — they are universal in data science code.
+> An **environment** is the Python that runs your code plus every package installed for it.
 
-```python
-import numpy as np              # numerical arrays and vectorized math
-import pandas as pd             # DataFrames and data manipulation
-import matplotlib.pyplot as plt # static plotting
-import seaborn as sns           # statistical visualization
-import math                     # standard library — no alias needed
-```
-
-**Dot notation** accesses functions inside a library:
-
-```python
-math.sqrt(144)          # → 12.0
-np.mean([1, 2, 3])      # → 2.0
-pd.read_csv('data.csv') # load a CSV into a DataFrame
-```
+Colab comes with 600+ packages, but its installs last only for the session. Keep `%pip install` cells at the top.
 
 ---
 
-## [Key Data Science Libraries](../../paths/wrangling/libraries.qmd#the-data-science-stack) {.unnumbered}
+## [The data science stack](../../paths/wrangling/libraries.qmd#the-data-science-stack) {.unnumbered}
 
-| Library | Primary use | Signature example |
-|---------|------------|-------------------|
-| **NumPy** | Fast arrays, vectorized math | `arr ** 2` squares every element at once |
-| **Pandas** | DataFrames, tabular data | `df.groupby('label').sum()` |
-| **Matplotlib** | Static plots | `plt.plot(x, y)` |
-| **Seaborn** | Statistical visualizations | `sns.histplot(df, x='col')` |
-| **SciPy** | Scientific computing (stats, optimization) | `scipy.stats.ttest_ind(a, b)` |
-| **scikit-learn** | Machine learning | `model.fit(X, y)` |
+| Package | Job | Import |
+|---------|-----|--------|
+| pandas | Tables of data (DataFrames) | `import pandas as pd` |
+| NumPy | Fast arrays of numbers | `import numpy as np` |
+| matplotlib | Plots with full control | `import matplotlib.pyplot as plt` |
+| seaborn | Statistical plots with less code | `import seaborn as sns` |
 
-**NumPy vectorization** — operate on every element without a loop:
+A NumPy array does math on every element at once, which is called **vectorization**:
 
 ```python
-import numpy as np
-
-x = np.arange(1, 10)   # array([1, 2, 3, 4, 5, 6, 7, 8, 9])
-x ** 2                  # array([ 1,  4,  9, 16, 25, 36, 49, 64, 81])
-np.mean(x)              # → 5.0
-x.reshape((3, 3))       # reshape into a 3×3 matrix
+prices = np.array([12.5, 8, 20, 15])
+prices * 0.9      # array([11.25,  7.2 , 18.  , 13.5 ]): 10% off every price
 ```
 
 ---
@@ -230,10 +220,13 @@ x.reshape((3, 3))       # reshape into a 3×3 matrix
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
-|---------|---------------|-----|
-| `scores[5]` on a 5-item list raises `IndexError` | Indexing starts at 0; valid indices are 0–4 | Use `scores[-1]` for the last item |
-| Cells run out of order break later cells | Kernel state depends on execution order, not cell position | Restart & Run All before submitting |
-| `coordinates[0] = 5.0` raises `TypeError` | Tuples are immutable | Create a new tuple or convert to a list first |
-| `student['gpa']` raises `KeyError` | Key doesn't exist in the dictionary | Use `student.get('gpa', default)` |
-| `import pandas` then `pd.read_csv(...)` raises `NameError` | Alias `pd` not defined when importing without it | Use `import pandas as pd` |
-| `x_list ** 2` raises `TypeError` on a plain Python list | Lists don't support vectorized operations | Convert to NumPy: `x = np.array(x_list)` |
+|---------|----------------|-----|
+| Trusting a notebook because every cell shows output | Outputs stay from earlier runs | Restart and run all |
+| Assuming cells run top to bottom | They run in the order you click them | Restart and run all |
+| Putting reusable code in a notebook | Notebooks are for exploring | Move it into a `.py` file |
+| `temps[1]` for the first item | Indexes start at 0 | `temps[0]` |
+| `temps = temps.sort()` | `.sort()` gives back `None` | `temps.sort()` alone, or `sorted(temps)` |
+| `max(prices)` on a dictionary | `max()` compares the keys | `max(prices.values())` |
+| Mixing up `pip install` and `import` | Install once, import every session | `ModuleNotFoundError`: install. `NameError`: import |
+| "It works in Colab, so it'll work on my laptop" | Colab comes with hundreds of packages | Install what the notebook imports |
+| `pip install sklearn` | Install and import names can differ | Install `scikit-learn` |

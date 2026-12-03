@@ -7,220 +7,229 @@ A quick-reference summary of the essential ideas from the [Manipulating data](..
 
 ---
 
-## [Renaming Columns](../../paths/wrangling/manipulating-data.qmd#renaming-columns) {.unnumbered}
+## [Renaming columns](../../paths/wrangling/manipulating-data.qmd#renaming-columns) {.unnumbered}
 
-> **`.rename()`** accepts a `columns=` dictionary mapping old names to new names and returns a new DataFrame with updated labels.
+> Most DataFrame methods give back a **new** table and leave the original alone. To keep a change, assign the result back to the name.
 
 ```python
-# Rename specific columns
-ames = ames.rename(columns={'MS SubClass': 'ms_subclass', 'MS Zoning': 'ms_zoning'})
+import pandas as pd
 
-# Rename all columns at once — lowercase + underscores
-ames.columns = ames.columns.str.lower().str.replace(" ", "_")
+ames = pd.read_csv('data/ames_raw.csv')
 
-# Chain multiple string operations
-ames.columns = ames.columns.str.lower().str.replace(" ", "_").str.strip()
+ames.rename(columns={'SalePrice': 'price'})          # new table, thrown away
+ames = ames.rename(columns={'SalePrice': 'price'})   # kept
+
+# Clean all 82 names at once: lowercase, spaces to underscores
+ames.columns = ames.columns.str.lower().str.replace(' ', '_')
 ```
 
-::: {.callout-warning}
-`.rename()` returns a **new** DataFrame — it does not modify the original. Either reassign the result (`df = df.rename(...)`) or use `inplace=True`.
-:::
+Don't leave out `columns=`. Without it, `.rename()` changes nothing, with no error.
 
 ---
 
-## [Adding & Removing Columns](../../paths/wrangling/manipulating-data.qmd#creating-and-changing-columns) {.unnumbered}
+## [Creating and changing columns](../../paths/wrangling/manipulating-data.qmd#creating-and-changing-columns) {.unnumbered}
+
+> **Vectorized** arithmetic runs on every value at once, with no loop. Between two columns, pandas pairs the values row by row.
 
 ```python
-# Add a new column (scalar or column arithmetic)
-ames['sale_price_k'] = ames['saleprice'] / 1000
-ames['price_per_sqft'] = ames['saleprice'] / ames['gr_liv_area']
-
-# Overwrite an existing column
-ames['lot_area'] = ames['lot_area'] - 50
-
-# Remove one or more columns (returns a new DataFrame)
-ames = ames.drop(columns=['order', 'sale_price_k'])
+ames['price_per_sqft'] = ames['price'] / ames['gr_liv_area']    # new name: adds a column
+ames['lot_area'] = ames['lot_area'] - 50                        # existing name: replaces it
+ames = ames.drop(columns=['order', 'price_per_sqft'])           # 81 columns left
 ```
+
+Run an overwrite cell twice and it subtracts 100. When you're not sure, make a new column instead.
 
 ---
 
-## [Handling Missing Values](../../paths/wrangling/manipulating-data.qmd#missing-values) {.unnumbered}
-
-> **`NaN`** is pandas' sentinel for a missing value. `.isnull()` and `.isna()` are interchangeable aliases that return a Boolean mask.
+## [Replacing values](../../paths/wrangling/manipulating-data.qmd#replacing-values) {.unnumbered}
 
 ```python
-# Detect missing values
-df.isnull()                          # Boolean DataFrame — True where missing
-df.isnull().sum()                    # Count missing per column
-df.isnull().any()                    # True/False per column — has any missing?
-
-# Drop rows with any missing value
-df.dropna()
-
-# Fill missing values
-df.fillna(0)                              # Replace NaN with a constant
-df['col'].fillna(df['col'].mean())        # Replace NaN with column mean
-df.ffill()                                # Forward-fill from previous non-NaN
-df.bfill()                                # Backward-fill from next non-NaN
+garage_words = {'Attchd': 'Attached', 'Detchd': 'Detached'}
+ames['garage_type'].replace(garage_words)   # BuiltIn and the rest are kept
+ames['garage_type'].map(garage_words)       # the rest become NaN: 417 missing, up from 157
 ```
 
-| Method | Use when |
-|--------|----------|
-| `.dropna()` | Missing values are truly unrecoverable |
-| `.fillna(value)` | A fixed or computed replacement is appropriate |
-| `.ffill()` / `.bfill()` | Data is ordered and adjacent values are meaningful |
+| Method | A value the dictionary doesn't list |
+|--------|-------------------------------------|
+| `.replace(d)` | Stays as it is |
+| `.map(d)` | Becomes `NaN`, with no warning |
+
+Text must match exactly. Run `.unique()` first.
 
 ---
 
-## [Replacing Values & Custom Functions](../../paths/wrangling/manipulating-data.qmd#replacing-values) {.unnumbered}
+## [Missing values](../../paths/wrangling/manipulating-data.qmd#missing-values) {.unnumbered}
+
+> **`NaN`** is pandas' marker for a missing value. Ask what it means first: "doesn't have one" or "nobody recorded it".
 
 ```python
-# Map old values to new values using a dictionary
-month_map = {1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr',
-             5: 'May', 6: 'Jun', 7: 'Jul', 8: 'Aug',
-             9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dec'}
-ames['mo_sold'] = ames['mo_sold'].replace(month_map)
+missing = ames.isna().sum()                         # missing values per column
+missing[missing > 0].sort_values(ascending=False)   # 27 columns; pool_qc is missing for 2,917
+ames.dropna()                                       # 0 rows: every home is missing something
 
-# Apply a function element-wise to a Series
-ames['saleprice'].apply(lambda x: 'Luxury' if x > 500000 else 'Standard')
+# "Has none": fill with a label that says so
+filled = ames.fillna({'pool_qc': 'No pool', 'garage_type': 'No garage'})
 
-# Apply a named function
-def price_tier(x):
-    if x > 500000:
-        return 'Luxury'
-    return 'Standard'
-
-ames['saleprice'].apply(price_tier)
+# Never recorded: any fill is a guess, so say you made one
+ames['lot_frontage'].fillna(ames['lot_frontage'].median())
 ```
+
+Read the documentation for what NA means. Then check the fill against another column: 157 homes get `'No garage'`, and 157 have a `garage_area` of 0.
 
 ---
 
-## [Simple Aggregations](../../paths/wrangling/aggregating-data.qmd#summarizing-a-column) {.unnumbered}
+## [Summarizing a column](../../paths/wrangling/aggregating-data.qmd#summarizing-a-column) {.unnumbered}
 
-> **Summary functions** collapse a column (or DataFrame) into one or more descriptive values — reducing many rows into one result per column.
-
-```python
-# Single-column summaries
-df['SalePrice'].mean()
-df['SalePrice'].median()
-df['SalePrice'].sum()
-
-# Quick overview of all numeric columns
-df.describe()                          # count, mean, std, min, quartiles, max
-df.describe(include='all')             # also includes object/categorical columns
-
-# Custom multi-column summary with .agg()
-df.agg({
-    'SalePrice':   ['mean', 'median'],
-    'Gr Liv Area': ['mean', 'min']
-})
-```
-
-| Method | Best for |
-|--------|----------|
-| `.mean()` / `.median()` | A single statistic on one column |
-| `.describe()` | Quick exploratory overview of all numeric columns |
-| `.agg({col: [fns]})` | Different statistics on different columns |
-
----
-
-## [Grouped Aggregation](../../paths/wrangling/aggregating-data.qmd#summaries-by-group) {.unnumbered}
-
-> **Split–apply–combine**: `groupby()` splits the DataFrame into groups, a summary function is applied to each group, and the results are recombined into one table.
+> A **summary** turns every value in a column into one: a total, an average, a count.
 
 ```python
-# Basic grouped summary
-ames.groupby('Neighborhood').agg({'SalePrice': 'mean'})
-
-# Multiple functions on multiple columns
-ames.groupby('Neighborhood').agg({
-    'SalePrice':   ['mean', 'median'],
-    'Gr Liv Area': ['mean', 'min']
+homes = pd.DataFrame({   # the six stage 3 houses plus two more
+    'neighborhood': ['NAmes', 'NAmes', 'NAmes', 'NAmes', 'Gilbert', 'Gilbert', 'StoneBr', 'StoneBr'],
+    'bedrooms': [3, 2, 3, 3, 3, 3, 2, 2],
+    'sqft': [1656, 896, 1329, 2110, 1629, 1604, 1338, 1280],
+    'price': [215000, 105000, 172000, 244000, 189900, 195500, 213500, 191500],
 })
 
-# Group by multiple variables
-ames.groupby(['Neighborhood', 'Yr Sold'], as_index=False).agg({'SalePrice': 'mean'})
+homes['price'].mean()                    # 190800.0
+homes['price'].median()                  # 193500.0, the middle value once sorted
+homes['price'].count()                   # 8: values that aren't blank, not rows
+homes['neighborhood'].value_counts()     # one count per neighborhood
 ```
 
-::: {.callout-tip}
-Use `as_index=False` to keep group columns as regular columns instead of the index — this makes filtering and further merges easier.
-:::
+Summaries skip `NaN`. A 0 is a value, so it counts.
 
 ---
 
-## [Understanding Keys](../../paths/wrangling/joining-data.qmd#keys) {.unnumbered}
-
-> A **key** is one or more columns used to match rows between two tables.
-
-| Key type | Definition |
-|----------|-----------|
-| **Primary key** | Uniquely identifies each row within its own table |
-| **Foreign key** | References a primary key in another table, creating a link |
+## [Several summaries at once](../../paths/wrangling/aggregating-data.qmd#several-summaries-at-once) {.unnumbered}
 
 ```python
-# Find columns shared between two DataFrames
-transactions.columns.intersection(demographics.columns)
-# → Index(['household_id'], dtype='object')
+homes['price'].agg(['mean', 'median', 'max'])   # a Series, one row per summary
+homes.agg({
+    'price': ['mean', 'median'],
+    'sqft': ['min', 'max'],
+})                                              # NaN where you didn't ask: expected
 ```
 
 ---
 
-## [Join Types](../../paths/wrangling/joining-data.qmd#left-right-and-outer-joins) {.unnumbered}
+## [Summaries by group](../../paths/wrangling/aggregating-data.qmd#summaries-by-group) {.unnumbered}
 
-| Join type | `how=` | Rows kept |
-|-----------|--------|-----------|
-| **Inner** | `'inner'` | Only rows with matching keys in **both** tables |
-| **Left** | `'left'` | All rows from the **left** table; matches from right (NaN if none) |
-| **Right** | `'right'` | All rows from the **right** table; matches from left (NaN if none) |
-| **Outer** | `'outer'` | All rows from **both** tables (NaN where no match) |
-
-The default in `pd.merge()` is an **inner join**.
-
----
-
-## [Performing Merges](../../paths/wrangling/joining-data.qmd#joining-two-tables) {.unnumbered}
+> **Split-apply-combine**: `.groupby()` splits the rows into groups, runs the summary on each, and combines the results with one row per group.
 
 ```python
-# Inner join on a shared column name
-x.merge(y, on='id', how='inner')
+homes.groupby('neighborhood')['price'].mean()       # Gilbert 192700.0, NAmes 184000.0, StoneBr 202500.0
 
-# Left join — keeps all transaction rows even if product is missing
-transactions.merge(products, on='product_id', how='left')
+# Named aggregation: new_name=('column', 'summary')
+homes.groupby('neighborhood').agg(
+    avg_price=('price', 'mean'),
+    houses=('price', 'size'),                       # rows per group: read this first
+)
 
-# Join when the key has different names in each table
-a.merge(b, left_on='id_a', right_on='id_b')
-
-# pandas infers common column names when on= is omitted
-x.merge(y)   # auto-joins on all columns with the same name in both tables
+homes.groupby(['neighborhood', 'bedrooms'])['price'].mean()   # one row per pair that appears: 4
 ```
 
-::: {.callout-warning}
-Always verify the join key with `df1.columns.intersection(df2.columns)` before merging — accidentally joining on an unintended shared column produces wrong results without any error.
-:::
+- **The groups become the index.** Add `as_index=False` to keep them as a column.
+- **Always add a count.** Gilbert's and StoneBr's averages each rest on two houses.
 
 ---
 
-## [Merge Indicator](../../paths/wrangling/joining-data.qmd#checking-a-join) {.unnumbered}
+## [Keys](../../paths/wrangling/joining-data.qmd#keys) {.unnumbered}
 
-> The `indicator=True` argument adds a `_merge` column that shows where each row originated.
+> A **key** is a column used to match rows between two tables.
 
 ```python
-result = transactions.merge(demographics, how='outer', indicator=True)
-# _merge values: 'left_only', 'right_only', 'both'
+transactions = pd.read_csv('data/transactions.csv')
+demographics = pd.read_csv('data/demographics.csv')
 
-# Count transactions with no matching demographic info
-result.query("_merge == 'left_only'").shape[0]
+transactions.columns.intersection(demographics.columns)   # Index(['household_id'], dtype='object')
+demographics['household_id'].is_unique      # True: one row per household
 ```
+
+A **primary key** identifies each row of its own table. A **foreign key** points at one in another table, so its values repeat. Many transactions to one household is **many-to-one**.
+
+---
+
+## [Joining two tables](../../paths/wrangling/joining-data.qmd#left-right-and-outer-joins) {.unnumbered}
+
+```python
+transactions.merge(demographics, on='household_id')               # inner: 56,372 rows
+transactions.merge(demographics, on='household_id', how='left')   # every transaction: 100,000 rows
+```
+
+| `how=` | Rows kept |
+|--------|-----------|
+| `'inner'` (the default) | Only keys found in both tables |
+| `'left'` | Every row of the left table |
+| `'right'` | Every row of the right table |
+| `'outer'` | Every row of both |
+
+The table you call `.merge()` on is the left one. Leaving out `how` lost 43,628 transactions, with no warning.
+
+---
+
+## [Keys with different names](../../paths/wrangling/joining-data.qmd#keys-with-different-names) {.unnumbered}
+
+```python
+demo_b = demographics.rename(columns={'household_id': 'hshd_id'})
+transactions.merge(demo_b, left_on='household_id', right_on='hshd_id', how='left')
+```
+
+Both key columns stay, so drop one. Name the key every time.
+
+---
+
+## [Checking a join](../../paths/wrangling/joining-data.qmd#checking-a-join) {.unnumbered}
+
+> pandas almost never complains about a join. Check where each row came from, and whether a key repeats.
+
+```python
+checked = transactions.merge(
+    demographics, on='household_id', how='left',
+    indicator=True,              # adds _merge: 'both', 'left_only' or 'right_only'
+    validate='many_to_one',      # raises an error if a household repeats on the right
+)
+len(checked) == len(transactions)    # True: nothing lost or repeated
+checked['_merge'].value_counts()     # both 56372, left_only 43628, right_only 0
+```
+
+---
+
+## [Method chaining](../../paths/wrangling/method-chaining.qmd) (extension) {.unnumbered}
+
+> A **method chain** calls each method on the table the step before gave back. Wrap it in parentheses for one step per line.
+
+```python
+def peek(d):              # prints the table's shape and hands it back unchanged
+    print(d.shape)
+    return d
+
+ames = (
+    pd.read_csv('data/ames_raw.csv')
+    .rename(columns=lambda c: c.lower().replace(' ', '_'))
+    .loc[lambda d: d['sale_condition'] == 'Normal']
+    .pipe(peek)           # (2413, 82)
+    .assign(price_per_sqft=lambda d: d['saleprice'] / d['gr_liv_area'])
+)
+```
+
+- **`.assign()` adds a column.** Read each line with "then" in front of it.
+- **Use `lambda d:` to reach the table mid-chain.** `ames['area']` means the stored table, and gave `KeyError: 'area'` after a rename.
+- **Order matters for whole-column steps.** Flagging homes above the median before filtering to 2000 or later gave 0.907; after, 0.498.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
-|---------|---------------|-----|
-| Renaming doesn't stick | `.rename()` returns a new DataFrame; original is unchanged | Reassign: `df = df.rename(columns={...})` |
-| `drop()` removes rows, not columns | Default `axis=0` targets rows | Use `drop(columns=['col'])` to target columns explicitly |
-| `fillna()` doesn't modify in place | Most pandas methods return copies | Reassign: `df['col'] = df['col'].fillna(value)` |
-| `describe()` skips text columns | Default covers numeric dtypes only | Use `df.describe(include='all')` to include object columns |
-| Wrong join type silently drops rows | Inner join discards unmatched rows with no warning | Check row counts before and after; use `indicator=True` to audit |
-| Merging on an unintended shared column | Both tables share a column you didn't mean to join on | Always specify `on=` explicitly; verify with `.columns.intersection()` |
+|---------|----------------|-----|
+| A rename or fill doesn't stick | Most methods give back a new table | Reassign: `ames = ames.rename(...)` |
+| Filling every gap with the most common value | In `pool_qc`, `NaN` means no pool | Fill with what the gap means |
+| Using `.map()` as if it were `.replace()` | Unlisted values become `NaN` | Count missing values before and after |
+| Trusting a group's total | `.sum()` skips blanks without a word | Add a count column |
+| Using `.count()` for the number of rows | It counts values that aren't blank | `'size'` or `len()` |
+| Believing the top group in a ranking | GrnHill ranked fourth on 2 sales | Check the group's size |
+| Assuming every row survived the join | The inner join kept 56,372 of 100,000 | Count rows; use `indicator=True` |
+| Assuming a left join can't add rows | A repeated key on the right pairs a row twice | `validate='many_to_one'` |
+| Expecting unmatched rows in a grouped answer | `.groupby()` leaves `NaN` groups out | Report them separately |
+| `ames['col']` inside a chain (extension) | It's the stored table | `lambda d: d['col']` |
+| Reordering chain steps freely (extension) | A median sees only the rows that reach it | Place whole-column steps with care |
