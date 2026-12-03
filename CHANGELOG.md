@@ -2,6 +2,10 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-02: Wrangling cheat sheets brought up to date
+
+- **Cheat sheet refresh (#50):** all six wrangling cheat sheets in `resources/cheatsheets/` are rewritten against their stage's current lessons, in `_quarto.yml` lesson order, using the lessons' own examples and data. Topics no lesson teaches are gone (for example `*args`, `assert`, `enumerate()` and the row-by-row `apply(lambda ...)` pattern in stage 6), each sheet carries its stage's main idea (the stage rule, the question-first EDA loop), extension material is marked "(extension)", and pitfalls tables come from the lessons' "What to avoid" sections. Every snippet was run against `data/` and every claimed output checked; dead anchors are fixed; em dashes and banned-word flags are at zero; the stage 2 subtitle's "the The" typo is fixed. `resources/index.qmd` descriptions match the new sheets.
+
 ## 2026-12-02: Stage 6 restructure: review fixes
 
 - **Review fixes (#48):** the three core lessons share one stage-rule callout ("The stage rule: things, not rows"), now also stated in Repeating Work with Loops; Conditional Statements' Objective names a risk; reusable-functions quotes its recording exactly and says how the assistant's checks differ from the lesson's; uneven quiz options, long sentences and the cheat sheet's `switch` and `.apply()` claims are fixed; three orphan SVGs are deleted; `build_notebook.py` now points f-string `data/` paths at GitHub, so More Control Flow's notebook runs the recorded loop; the call binder builds its `def` line from its constants. Word counts: 2,771, 2,626, 2,835, 2,214 and 2,008.
