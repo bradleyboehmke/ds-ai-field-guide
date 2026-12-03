@@ -211,6 +211,42 @@ Write up the **Question**, **Data**, **Findings**, **Caveats** and **Next questi
 
 ---
 
+## [Exploring many variables](../../paths/wrangling/many-variables.qmd) (extension) {#exploring-many-variables .unnumbered}
+
+> The **correlation**, **r**, runs from -1 to 1 and says how closely two columns follow a straight line. Near 0 means no straight-line pattern, not no relationship.
+
+```python
+ames = pd.read_csv('data/ames_raw.csv')
+
+# Keep real measures: drop codes stored as numbers
+measures = ames.select_dtypes('number').drop(columns=['Order', 'PID', 'MS SubClass'])
+ames.isna().sum().sort_values(ascending=False)   # Pool QC: only 13 of 2,930 have a value
+
+# Rank every measure against one target
+price_corr = measures.corr()['SalePrice'].drop('SalePrice').sort_values(ascending=False)
+# Overall Qual 0.80, Gr Liv Area 0.71, Garage Cars 0.65, ...
+
+# A readable heatmap: a few columns, numbers in the cells, scale pinned at -1 and 1
+top = price_corr.head(6).index.tolist() + ['SalePrice']
+sns.heatmap(ames[top].corr(), annot=True, fmt='.2f', cmap='RdBu_r', vmin=-1, vmax=1)
+
+# Look before you trust the number
+sns.pairplot(ames[['Overall Qual', 'Gr Liv Area', 'Year Built', 'SalePrice']], plot_kws={'alpha': 0.3})
+
+# Categories have no r: box plot, sorted by median, and count each group
+order = ames.groupby('Neighborhood')['SalePrice'].median().sort_values().index
+sns.boxplot(data=ames, x='SalePrice', y='Neighborhood', order=order)
+ames['Neighborhood'].value_counts()   # Landmrk: 1 sale
+```
+
+- **Pin the scale.** Without `vmin=-1, vmax=1`, the smallest positive r gets the darkest blue and reads as negative.
+- **Odd rows move r.** Three `Partial` sales of 4,676 to 5,642 sq ft homes sold for under \$185,000; without them, living area's r goes from 0.707 to 0.727.
+- **Curves hide in one r.** Year built: -0.016 before 1950, 0.571 after, 0.56 overall.
+- **Overlap counts twice.** Garage Cars and Garage Area: 0.89. Keep one.
+- **Say "associated with", not "drives".** A correlation shows two columns move together, not why.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -228,3 +264,6 @@ Write up the **Question**, **Data**, **Findings**, **Caveats** and **Next questi
 | Treating the mean as the typical household | Skewed data pulls the mean up | Report the median too |
 | Ignoring a group's size | Small groups swing | Show the count |
 | Assuming households with demographics stand for everyone | None of the 345 light shoppers have them | Compare who's in with who isn't |
+| Ranking ID or code columns by correlation | `PID` and `MS SubClass` are stored as numbers | Drop codes before `.corr()` |
+| Trusting a score built on a few rows | Blanks were dropped, leaving 13 pools | Count the values behind it |
+| Reading a correlation as a cause | r shows moving together, not why | Say "associated with" |
