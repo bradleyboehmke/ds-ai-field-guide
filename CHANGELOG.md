@@ -14,7 +14,8 @@ All 16 BANA 4080 ML chapters (19–34), their 12 companion notebooks and the mod
 - **Cheat sheets** moved to `resources/cheatsheets/`, named by stage, with their section links pointing at the lessons. The Resources page links all seven.
 - **Sidebar:** all seven ml stages are listed.
 - **BANA 4080 course page:** weeks 8–14 list their lessons, the learning objectives copied word for word from the 4080 module overviews, and the stage's cheat sheet. Week 14 lists the two core lessons, not the extension (decision 13). Decks, lecture notebooks and labs for weeks 8–13 are still to come.
-- **Rendered** in the ml environment, with `_freeze/paths/ml/` committed.
+- **Rendered** in the ml environment, with `_freeze/paths/ml/` committed. Modern ML Algorithms' `fetch_california_housing()` downloads from `ndownloader.figshare.com`, so rendering it needs that host.
+- **Notebooks run under test.** All 12 companion notebooks pass `make test-notebooks` as migrated; none needed a `raises-exception` tag.
 
 Per stage:
 
@@ -25,9 +26,9 @@ Per stage:
 - **Stage 5, Model optimization and validation (#15):** `28-cross-validation` → `cross-validation`, `29-hyperparameter-tuning` → `hyperparameter-tuning`, `30-feature-engineering` → `feature-engineering`, with notebooks. Cheat sheet: `model-tuning`.
 - **Stage 6, Unsupervised learning (#16):** `31-clustering` → `clustering` (still 2,215 lines; splitting it waits for Phase 2b), `32-dimension-reduction` → `dimension-reduction`, with notebooks and the chapter 32 image. Cheat sheet: `unsupervised`.
 - **Stage 7, Modern ML and where to go next (#17):** `33-modern-ml-algorithms` → `modern-ml-algorithms`, `34-ml-roadmap` → `ml-roadmap`. Neither has a notebook. Cheat sheet: `modern-ml`.
-- **Deep Learning Basics, a new stage 7 extension (#17, decision 9).** `tutorial_deep_learning_basics.ipynb` (the MIT tutorial) is now `paths/ml/notebooks/deep-learning-basics.ipynb`, and `paths/ml/deep-learning-basics.qmd` (`tier: extension`, `order: 10`, extending Modern ML Algorithms) is built from its cells unchanged, minus the Colab badge (the banner replaces it) and with its two in-page links fixed to Quarto's heading ids. Modern ML Algorithms' Colab link points at the new notebook.
+- **Deep Learning Basics, a new stage 7 extension (#17, decision 9).** `tutorial_deep_learning_basics.ipynb` (the MIT tutorial) is now `paths/ml/notebooks/deep-learning-basics.ipynb`, and `paths/ml/deep-learning-basics.qmd` (`tier: extension`, `order: 10`, extending Modern ML Algorithms) is built from its cells unchanged, minus the Colab badge (the banner replaces it) and with its two in-page links fixed to Quarto's heading ids. Modern ML Algorithms' Colab link points at the new notebook. The lesson sets `execute: warning: false` so TensorFlow's stderr logs (CPU, CUDA and Keras notices, with this machine's paths) stay off the page. It renders in about six minutes on a CPU, reaching 99.0% test accuracy on MNIST.
 - **The tutorial uses TensorFlow, not torch.** The plan guessed torch; the notebook imports `tensorflow`, `cv2` and `six`. The ml environment's `deep-learning` group is now `tensorflow==2.19.0`, `opencv-python-headless==4.11.0.86` and `six==1.17.0` (4080 never installed these; the tutorial only ran in Colab, which has them).
-- **Slow notebooks.** The lesson has `slow: true` in its front matter, and the notebook `"field_guide": {"slow": true}` in its metadata. `paths/ml/notebooks/conftest.py` skips slow notebooks unless `RUN_SLOW=1`, so `make test-notebooks` and the weekly workflow don't need TensorFlow. `make test-slow-notebooks` runs them with the `deep-learning` group. Rendering the lesson needs that group too: `uv run --project paths/ml --group deep-learning quarto render paths/ml/deep-learning-basics.qmd`.
+- **Slow notebooks.** The lesson has `slow: true` in its front matter, and the notebook `"field_guide": {"slow": true}` in its metadata. `paths/ml/notebooks/conftest.py` skips slow notebooks unless `RUN_SLOW=1`, so `make test-notebooks` and the weekly workflow don't need TensorFlow. `make test-slow-notebooks` runs them with the `deep-learning` group (about five minutes; it passes). Rendering the lesson needs that group too: `uv run --project paths/ml --group deep-learning quarto render paths/ml/deep-learning-basics.qmd`.
 
 ## 2026-12-03: Wrangling decks, lecture notebooks and labs
 
