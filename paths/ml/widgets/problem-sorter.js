@@ -36,9 +36,9 @@
       why: "Minutes watched is a number, and 212 minutes is a meaningful answer between 200 and 225."
     },
     risk: {
-      text: [["A hospital wants to place each patient in "], ["a low, medium or high risk group", "clue"], [" for readmission."]],
+      text: [["Nurses have graded past patients as "], ["low, medium or high risk", "clue"], [", and a hospital wants new patients graded the same way."]],
       answer: "classification",
-      why: "Three named groups are categories, even though they have an order. The model picks one of the three."
+      why: "Three named groups are categories, even though they have an order, and past patients already carry those grades to learn from."
     },
     fraud: {
       text: [["An insurer wants to predict whether each new claim is "], ["fraudulent or legitimate", "clue"], ["."]],

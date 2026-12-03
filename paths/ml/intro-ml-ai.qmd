@@ -14,7 +14,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can explain how AI, machine learning and data mining relate, and sort a business request into regression, classification or clustering by what it asks you to predict. You'll also be able to spot the requests that don't need a model at all, which is where many first projects go wrong.
+By the end you can explain how AI, machine learning and data mining relate, and sort a business request into regression, classification or clustering by what it asks you to predict. You'll also be able to spot the requests that need no model, and check that a supervised model has a recorded label to learn from.
 :::
 
 Prefer video? This [soft introduction to machine learning](https://www.youtube.com/watch?v=f_uwKZIAeM0) covers the same ground as this lesson.
@@ -62,7 +62,7 @@ Supervised problems split in two by what the label looks like.
 - **Regression predicts a number.** Sale price, next month's revenue, minutes watched. Any value in a range makes sense, and being off by a little is better than being off by a lot.
 - **Classification predicts a category.** Spam or not spam, fraud or legitimate, low, medium or high risk. Each example gets one label from a fixed list.
 
-The word "regression" trips people up, because it sounds like the linear regression from a statistics class. Here it names a kind of problem, not a method: many methods solve regression problems, and you'll meet several on this path. The test is the label, not the method. A label that's a category stays a classification problem even when its categories have an order, like low, medium and high risk.
+The word "regression" trips people up, because it sounds like the linear regression from a statistics class. Here it names a kind of problem, not a method: many methods solve regression problems, and you'll meet several on this path. The test is the label, not the method. A label that's a category stays a classification problem even when its categories have an order, like low, medium and high.
 
 Classification often hides inside a yes-or-no question. "Will this customer cancel?" "Is this transaction fraud?" "Should we approve this loan?" Each has two possible answers, and the model picks one.
 
@@ -99,9 +99,15 @@ Notice what the algorithm doesn't do: it doesn't name the groups. It says these 
 
 Prefer video? This [short comparison of supervised and unsupervised learning](https://www.youtube.com/watch?v=W01tIRP_Rqs) shows both with examples.
 
-### When you don't need a model
+## Do you need a model?
 
-Some requests sound like ML and aren't. "Which regions sold the most last quarter?" is already in the data: group sales by region and sort. A model would add cost, delay and a chance of error, and give the same answer. Before reaching for ML, ask whether the answer is something you need to *predict* or *discover*, or something you can *look up*.
+Some requests sound like ML and aren't. "Which regions sold the most last quarter?" is already in the data: group sales by region and sort. A model would add cost, delay and a chance of error, and give the same answer.
+
+So before anything else, sort a request with two questions. First, is the answer already in your data, waiting to be summarized? If not, has anyone recorded the right answer for past examples? Recorded answers mean supervised learning, and the shape of the answer picks regression or classification. No recorded answers, and a goal of finding groups, means clustering.
+
+![](images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or chart it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups."}
+
+The second question is the one beginners skip. A model can only learn a label someone recorded. A request to sort customers into "likely to leave" and "likely to stay" needs past customers whose leaving was recorded, and a request for "high-value" customers needs a definition someone can measure.
 
 Try the full set now. One more choice joins the three kinds of problem: "No model: summarize", for requests a summary or chart already answers.
 
@@ -115,47 +121,100 @@ The most useful question at the start of an ML project is "do we need ML for thi
 
 ## Other kinds you'll hear about
 
-Supervised and unsupervised learning cover most of this path. You'll hear about a few other kinds at work and in the news. You don't need them yet, but it helps to know what each one means. Open any card to see how it works and an example.
+::: {.callout-note title="Not critical for this path"}
+This path builds supervised and unsupervised models. The ideas below are worth recognizing in the news and at work, but no later lesson depends on them.
+:::
+
+Most of the AI in the news, chat assistants included, is built from the same two ideas, plus a few you'll hear named. Each card says what it is and how it connects to supervised and unsupervised learning.
 
 ```{=html}
 <div class="expand-cards" data-more="details">
 <details class="expand-card expand-orange">
-<summary><span class="expand-name">Reinforcement learning</span><span class="expand-desc">Learns by trying actions and getting rewards or penalties.</span><span class="expand-more"></span></summary>
+<summary><span class="expand-name">Generative AI</span><span class="expand-desc">Models that create new text, images, audio or code.</span><span class="expand-more"></span></summary>
 <div class="expand-body">
-<div><p class="expand-h">How it works</p><p>An agent acts in an environment, sees the result, and gets a score. Over many tries it learns which actions lead to higher scores. No one gives it right answers up front.</p></div>
-<div><p class="expand-h">Examples</p><ul><li>AlphaGo, which beat human champions at Go</li><li>robots learning to walk</li></ul><p><a href="https://www.youtube.com/watch?v=2pWv7GOvuf0">Watch an introduction</a></p></div>
+<div><p class="expand-h">How it works</p><p>A model trained on vast amounts of data produces new content that follows the patterns it learned. A <strong>large language model</strong> (LLM) writes text one small piece at a time, each time predicting what's likely to come next.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>chat assistants such as Claude, ChatGPT and Gemini</li><li>code assistants, including the one in Colab</li><li>image generators</li></ul><p><a href="https://www.youtube.com/watch?v=SVcsDDABEkM">Watch an introduction</a></p></div>
 </div>
 </details>
 <details class="expand-card expand-green">
-<summary><span class="expand-name">Generative AI</span><span class="expand-desc">Learns patterns from huge amounts of data, then creates new content.</span><span class="expand-more"></span></summary>
+<summary><span class="expand-name">Self-supervised learning</span><span class="expand-desc">Supervised learning where the data supplies its own labels.</span><span class="expand-more"></span></summary>
 <div class="expand-body">
-<div><p class="expand-h">How it works</p><p>A model trained on vast amounts of text, images or code produces new content that follows the patterns it learned, one piece at a time.</p></div>
-<div><p class="expand-h">Examples</p><ul><li>chat assistants such as Claude and ChatGPT</li><li>image generators</li><li>code assistants</li></ul><p><a href="https://www.youtube.com/watch?v=SVcsDDABEkM">Watch an introduction</a></p></div>
+<div><p class="expand-h">How it works</p><p>Hide part of the data and train the model to predict it. For a language model, the input is the text so far and the label is the next word. Nobody labels anything by hand, so it can learn from billions of pages.</p></div>
+<div><p class="expand-h">How it connects</p><p>It's supervised learning in its mechanics: inputs, a known answer, and a model that adjusts toward it. What's new is that the answers come free with the data. This is how LLMs learn language before they're tuned to be assistants.</p></div>
 </div>
 </details>
 <details class="expand-card expand-pink">
-<summary><span class="expand-name">Semi-supervised learning</span><span class="expand-desc">Learns from a few labeled examples and many unlabeled ones.</span><span class="expand-more"></span></summary>
+<summary><span class="expand-name">Transfer learning and fine-tuning</span><span class="expand-desc">Start from a model that already learned something general, then adapt it.</span><span class="expand-more"></span></summary>
 <div class="expand-body">
-<div><p class="expand-h">How it works</p><p>Labels are often expensive: a doctor has to read each scan. The model learns from the labeled few and uses the patterns in the unlabeled many to fill the gaps.</p></div>
-<div><p class="expand-h">Examples</p><ul><li>medical images where only some are labeled</li><li>sorting documents when labeling each one by hand costs too much</li></ul><p><a href="https://www.youtube.com/watch?v=C3Lr6Waw66g">Watch an introduction</a></p></div>
+<div><p class="expand-h">How it works</p><p>Training a large model from scratch takes huge amounts of data and computing. Instead, you start from a <strong>foundation model</strong> trained on general data and train it a little more on your task. That last step is called <strong>fine-tuning</strong>, and it needs far less data.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>a general image model adapted to spot a skin condition</li><li>a language model adapted to legal or medical documents</li></ul><p><a href="https://www.youtube.com/watch?v=3gyeDlZqWko">Watch an introduction</a></p></div>
 </div>
 </details>
 <details class="expand-card expand-orange">
-<summary><span class="expand-name">Transfer learning</span><span class="expand-desc">Starts from a model trained on one task and adapts it to another.</span><span class="expand-more"></span></summary>
+<summary><span class="expand-name">Reinforcement learning</span><span class="expand-desc">Learns by trying actions and getting rewards or penalties.</span><span class="expand-more"></span></summary>
 <div class="expand-body">
-<div><p class="expand-h">How it works</p><p>Instead of learning from scratch, you take a model that already learned something general, like how images look, and train it a little more on your task. It needs far less data.</p></div>
-<div><p class="expand-h">Examples</p><ul><li>a general image model adapted to spot a medical condition</li><li>a language model adapted to legal documents</li></ul><p><a href="https://www.youtube.com/watch?v=3gyeDlZqWko">Watch an introduction</a></p></div>
-</div>
-</details>
-<details class="expand-card expand-green">
-<summary><span class="expand-name">Ensemble methods</span><span class="expand-desc">Combine many models into one prediction.</span><span class="expand-more"></span></summary>
-<div class="expand-body">
-<div><p class="expand-h">How it works</p><p>Each model makes its own prediction, and the ensemble averages or votes. A crowd of decent models often beats any one of them.</p></div>
-<div><p class="expand-h">Examples</p><ul><li>random forests, which combine hundreds of decision trees (stage 4)</li><li>the winners of the Netflix Prize</li></ul><p><a href="https://www.youtube.com/watch?v=r00tBoV1lHw">Watch an introduction</a></p></div>
+<div><p class="expand-h">How it works</p><p>An agent acts, sees the result, and gets a score. Over many tries it learns which actions lead to higher scores. No one hands it the right answers; it finds them by trial and error.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>AlphaGo, which beat human champions at Go</li><li>robots learning to walk</li><li>tuning chat assistants: people rate the model's answers, and it learns to give the kind they rate higher</li></ul><p><a href="https://www.youtube.com/watch?v=2pWv7GOvuf0">Watch an introduction</a></p></div>
 </div>
 </details>
 </div>
 ```
+
+You'll also meet **ensembles**, which combine many models into one prediction. They're a way of building supervised models rather than a different kind of learning, and [Random Forests](random-forests.qmd) in stage 4 builds one.
+
+## Putting it together
+
+**The head of a regional gym chain asks: "Can machine learning help us keep more members?"** Membership dropped last year, and they want to know where to spend next year's retention budget. "Use ML" isn't a plan yet, so sort the request into questions the data can answer.
+
+**Start with what's already in the data.** Which locations and plans lost the most members last year? That's a summary: count cancellations by location and plan, and divide by members. It needs no model, and it might show that most of the loss is one location's problem.
+
+**Then look for something to predict.** "Which members will cancel next month?" has two possible answers per member, so it's classification. Before calling it supervised, check the label: the gym's records show each membership's end date, so past cancellations were recorded, and a model can learn from them.
+
+**A number works too.** "How much will each member spend on personal training next year?" is regression: the answer is a dollar amount, and past spending is recorded.
+
+**And a group might help.** Members with no labels at all, described by when they visit and what they use, can be clustered. Groups like early-morning lifters and evening class-goers could each get a different offer.
+
+**The answer:** yes, but start with the summary this week, because it costs nothing and may point straight at the problem. Then build a classification model to flag members likely to cancel, since past cancellations are recorded to learn from. Clustering can shape the offers later. The caveat for the head of the chain: a model can say who's likely to leave, not why, and not whether an offer will change their mind. Testing the offers is a separate step.
+
+## AI in practice
+
+Let's ask an AI assistant to sort some requests, then check its answer against the data. The requests below are made up for this lesson, so there's nothing private to protect. With real work requests, leave out names and figures, and use only a tool your employer allows.
+
+Follow along with any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm a business analytics student just starting machine learning. My manager forwarded me five requests from around the company. For each one, tell me which machine learning approach to use: regression, classification or clustering.
+>
+> 1. Predict how much each new customer will spend in their first year.
+> 2. Find out which of our regions sold the most last quarter.
+> 3. Flag which incoming support tickets are cancellation requests.
+> 4. Group our stores into types based on their sales patterns.
+> 5. Sort patients into low, medium or high readmission risk.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-03. The reply was a table:
+
+| Request | Approach |
+|---|---|
+| 1. First-year spend | Regression |
+| 2. Region that sold the most | None (not ML) |
+| 3. Cancellation tickets | Classification |
+| 4. Store types | Clustering |
+| 5. Readmission risk | Classification |
+
+The prompt asked it to pick one of three ML approaches, and for request 2 it refused, rightly: "This is a descriptive question. Group sales by region, sum, and sort (SQL or a pivot table). There's nothing to predict or learn." For request 5 it said "The target is a category", and added that it could also be framed as regression on a probability.
+
+**The check.** Every answer follows the lesson's rules. But a supervised answer makes a claim about the data: that past examples carry the label. So check the records. For request 5, the hospital's records show, for each past patient, whether they were readmitted within 30 days: yes or no. Nobody ever labeled anyone low, medium or high risk. A classifier with three risk groups would have nothing to learn from. The assistant couldn't have known that, because the prompt didn't say what was recorded.
+
+**The fix.** The follow-up told it what the records hold:
+
+> For request 5, I checked the hospital's records. For each past patient they show whether the patient was readmitted within 30 days (yes or no). Nobody ever labeled patients as low, medium or high risk. Does that change your answer?
+
+From the same conversation: "Yes, it changes the setup, though it's still classification." It suggested a classifier for the label that exists, readmitted yes or no, which gives each patient a probability of being readmitted. Then cutoffs turn probabilities into tiers, such as below 10% for low. Its most useful line was about who sets those cutoffs:
+
+> The cutoffs are a business or clinical decision, not something the model learns.
+
+The reply also mentions logistic regression, calibration and AUC, which [Logistic Regression](logistic-regression.qmd) and [Evaluating Classification Models](classification-evaluation.qmd) cover in stage 3. The lesson for now: the label is whatever someone recorded, not the categories you'd like to have. Tell the assistant what the data holds, and its first answer gets better.
 
 ## Check yourself
 
@@ -171,7 +230,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    AI is the broad goal of systems that act intelligently. ML is the part of it that learns patterns from examples. Data mining is a process that uses ML as one of its tools.
 
-2. A hospital wants to sort patients into low, medium or high readmission risk. What kind of problem is it?
+2. Nurses have graded thousands of past patients as low, medium or high risk. A model should grade new patients the same way. What kind of problem is it?
 
    - [x] Classification, because it picks a group
    - [ ] Regression, because the groups are ordered
@@ -180,14 +239,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Each patient gets one of three named groups, so it's classification, even though the groups have an order. Clustering would find groups no one had named.
 
-3. What does supervised learning need that unsupervised learning doesn't?
+3. An assistant suggests a classifier for low, medium and high risk, but the records only say whether each patient was readmitted. What's the better plan?
 
-   - [x] Past examples with the right answer recorded
-   - [ ] More rows of data than unsupervised does
-   - [ ] Numbers only, never any text columns
-   - [ ] A person watching the model as it trains
+   - [x] Predict readmission, then set risk cutoffs
+   - [ ] Cluster the patients into three risk groups
+   - [ ] Train the three-group classifier anyway
+   - [ ] Switch to regression on the risk groups
 
-   The known labels are what supervise the learning. Without a record of who canceled, you can't train a model to predict cancellations.
+   A model can only learn a label someone recorded. Here that's readmitted yes or no, so predict that, and let the hospital set the cutoffs that turn probabilities into tiers.
 
 4. A clustering algorithm splits 10,000 customers into four groups. What's left for you to do?
 
@@ -207,14 +266,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    The answer is already in the data, so there's nothing to predict or discover. A summary answers it today.
 
-6. A hospital adapts an image model trained on everyday photos to spot a skin condition. What's that called?
+6. A language model learns from billions of pages nobody labeled. Where do its labels come from?
 
-   - [x] Transfer learning
-   - [ ] Reinforcement learning
-   - [ ] Semi-supervised learning
-   - [ ] Ensemble learning
+   - [x] The text itself: each next word is a label
+   - [ ] People who label every page before training
+   - [ ] Clusters the model finds in the pages first
+   - [ ] Rewards for each page that it reads well
 
-   Transfer learning starts from a model trained on one task and adapts it to another, so it needs far less data than starting from scratch.
+   That's self-supervised learning: hide the next word, and train the model to predict it. The data supplies its own answers.
 :::
 
 ## Practice
@@ -228,21 +287,29 @@ These don't need code. Each one asks you to sort a request, then to say why, whi
    - **Store types.** A coffee chain wants to find natural groups among its successful stores, to understand the different kinds of profitable location.
    - **Executive dashboard.** A manufacturer's CEO wants a monthly view of the best and worst performing product lines and regions.
 
-   **With AI:** give an assistant the store-types request and ask which kind of ML problem it is. Then ask it the regional-sales request the same way, as "which kind of ML problem is this?" Does it say that no model is needed, or does it suggest one anyway? Assistants tend to answer the question you ask, so a question that assumes ML tends to get ML back.
-
 2. **Find the label.** For the customer lifetime value request, what column would the model learn to predict, and what would the company need to have recorded in the past to train it? What's hard about getting that label for customers who signed up last month?
-
-   **With AI:** ask an assistant the same question. Compare its label with yours, and check whether it notices that recent customers' lifetime value isn't known yet.
 
 3. **Spot ML around you.** Name three things you used this week that rely on ML, such as a recommendation, a spam filter or a fraud alert. For each, say whether it's regression, classification or clustering, and what it learned from.
 
-   **With AI:** ask an assistant how one of your three examples works. Does its answer match the kind of problem you picked? If it disagrees, which of you named the label it predicts?
+Once you've written your own answers to the first exercise, compare them with an assistant's.
+
+::: {.callout-ai-challenge title="AI challenge: sort the five requests"}
+Give your AI assistant the five requests from the first exercise. Ask it to sort each into regression, classification, clustering or "no model needed", and for each supervised one, to name the label it would learn from. Then check its answer:
+
+- [ ] Regional sales and the executive dashboard come back as no model: a summary or a chart.
+- [ ] Customer lifetime value comes back as regression, with past customers' total revenue as the label.
+- [ ] Email targeting comes back as classification, with whether past customers engaged with past promotions as the label.
+- [ ] Store types comes back as clustering, with no label.
+
+The lifetime value label is the one most likely to slip past you. Customers who signed up recently haven't finished their relationship, so their total isn't known yet. Does the assistant mention that? If not, ask it which past customers it could learn from.
+:::
 
 ## What to avoid
 
 - *"Regression means linear regression."* Here it names a kind of problem: predicting a number. Many methods solve regression problems, and linear regression is only the first you'll meet.
 - *"Groups with an order, like low, medium and high, make it regression."* The label is still a category. Each patient gets one of three groups, so it's classification.
 - *"Every data question deserves a model."* "Which region sold the most?" is a summary. A model adds cost and risk and gives the same answer.
+- *"The groups I want are the labels I have."* A model learns only what someone recorded. The hospital wanted risk tiers but had recorded readmissions, so it predicts readmission and sets cutoffs.
 
 ## Going deeper
 
