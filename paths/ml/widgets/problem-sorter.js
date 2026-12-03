@@ -77,6 +77,12 @@
     }
   };
 
+  const LEARNING_LABELS = {
+    supervised: "supervised learning",
+    unsupervised: "unsupervised learning",
+    "no model": "no model needed"
+  };
+
   const MODES = {
     supervised: { choices: ["regression", "classification"], ids: ["spend", "spam", "minutes", "risk", "fraud"] },
     all: { choices: ["regression", "classification", "clustering", "summary"], ids: ["viewers", "regions", "orders", "default", "articles", "renewals"] }
@@ -94,7 +100,7 @@
     if (!mode.ids.includes(id)) throw new Error("Scenario " + id + " isn't in mode " + modeName);
     if (!mode.choices.includes(choice)) throw new Error("Mode " + modeName + " doesn't offer " + choice);
     const s = SCENARIOS[id];
-    return { correct: choice === s.answer, answer: s.answer, learning: learningType(s.answer), why: s.why };
+    return { choice: choice, correct: choice === s.answer, answer: s.answer, learning: learningType(s.answer), why: s.why };
   }
 
   function el(tag, cls, text) {
@@ -149,9 +155,7 @@
           else if (c === done.choice) b.classList.add("ps-wrong");
         }
         b.addEventListener("click", function () {
-          const r = grade(modeName, id, c);
-          r.choice = c;
-          results[id] = r;
+          results[id] = grade(modeName, id, c);
           render();
         });
         choices.append(b);
@@ -162,7 +166,7 @@
       if (done) {
         verdict.classList.add(done.correct ? "ok" : "bad");
         const label = CHOICE_LABELS[done.answer];
-        const tag = done.learning === "no model" ? "no model needed" : done.learning + " learning";
+        const tag = LEARNING_LABELS[done.learning];
         verdict.append(el("strong", null, (done.correct ? "✓ Right: " : "✗ Not quite: it's ") + label.toLowerCase() + " (" + tag + "). "));
         verdict.append(document.createTextNode(done.why));
       } else {

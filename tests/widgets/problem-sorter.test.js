@@ -41,6 +41,7 @@ test("grade marks right and wrong picks", () => {
       const s = SCENARIOS[id];
       const right = grade(name, id, s.answer);
       assert.equal(right.correct, true);
+      assert.equal(right.choice, s.answer, "grade echoes the pick");
       assert.equal(right.answer, s.answer);
       assert.equal(right.learning, learningType(s.answer));
       for (const c of mode.choices.filter((c) => c !== s.answer)) {

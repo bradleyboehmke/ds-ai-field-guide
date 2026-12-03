@@ -19,12 +19,15 @@
 // The data and the grading functions are exported and tested in tests/widgets/.
 (function () {
   const MONTHS = { 1: "Sep", 2: "Oct", 3: "Nov" };
+  const MONTH_IDS = [1, 2, 3];
+  const CUSTOMERS = ["A", "B", "C", "D"];
+  const LAST_MONTH = MONTH_IDS[MONTH_IDS.length - 1];
 
   // One row per customer per month. canceled_next is what the model would predict.
   const ROWS = [];
-  ["A", "B", "C", "D"].forEach(function (customer) {
-    [1, 2, 3].forEach(function (month) {
-      const canceled = (customer === "B" && month === 3) || (customer === "D" && month === 3);
+  CUSTOMERS.forEach(function (customer) {
+    MONTH_IDS.forEach(function (month) {
+      const canceled = (customer === "B" || customer === "D") && month === LAST_MONTH;
       ROWS.push({ customer: customer, month: month, canceled_next: canceled ? "yes" : "no" });
     });
   });
@@ -44,9 +47,9 @@
   // Returns "train" or "test" for each row, in ROWS order.
   function splitRows(method, seed) {
     seed = seed || 1;
-    if (method === "time") return ROWS.map(function (r) { return r.month === 3 ? "test" : "train"; });
+    if (method === "time") return ROWS.map(function (r) { return r.month === LAST_MONTH ? "test" : "train"; });
     if (method === "customer") {
-      const held = ["A", "B", "C", "D"][(seed - 1) % 4];
+      const held = CUSTOMERS[(seed - 1) % CUSTOMERS.length];
       return ROWS.map(function (r) { return r.customer === held ? "test" : "train"; });
     }
     if (method === "random") {
@@ -94,6 +97,12 @@
       why: "Today's score reflects what happened after the loan, defaults included. At application time, only the old score exists." }
   ];
 
+  // The widget's timeline runs from the application to a year later.
+  const TIMELINE_DAYS = 365;
+
+  // A column is fair to use only if it's known by the moment of prediction.
+  function shouldKeep(c) { return c.knownDay <= PREDICT_DAY; }
+
   function findColumn(name) {
     const c = COLUMNS.find(function (c) { return c.name === name; });
     if (!c) throw new Error("Unknown column: " + name);
@@ -103,8 +112,7 @@
   function checkColumn(name, choice) {
     if (choice !== "keep" && choice !== "drop") throw new Error("Choice must be keep or drop");
     const c = findColumn(name);
-    const shouldKeep = c.kind === "safe";
-    return { correct: (choice === "keep") === shouldKeep, kind: c.kind, knownDay: c.knownDay, why: c.why };
+    return { correct: (choice === "keep") === shouldKeep(c), kind: c.kind, knownDay: c.knownDay, why: c.why };
   }
 
   // picks: { column name: "keep" | "drop" }
@@ -113,7 +121,7 @@
     const leaksKept = [];
     COLUMNS.forEach(function (c) {
       if (checkColumn(c.name, picks[c.name]).correct) right += 1;
-      if (c.kind !== "safe" && picks[c.name] === "keep") leaksKept.push(c.name);
+      if (!shouldKeep(c) && picks[c.name] === "keep") leaksKept.push(c.name);
     });
     return { right: right, total: COLUMNS.length, leaksKept: leaksKept };
   }
@@ -162,12 +170,12 @@
       table.replaceChildren();
       const head = el("tr");
       head.append(el("th", null, "customer"));
-      [1, 2, 3].forEach(function (m) { head.append(el("th", null, MONTHS[m])); });
+      MONTH_IDS.forEach(function (m) { head.append(el("th", null, MONTHS[m])); });
       table.append(head);
-      ["A", "B", "C", "D"].forEach(function (cust) {
+      CUSTOMERS.forEach(function (cust) {
         const tr = el("tr");
         tr.append(el("th", null, cust));
-        [1, 2, 3].forEach(function (m) {
+        MONTH_IDS.forEach(function (m) {
           const i = ROWS.findIndex(function (r) { return r.customer === cust && r.month === m; });
           const td = el("td", "re-" + assign[i], ROWS[i].canceled_next);
           td.title = cust + ", " + MONTHS[m] + ": " + assign[i];
@@ -222,12 +230,12 @@
           const r = checkColumn(c.name, picks[c.name] || "keep");
           row.classList.add(r.correct ? "ok" : "bad");
           const bar = el("div", "re-time");
-          const dot = el("span", "re-dot " + (c.kind === "safe" ? "safe" : "late"));
-          dot.style.left = (100 * Math.min(c.knownDay, 365) / 365) + "%";
+          const dot = el("span", "re-dot " + (shouldKeep(c) ? "safe" : "late"));
+          dot.style.left = (100 * Math.min(c.knownDay, TIMELINE_DAYS) / TIMELINE_DAYS) + "%";
           bar.append(el("span", "re-now"), dot);
-          const when = c.knownDay === 0 ? "known at application" : "known about " + (c.knownDay >= 365 ? "a year" : c.knownDay + " days") + " later";
+          const when = c.knownDay <= PREDICT_DAY ? "known at application" : "known about " + (c.knownDay >= TIMELINE_DAYS ? "a year" : c.knownDay + " days") + " later";
           const note = el("p", "re-why");
-          note.append(el("strong", null, (r.correct ? "✓ " : "✗ ") + (c.kind === "safe" ? "Keep" : "Drop") + ", " + when + ". "), document.createTextNode(c.why));
+          note.append(el("strong", null, (r.correct ? "✓ " : "✗ ") + (shouldKeep(c) ? "Keep" : "Drop") + ", " + when + ". "), document.createTextNode(c.why));
           row.append(bar, note);
         }
         list.append(row);

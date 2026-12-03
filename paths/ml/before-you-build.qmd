@@ -14,7 +14,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can turn a vague request into a question a model can answer, with a model metric and a business metric that agree, and choose a train/test split that matches how the model will be used. You'll also be able to spot data leakage, the mistake that makes a model look great in testing and fail on its first real day, and name the fairness and privacy questions to ask before a model affects people.
+By the end you can turn a vague request into a question a model can answer, with metrics that agree, and split the data the way the model will be used. You can also spot data leakage, which makes a model look great in testing and fail on its first real day, and ask the fairness and privacy questions a model affecting people needs.
 :::
 
 ## Framing the problem
@@ -27,8 +27,6 @@ A question a model can answer has four parts: who gets scored, what's predicted,
 
 The last part matters most. A prediction nobody acts on is trivia. Knowing the decision tells you how fast the prediction has to arrive, how many customers the team can contact, and what a wrong prediction costs.
 
-### Two kinds of success
-
 Before building anything, agree on how you'll know it worked. There are two answers, and you need both:
 
 - **A model metric** says how often the predictions are right, measured on data the model hasn't seen. "85% of the customers it flags really do cancel." Later lessons cover the common ones: error measures for regression, and accuracy, precision and recall for classification.
@@ -36,11 +34,9 @@ Before building anything, agree on how you'll know it worked. There are two answ
 
 The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are. It catches no fraud. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
 
-Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture 5,000 legitimate customers a day having their cards blocked, and they need to plan for it.
+Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture thousands of legitimate transactions a day flagged for review, and their team has to plan for that.
 
-### Who's affected
-
-Every model feeds a decision someone makes, or a decision made automatically. Ask these before you build:
+Every model feeds a decision, made by a person or automatically. Ask these before you build:
 
 - **Who uses the prediction?** A marketing team, a customer service rep, or an automated system with no person in the loop.
 - **What will they do with it?** Send an offer, flag a case for review, approve a loan.
@@ -96,7 +92,7 @@ No split passes every check. The time split puts every customer on both sides, a
 
 ## Data leakage
 
-**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model isn't learning a pattern, it's peeking at the answer, so it looks remarkable in testing and fails when it's used. Leakage is dangerous because nothing errors. The code runs, and the score is excellent.
+**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model is peeking at the answer, so it looks remarkable in testing and fails when it's used. Leakage is dangerous because nothing errors. The code runs, and the score is excellent.
 
 ![](images/before-you-build-leakage.svg){fig-alt="A timeline for a hospital readmission model that predicts on the day a patient is discharged. Known by then, and safe to use: the diagnosis, the length of the first stay, and past admissions. Known only later, and leaks: total days in hospital counting any readmission, and follow-up visit notes."}
 
@@ -108,7 +104,7 @@ Leakage comes in three forms:
 - **Information from the future.** A churn model for January that uses a February satisfaction survey is using what happened after the prediction.
 - **Information that arrives too late.** A model meant to approve credit instantly can't use an income check that takes 30 days, even though that check happened before the outcome.
 
-The test for all three is one question per column: **would I know this value at the moment the model makes its prediction?** Answer it with a timeline. Mark the moment of prediction, then place each column where its value becomes known. Anything to the right of the line has to go.
+The test for all three is one question per column: would I know this value at the moment the model makes its prediction? Answer it with a timeline. Mark the moment of prediction, then place each column where its value becomes known. Anything to the right of the line has to go.
 
 Warning signs that something has leaked:
 
@@ -138,6 +134,8 @@ Models make decisions about people: who gets a loan, an interview, or a second l
 - **Representation bias:** some groups have too few rows for the model to learn them well.
 - **Measurement bias:** the thing measured is itself skewed, such as arrest counts standing in for crime.
 - **Proxies:** a column that looks neutral, like zip code, stands in for one you'd never use, like race.
+
+![](images/before-you-build-proxy.svg){fig-alt="A hiring model is never given applicants' race, but it is given their zip code. Because neighborhoods are often segregated, zip code carries much of the same information, so the model can treat groups differently without ever seeing race."}
 
 Check outcomes by group before launch, and keep a person in the loop for high-stakes decisions. Cathy O'Neil's book [Weapons of Math Destruction](https://www.amazon.com/Weapons-Math-Destruction-Increases-Inequality/dp/0553418815) documents what happens when nobody checks.
 
@@ -191,18 +189,21 @@ That's a good answer. It caught the two clear leaks and explained them. But noti
 
 > The table was pulled on November 30. `last_login_date` is each customer's most recent login as of November 30. The two `_last_90_days` columns count the 90 days before November 30. `canceled` is "yes" if the customer canceled at any point in November.
 
-The model will predict on November 1. Draw the timeline: November 1 is the moment of prediction, and the whole table describes November 30, a month later. Now take two customers. One canceled on November 10, so their last login is around November 10. The other stayed and logged in on November 28. Measured from November 1, the customer who stayed has a last login 27 days in the *future*. No real customer on a real November 1 has a login from later that month, but in this table every customer who stayed does. The model would learn to spot that, and it would look brilliant until its first real month. The 90-day counts have the same problem, since a third of their window is November.
+The model will predict on November 1. Draw the timeline: November 1 is the moment of prediction, and the whole table describes November 30, a month later. Now take two customers. One canceled on November 10, so their last login is around November 10. The other stayed and logged in on November 28. Measured from November 1, the customer who stayed has a last login 27 days in the *future*. No real customer on a real November 1 has a login from later that month, but in this table most customers who stayed do. The model would learn to spot that, and it would look brilliant until its first real month. The 90-day counts have the same problem, since a third of their window is November.
 
 **The fix.** The follow-up gave the assistant the documentation and asked again:
 
 > Here's what the data documentation says: the table was pulled on November 30. last_login_date is each customer's most recent login as of November 30. The two _last_90_days columns count the 90 days before November 30. canceled is "yes" if the customer canceled at any point in November. I'd be making the prediction on November 1. Does that change which columns I can use?
 
-Recorded from the same conversation, it answered "Yes, it changes things a lot", and moved three columns to the leaky side:
+Recorded from the same conversation, it answered "Yes, it changes things a lot", and moved three columns to the leaky side. Its reasons, quoted from the reply:
 
-> - **`last_login_date`: leaky.** "For customers who canceled, it's frozen at about their cancellation date, so they mechanically look inactive. Non-cancelers had the whole month to log in."
-> - **`skipped_weeks_last_90_days` and `support_tickets_last_90_days`: leaky.** The window "includes November, when the cancelers were skipping or leaving."
-> - **`avg_meal_rating`: unclear.** It's leaky if it's a running average through November 30.
-> - **`plan_type` and `meals_per_week`: probably safe, verify** whether they hold the current value or the value on November 1.
+> **`last_login_date`:** "For customers who canceled, it's frozen at about their cancellation date, so they mechanically look inactive. Non-cancelers had the whole month to log in."
+>
+> **`skipped_weeks_last_90_days`:** "The window (about Sep 1 to Nov 30) includes November, when the cancelers were skipping or leaving."
+>
+> **`support_tickets_last_90_days`:** "Same window problem. Tickets filed in the days before canceling are a symptom of the outcome."
+
+It marked `avg_meal_rating` unclear, since it leaks if it's a running average through November 30, and `plan_type` and `meals_per_week` "Probably safe, verify", depending on whether the table holds their current values.
 
 It recommended asking the company for the underlying event data (each login, ticket and skip, with its date) and rebuilding every feature as of November 1. That's the right fix, and it's what a real project would do.
 
@@ -251,14 +252,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Missed payments happen after the loan is made, so they don't exist on the day the model decides. Everything known at application time is fair to use.
 
-5. Your model scores 99% on a messy real-world problem. What should you do first?
+5. A hiring model never sees applicants' race, but uses their zip code. Why might it still be unfair?
 
-   - [x] Look for a column that leaks the answer
-   - [ ] Deploy it before the data changes
-   - [ ] Celebrate: a good model scores high
-   - [ ] Add more columns to push it to 100%
+   - [x] Zip code can stand in for race
+   - [ ] Zip codes are too precise to use
+   - [ ] Models can't use location columns
+   - [ ] Removing race makes it fair already
 
-   A score that's too good is the most common sign of leakage. Check which column carries the model, and whether you'd know it at prediction time.
+   A column that looks neutral can be a proxy for one you'd never use. Check the model's outcomes by group before it goes live.
 
 6. In the AI in practice example, what turned up the leaky columns the assistant had listed as features?
 
