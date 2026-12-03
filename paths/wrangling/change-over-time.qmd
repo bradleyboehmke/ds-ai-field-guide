@@ -1,0 +1,588 @@
+---
+title: "Exploring Change over Time"
+description: "Check a time series' dates, smooth daily noise with a rolling average, find the weekly pattern, compare months fairly, and say what one year of data can and can't show."
+tier: extension
+stage: 5
+order: 9
+extends:
+  text: "Exploratory Data Analysis"
+  href: exploratory-data-analysis.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/change-over-time.ipynb"
+resources:
+  - widgets/rolling-explorer.js
+  - widgets/rolling-explorer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can answer "is it going up or down?" from a year of daily data: check which days the data covers, smooth out the day-to-day noise, find the pattern within a week, and compare months on equal terms. You'll also know what one year can't tell you, so a holiday spike or a short month doesn't get reported as a trend.
+:::
+
+## Check the dates before you plot
+
+"Are sales going up or down?" is the question managers ask most. [Intro to Data Visualization with Pandas](data-viz-pandas.qmd#change-over-time) drew a first chart for it. This lesson answers it with the same [Complete Journey](../../resources/datasets.qmd#complete-journey) data, in the order [Exploratory Data Analysis](exploratory-data-analysis.qmd) follows: check, look, compare, write it up.
+
+::: {.notebook-only}
+Colab doesn't come with the `completejourney_py` package. This cell installs it if it's missing; it takes a few seconds.
+
+```python
+try:
+    import completejourney_py
+except ImportError:
+    %pip install completejourney_py
+```
+:::
+
+Start with one total per day. Make the timestamp the index and **resample**: sort the rows into one bucket per day and add up each bucket.
+
+```{python}
+#| label: load
+import pandas as pd
+from completejourney_py import get_data
+
+transactions = get_data()['transactions']
+sales = transactions.set_index('transaction_timestamp')['sales_value']
+daily_sales = sales.resample('D').sum()
+```
+
+Values in time order, one per period, are a **time series**. Before you plot one, check its ends and gaps, because `resample()` makes a bucket for every day in the range, covered or not:
+
+```{python}
+#| label: check-dates
+timestamps = transactions['transaction_timestamp']
+print('First:', timestamps.min())
+print('Last:', timestamps.max())
+print('Daily buckets:', len(daily_sales))
+print('Days with any rows:', timestamps.dt.normalize().nunique())
+```
+
+366 buckets, but 365 days with rows. `.dt.normalize()` sets every time to midnight, so each date counts once ([Working with Dates and Times](dates-and-times.qmd#rounding-to-a-period)). A day with no rows sums to 0:
+
+```{python}
+#| label: check-zero
+daily_sales[daily_sales == 0]
+```
+
+Christmas Day: the stores were closed. It's a real zero, but it'll pull down any average it's in. Now the ends:
+
+```{python}
+#| label: check-ends
+pd.concat([daily_sales.head(2), daily_sales.tail(2)])
+```
+
+The last bucket is four hours of New Year's Day 2018, so drop it. The first is low too: the data starts at 11:53 a.m. on a holiday. Nothing says whether the morning is missing or the stores opened late, so keep the day and remember it's odd.
+
+![](images/change-over-time-coverage.svg){fig-alt="The 366 daily buckets resample('D') makes, as a strip from January 1, 2017 to January 1, 2018. January 1, 2017 is marked: it starts at 11:53 a.m. and totals $8,760, so keep it but know it's low. December 25 is marked: the stores were closed, so it's $0, a real zero. January 1, 2018 is marked: four hours, $1,893, so trim it. Caption: check the ends and the gaps before you plot."}
+
+```{python}
+#| label: trim
+daily_sales = daily_sales.loc[:'2017-12-31']
+len(daily_sales)
+```
+
+Each check took one line, and each found something a chart would have drawn as a dramatic dip.
+
+## Smoothing the noise with a rolling average
+
+Here's the year:
+
+```{python}
+#| label: daily-plot
+daily_sales.plot.line(figsize=(10, 4), title='Sales per day, 2017');
+```
+
+Weekly spikes hide anything slower. To measure them, take the average step between days. `.diff()` gives each day minus the day before, and `.abs()` drops the minus signs:
+
+```{python}
+#| label: daily-move
+print('Average day-to-day move:', round(daily_sales.diff().abs().mean()))
+```
+
+On a typical day of about $12,000, that's a lot of **noise**: movement that's real but isn't the slower pattern you're asking about.
+
+A **rolling average** (or moving average) replaces each day with the average of a **window** of days. `.rolling(7).mean()` averages each day with the six before it:
+
+```{python}
+#| label: rolling
+weekly_avg = daily_sales.rolling(7).mean()
+weekly_avg.head(8)
+```
+
+The first six are `NaN`: those days don't have six days before them. January 8 averages January 2 to 8.
+
+Why 7? Grocery sales follow a weekly cycle, and a seven-day window always holds exactly one of each weekday, so the zigzag cancels out. A five-day window holds some weekdays and not others:
+
+```{python}
+#| label: windows
+print('5 days:', round(daily_sales.rolling(5).mean().diff().abs().mean()))
+print('7 days:', round(daily_sales.rolling(7).mean().diff().abs().mean()))
+print('14 days:', round(daily_sales.rolling(14).mean().diff().abs().mean()))
+```
+
+Going from 5 days to 7 cuts the move from $622 to $240. Fourteen halves it again, but blurs short events such as a holiday week. Pick the window from the cycle in the data, not for the smoothest line.
+
+`ax=` draws a second line on the first one's axes, as in [Advanced Data Visualization](advanced-data-viz.qmd#matplotlib-figure-and-axes), and `alpha=0.4` makes the daily line faint:
+
+```{python}
+#| label: rolling-plot
+ax = daily_sales.plot.line(figsize=(10, 4), alpha=0.4, label='daily')
+weekly_avg.plot.line(ax=ax, label='7-day average', title='Sales per day, 2017')
+ax.legend();
+```
+
+Now the year has a shape: fairly flat, with its two biggest bumps in late November and December.
+
+### Trailing or centered?
+
+`.rolling(7)` is **trailing**: each average ends on its own day, so it reacts late. `center=True` puts each day in the middle of its window:
+
+![](images/change-over-time-rolling.svg){fig-alt="Ten days of sales, Monday to the next Wednesday. A trailing 7-day window covers Monday to Sunday and writes its average on Sunday, the last day. A centered 7-day window covers the same seven days and writes its average on Thursday, the middle day. Either way, the window holds exactly one of each weekday. A trailing average lags a change by three days; a centered one needs three days after, so the last three days are NaN."}
+
+Thanksgiving shows the difference:
+
+```{python}
+#| label: centered
+centered = daily_sales.rolling(7, center=True).mean()
+pd.DataFrame({'trailing': weekly_avg, 'centered': centered}).loc['2017-11-20':'2017-12-01'].round(0)
+```
+
+The trailing average bottoms out on November 30, a week after Thanksgiving; the centered one on November 27, mid-week. Use centered to say when something happened, and trailing for a number updated each morning, since centered must wait three days.
+
+Try it below. Before you pick 5, predict: will the weekend spikes stay in the orange line?
+
+```{=html}
+<link rel="stylesheet" href="widgets/rolling-explorer.css">
+<div class="rolling-explorer"></div>
+<script src="widgets/rolling-explorer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a rolling explorer that slides the window from 1 to 28 days, trailing or centered. Open it in the lesson to try it.
+
+**Your turn:** make a 28-day centered rolling average of `daily_sales`. How many `NaN` values does it have, and how many are at the start?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+monthly_avg = daily_sales.rolling(28, center=True).mean()
+print(monthly_avg.isna().sum())          # 27
+print(monthly_avg.head(15).isna().sum()) # 14 at the start, so 13 at the end
+```
+:::
+:::
+
+## Patterns within a week
+
+The spikes look like weekends. On a column you'd use `.dt.day_name()` and `.dt.dayofweek` ([Working with Dates and Times](dates-and-times.qmd#parts-of-a-date-with-.dt)). `resample()` puts the dates in the index, which has the same tools without the `.dt`:
+
+```{python}
+#| label: by-weekday
+day_number = daily_sales.index.dayofweek.rename('day_number')
+weekday = daily_sales.index.day_name().rename('weekday')
+by_weekday = daily_sales.groupby([day_number, weekday]).agg(['size', 'median']).round(0)
+by_weekday
+```
+
+Grouping by the number too keeps the days in calendar order. Saturday and Sunday sit around $15,000, Wednesday around $10,600. Notice Sunday's 53: 2017 started on a Sunday, so a total by weekday would hand Sunday an extra week. A median is fair however many days there are, and it shrugs off Christmas, the one $0 Monday.
+
+A summary could come from a few huge weekends, so check week by week. `.to_period('W')` labels each day with its week, Monday to Sunday ([Rounding to a period](dates-and-times.qmd#rounding-to-a-period)), and `.idxmax()` gives the date of each week's biggest day:
+
+```{python}
+#| label: busiest-day
+weeks = daily_sales.loc['2017-01-02':].to_frame('sales')
+weeks['week'] = weeks.index.to_period('W')
+busiest = weeks.groupby('week')['sales'].idxmax()
+busiest.dt.day_name().value_counts()
+```
+
+The weekend is busiest in 50 of the 52 full weeks. The exceptions are the weeks of July 4, a Tuesday, and Thanksgiving, whose busiest day was the Wednesday before. A pattern that repeats fifty times is one you can report.
+
+::: {.notebook-only}
+**Your turn:** find the quietest day of each full week with `.idxmin()`, and count the weekdays. Which day is quietest most often?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+quietest = weeks.groupby('week')['sales'].idxmin()
+quietest.dt.day_name().value_counts()   # Wednesday, 22 of the 52 weeks
+```
+:::
+:::
+
+## Comparing periods fairly
+
+"Did this month beat last month?" `.pct_change()` gives each value's change from the one before, as a proportion: (this − previous) / previous. Total each month, and count its days with `'size'`:
+
+```{python}
+#| label: monthly
+monthly = daily_sales.resample('MS').agg(['sum', 'size'])
+monthly['per_day'] = monthly['sum'] / monthly['size']
+monthly.head(3).round(0)
+```
+
+Now compare the change in the total with the change per day:
+
+```{python}
+#| label: pct-change
+pd.DataFrame({
+    'total_change': monthly['sum'].pct_change(),
+    'per_day_change': monthly['per_day'].pct_change(),
+}).round(3)
+```
+
+February's total fell 5.6%, but February has 28 days to January's 31. Per day, it sold 4.5% *more*. Four months change direction when you divide by days: February, March, April and November. A total grows with the days in it, the way a group's total grows with its households in [Intro to Data Visualization with Pandas](data-viz-pandas.qmd#putting-it-together).
+
+![](images/change-over-time-fair.svg){fig-alt="January and February 2017 compared two ways. Total sales: January $370,887 over 31 days, February $350,071 over 28 days, so February is down 5.6%. Sales per day: January $11,964, February $12,503, so February is up 4.5%. Same data, opposite answers. Caption: divide by the days before you compare months."}
+
+Days open differ too. December was closed on Christmas, so divide by 30:
+
+```{python}
+#| label: december
+december_per_day_open = monthly.loc['2017-12-01', 'sum'] / 30
+print('December, per day open:', round(december_per_day_open))
+print('Change on November:', round(december_per_day_open / monthly.loc['2017-11-01', 'per_day'] - 1, 3))
+```
+
+Up 9.4% rather than 5.9%. When the number of customers changes, divide by that as well. The same count finds partial buckets:
+
+```{python}
+#| label: weekly-size
+weekly = daily_sales.resample('W').agg(['sum', 'size'])
+weekly[weekly['size'] < 7]
+```
+
+The first "week" is one day, January 1. Trim or divide any bucket that comes up short.
+
+## What one year can tell you
+
+[Intro to Data Visualization with Pandas](data-viz-pandas.qmd#ai-in-practice) warned that a year of data can't tell a **trend**, a lasting rise or fall, from a **seasonal** pattern, which repeats every year, like a December rush. Telling them apart takes the same month in several years. Instead, sort each finding by how often one year shows it:
+
+![](images/change-over-time-claims.svg){fig-alt="Three kinds of finding from one year of daily sales. Repeats within the year, so claim it: the weekend is the busiest in 50 of 52 weeks. Happened once, so report it as what happened in 2017: the week before Thanksgiving was busy and the week after was the quietest of the year. Needs more years, so don't claim it: whether December is always the best month, and whether sales are growing."}
+
+The weekend pattern held in 50 of 52 weeks. Thanksgiving happened once: the centered average climbs to $15,568, drops to $10,392, the year's lowest, and recovers within a week. That's a real dip after an event, not a shift, because it went back to normal. Whether it happens every November, the data can't say.
+
+And growth? Compare the two halves of the year:
+
+```{python}
+#| label: halves
+print('Jan to Jun, per day:', round(daily_sales.loc[:'2017-06-30'].mean()))
+print('Jul to Dec, per day:', round(daily_sales.loc['2017-07-01':].mean()))
+```
+
+The second half is 2.6% higher, inside the month-to-month swings in sales per day (−3.7% to +5.9%), and it holds Thanksgiving and Christmas. Growth or season, one year can't separate them: the honest answer is "no clear trend in 2017."
+
+::: {.callout-note title="My take"}
+"We can't tell yet" is a finding. A manager told "sales grew 2.6%" will plan around it. A manager told "flat, with holiday spikes; next year's data will say more" will plan around what's true.
+:::
+
+## Putting it together
+
+**A store operations manager setting next year's schedules asks: are sales growing, and when do we need more staff?** They want what's reliable, not every bump. Start from the raw table, and check that every 2017 dollar made it into the daily totals:
+
+```{python}
+#| label: pit-daily
+daily = (
+    transactions
+    .set_index('transaction_timestamp')['sales_value']
+    .resample('D')
+    .sum()
+    .loc[:'2017-12-31']
+)
+in_2017 = transactions['transaction_timestamp'] < '2018-01-01'
+print('Days:', len(daily))
+print('Days at $0:', (daily == 0).sum())
+print('Daily total:', round(daily.sum(), 2))
+print('Rows in 2017:', round(transactions.loc[in_2017, 'sales_value'].sum(), 2))
+```
+
+365 days, one closed, and the totals match. One chart carries the finding:
+
+```{python}
+#| label: pit-chart
+smooth = daily.rolling(7, center=True).mean()
+ax = daily.plot.line(figsize=(10, 4), alpha=0.4, label='daily')
+smooth.plot.line(ax=ax, label='7-day average, centered',
+                 title='Sales per day, 2017: flat, busier at weekends and holidays')
+ax.set_ylabel('sales ($)')
+ax.legend();
+```
+
+**The finding, in three sentences:** Sales were flat in 2017, with no clear rise or fall once the weekly cycle is smoothed out. Weekends are reliably the busiest days, with medians around $15,000 against $10,600 to $12,100 on weekdays, and they topped 50 of 52 weeks, so that's where extra staff goes. The weeks before Thanksgiving and Christmas were the busiest of the year, but one year of data can't say whether that happens every year or whether December's rise was growth.
+
+The last clause is the caveat to pass on. It keeps a holiday bump from becoming next year's sales target.
+
+## AI in practice
+
+Let's ask an assistant the manager's favorite question, then check the answer. The Complete Journey data is public, so it's fine to paste details of it into an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning pandas. I'm working with the Complete Journey grocery data, loaded like this:
+>
+> ```python
+> import pandas as pd
+> from completejourney_py import get_data
+>
+> transactions = get_data()['transactions']
+> ```
+>
+> It has one row per product bought, with columns including household_id, basket_id, sales_value and transaction_timestamp (a datetime). It's a year of grocery transactions from 2017. My manager wants to know which months sales went up and which months they went down, compared with the month before. Write pandas code that shows the percent change in sales from each month to the next.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03, without its loading lines, which are the same as above:
+
+```python
+# Total sales per calendar month
+monthly_sales = (
+    transactions
+    .groupby(transactions['transaction_timestamp'].dt.to_period('M'))['sales_value']
+    .sum()
+    .rename('sales')
+)
+
+# Percent change vs. the previous month
+report = monthly_sales.to_frame()
+report['pct_change'] = (monthly_sales.pct_change() * 100).round(1)
+report['direction'] = report['pct_change'].apply(
+    lambda x: '' if pd.isna(x) else ('up' if x > 0 else 'down' if x < 0 else 'flat')
+)
+
+print(report)
+```
+
+`.dt.to_period('M')` labels each timestamp with its month, and the `lambda` line turns each number into "up", "down" or "flat". The notes said to check for partial months, and that February's fewer days make some of the change "calendar effect".
+
+**The check.** Run it:
+
+```{python}
+#| label: ai-check-run
+# Total sales per calendar month
+monthly_sales = (
+    transactions
+    .groupby(transactions['transaction_timestamp'].dt.to_period('M'))['sales_value']
+    .sum()
+    .rename('sales')
+)
+
+# Percent change vs. the previous month
+report = monthly_sales.to_frame()
+report['pct_change'] = (monthly_sales.pct_change() * 100).round(1)
+report['direction'] = report['pct_change'].apply(
+    lambda x: '' if pd.isna(x) else ('up' if x > 0 else 'down' if x < 0 else 'flat')
+)
+
+print(report)
+```
+
+The last row says sales fell 99.6% in January 2018: the four hours you trimmed earlier. Now check February by hand. $350,071 over 28 days is about $12,500 a day; January's $370,887 over 31 days is about $11,960. February sold more per day, and the table says "down". The notes warned about both; the code handled neither.
+
+**The fix.** Tell it what you found:
+
+> I ran it. The last row is 2018-01 with sales of 1893.26, down 99.6%. The timestamps run from 2017-01-01 11:53 to 2018-01-01 04:01, so that month is only four hours. February shows down 5.6%, but it has 28 days and January has 31, like you said. How should I change the code so it leaves out the partial month and compares average sales per day instead of totals? Which months change direction?
+
+The reply, recorded from the same conversation, without its loading lines and its last step:
+
+```{python}
+#| label: ai-fix
+# 1. Drop the partial month (2018-01 is only ~4 hours of data)
+transactions = transactions[transactions['transaction_timestamp'] < '2018-01-01']
+
+# 2. Total sales per month
+monthly = (
+    transactions
+    .groupby(transactions['transaction_timestamp'].dt.to_period('M'))['sales_value']
+    .sum()
+    .to_frame('sales')
+)
+
+# 3. Average sales per calendar day
+monthly['days'] = monthly.index.days_in_month
+monthly['avg_daily_sales'] = monthly['sales'] / monthly['days']
+
+# 4. Percent change in the daily average vs. the previous month
+monthly['pct_change'] = (monthly['avg_daily_sales'].pct_change() * 100).round(1)
+monthly['direction'] = monthly['pct_change'].apply(
+    lambda x: '' if pd.isna(x) else ('up' if x > 0 else 'down' if x < 0 else 'flat')
+)
+
+monthly[['avg_daily_sales', 'pct_change', 'direction']].round(1)
+```
+
+(The last line is ours.) The partial month is gone, and February is up 4.5%, matching Comparing periods fairly. `days_in_month` gives each month's calendar days.
+
+My last question was ambiguous. Its step 5 listed months that turned around from the month before; I meant months that flip when you switch to per day. Comparing the two direction columns answers that: February, March, April and November. It also noted that calendar days assume the store "is open every day". December is up either way: 5.9% per calendar day, 9.4% per day open.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. A daily sales series ends with a day at $1,893, far below the rest. What do you check first?
+
+   - [x] Whether the data covers that whole day
+   - [ ] Whether sales collapsed that day
+   - [ ] Whether the line should be smoothed
+   - [ ] Whether the day was a weekend
+
+   The last bucket held four hours of New Year's Day 2018. Check the first and last timestamps before reading the ends of a line.
+
+2. Why use a 7-day window for daily grocery sales?
+
+   - [x] Every window holds one of each weekday
+   - [ ] Seven is the smoothest window there is
+   - [ ] pandas only allows odd window sizes
+   - [ ] A week is long enough to remove holidays
+
+   Each seven-day window has exactly one Monday, one Tuesday and so on, so the weekly cycle cancels. Five days left a $622 daily move; seven, $240.
+
+3. What are the first six values of `daily_sales.rolling(7).mean()`?
+
+   - [x] `NaN`
+   - [ ] The daily values unchanged
+   - [ ] Averages of fewer days
+   - [ ] 0
+
+   A trailing window needs six earlier days. Until it has them, pandas gives `NaN`.
+
+4. A trailing 7-day average dips after Thanksgiving. Compared with a centered one, where does its low land?
+
+   - [x] Three days later
+   - [ ] Three days earlier
+   - [ ] On the same day
+   - [ ] A week later
+
+   A trailing average ends on its own day, so it lags: its low was November 30, the centered one's November 27.
+
+5. February's total sales fell 5.6% from January. What's the fair comparison?
+
+   - [x] Sales per day in each month
+   - [ ] February against December
+   - [ ] The total with the zero days dropped
+   - [ ] February's total times 31
+
+   February has 28 days to January's 31. Per day, February was up 4.5%.
+
+6. December was the best month of 2017. With one year of data, what can you say?
+
+   - [x] It was the best month in 2017
+   - [ ] December is always the best month
+   - [ ] Sales are growing toward year end
+   - [ ] December sales are seasonal
+
+   One year has one December. Calling it seasonal, or growth, needs the same month in other years.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Each one starts from `transactions`, loaded as at the top of the lesson.
+
+1. **Check the dates.** Count trips (different `basket_id` values) per day with `.resample('D').nunique()`. How many days have 0 trips, and how many trips are on the last day? Trim to 2017.
+2. **Smooth it.** Plot a centered 7-day rolling average of trips per day over the daily line. On which date does it peak?
+3. **The week.** Find the median trips per weekday, in calendar order, with the number of days for each. Which day is quietest?
+4. **Compare fairly.** Find the monthly change in total trips and in trips per day with `.pct_change()`. Which months have opposite signs?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+transactions = get_data()['transactions']   # AI in practice filtered it, so reload
+trips = transactions.set_index('transaction_timestamp')['basket_id'].resample('D').nunique()
+print((trips == 0).sum())      # 1: Christmas Day
+print(trips.tail(1))           # 86 trips on 2018-01-01, four hours
+trips = trips.loc[:'2017-12-31']
+```
+:::
+
+::: {.answer}
+```python
+trips_avg = trips.rolling(7, center=True).mean()
+ax = trips.plot.line(figsize=(10, 4), alpha=0.4)
+trips_avg.plot.line(ax=ax);
+trips_avg.idxmax()   # 2017-12-21, the week before Christmas
+```
+:::
+
+::: {.answer}
+```python
+day_number = trips.index.dayofweek.rename('day_number')
+weekday = trips.index.day_name().rename('weekday')
+trips.groupby([day_number, weekday]).agg(['size', 'median'])
+# Wednesday is quietest, with a median of 388.5 trips. Sunday is busiest, at 493.
+```
+:::
+
+::: {.answer}
+```python
+monthly_trips = trips.resample('MS').agg(['sum', 'size'])
+monthly_trips['per_day'] = monthly_trips['sum'] / monthly_trips['size']
+pd.DataFrame({
+    'total_change': monthly_trips['sum'].pct_change(),
+    'per_day_change': monthly_trips['per_day'].pct_change(),
+}).round(3)
+# Four months flip: February (-7.3% total, +2.6% per day), March (+10.1%, -0.5%),
+# April (-1.9%, +1.3%) and December (+2.9%, -0.4%).
+```
+:::
+
+:::
+
+Once your checks work, hand a harder one to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: the busiest day of the week"}
+Ask your AI assistant for pandas code that finds the average sales for each day of the week in 2017, listed Monday to Sunday. Give it the loading code and the column names, as in AI in practice. Run what it gives you, then check it:
+
+- [ ] The averages are of daily totals, about $10,800 to $15,700. Averages near $3 are of product rows, not days.
+- [ ] The days run Monday to Sunday, not Friday first.
+- [ ] Sunday has 53 days and every other day 52, with January 1, 2018 left out.
+- [ ] Christmas, a $0 Monday, is left out or mentioned. With it in, Monday's mean is $11,999.
+
+Watch for code that takes the mean of `sales_value` over raw rows by weekday. It prints seven tidy numbers, all about $3: the average price of an item.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+transactions = get_data()['transactions']
+daily = (
+    transactions
+    .set_index('transaction_timestamp')['sales_value']
+    .resample('D')
+    .sum()
+    .loc[:'2017-12-31']
+)
+day_number = daily.index.dayofweek.rename('day_number')
+weekday = daily.index.day_name().rename('weekday')
+daily.groupby([day_number, weekday]).agg(['size', 'mean']).round(0)
+# Sunday 53 days, $15,658; Wednesday $10,792; Monday $11,999 with Christmas in
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"A line of daily sales shows the trend."* It shows the weekly cycle on top of everything else. The daily line moved $1,998 a day on average; the 7-day average, $240.
+- *"Any window smooths the same way."* A window that isn't whole weeks leaves part of the weekly cycle in. Five days left $622 a day.
+- *"A smaller monthly total means a worse month."* February's total fell 5.6% while its sales per day rose 4.5%. Divide by the days, and check that the end buckets are full.
+- *"December was the best month, so December is the best month."* One year has one December. Report what happened in 2017.
+
+## Going deeper
+
+- **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: the core lesson this extends, with the check, look, compare and write-up order used here.
+- **[Working with Dates and Times](dates-and-times.qmd)**: `.dt` parts, `.dt.normalize()` and periods, the tools behind every step here.
+- **[Intro to Data Visualization with Pandas](data-viz-pandas.qmd#change-over-time)**: the first `resample()` and line chart, and the four hours of New Year's Day.
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: turning the finding's chart into one for a slide.
+- **[pandas user guide: Windowing operations](https://pandas.pydata.org/docs/user_guide/window.html)**: every kind of rolling window, including windows measured in time rather than rows.
+- **[Forecasting: Principles and Practice](https://otexts.com/fpp3/)** (Rob Hyndman and George Athanasopoulos): trend, seasonality and how to separate them once you have several years; the code is R, but the thinking carries over.
+
+## Sources
+
+- [pandas API reference: Series.rolling](https://pandas.pydata.org/docs/reference/api/pandas.Series.rolling.html): window size, `center=True`, and `NaN` until a window is full, read 2026-12-03.
+- [pandas API reference: Series.pct_change](https://pandas.pydata.org/docs/reference/api/pandas.Series.pct_change.html) and [Series.diff](https://pandas.pydata.org/docs/reference/api/pandas.Series.diff.html): the change from the previous value, as a proportion and as a difference, read 2026-12-03.
+- [completejourney_py documentation](https://cunningjames.github.io/completejourney_py/): the transactions table and its columns, read 2026-12-03.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

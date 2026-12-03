@@ -76,6 +76,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py call-binder
 	uv run --project paths/wrangling python -I tests/widgets/branch_reference.py tests/widgets/branch-tracer.cases.json > tests/widgets/branch-tracer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/if_reference.py tests/widgets/if-runner.cases.json > tests/widgets/if-runner.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/rolling_reference.py tests/widgets/rolling-explorer.cases.json > tests/widgets/rolling-explorer.expected.json
+	python3 scripts/build_widget_data.py rolling-explorer
 
 preview:
 	quarto preview
