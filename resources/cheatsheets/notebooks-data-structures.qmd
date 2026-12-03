@@ -138,6 +138,31 @@ houses[1]["price"]   # 189900: [1] picks the row, ["price"] the column
 
 ---
 
+## [Sets](../../paths/wrangling/sets.qmd) (extension) {.unnumbered}
+
+> A **set** holds each value at most once, with no order and no positions. Use one for "which ones?" and "is it there?".
+
+```python
+week_9 = [1758, 1758, 212, 533, 1382, 1604, 1507]
+shoppers = set(week_9)               # repeats drop out
+len(shoppers)                        # 6 households, though len(week_9) is 7
+1507 in shoppers                     # True: a set goes straight to the value
+on_file = set([212, 614, 1382, 1604, 2221])
+
+shoppers & on_file                   # 212, 1382 and 1604: in both (what an inner join keeps)
+shoppers - on_file                   # 533, 1507 and 1758: shoppers only (left_only)
+on_file - shoppers                   # 614 and 2221: order matters for -
+shoppers | on_file                   # all 8: in either
+shoppers.add(614)                    # adding a value already there changes nothing
+shoppers.discard(999)                # no error; .remove(999) raises a KeyError
+```
+
+- **No indexing:** `shoppers[0]` raises a `TypeError`. `sorted(shoppers)` gives a list in order.
+- **`{}` is an empty dictionary.** An empty set is `set()`.
+- **A set loses the counts.** Three of six households had demographics, but they bought 4 of 12 items. Keep the list when counts matter.
+
+---
+
 ## [Where code comes from](../../paths/wrangling/libraries.qmd#where-code-comes-from) {.unnumbered}
 
 > A **module** is one file of reusable code. A **package** bundles modules in a folder. **Library** is the everyday word for either.
@@ -217,6 +242,30 @@ prices * 0.9      # array([11.25,  7.2 , 18.  , 13.5 ]): 10% off every price
 
 ---
 
+## [NumPy arrays](../../paths/wrangling/numpy-arrays.qmd) (extension) {.unnumbered}
+
+> A NumPy **array** holds values of one type, its **dtype**, and does math on all of them at once. A **boolean mask** is an array of `True` and `False`, one per value.
+
+```python
+import numpy as np
+prices = np.array([215000, 105000, 172000, 244000, 189900, 195500])
+sqft = np.array([1656, 896, 1329, 2110, 1629, 1604])
+
+prices * 1.05                 # every price up 5% (on a list: TypeError)
+prices / sqft                 # pairs values by position: 129.83, 117.19, ...
+prices.mean()                 # 186900.0; also .max(), .min(), .sum()
+mask = prices > 190000        # [True, False, False, True, False, True]
+prices[mask]                  # [215000, 244000, 195500]: the True ones
+mask.sum()                    # 3: each True counts as 1
+np.where(mask, 'high', 'low') # one label per value, nothing dropped
+```
+
+- **`*` on a list repeats it.** `price_list * 2` gives 12 items, nothing doubled. Convert with `np.array()` first.
+- **One text value makes every value text.** `np.array([215000, "172000"])` has dtype `<U21`, and math on it fails. Check `.dtype`.
+- **Position is all NumPy knows.** Arrays in different orders give wrong answers with no error.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -227,6 +276,8 @@ prices * 0.9      # array([11.25,  7.2 , 18.  , 13.5 ]): 10% off every price
 | `temps[1]` for the first item | Indexes start at 0 | `temps[0]` |
 | `temps = temps.sort()` | `.sort()` gives back `None` | `temps.sort()` alone, or `sorted(temps)` |
 | `max(prices)` on a dictionary | `max()` compares the keys | `max(prices.values())` |
+| Counting households with `len(week_9)` (extension) | A list keeps every repeat | `len(set(week_9))` |
+| Reporting a share of households as a share of purchases (extension) | A set keeps each value once | Count items with the list's `.count()` |
 | Mixing up `pip install` and `import` | Install once, import every session | `ModuleNotFoundError`: install. `NameError`: import |
 | "It works in Colab, so it'll work on my laptop" | Colab comes with hundreds of packages | Install what the notebook imports |
 | `pip install sklearn` | Install and import names can differ | Install `scikit-learn` |

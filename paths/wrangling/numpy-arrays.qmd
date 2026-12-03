@@ -1,0 +1,510 @@
+---
+title: "NumPy Arrays"
+description: "Do math on a whole set of numbers at once, ask a question of every value with a boolean mask, and see why pandas columns behave the way they do."
+tier: extension
+stage: 2
+order: 10
+extends:
+  text: "Packages, Libraries, and Modules"
+  href: libraries.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/numpy-arrays.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can do math on a whole set of numbers in one line, ask a yes-or-no question of every value and keep or count the ones that pass, and label each value one of two ways. You'll also know the two quiet mistakes: one piece of text that turns every number into text, and two arrays that don't list things in the same order.
+:::
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+```
+
+## A list versus an array
+
+[Packages, Libraries, and Modules](libraries.qmd#the-data-science-stack) introduced NumPy as "fast math on numbers" and showed `prices * 0.9` working on an array. Let's see why that matters, on the six houses from the [Ames Housing data](../../resources/datasets.qmd#ames-housing) that [Deeper Dive on DataFrames](dataframes.qmd) uses. Here are their sale prices as a list:
+
+```{python}
+#| label: price-list
+price_list = [215000, 105000, 172000, 244000, 189900, 195500]
+```
+
+Say every price goes up 5%. With a list, the natural first try fails:
+
+```{python}
+#| label: list-times-float
+#| error: true
+price_list * 1.05
+```
+
+Times 2 is worse, because it runs. For a list, `*` means "repeat", the way `"ab" * 2` gives `"abab"`:
+
+```{python}
+#| label: list-times-two
+price_list * 2
+```
+
+Twelve prices, none of them doubled. Without a loop, which this path teaches in stage 6, a list can't do math on each of its values.
+
+A NumPy **array** can. `np.array()` takes a list and gives back an array holding the same values, in the same order:
+
+```{python}
+#| label: make-array
+import numpy as np
+
+prices = np.array(price_list)
+prices * 1.05
+```
+
+Every price went up 5% in one line. Doing math on every value at once is called **vectorization**. The output starts with `array(`, so you can tell an array from a list at a glance. The dots in `225750.` are how NumPy writes `225750.0`: multiplying by 1.05 made every value a float.
+
+![](images/numpy-arrays-list-vs-array.svg){fig-alt="Two ways to multiply the six Ames prices. A list: price_list * 2 gives the six prices, then the same six again, 12 items with nothing doubled, and price_list * 1.05 raises TypeError: can't multiply sequence by non-int of type 'float'. A NumPy array: prices * 1.05 multiplies each of 215000, 105000, 172000, 244000, 189900 and 195500 by 1.05, giving 225750.0, 110250.0, 180600.0, 256200.0, 199395.0 and 205275.0."}
+
+The trap is `* 2` on a list. It gives no error, only a list twice as long. If a list of numbers comes back longer than it went in, you've hit it.
+
+::: {.notebook-only}
+**Try it:** change `1.05` to `2` in the cell above, and compare the result with `price_list * 2`.
+
+**Your turn:** make an array of the square footages `[1656, 896, 1329, 2110, 1629, 1604]`, then show each one in square meters by multiplying by `0.0929`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+sqft = np.array([1656, 896, 1329, 2110, 1629, 1604])
+sqft * 0.0929
+```
+:::
+:::
+
+## Math on a whole array
+
+Math between two arrays works the same way, pairing values by position. Here are the six houses' square footages, in the same order as the prices:
+
+```{python}
+#| label: price-per-sqft
+sqft = np.array([1656, 896, 1329, 2110, 1629, 1604])
+
+price_per_sqft = prices / sqft
+price_per_sqft.round(2)
+```
+
+The first price is divided by the first square footage, the second by the second, and so on. Notice the second house: the cheapest at \$105,000, but at \$117.19 a square foot it isn't the cheapest per square foot. The fourth, the most expensive, is.
+
+![](images/numpy-arrays-elementwise.svg){fig-alt="prices / sqft, position by position. Top row: prices 215000, 105000, 172000, 244000, 189900 and 195500. Middle row: sqft 1656, 896, 1329, 2110, 1629 and 1604. Each price is divided by the square footage in the same position, giving 129.83, 117.19, 129.42, 115.64, 116.57 and 121.88 dollars per square foot (rounded here). This only means something if both arrays list the houses in the same order."}
+
+NumPy can't tell which square footage belongs to which house. It goes by position, so if you typed the square footages in a different order, you'd get six wrong answers and no error. Arrays of different lengths do get an error, which calls them **shapes** that "could not be broadcast together".
+
+An array also has methods that boil it down to one number. `.round(2)` above was one; these are the summaries you'll use most:
+
+```{python}
+#| label: summaries
+print('Average price:', prices.mean())
+print('Highest price:', prices.max())
+print('Total of all six:', prices.sum())
+print('Number of houses:', len(prices))
+```
+
+`len()` works on an array as it does on a list. A list has no `.mean()`, though, which is one more reason to convert.
+
+::: {.notebook-only}
+**Try it:** run `prices.min()`, then work out the gap between the highest and lowest price with one line.
+
+**Your turn:** the six houses were built in `[1960, 1961, 1958, 1968, 1997, 1998]`. Make an array and find each house's age in 2010, then the average age.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+year_built = np.array([1960, 1961, 1958, 1968, 1997, 1998])
+age = 2010 - year_built
+print(age)
+print(age.mean())   # 26.0
+```
+:::
+:::
+
+## One type per array
+
+A list can hold anything: numbers, text, both at once. An array holds one type, which NumPy calls its **dtype** (data type). It shows in the `.dtype` attribute:
+
+```{python}
+#| label: dtypes
+print(prices.dtype)
+print(price_per_sqft.dtype)
+```
+
+`int64` is whole numbers and `float64` is decimals. The 64 is how much memory each value gets, which you can ignore for now.
+
+When the values don't all share a type, NumPy picks one that fits every value. Here, one price arrived as text, the way a value typed into a form might:
+
+```{python}
+#| label: mixed
+mixed = np.array([215000, 105000, "172000"])
+mixed
+```
+
+All three are text now: see the quotes, and the dtype `<U21`, NumPy's name for text up to 21 characters long. The two numbers changed type without a word. The math is where you find out:
+
+```{python}
+#| label: mixed-math
+#| error: true
+mixed + 1
+```
+
+![](images/numpy-arrays-dtype.svg){fig-alt="np.array([215000, 105000, \"172000\"]). Two whole numbers and one piece of text go in. NumPy picks one type that fits every value, so all three come out as text, '215000', '105000' and '172000', with dtype <U21. Math on the array then fails. A float among whole numbers works the same way: every value becomes a float."}
+
+The error's last line names both dtypes: `<U21` (text) and `int64`. When math on numbers fails like this, check the dtype first. pandas columns work the same way, and stage 3 starts by checking them in [Importing Data](importing-data.qmd#checking-what-pandas-guessed).
+
+::: {.notebook-only}
+**Your turn:** predict the dtype of `np.array([1656, 896, 1329.5])`, then check it.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+np.array([1656, 896, 1329.5]).dtype   # float64: one float makes them all floats
+```
+:::
+:::
+
+## Boolean masks
+
+A comparison on an array works like math on one: it asks every value the same question. Which houses sold for more than \$190,000?
+
+```{python}
+#| label: mask
+mask = prices > 190000
+mask
+```
+
+One `True` or `False` per house, in the same order as `prices`. An array of `True` and `False` values like this is called a **boolean mask**. Put it inside square brackets and NumPy keeps the values where it's `True`:
+
+```{python}
+#| label: use-mask
+prices[mask]
+```
+
+![](images/numpy-arrays-mask.svg){fig-alt="A boolean mask on the six prices. Left: prices 215000, 105000, 172000, 244000, 189900 and 195500, at positions 0 to 5. Middle: prices > 190000 asks every value the same question and gives True, False, False, True, False, True. Right: prices[mask] keeps the three values where the mask is True, 215000, 244000 and 195500, in their original order. mask.sum() is 3, because each True counts as 1."}
+
+Python counts `True` as 1 and `False` as 0, so `.sum()` on a mask counts the matches:
+
+```{python}
+#| label: mask-sum
+print('Houses over $190,000:', mask.sum())
+print('Their average price:', prices[mask].mean())
+```
+
+A mask made from one array can filter another, as long as both list the houses in the same order. This keeps the square footage of the three expensive houses:
+
+```{python}
+#| label: mask-other
+sqft[mask]
+```
+
+That's the whole trick behind filtering a table in [Subsetting Data](subsetting-data.qmd#filtering-rows): pandas makes a mask from one column and uses it to keep rows across all of them.
+
+::: {.notebook-only}
+**Try it:** change `>` to `>=` and `190000` to `195500`. Predict how many houses pass before you run it.
+
+**Your turn:** how many houses cost under \$120 a square foot? Use `price_per_sqft`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+cheap = price_per_sqft < 120
+print(cheap.sum())     # 3
+print(prices[cheap])   # 105000, 244000 and 189900
+```
+:::
+:::
+
+## One label per value with `np.where()`
+
+A mask keeps some values and drops the rest. Sometimes you want to keep every value and label it instead. `np.where()` takes a mask, a value for `True` and a value for `False`, and gives one result per position:
+
+```{python}
+#| label: np-where
+np.where(prices > 190000, 'over 190k', '190k or less')
+```
+
+![](images/numpy-arrays-where.svg){fig-alt="np.where on the six prices. prices > 190000 gives True, False, False, True, False, True. np.where picks 'over 190k' for each True and '190k or less' for each False, so the six labels come out as over 190k, 190k or less, 190k or less, over 190k, 190k or less, over 190k. Six values in, six labels out, in the same order: nothing is dropped, unlike prices[mask]."}
+
+Six prices in, six labels out. Read it as "where the price is over 190,000, say `'over 190k'`; everywhere else, say `'190k or less'`". [Conditional Statements](control-statements.qmd#applying-a-rule-to-every-row) uses exactly this in stage 6 to label every row of a 100,000-row table, along with `np.select()` for more than two labels.
+
+::: {.notebook-only}
+**Your turn:** label each house `'per-sqft deal'` if its price per square foot is under 120, and `'standard'` otherwise.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+np.where(price_per_sqft < 120, 'per-sqft deal', 'standard')
+```
+:::
+:::
+
+## Where this goes next
+
+A pandas column is a NumPy array with a label on every value. pandas calls it a **Series**. Here's the same list as a Series:
+
+```{python}
+#| label: series
+import pandas as pd
+
+price_series = pd.Series(price_list)
+price_series
+```
+
+The numbers on the left are the labels, which pandas calls the **index**, and the last line gives the same `int64` dtype. The same operations carry over:
+
+```{python}
+#| label: series-ops
+print('Average price:', price_series.mean())
+print('Houses over $190,000:', (price_series > 190000).sum())
+```
+
+Same answers as the array. [Deeper Dive on DataFrames](dataframes.qmd#columns-are-series) builds on this: every column of a table is a Series, so everything in this lesson works on a column.
+
+## AI in practice
+
+Let's ask an AI assistant for vectorized code, then check the answer and the question behind it. The Ames data is public, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
+
+**The task.** A manager wants the average price per square foot of the houses that sold for more than \$190,000:
+
+> I'm learning Python in Google Colab. I have the sale prices and square footage of six houses from the Ames housing data, as lists:
+>
+> ```python
+> prices = [215000, 105000, 172000, 244000, 189900, 195500]
+> sqft = [1656, 896, 1329, 2110, 1629, 1604]
+> ```
+>
+> How do I get the price per square foot of each house, and then the average price per square foot of only the houses that sold for more than $190,000? I haven't learned loops or if statements yet.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03:
+
+```{python}
+#| label: ai-reply
+import numpy as np
+
+prices = np.array([215000, 105000, 172000, 244000, 189900, 195500])
+sqft = np.array([1656, 896, 1329, 2110, 1629, 1604])
+
+# 1. Price per square foot for every house
+price_per_sqft = prices / sqft
+print(price_per_sqft)
+
+# 2. Average price per sq ft, only for houses that sold for more than $190,000
+mask = prices > 190000          # True/False for each house
+print(mask)                     # [ True False False  True False  True]
+
+avg_expensive = price_per_sqft[mask].mean()
+print(avg_expensive)
+```
+
+It explained that lists "can't do math across all items at once", so it converted them to arrays, and it walked through each step. It named the three houses that pass, noting that "the $189,900 house misses the cutoff by $100", and predicted "about **$122.45 per square foot**".
+
+**The check.** The code runs, and it uses everything from this lesson. Matching the assistant's prediction proves nothing, though, so check it a different way. The mask has three `True` values, at \$215,000, \$244,000 and \$195,500, the three prices over \$190,000. The mask comes from `prices` and filters `price_per_sqft`, which is safe because both arrays list the houses in the same order. Those three houses' prices per square foot, rounded, are \$129.83, \$115.64 and \$121.88. They add up to \$367.35, and a third of that is \$122.45. The code is right.
+
+But "average price per square foot" has two readings: the average of the three per-house figures, or the three houses' total price divided by their total square feet. The prompt didn't say which.
+
+**The fix.** The follow-up asks:
+
+> Thanks, it runs and I get 122.45. My manager asked for "the average price per square foot" of those three houses. Is the average of their three price-per-square-foot numbers the same as their total price divided by their total square feet? Which one should I report?
+
+The reply, recorded from the same conversation, opened "No, they differ", and gave both:
+
+```{python}
+#| label: ai-fix
+big = prices > 190000
+
+simple_mean = (prices[big] / sqft[big]).mean()          # ~122.45
+pooled = prices[big].sum() / sqft[big].sum()            # ~121.88
+
+print(simple_mean, pooled)
+```
+
+The average of the ratios "gives each house equal weight, regardless of size", it explained, while total over total "weights each house by its size, so bigger houses count more". The 2,110-square-foot house has the lowest ratio, so it pulls the pooled figure down. It recommended the pooled \$121.88 as "the usual meaning in real estate", and said to name which one you used when you report it. Check its arithmetic: \$215,000 + \$244,000 + \$195,500 is \$654,500, the three square footages add to 5,370, and \$654,500 divided by 5,370 is \$121.88.
+
+::: {.callout-note title="My take"}
+Vectorized code is short enough that it's tempting to trust on sight. The questions to ask are about the data, not the code: are the arrays in the same order, and does "average" mean what the person asking meant?
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. With `price_list = [215000, 105000]`, what does `price_list * 2` give?
+
+   - [x] `[215000, 105000, 215000, 105000]`
+   - [ ] `[430000, 210000]`
+   - [ ] A `TypeError`
+   - [ ] `640000`
+
+   For a list, `*` repeats it. An array would double each value.
+
+2. `prices` and `sqft` are arrays of six values each. What does `prices / sqft` give?
+
+   - [x] Six results, pairing values by position
+   - [ ] One result, total price over total sqft
+   - [ ] Thirty-six results, every pair
+   - [ ] A `TypeError`, since lists can't divide
+
+   Math between arrays pairs the first with the first, the second with the second. That's why both must list the houses in the same order.
+
+3. What's the dtype of `np.array([215000, 105000, "172000"])`?
+
+   - [x] Text, so math on it fails
+   - [ ] `int64`, with one value fixed
+   - [ ] Mixed, one type per value
+   - [ ] `float64`, to fit all three
+
+   An array holds one type. One text value makes every value text, and `mixed + 1` raises an error.
+
+4. With `prices = np.array([215000, 105000, 244000])`, what does `(prices > 190000).sum()` give?
+
+   - [x] `2`
+   - [ ] `459000`
+   - [ ] `3`
+   - [ ] `True`
+
+   The mask is `True`, `False`, `True`. Each `True` counts as 1, so `.sum()` counts the matches.
+
+5. How does `np.where(prices > 190000, 'high', 'low')` differ from `prices[prices > 190000]`?
+
+   - [x] It keeps every position and labels each
+   - [ ] It keeps only the `True` values
+   - [ ] It gives the positions of the `True` values
+   - [ ] It changes `prices` itself
+
+   A mask in brackets drops the `False` values. `np.where()` gives one label per value, six in and six out.
+
+6. An assistant's answer to "the average price per square foot of the houses over \$190,000" runs and matches its own prediction. What's left to check?
+
+   - [x] Which "average" the asker meant
+   - [ ] That it ran with no error
+   - [ ] That it used `np.array()`
+   - [ ] That it printed the mask
+
+   The mean of the per-house figures was \$122.45; total price over total square feet was \$121.88. Both are correct answers to different questions.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **List or array.** Make `scores = [88, 92, 79]` and predict what `scores * 2` gives. Run it. Then import NumPy, make an array from `scores`, and multiply it by 2.
+2. **Weekly pay.** Four employees worked `[38, 40, 22, 45]` hours at hourly rates of `[17.25, 15.00, 21.50, 16.75]`. Make two arrays and compute each person's pay in one line. Then find the total payroll and the highest single paycheck.
+3. **Fix the dtype.** `hours = np.array([38, 40, "22", 45])` came from a form. Print its dtype, then rewrite the line so `hours.mean()` works and gives `36.25`.
+4. **Count with a mask.** Using the hours from exercise 2, how many employees worked more than 40 hours? Print the hours of everyone who worked 40 or more.
+5. **Label every value.** Label each employee `'overtime'` if they worked more than 40 hours and `'regular'` otherwise.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+scores = [88, 92, 79]
+print(scores * 2)            # [88, 92, 79, 88, 92, 79]: repeated
+
+import numpy as np
+print(np.array(scores) * 2)  # [176 184 158]: doubled
+```
+:::
+
+::: {.answer}
+```python
+hours = np.array([38, 40, 22, 45])
+rates = np.array([17.25, 15.00, 21.50, 16.75])
+pay = hours * rates
+print(pay)
+print('Total payroll:', pay.sum())       # 2482.25
+print('Highest paycheck:', pay.max())    # 753.75
+```
+:::
+
+::: {.answer}
+```python
+hours = np.array([38, 40, "22", 45])
+print(hours.dtype)   # <U21: all text
+
+hours = np.array([38, 40, 22, 45])
+print(hours.mean())  # 36.25
+```
+:::
+
+::: {.answer}
+```python
+hours = np.array([38, 40, 22, 45])
+print((hours > 40).sum())   # 1
+print(hours[hours >= 40])   # [40 45]
+```
+:::
+
+::: {.answer}
+```python
+np.where(hours > 40, 'overtime', 'regular')
+```
+:::
+:::
+
+Once your last exercise works, ask your AI assistant for a summary of the same payroll.
+
+::: {.callout-ai-challenge title="AI challenge: check the mask"}
+Give your AI assistant exercise 2's hours and rates as lists, and ask for the average pay of the employees who worked more than 35 hours, with no loops or `if` statements. Run what comes back, and check:
+
+- [ ] It turns the lists into arrays before doing any math.
+- [ ] Its mask is `True`, `True`, `False`, `True`: three employees, since 40 counts as more than 35.
+- [ ] The mask built from `hours` filters `pay`, in the same order as the lists.
+- [ ] The answer is `669.75`: \$655.50, \$600.00 and \$753.75 add to \$2,009.25, and a third of that is \$669.75.
+
+Then ask what would change with "35 or more" instead of "more than 35", and check the answer by running it.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+hours = np.array([38, 40, 22, 45])
+rates = np.array([17.25, 15.00, 21.50, 16.75])
+pay = hours * rates
+print(pay[hours > 35].mean())   # 669.75
+```
+
+With these hours, `>= 35` gives the same answer: nobody worked exactly 35.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"`* 2` doubles every number in my list."* It repeats the list. Turn it into an array with `np.array()` first, and `price_list * 2` becomes `prices * 2`.
+- *"NumPy knows which value goes with which."* It goes by position only. Two arrays in different orders give wrong answers with no error, so build them from the same source, in the same order.
+- *"An array with one text value is still a number array."* One text value makes every value text, as `mixed` showed. When math fails, check `.dtype` first.
+
+## Going deeper
+
+- **[Packages, Libraries, and Modules](libraries.qmd#the-data-science-stack)**: the core lesson this extends, where NumPy first appears with `import numpy as np`.
+- **[Deeper Dive on DataFrames](dataframes.qmd#columns-are-series)**: every column of a table is a Series, an array with labels.
+- **[Subsetting Data](subsetting-data.qmd#filtering-rows)**: boolean masks on a real table, keeping rows where a column passes a test.
+- **[Conditional Statements](control-statements.qmd#applying-a-rule-to-every-row)**: `np.where()` and `np.select()` on 100,000 rows.
+- **[Notebooks and data structures cheat sheet](../../resources/cheatsheets/notebooks-data-structures.qmd)**: arrays, dtypes, masks and `np.where()` on one page.
+
+## Sources
+
+- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html): creating arrays, arithmetic, summaries and boolean indexing, read 2026-12-03.
+- [NumPy documentation: `numpy.where`](https://numpy.org/doc/stable/reference/generated/numpy.where.html): choosing between two values by a condition, read 2026-12-03.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

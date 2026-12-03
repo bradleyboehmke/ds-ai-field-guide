@@ -253,7 +253,7 @@ A DataFrame with several number columns draws one line per column. Here are week
 );
 ```
 
-Each column became a line, and the legend names them. Both lines dive at the start and the end because those weeks are partial, the same trap the assistant falls into in AI in practice. Before you read a trend off a line chart, check that the first and last buckets cover a full period.
+Each column became a line, and the legend names them. Both lines dive at the start and the end because those weeks are partial, the same trap the assistant falls into in AI in practice. Before you read a trend off a line chart, check that the first and last buckets cover a full period. [Exploring Change over Time](change-over-time.qmd) goes further: smoothing the daily line with a rolling average, and comparing months fairly.
 
 ::: {.notebook-only}
 **Your turn:** plot the number of shopping trips per week. Count the different `basket_id` values in each bucket with `.nunique()` instead of `.sum()`.
@@ -451,7 +451,7 @@ The cliff is gone. The reply also warned that its check only looks at the ends: 
 ts.dt.normalize().groupby(ts.dt.to_period('M')).nunique()
 ```
 
-December has 30 days, not 31: Christmas Day again. December is still the best month, a day short. So the answer for your manager is no clear trend over 2017, with a December bump, and a year of data can't tell a trend from the usual seasonal pattern.
+December has 30 days, not 31: Christmas Day again. December is still the best month, a day short. So the answer for your manager is no clear trend over 2017, with a December bump, and a year of data can't tell a trend from the usual seasonal pattern. [Exploring Change over Time](change-over-time.qmd#what-one-year-can-tell-you) works out what a year can and can't tell you.
 
 The first code ran and drew a clean chart. What was wrong was the last point, and only the dates could show it.
 
@@ -645,6 +645,7 @@ full_weeks.idxmax(), full_weeks.max()                               # 2017-08-06
 
 - **[Advanced Data Visualization](advanced-data-viz.qmd)**: the next lesson, on seaborn, Matplotlib's figure and axes, and interactive Bokeh charts, for when a chart is for someone else.
 - **[Exploratory Data Analysis](exploratory-data-analysis.qmd)**: a whole analysis built from summaries and charts like these, start to finish.
+- **[Exploring Change over Time](change-over-time.qmd)**: the line chart's question, "is it going up or down?", answered properly with rolling averages and per-day comparisons.
 - **[Summarizing Data](aggregating-data.qmd)**: the counts, totals and grouped summaries that most charts here plot.
 - **[Relational Data](joining-data.qmd)**: the joins that brought in departments and ages, and why an inner join leaves fewer rows.
 - **[pandas: Chart visualization](https://pandas.pydata.org/docs/user_guide/visualization.html)**: the official guide to `.plot`, with every chart type and its options.
