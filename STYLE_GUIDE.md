@@ -336,7 +336,7 @@ Python Basics replaced all three of its tables with visuals. Prefer these whenev
 :::
 ```
 
-- **Expandable cards** (raw HTML `<details class="expand-card">` inside `<div class="expand-cards">`): one full-width row per kind of thing, which opens to show more. Use them when each item has more to show than a name and an example, such as when you'd use it and how it's written. Data Structures uses them for choosing a structure, and Packages, Libraries, and Modules for where code comes from. The summary holds the name and a one-line description; the body holds two `<div>`s, shown side by side. Colour variants are classes in `styles/field-guide.css`.
+- **Expandable cards** (raw HTML `<details class="expand-card">` inside `<div class="expand-cards">`): one full-width row per kind of thing, which opens to show more. Use them when each item has more to show than a name and an example, such as when you'd use it and how it's written. Data Structures uses them for choosing a structure, and Packages, Libraries, and Modules for where code comes from. The summary holds the name and a one-line description; the body holds two `<div>`s, shown side by side. Colour variants are classes in `styles/field-guide.css`; use `expand-orange`, `expand-green` and `expand-pink` for categories that aren't Python types.
 
 `filters/tiles.lua` builds type cards and tiles. Keep real tables for data and for reference material that's read, not learned.
 

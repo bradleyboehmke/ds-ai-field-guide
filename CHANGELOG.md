@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-03: ML stage 1 rewritten (Phase 2b)
+
+Introduction to ML and AI and Before You Build are rewritten to the style guide (#11). Both still have no code and no companion notebook.
+
+- **Openings:** each starts with an Objective callout. The "Learning Objectives" lists, the recap of the wrangling path, Before You Build's "Picture This" box and both Summary sections are gone.
+- **Topic sections:** Introduction to ML and AI has AI, ML and data mining, Supervised learning (with "Regression or classification"), Unsupervised learning (with "When you don't need a model"), and Other kinds you'll hear about. Before You Build has Framing the problem, Getting the data ready, Data leakage, and Fairness, privacy and explanation.
+- **Illustrations:** seven SVGs replace the two chapter 19 images and the four Mermaid diagrams. `ai_ml_dm.png` and `regression_vs_classification.jpg` are deleted.
+- **Widgets:** `problem-sorter` asks the reader to sort business requests into regression, classification, clustering or "no model: summarize", and marks the words that give each one away. `readiness-explorer` has a split mode (random, by time and by customer, on four customers over three months) and a leak mode (keep or drop eight loan-application columns, then see when each becomes known). Both are tested in `tests/widgets/`.
+- **The collapsible callouts became lists and cards.** The specialized-learning callouts are expandable cards. The splitting and leakage callouts are bold-lead-in bullets. The Knowledge Check callouts are folded into the widgets, Putting it together and Practice.
+- **Introduction to ML and AI follows the wrangling Introduction's exception.** Because it has no code, it leaves out AI in practice and ends each Practice task with an AI step. Its two hidden code cells, which printed example tables, are now Markdown tables, so its `_freeze/` entry is gone.
+- **Before You Build gets AI in practice:** a churn feature list from a recorded assistant reply, checked against the table's documentation, which shows three columns were pulled after the prediction date. The prompts and replies are in `notes/ml/before-you-build/`. Putting it together frames the TechFlow ticket request from the old Knowledge Check. The four pitfall scenarios are Practice exercises, and the fifth is the AI challenge.
+- **Length:** Before You Build goes from 6,109 to 3,721 words of prose. That's still over the 3,000 target but under the 4,500 where a split is considered, so it isn't split. Introduction to ML and AI goes from 3,239 to 1,771.
+- **For the author:** one `[your story: …]` placeholder in Data leakage asks for a real case of a model that looked too good.
+- **Shared styles:** expandable cards get `expand-orange`, `expand-green` and `expand-pink` classes for categories that aren't Python types, documented in the style guide.
+
 ## 2026-12-03: ML path migrated (Phase 2, stages 1–7)
 
 All 16 BANA 4080 ML chapters (19–34), their 12 companion notebooks and the module 8–14 cheat sheets are on the site (#2, #11–#17). Prose and code are unchanged. Only these changed, in every stage:
