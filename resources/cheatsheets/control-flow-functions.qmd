@@ -286,6 +286,44 @@ Test a known answer, both sides of a boundary, and bad input. Then [break the fu
 
 ---
 
+## [From notebook to script](../../paths/wrangling/notebook-to-script.qmd#inputs-from-the-command-line) (extension) {.unnumbered}
+
+> A **script** is a `.py` file that runs top to bottom with `!python`, in a new Python each time. It shows only what it prints. Keep functions in a **module** that notebooks, scripts and tests all import.
+
+```python
+%%writefile check_months.py
+import argparse
+import os
+from datetime import date
+
+import pandas as pd
+
+from monthly_checks import check_month      # one copy of the function, not a pasted one
+
+if __name__ == '__main__':                  # run this part only when the file is run directly
+    parser = argparse.ArgumentParser(description='Flag months with a high decline rate.')
+    parser.add_argument('folder')                                   # required, by position
+    parser.add_argument('--threshold', type=float, default=12)      # optional, by name
+    args = parser.parse_args()
+
+    results = []
+    for file_name in sorted(os.listdir(args.folder)):   # finds Month-12.csv when it arrives
+        if file_name.startswith('Month-'):
+            results.append(check_month(os.path.join(args.folder, file_name), args.threshold))
+
+    summary = pd.DataFrame(results)
+    print(summary)                                      # no cell output: print it
+    summary.to_csv('monthly_summary_' + date.today().isoformat() + '.csv', index=False)
+```
+
+```python
+!python check_months.py data/monthly_data --threshold 11.9   # adds October to Feb, Mar, Nov
+```
+
+After you edit a module, restart the notebook's session to import the new version. A script run with `!python` always gets the current file.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -305,3 +343,5 @@ Test a known answer, both sides of a boundary, and bad input. Then [break the fu
 | Uncapped `while` (extension) | It stops only when its test is `False` | Add a cap |
 | Unchecked `.map()` (extension) | Missing keys become silent `NaN` | `.isna().sum()` after it |
 | Trusting tests you've only seen pass (extension) | Tests that check only the shape pass on a wrong answer | Break the function on purpose |
+| Pasting a function into a script (extension) | The copy drifts from the one your tests check | Import it from one module |
+| A try-out line at the bottom of a module (extension) | Importing runs every line | Put it under `if __name__ == '__main__':` |
