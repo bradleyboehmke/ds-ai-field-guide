@@ -10,17 +10,19 @@ from IPython.display import Markdown, display
 
 RAW = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/"
 
-def preview(file, sheet=None):
+def preview(file, sheet=None, **options):
     """Show a file's size, its first rows, and the line that loads it in Colab.
 
-    For an Excel file, pass the sheet that holds the data.
+    For an Excel file, pass the sheet that holds the data. For a CSV that needs
+    read_csv options, pass them as keywords; they're used and shown in the load line.
     """
     if sheet:
         df = pd.read_excel(f"data/{file}", sheet_name=sheet)
         load = f'pd.read_excel("{RAW}{file}", sheet_name="{sheet}")'
     else:
-        df = pd.read_csv(f"data/{file}")
-        load = f'pd.read_csv("{RAW}{file}")'
+        df = pd.read_csv(f"data/{file}", **options)
+        extra = "".join(f", {k}={v!r}" for k, v in options.items())
+        load = f'pd.read_csv("{RAW}{file}"{extra})'
     name = file.split("/")[-1]
     display(Markdown(f"**`{file}`**: {len(df):,} rows, {df.shape[1]} columns. "
                      f"[Download](../data/{file}){{download=\"{name}\"}}"))
@@ -43,6 +45,15 @@ preview("ames_raw.csv")
 ```{python}
 #| echo: false
 preview("ames_clean.csv")
+```
+
+## Ames sales export {#ames-sales-export}
+
+The 2,930 sales from `ames_raw.csv`, written the way a business system might export them: two title lines above the header, semicolons between values, and `-` or `N/A` for missing values. Used in [Reading and Writing Messier Files](../paths/wrangling/messier-files.qmd), which builds up the options below one at a time. `scripts/build_messy_export.py` makes it from `ames_raw.csv`.
+
+```{python}
+#| echo: false
+preview("ames_sales_export.csv", skiprows=2, sep=";", na_values="-", dtype={"PID": "str"})
 ```
 
 ## NYC flights {#nyc-flights}
