@@ -171,7 +171,7 @@ Each old week's material, and where it goes:
 
   I need to split the week 1 deck: its chapters 1–3 content is shared, but its intro slides aren't.
 
-**Slide infrastructure:** `slides/_extensions/` (appearance, highlight-text, timer), `slides/styles.css` (290 lines in 4080; 7025's 18-line copy is older), and `slides/images/` (38 MB) all move to `slides/` at the repo root, shared by every deck. See [Slides](#slides).
+**Slide infrastructure:** `slides/styles.css` (290 lines in 4080; 7025's 18-line copy is older) and `slides/images/` move to `slides/` at the repo root, and the extensions in 4080's `slides/_extensions/` (appearance, highlight-text, timer) move to `_extensions/` at the repo root. All of it is shared by every deck. See [Slides](#slides).
 
 ### Assignments, projects, and data
 
@@ -397,7 +397,7 @@ Proposed only. Nothing will be done until you approve it.
 - **Why per stage:** today's decks are per week, and each covers one module's 2–3 chapters in about 75–90 minutes. With stages = modules, "one deck per stage" is the current practice unchanged. A deck per lesson would be 2–3 times as many decks and would break the Tuesday flow (see [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md)).
 - **Where:**
   - decks: `paths/<path>/slides/<stage-slug>.qmd`, each with its lecture notebook in `paths/<path>/lectures/`
-  - shared CSS, extensions, and images: `slides/` at the root
+  - shared CSS and images: `slides/` at the root; extensions: `_extensions/` at the root, where Quarto finds them from any deck folder
   - course-specific decks (week 1 intros, 4080 week 14): `courses/<course>/slides/`
 - **How:** rendered by the website project itself, so there's no separate `render-slides.sh` step. Each deck sets `format: revealjs` in its front matter.
 - **Linked from:** the course page's `lecture:` slot (already built) and a "Slides" link on each stage row of the path index (Phase 3).

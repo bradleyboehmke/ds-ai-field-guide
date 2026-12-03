@@ -10,10 +10,36 @@ How the Tuesday lecture decks are built, drawn from the latest BANA 4080 decks, 
 - **Course-specific decks**, such as a course intro or wrap-up, go in `courses/<course>/slides/`.
 - **Shared assets** live in `slides/` at the repo root:
   - `styles.css`
-  - `_extensions/`: appearance, highlight-text, timer
-  - `images/`
+  - `images/`, for pictures used inside slides. The old per-week title photos stayed behind (decision 3).
+- **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root. Quarto only looks for extensions in a deck's own folder and the folders above it, so the root is the one place every deck finds them.
 
 The reasoning is in [MIGRATION_PLAN.md § Slides](MIGRATION_PLAN.md#slides).
+
+## Deck setup
+
+Each `slides/` folder has a `_metadata.yml` that every deck in it picks up. It turns on revealjs with `self-contained: false`, `slide-number`, `preview-links`, the appearance plugin, the highlight-text and timer filters, `slides/styles.css` and neutral mermaid. The file is the same in every folder, because `paths/<path>/slides/` and `courses/<course>/slides/` are both three levels down. Copy `paths/wrangling/slides/_metadata.yml` when you start a new `slides/` folder.
+
+A deck's front matter then needs only its own text:
+
+```yaml
+---
+title: "Data Wrangling with Python"
+subtitle: "Stage 1: Getting started"
+format: revealjs
+footer: "Data Wrangling with Python · Stage 1"
+---
+```
+
+Add `execute: echo: true` if the deck runs code. `paths/wrangling/slides/sample.qmd` shows each piece working, and `make test-slides` checks it after a site render.
+
+**Timers.** Write a timer as a div. The timer filter writes the start-up script and loads `timer.js` once for the whole deck:
+
+```markdown
+::: {.timer #tps1 seconds=180 starton=slide}
+:::
+```
+
+Each timer needs its own id. `starton` is `slide` (start when the slide shows) or `interaction` (start on a click). Decks never hand-write timer script tags. Don't paste `<script src="_extensions/produnis/timer/timer.js">` or an `initializeTimer(...)` script into a slide, as the 4080 decks did: the path breaks once the deck moves, and the filter already does both.
 
 ## How a deck maps onto its reading
 
@@ -82,7 +108,7 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 
 - **Think-pair-share, 2–3 per deck.** Two columns:
   - **Left (70%):** the prompt and 3–5 lettered scenarios.
-  - **Right (30%):** a timer, usually 3 minutes (`initializeTimer("id", 180, "slide")`).
+  - **Right (30%):** a timer, usually 3 minutes (`::: {.timer #tps1 seconds=180 starton=slide}`, see [Deck setup](#deck-setup)).
 
   The notes hold the answers and a debrief question.
 - **Live demos** happen in the lecture notebook, not on the slide. The notes say "Live in the notebook if the room is following along."
@@ -125,7 +151,7 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 
 **Title slide:** a full-bleed background image per topic (`data-background-image`, `cover`), with near-white title text when an image is present. In the Field Guide, the title slide is plain by default (decision 3).
 
-**Front matter settings:** `slide-number: true`, `preview-links: auto`, the `appearance` and `highlight-text` plugins, the `timer` filter, `mermaid: theme: neutral`.
+**Front matter settings:** `slide-number: true`, `preview-links: auto`, the `appearance` plugin, the `highlight-text` and `timer` filters, `mermaid: theme: neutral`. In the Field Guide these come from the folder's `_metadata.yml` (see [Deck setup](#deck-setup)).
 
 ## Changes for the Field Guide
 
@@ -135,7 +161,7 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 - **"Thursday's Lab" stays**, linking to the stage's lab. 7025 and 4080 both run Thursday labs in weeks 2–5; 7025's project checkpoints are an open question in the migration plan.
 - **Homework goes in course notes, not the slide.** Homework differs by course, so the shared deck says "See your course page for this week's homework".
 - **`self-contained: false`.** Inside one website, decks share the reveal.js library instead of each carrying a copy (the 4080 site is about 150 MB, mostly decks).
-- **Timer script path.** The timer `<script src=…>` tags pasted into each timer slide need the shared path, or better, load once from the extension.
+- **Timers are divs.** The `<script src=…>` tags pasted into each 4080 timer slide are gone. Use the `.timer` div from [Deck setup](#deck-setup), and the extension loads `timer.js` once.
 - **Week 14** (wrap-up, reflection, final project launch) has a median of 110 words per slide and long code blocks. It's a course-specific deck and doesn't follow the density rules above.
 
 ## Checklist for a new deck
