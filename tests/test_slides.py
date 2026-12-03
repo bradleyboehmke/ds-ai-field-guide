@@ -4,10 +4,12 @@ Render the site first (make site), then run: make test-slides
 """
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from wrangling_stages import STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -20,19 +22,23 @@ DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 
 def test_decks_found():
     # The six wrangling stage decks (#19), at least.
-    assert {f"paths/wrangling/slides/{slug}" for slug in (
-        "getting-started", "data-science-ecosystem", "dataframes-and-importing",
-        "manipulating-data", "visualization-and-eda", "automating-work")} <= set(DECK_IDS)
+    assert {f"paths/wrangling/slides/{slug}" for slug in STAGES.values()} <= set(DECK_IDS)
+
+
+@dataclass(frozen=True)
+class Deck:
+    source: Path    # the deck's .qmd
+    rendered: Path  # its .html in _site
+    html: str       # the rendered page
 
 
 @pytest.fixture(scope="module", params=DECK_SOURCES, ids=DECK_IDS)
 def deck(request):
-    """(source path, rendered html path, rendered html) for one deck."""
     source = request.param
     rendered = SITE / source.relative_to(ROOT).with_suffix(".html")
     if not rendered.exists():
         pytest.fail(f"{rendered.relative_to(ROOT)} not found: render the site first (make site)")
-    return source, rendered, rendered.read_text(encoding="utf-8")
+    return Deck(source, rendered, rendered.read_text(encoding="utf-8"))
 
 
 def script_srcs(html):
@@ -55,59 +61,52 @@ def resolve(rendered, ref):
 
 
 def test_deck_is_a_revealjs_page(deck):
-    _, _, html = deck
-    assert 'class="reveal"' in html
-    assert any(src.endswith("reveal.js") for src in script_srcs(html))
+    assert 'class="reveal"' in deck.html
+    assert any(src.endswith("reveal.js") for src in script_srcs(deck.html))
 
 
 def test_deck_shares_one_revealjs_copy(deck):
-    _, rendered, html = deck
-    reveal = [src for src in script_srcs(html) if src.endswith("reveal.js")]
+    reveal = [src for src in script_srcs(deck.html) if src.endswith("reveal.js")]
     assert len(reveal) == 1
-    target = resolve(rendered, reveal[0])
+    target = resolve(deck.rendered, reveal[0])
     assert target.exists(), f"{reveal[0]} does not resolve to a file in _site"
     assert (SITE / "site_libs") in target.parents, f"reveal.js is not the shared copy: {target}"
-    assert "data:application/javascript" not in html  # self-contained decks inline their scripts
+    assert "data:application/javascript" not in deck.html  # self-contained decks inline their scripts
 
 
 def test_every_script_resolves(deck):
-    _, rendered, html = deck
-    missing = [src for src in script_srcs(html)
-               if not urlparse(src).scheme and not resolve(rendered, src).exists()]
+    missing = [src for src in script_srcs(deck.html)
+               if not urlparse(src).scheme and not resolve(deck.rendered, src).exists()]
     assert missing == []
 
 
 def test_appearance_plugin_loads(deck):
-    _, rendered, html = deck
-    appearance_js = [src for src in script_srcs(html) if src.endswith("appearance/appearance.js")]
-    assert len(appearance_js) == 1 and resolve(rendered, appearance_js[0]).exists()
-    assert any(resolve(rendered, h).name == "appearance.css" and resolve(rendered, h).exists()
-               for h in stylesheet_hrefs(html))
+    appearance_js = [src for src in script_srcs(deck.html) if src.endswith("appearance/appearance.js")]
+    assert len(appearance_js) == 1 and resolve(deck.rendered, appearance_js[0]).exists()
+    assert any(resolve(deck.rendered, h).name == "appearance.css" and resolve(deck.rendered, h).exists()
+               for h in stylesheet_hrefs(deck.html))
     # Quarto registers the plugin by its name in Reveal.initialize's plugin list.
-    assert re.search(r"plugins:\s*\[[^\]]*\bAppearance\b", html)
+    assert re.search(r"plugins:\s*\[[^\]]*\bAppearance\b", deck.html)
 
 
 def test_highlight_text_filter_runs(deck):
-    source, _, html = deck
-    if "bg-colour" not in source.read_text(encoding="utf-8"):
+    if "bg-colour" not in deck.source.read_text(encoding="utf-8"):
         pytest.skip("deck highlights no text")
     # The filter turns [text]{bg-colour="..."} into a styled span.
-    assert re.search(r'<span[^>]*\sstyle="[^"]*background-color: #', html)
+    assert re.search(r'<span[^>]*\sstyle="[^"]*background-color: #', deck.html)
 
 
 def test_timer_loads_once_from_the_extension(deck):
-    source, rendered, html = deck
-    if ".timer" not in source.read_text(encoding="utf-8"):
+    if ".timer" not in deck.source.read_text(encoding="utf-8"):
         pytest.skip("deck has no timer")
-    timer = [src for src in script_srcs(html) if src.endswith("timer.js")]
+    timer = [src for src in script_srcs(deck.html) if src.endswith("timer.js")]
     assert len(timer) == 1, f"expected one timer.js script, found {timer}"
-    assert resolve(rendered, timer[0]).exists()
-    assert "initializeTimer(" in html
+    assert resolve(deck.rendered, timer[0]).exists()
+    assert "initializeTimer(" in deck.html
 
 
 def test_deck_links_shared_styles(deck):
-    _, rendered, html = deck
-    targets = [resolve(rendered, href) for href in stylesheet_hrefs(html)]
+    targets = [resolve(deck.rendered, href) for href in stylesheet_hrefs(deck.html)]
     assert (SITE / "slides/styles.css").resolve() in targets
     assert (SITE / "slides/styles.css").exists()
 

@@ -16,7 +16,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
+    # One folder line per entry in NOTEBOOK_DIRS below (path filters can't read env).
+    paths: &trigger-paths
       - "paths/*/notebooks/**"
       - "paths/*/lectures/**"
       - "paths/*/labs/**"
@@ -25,17 +26,14 @@ on:
       - "data/**"
       - ".github/workflows/notebooks.yml"
   pull_request:
-    paths:
-      - "paths/*/notebooks/**"
-      - "paths/*/lectures/**"
-      - "paths/*/labs/**"
-      - "paths/*/pyproject.toml"
-      - "paths/*/uv.lock"
-      - "data/**"
-      - ".github/workflows/notebooks.yml"
+    paths: *trigger-paths
 
 permissions:
   contents: read
+
+env:
+  # The folders of notebooks to run in each path, as in the Makefile's NOTEBOOK_DIRS.
+  NOTEBOOK_DIRS: notebooks lectures labs
 
 jobs:
   # Every path that has a notebooks/, lectures/ or labs/ folder, so a new path is tested
@@ -48,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: list
         run: |
-          paths=$(ls -d paths/*/notebooks paths/*/lectures paths/*/labs 2>/dev/null | cut -d/ -f2 | sort -u | jq -R . | jq -sc .)
+          paths=$(for d in $NOTEBOOK_DIRS; do ls -d paths/*/$d 2>/dev/null; done | cut -d/ -f2 | sort -u | jq -R . | jq -sc .)
           echo "paths=$paths" >> "$GITHUB_OUTPUT"
 
   test:
@@ -65,4 +63,4 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0   # setup-uv publishes exact tags only, no floating v10
 
       - name: Run notebooks
-        run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(ls -d paths/${{ matrix.path }}/{notebooks,lectures,labs} 2>/dev/null)
+        run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)

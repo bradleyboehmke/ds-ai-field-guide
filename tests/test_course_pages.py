@@ -10,15 +10,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from wrangling_stages import STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
 COURSES = ["bana-4080", "bana-7025"]
 COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/"
 
-# Week -> stage slug; stage 1 has no lecture notebook and only stages 1-4 have labs.
-STAGES = {1: "getting-started", 2: "data-science-ecosystem", 3: "dataframes-and-importing",
-          4: "manipulating-data", 5: "visualization-and-eda", 6: "automating-work"}
+# Stage 1 has no lecture notebook and only stages 1-4 have labs.
 NO_LECTURE = {1}
 LABS = {1, 2, 3, 4}
 
@@ -92,6 +91,17 @@ def test_course_page_writes_decks_as_qmd(course):
     assert "slides/sample" not in source
 
 
+@pytest.mark.parametrize("course", COURSES)
+def test_course_page_names_notebooks_by_repo_path(course):
+    # views.lua builds each Colab link, so the page gives the notebook's path in the repo.
+    source = (ROOT / f"courses/{course}/index.qmd").read_text(encoding="utf-8")
+    assert "colab.research.google.com" not in source
+    notebooks = re.findall(r"^\s+notebook: (\S+)$", source, re.M)
+    assert len(notebooks) == len(STAGES) - len(NO_LECTURE) + len(LABS)
+    missing = [n for n in notebooks if not (ROOT / n).exists()]
+    assert missing == []
+
+
 def run_views_filter(markdown):
     """Run filters/views.lua on a markdown string with Quarto's pandoc, outside a site render."""
     quarto = shutil.which("quarto")
@@ -103,12 +113,23 @@ def run_views_filter(markdown):
     return result.stdout
 
 
+WEEK_PAGE = ("---\nweeks:\n  - week: 1\n    title: T\n    lecture:\n"
+             "      slides: ../../paths/wrangling/slides/getting-started.qmd\n"
+             "      notebook: paths/wrangling/lectures/data-science-ecosystem.ipynb\n"
+             "    lab:\n      title: The lab\n"
+             "      notebook: paths/wrangling/labs/getting-started.ipynb\n"
+             "---\n\n::: {.course-weeks}\n:::\n")
+
+
 def test_views_filter_turns_deck_qmd_into_html():
     # Quarto rewrites .qmd links in a site render anyway, so check the filter on its own.
-    html = run_views_filter(
-        "---\nweeks:\n  - week: 1\n    title: T\n    lecture:\n"
-        "      slides: ../../paths/wrangling/slides/getting-started.qmd\n"
-        "      notebook: https://example.com/lecture.ipynb\n---\n\n::: {.course-weeks}\n:::\n")
-    slides = re.findall(r'<a href="([^"]+)"[^>]*>Slides</a>', html)
+    slides = re.findall(r'<a href="([^"]+)"[^>]*>Slides</a>', run_views_filter(WEEK_PAGE))
     assert slides == ["../../paths/wrangling/slides/getting-started.html"] * 2
-    assert '<a href="https://example.com/lecture.ipynb">Lecture notebook</a>' in html
+
+
+def test_views_filter_links_notebooks_in_colab():
+    # The page names notebooks by repo path; the filter turns them into Colab links.
+    html = run_views_filter(WEEK_PAGE)
+    assert f'<a href="{COLAB}paths/wrangling/lectures/data-science-ecosystem.ipynb">Lecture notebook</a>' in html
+    assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">The lab</a>' in html
+    assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">Lab</a>' in html  # quick link

@@ -9,7 +9,8 @@
 --   :::                     page's `groups:` front matter, items shown as cards
 --   ::: {.course-weeks}     course page: one expandable row per entry in the page's
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
---                           the lesson files themselves
+--                           the lesson files themselves; lecture.notebook and
+--                           lab.notebook are repo paths, linked in Colab
 --
 -- `field-guide.views` picks the look, "panels" or "timeline": either one string
 -- for every view, or a map {landing, paths, courses}.
@@ -27,6 +28,14 @@ end
 
 local function to_html(h)
   return (h:gsub("%.qmd$", ".html"))
+end
+
+-- Course pages name lecture notebooks and labs by their path in the repo; students
+-- open them in Colab straight from GitHub.
+local COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/"
+
+local function colab(path)
+  return COLAB .. path
 end
 
 local function read_front_matter(path)
@@ -127,10 +136,13 @@ local function course_weeks()
     local lecture = w.lecture or {}
     local lab = w.lab
     local checkpoint = w.checkpoint
+    local slides = lecture.slides and to_html(str(lecture.slides))
+    local notebook = lecture.notebook and colab(str(lecture.notebook))
+    local lab_href = lab and colab(str(lab.notebook))
     local quick = {}
-    if lecture.slides then table.insert(quick, link(to_html(str(lecture.slides)), "Slides")) end
-    if lecture.notebook then table.insert(quick, link(str(lecture.notebook), "Notebook")) end
-    if lab then table.insert(quick, link(str(lab.href), "Lab")) end
+    if slides then table.insert(quick, link(slides, "Slides")) end
+    if notebook then table.insert(quick, link(notebook, "Notebook")) end
+    if lab then table.insert(quick, link(lab_href, "Lab")) end
     if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
     if w.project and w.project.href then table.insert(quick, link(str(w.project.href), "Project brief")) end
 
@@ -167,16 +179,16 @@ local function course_weeks()
       end
       table.insert(out, '</ul></section>')
       -- Tuesday lecture (only once the week has slides or a notebook)
-      if lecture.slides or lecture.notebook then
+      if slides or notebook then
         table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
-        if lecture.slides then table.insert(out, '<li>' .. link(to_html(str(lecture.slides)), "Slides") .. '</li>') end
-        if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Lecture notebook") .. ' <span class="fg-sub">Colab</span></li>') end
+        if slides then table.insert(out, '<li>' .. link(slides, "Slides") .. '</li>') end
+        if notebook then table.insert(out, '<li>' .. link(notebook, "Lecture notebook") .. ' <span class="fg-sub">Colab</span></li>') end
         table.insert(out, '</ul></section>')
       end
       -- Lab and the week's cheat sheet; labelled "Reference" until the week has a lab
       if lab or w.cheatsheet then
         table.insert(out, '<section><p class="fg-label">' .. (lab and "Lab" or "Reference") .. '</p><ul class="fg-links">')
-        if lab then table.insert(out, '<li>' .. link(str(lab.href), str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
+        if lab then table.insert(out, '<li>' .. link(lab_href, str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end
