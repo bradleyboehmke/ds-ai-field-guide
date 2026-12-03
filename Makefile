@@ -8,7 +8,7 @@ PATHS_WITH_CODE := wrangling ml
 # .github/workflows/notebooks.yml lists the same folders.
 NOTEBOOK_DIRS := notebooks lectures labs
 
-.PHONY: all site preview datasets notebook test-notebooks test-widgets test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-slow-notebooks test-widgets test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -34,6 +34,12 @@ test-notebooks:
 	  uv run --locked --project paths/$$p --group test pytest --nbmake \
 	    $$(ls -d $(addprefix paths/$$p/,$(NOTEBOOK_DIRS)) 2>/dev/null) || exit 1; \
 	done
+
+# Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
+# test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
+# TensorFlow from the deep-learning group.
+test-slow-notebooks:
+	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
