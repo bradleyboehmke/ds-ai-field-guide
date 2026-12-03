@@ -77,6 +77,103 @@
   }
   const str = function (v) { return typeof v === "string" ? v : repr(v); };
 
+  // ---------- format specs, as in f"{price:,.2f}" ----------
+  // Handles fill and align, sign, width, 0-padding, , and _ grouping, precision,
+  // and the d, f, F, % and s types. Other real specs get a note to try the notebook.
+  function decimalRound(x, prec) {
+    // x >= 0. Python rounds the exact binary value, half to even; toFixed(100)
+    // gives that exact value's digits for numbers this size.
+    if (x >= 1e21) throw new Unsupported("Numbers that big aren't in this playground's formatting.");
+    const full = x.toFixed(100), dot = full.indexOf(".");
+    let int = full.slice(0, dot), frac = full.slice(dot + 1, dot + 1 + prec);
+    const rest = full.slice(dot + 1 + prec);
+    let up = rest[0] > "5" || (rest[0] === "5" && /[1-9]/.test(rest.slice(1)));
+    if (rest[0] === "5" && !/[1-9]/.test(rest.slice(1))) {
+      const last = prec ? frac[prec - 1] : int[int.length - 1];
+      up = Number(last) % 2 === 1;
+    }
+    let digits = int + frac;
+    if (up) {
+      const a = digits.split("");
+      let k = a.length - 1;
+      while (k >= 0 && a[k] === "9") { a[k] = "0"; k--; }
+      if (k < 0) a.unshift("1"); else a[k] = String(Number(a[k]) + 1);
+      digits = a.join("");
+    }
+    int = digits.slice(0, digits.length - prec).replace(/^0+(?=\d)/, "");
+    frac = digits.slice(digits.length - prec);
+    return prec ? int + "." + frac : int;
+  }
+  function group(intDigits, sep) {
+    return intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  }
+  function format(v, spec) {
+    if (spec === "") return str(v);
+    const t = typeName(v);
+    if (!(isNum(v) || typeof v === "string")) throw err("TypeError", "unsupported format string passed to " + t + ".__format__");
+    const m = /^(?:([\s\S])?([<>=^]))?([-+ ])?(z)?(#)?(0)?(\d+)?([,_])?(?:\.(\d+))?([A-Za-z%])?$/.exec(spec);
+    if (!m) throw err("ValueError", "Invalid format specifier '" + spec + "' for object of type '" + t + "'");
+    let fill = m[1] || " ", align = m[2] || null;
+    const sign = m[3] || "-", zero = !!m[6], width = m[7] ? Number(m[7]) : 0, sep = m[8] || null;
+    const prec = m[9] !== undefined ? Number(m[9]) : null;
+    let type = m[10] || "";
+    if (m[4] || m[5]) throw new Unsupported("The z and # format options aren't in this playground.");
+    if (type && "dfF%s".indexOf(type) < 0) {
+      if ("bcoxXneEgG".indexOf(type) >= 0) throw new Unsupported("The '" + type + "' format type isn't in this playground.");
+      throw err("ValueError", "Unknown format code '" + type + "' for object of type '" + t + "'");
+    }
+    let body, neg = false;
+    if (typeof v === "string") {
+      if (type && type !== "s") throw err("ValueError", "Unknown format code '" + type + "' for object of type 'str'");
+      if (m[3]) throw err("ValueError", "Sign not allowed in string format specifier");
+      if (sep) throw err("ValueError", "Cannot specify '" + sep + "' with 's'.");
+      if (align === "=") throw err("ValueError", "'=' alignment not allowed in string format specifier");
+      if (zero) throw new Unsupported("0-padding text isn't in this playground.");
+      body = prec !== null ? v.slice(0, prec) : v;
+      align = align || "<";
+    } else {
+      const floaty = v instanceof Float;
+      let x = numVal(v);
+      if (!type && floaty && prec !== null) throw new Unsupported("A precision with no type, like .2, isn't in this playground. Add f, as in .2f.");
+      if (type === "s") throw err("ValueError", "Unknown format code 's' for object of type '" + t + "'");
+      if (floaty && type === "d") throw err("ValueError", "Unknown format code 'd' for object of type 'float'");
+      if (!floaty && (type === "d" || !type) && prec !== null) throw err("ValueError", "Precision not allowed in integer format specifier");
+      if (!Number.isFinite(x)) throw new Unsupported("Formatting inf and nan isn't in this playground.");
+      if (zero && sep) throw new Unsupported("0-padding with a thousands separator isn't in this playground.");
+      neg = x < 0 || Object.is(x, -0);
+      if (!floaty && neg && Object.is(x, -0)) neg = false;
+      x = Math.abs(x);
+      let digits;
+      if (type === "f" || type === "F" || type === "%") {
+        if (type === "%") x = x * 100;
+        digits = decimalRound(x, prec === null ? 6 : prec);
+      } else if (floaty) {
+        digits = floatRepr(x);
+        if (/e/.test(digits)) throw new Unsupported("Formatting numbers that small or big isn't in this playground.");
+      } else {
+        if (!Number.isSafeInteger(x)) throw new Unsupported("Whole numbers that big aren't in this playground.");
+        digits = String(x);
+      }
+      if (sep) {
+        const dot = digits.indexOf(".");
+        digits = dot < 0 ? group(digits, sep) : group(digits.slice(0, dot), sep) + digits.slice(dot);
+      }
+      if (type === "%") digits += "%";
+      body = digits;
+      if (zero && !align) { fill = "0"; align = "="; }
+      align = align || ">";
+    }
+    const signStr = neg ? "-" : sign === "+" ? "+" : sign === " " ? " " : "";
+    const len = signStr.length + body.length;
+    const pad = Math.max(0, width - len);
+    if (align === "=") return signStr + fill.repeat(pad) + body;
+    const whole = signStr + body;
+    if (align === "<") return whole + fill.repeat(pad);
+    if (align === ">") return fill.repeat(pad) + whole;
+    const left = Math.floor(pad / 2);
+    return fill.repeat(left) + whole + fill.repeat(pad - left);
+  }
+
   function eq(a, b) {
     if (isNum(a) && isNum(b)) return numVal(a) === numVal(b);
     if (typeof a === "string" || typeof b === "string" || a === null || b === null) return a === b;
@@ -338,6 +435,9 @@
     print: function (args, kw, out) { out.push(args.map(str).join(" ")); return null; }
   };
 
+  // Real str methods the playground doesn't run: they get a note, not an AttributeError.
+  const STR_METHODS = ["casefold", "center", "encode", "expandtabs", "format", "format_map", "isalnum", "isalpha", "isascii", "isdecimal", "isidentifier", "islower", "isnumeric", "isprintable", "isspace", "istitle", "isupper", "ljust", "maketrans", "partition", "removeprefix", "removesuffix", "rfind", "rindex", "rjust", "rpartition", "rsplit", "splitlines", "swapcase", "translate"];
+
   function callMethod(obj, name, args, kw) {
     const t = typeName(obj);
     if (Object.keys(kw).length && !(t === "list" && name === "sort")) throw new Unsupported("Keyword arguments to ." + name + "() aren't in this playground.");
@@ -417,14 +517,74 @@
         case "clear": needArgs(label, args, 0, 0); p.length = 0; return null;
       }
     } else if (t === "str") {
+      const needStr = function (x, what) { if (typeof x !== "string") throw err("TypeError", what + " arg must be None or str"); };
+      const stripChars = function (side) {
+        if (args.length > 1) throw err("TypeError", side + " expected at most 1 argument, got " + args.length);
+        if (!args.length || args[0] === null) {
+          return side === "strip" ? obj.trim() : side === "lstrip" ? obj.replace(/^\s+/, "") : obj.replace(/\s+$/, "");
+        }
+        needStr(args[0], side);
+        const set = args[0];
+        let a = 0, b = obj.length;
+        if (side !== "rstrip") while (a < b && set.indexOf(obj[a]) >= 0) a++;
+        if (side !== "lstrip") while (b > a && set.indexOf(obj[b - 1]) >= 0) b--;
+        return obj.slice(a, b);
+      };
+      const affix = function (which) {
+        needArgs(which, args, 1, 1);
+        const want = args[0], test = function (s) {
+          if (typeof s !== "string") throw err("TypeError", "tuple for " + which + " must only contain str, not " + typeName(s));
+          return which === "startswith" ? obj.startsWith(s) : obj.endsWith(s);
+        };
+        if (typeof want === "string") return test(want);
+        if (want && want.t === "tuple") return want.a.some(test);
+        throw err("TypeError", which + " first arg must be str or a tuple of str, not " + typeName(want));
+      };
       switch (name) {
-        case "upper": return obj.toUpperCase();
-        case "lower": return obj.toLowerCase();
-        case "strip": return obj.trim();
-        case "title": return obj.toLowerCase().replace(/(^|[^a-z])([a-z])/g, function (_, a, b) { return a + b.toUpperCase(); });
-        case "replace": needArgs("replace", args, 2, 2); return obj.split(args[0]).join(args[1]);
-        case "split": return mkList(args.length ? obj.split(args[0]) : obj.trim().split(/\s+/).filter(Boolean));
+        case "upper": needArgs(label, args, 0, 0); return obj.toUpperCase();
+        case "lower": needArgs(label, args, 0, 0); return obj.toLowerCase();
+        case "title": needArgs(label, args, 0, 0); return obj.toLowerCase().replace(/(^|[^a-z])([a-z])/g, function (_, a, b) { return a + b.toUpperCase(); });
+        case "capitalize": needArgs(label, args, 0, 0); return obj.charAt(0).toUpperCase() + obj.slice(1).toLowerCase();
+        case "strip": case "lstrip": case "rstrip": return stripChars(name);
+        case "replace": {
+          if (args.length < 2 || args.length > 3) throw err("TypeError", "replace expected at least 2 arguments, got " + args.length);
+          if (typeof args[0] !== "string" || typeof args[1] !== "string") throw err("TypeError", "replace() argument " + (typeof args[0] !== "string" ? 1 : 2) + " must be str, not " + typeName(typeof args[0] !== "string" ? args[0] : args[1]));
+          if (args.length === 3) throw new Unsupported("replace() with a count isn't in this playground.");
+          if (args[0] === "") throw new Unsupported("replace() with an empty string to find isn't in this playground.");
+          return obj.split(args[0]).join(args[1]);
+        }
+        case "split": {
+          if (args.length > 1) throw new Unsupported("split() with a maxsplit isn't in this playground.");
+          if (!args.length || args[0] === null) return mkList(obj.trim().split(/\s+/).filter(Boolean));
+          if (typeof args[0] !== "string") throw err("TypeError", "must be str or None, not " + typeName(args[0]));
+          if (args[0] === "") throw err("ValueError", "empty separator");
+          return mkList(obj.split(args[0]));
+        }
+        case "startswith": case "endswith": return affix(name);
+        case "count": case "find": case "index": {
+          if (args.length !== 1) throw new Unsupported("." + name + "() with a start or end isn't in this playground.");
+          if (typeof args[0] !== "string") throw err("TypeError", "must be str, not " + typeName(args[0]));
+          if (name === "count") return args[0] === "" ? obj.length + 1 : obj.split(args[0]).length - 1;
+          const j = obj.indexOf(args[0]);
+          if (name === "index" && j < 0) throw err("ValueError", "substring not found");
+          return j;
+        }
+        case "isdigit": needArgs(label, args, 0, 0); return /^[0-9]+$/.test(obj);
+        case "zfill": {
+          needArgs("zfill", args, 1, 1);
+          if (typeof args[0] !== "number") throw new Unsupported("zfill() needs a whole number here.");
+          const signed = obj[0] === "-" || obj[0] === "+";
+          const pad = Math.max(0, args[0] - obj.length);
+          return signed ? obj[0] + "0".repeat(pad) + obj.slice(1) : "0".repeat(pad) + obj;
+        }
+        case "join": {
+          needArgs(label, args, 1, 1);
+          const items = iterate(args[0]);
+          items.forEach(function (x, k) { if (typeof x !== "string") throw err("TypeError", "sequence item " + k + ": expected str instance, " + typeName(x) + " found"); });
+          return items.join(obj);
+        }
       }
+      if (STR_METHODS.indexOf(name) >= 0) throw new Unsupported("." + name + "() isn't in this playground.");
     }
     throw err("AttributeError", "'" + t + "' object has no attribute '" + name + "'");
   }
@@ -434,7 +594,7 @@
   function tokenize(src) {
     const toks = [];
     let i = 0;
-    const re = /\s*(?:(\d+\.\d*|\.\d+|\d+)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([A-Za-z_]\w*)|(==|!=|<=|>=|\/\/=|\/\/|\+=|-=|\*=|\/=|\*\*|[-+*\/%<>=()[\]{},:.;#]))/y;
+    const re = /\s*(?:(\d+\.\d*|\.\d+|\d+)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([fF](?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'))|([A-Za-z_]\w*)|(==|!=|<=|>=|\/\/=|\/\/|\+=|-=|\*=|\/=|\*\*|[-+*\/%<>=()[\]{},:.;#]))/y;
     while (i < src.length) {
       if (/^\s*$/.test(src.slice(i))) break;
       re.lastIndex = i;
@@ -451,14 +611,66 @@
       }
       else if (m[2]) {
         const q = m[2][0];
-        toks.push({ k: "str", v: m[2].slice(1, -1).replace(/\\(.)/g, function (_, c) { return c === "n" ? "\n" : c === "t" ? "\t" : c; }) });
+        toks.push({ k: "str", v: unescape(m[2].slice(1, -1)) });
         if (q !== "'" && q !== '"') throw err("SyntaxError", "invalid syntax");
-      } else if (m[3]) toks.push({ k: KEYWORDS.indexOf(m[3]) >= 0 ? m[3] : "name", v: m[3] });
-      else if (m[4] === "#") break;
-      else toks.push({ k: m[4], v: m[4] });
+      } else if (m[3]) toks.push({ k: "fstr", v: unescape(m[3].slice(2, -1)) });
+      else if (m[4]) toks.push({ k: KEYWORDS.indexOf(m[4]) >= 0 ? m[4] : "name", v: m[4] });
+      else if (m[5] === "#") break;
+      else toks.push({ k: m[5], v: m[5] });
     }
     toks.push({ k: "end" });
     return toks;
+  }
+
+  function unescape(body) {
+    return body.replace(/\\(.)/g, function (_, c) { return c === "n" ? "\n" : c === "t" ? "\t" : c; });
+  }
+
+  // An f-string's text, split into literal text and {expression!conversion:spec}
+  // fields. Each field's expression is parsed like a line of its own.
+  function parseFString(body) {
+    const parts = [];
+    let lit = "", i = 0;
+    while (i < body.length) {
+      const c = body[i];
+      if (c === "{" && body[i + 1] === "{") { lit += "{"; i += 2; continue; }
+      if (c === "}" && body[i + 1] === "}") { lit += "}"; i += 2; continue; }
+      if (c === "}") throw err("SyntaxError", "f-string: single '}' is not allowed");
+      if (c !== "{") { lit += c; i++; continue; }
+      if (lit) { parts.push(lit); lit = ""; }
+      // Find the end of the field: the '}' that closes it, skipping nested brackets
+      // and quoted text, and note where a top-level '!' conversion or ':' spec starts.
+      let j = i + 1, depth = 0, quote = null, bang = -1, colon = -1;
+      for (; j < body.length; j++) {
+        const d = body[j];
+        if (quote) { if (d === quote) quote = null; continue; }
+        if (d === "'" || d === '"') { quote = d; continue; }
+        if (d === "(" || d === "[" || d === "{") depth++;
+        else if ((d === ")" || d === "]" || d === "}") && depth > 0) depth--;
+        else if (d === "}" && depth === 0) break;
+        else if (depth === 0 && colon < 0 && d === "!" && body[j + 1] !== "=") { if (bang < 0) bang = j; }
+        else if (depth === 0 && d === ":" && colon < 0) colon = j;
+      }
+      if (j >= body.length) throw err("SyntaxError", "f-string: expecting '}'");
+      const exprEnd = bang >= 0 ? bang : colon >= 0 ? colon : j;
+      const src = body.slice(i + 1, exprEnd);
+      if (!src.trim()) throw err("SyntaxError", "f-string: valid expression required before '" + body[exprEnd] + "'");
+      if (/=\s*$/.test(src) && !/[=!<>]=\s*$/.test(src)) throw new Unsupported("The f\"{x=}\" shortcut isn't in this playground.");
+      let conv = null;
+      if (bang >= 0) {
+        conv = body.slice(bang + 1, colon >= 0 ? colon : j).trim();
+        if (["r", "s", "a"].indexOf(conv) < 0) throw new Unsupported("That f-string conversion isn't in this playground.");
+        if (conv === "a") throw new Unsupported("!a isn't in this playground.");
+      }
+      const spec = colon >= 0 ? body.slice(colon + 1, j) : "";
+      if (spec.indexOf("{") >= 0) throw new Unsupported("Fields inside a format spec aren't in this playground.");
+      const sub = parse(src);
+      if (sub.n !== "expr") throw new Unsupported("That f-string field isn't in this playground.");
+      parts.push({ e: sub.e, conv: conv, spec: spec });
+      i = j + 1;
+    }
+    if (lit) parts.push(lit);
+    return parts;
   }
 
   function parse(src) {
@@ -559,6 +771,7 @@
       const t = peek();
       checkUnsupported();
       if (t.k === "num" || t.k === "str") { next(); return { n: "const", v: t.v }; }
+      if (t.k === "fstr") { next(); return { n: "fstr", parts: parseFString(t.v) }; }
       if (t.k === "True" || t.k === "False" || t.k === "None") { next(); return { n: "const", v: t.k === "None" ? null : t.k === "True" }; }
       if (t.k === "name") { next(); return { n: "name", v: t.v }; }
       if (t.k === "[") { next(); const a = args("]"); return { n: "list", items: a.pos }; }
@@ -631,6 +844,13 @@
   function evaluate(node, env, out) {
     switch (node.n) {
       case "const": return node.v;
+      case "fstr": return node.parts.map(function (part) {
+        if (typeof part === "string") return part;
+        let v = evaluate(part.e, env, out);
+        if (part.conv === "r") v = repr(v);
+        else if (part.conv === "s") v = str(v);
+        return format(v, part.spec);
+      }).join("");
       case "name":
         if (Object.prototype.hasOwnProperty.call(env, node.v)) return env[node.v];
         if (BUILTINS[node.v]) throw new Unsupported("Using " + node.v + " without () isn't in this playground.");

@@ -1,0 +1,550 @@
+---
+title: "Working with Text"
+description: "Put values into text with f-strings, format numbers as money and percents, and clean up messy text with string methods."
+tier: extension
+stage: 1
+order: 9
+extends:
+  text: "Python Basics"
+  href: python-basics.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/working-with-text.ipynb"
+resources:
+  - widgets/python-playground.js
+  - widgets/python-playground.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can build a line of text from your values with an f-string, show numbers as money, percents and padded file names, and clean up messy text with string methods. You'll also know the two mistakes that run without an error: a percent that's off by a factor of 100, and a cleanup that's thrown away because you didn't save it.
+:::
+
+## Putting values into text
+
+[Python Basics](python-basics.qmd#when-types-collide) joined text and numbers with `+` and `str()`. It works, but every number needs its own `str()`, and the spaces around each piece are yours to get right. Here's a summary of the first house in the [Ames Housing data](../../resources/datasets.qmd#ames-housing):
+
+```{python}
+#| label: plus-str
+neighborhood = "NAmes"
+price = 215000
+year_built = 1960
+
+print(neighborhood + " house built " + str(year_built) + " sold for $" + str(price))
+```
+
+An **f-string** does the same job in one piece. Put an `f` in front of the opening quote, then write each value's name inside curly braces, `{}`, where you want it to appear:
+
+```{python}
+#| label: first-fstring
+print(f"{neighborhood} house built {year_built} sold for ${price}")
+```
+
+Python swaps each `{...}` for its value, already turned into text, so there's no `str()` to forget. The `$` before `{price}` is ordinary text. The f stands for "formatted", and the part inside the braces is called a **field**:
+
+![](images/working-with-text-fstring.svg){fig-alt="The f-string f\"{neighborhood} house sold for ${price:,}\" taken apart. The f before the quote turns on fields. {neighborhood} is a field: Python puts the value of neighborhood there. The text between fields, \" house sold for $\", is printed as it is. {price:,} is a field with a format spec: everything after the colon says how to show the value, here with commas. Below, the result: NAmes house sold for $215,000."}
+
+A field can hold any expression, not only a name. Python works it out first, then puts the result in the text:
+
+```{python}
+#| label: fstring-expression
+sqft = 1656
+print(f"Price per square foot: {price / sqft}")
+print(f"Age in 2010: {2010 - year_built} years")
+```
+
+That first number has far more decimals than anyone wants in a report. The next section fixes it.
+
+Leave off the `f` and nothing goes wrong, which is the problem. Python prints the braces as they are:
+
+```{python}
+#| label: missing-f
+print("{neighborhood} house sold for ${price}")
+```
+
+If braces show up in your output, look for the missing `f`.
+
+::: {.notebook-only}
+**Your turn:** with `bedrooms = 3` and `bathrooms = 2`, print `3 bedrooms, 2 bathrooms` using one f-string.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+bedrooms = 3
+bathrooms = 2
+print(f"{bedrooms} bedrooms, {bathrooms} bathrooms")
+```
+:::
+:::
+
+Try it below. The playground has already run `neighborhood = "NAmes"`, `price = 215000` and `year_built = 1960`. Predict each result before you click.
+
+```{=html}
+<link rel="stylesheet" href="widgets/python-playground.css">
+<div class="python-playground" data-setup="neighborhood = &quot;NAmes&quot;&#10;price = 215000&#10;year_built = 1960" data-try='f"{neighborhood} sold for ${price}"|"{neighborhood} sold for ${price}"|f"Built in {year_built}"|f"{2010 - year_built} years old"|f"{neighborhood.lower()}"|"Price: $" + price|f"Price: ${price}"'></div>
+<script src="widgets/python-playground.js"></script>
+```
+
+::: {.callout-ai title="Ask AI to explain a format"}
+Assistants use f-strings constantly, often with codes after a colon, like `{x:,.2f}`. When one shows up in code you didn't write, ask "what does `:,.2f` do in this f-string?" Then check the answer in the next section's table, or by running the line.
+:::
+
+## Formatting numbers
+
+Put a colon after the value inside a field, and what follows is a **format spec**: instructions for how to show the value. It changes what you see, not the value itself. These cover most reports:
+
+| Spec | Means | Example | Shows |
+|---|---|---|---|
+| `,` | commas every three digits | `f"{price:,}"` | `215,000` |
+| `.2f` | two decimal places | `f"{129.8309:.2f}"` | `129.83` |
+| `,.0f` | commas, no decimals | `f"{1234567.891:,.0f}"` | `1,234,568` |
+| `.1%` | a percent, one decimal | `f"{0.536:.1%}"` | `53.6%` |
+| `02d` | a whole number, at least 2 digits, padded with 0 | `f"{1:02d}"` | `01` |
+
+Specs combine in a fixed order: commas first, then the decimals, then the letter that says what kind of number it is.
+
+![](images/working-with-text-spec.svg){fig-alt="The format spec ,.2f in f\"{price_per_sqft:,.2f}\" read piece by piece. The comma adds a comma every three digits. .2 means two digits after the decimal point. f means show it as a fixed-point number, with exactly that many decimals. 1234.5678 shows as 1,234.57. A second example: the spec .1% multiplies the value by 100, shows one decimal, and adds a percent sign, so 0.0583 shows as 5.8%."}
+
+Here's the price per square foot from before, as money:
+
+```{python}
+#| label: format-money
+price_per_sqft = price / sqft
+print(f"${price:,} for {sqft:,} sq ft: ${price_per_sqft:,.2f} per sq ft")
+```
+
+The rounding is for display only. `price_per_sqft` still holds every decimal, so later math stays exact. Format at the end, when you print, and keep the number as a number until then.
+
+A padded number is how monthly files often get their names: `Month-01.csv` sorts before `Month-10.csv`, and `Month-1.csv` wouldn't:
+
+```{python}
+#| label: format-pad
+month = 1
+print(f"Month-{month:02d}.csv")
+```
+
+### Percents, the factor of 100
+
+The `%` spec multiplies by 100 before it shows the number. So it expects a **proportion**, like 0.0583 for 5.83%. Give it a value that's already a percent, and it's 100 times too big. Use `f` and type the `%` sign yourself instead:
+
+```{python}
+#| label: format-percent
+rate = 0.0583         # a proportion
+rate_pct = 5.83       # already a percent
+
+print(f"{rate:.1%}")       # right: 5.8%
+print(f"{rate_pct:.1%}")   # wrong: multiplied by 100 again
+print(f"{rate_pct:.1f}%")  # right: f, then a typed % sign
+```
+
+Rounding can also hide a value that matters. A change of 0.04% rounds to nothing at one decimal:
+
+```{python}
+#| label: format-hidden
+price_change = 0.0004
+print(f"Prices changed {price_change:.1%} this month")
+print(f"Prices changed {price_change:.2%} this month")
+```
+
+"0.0%" reads as "no change", and that isn't true. Choose the decimals for the number you have, and look at the output, not only the code.
+
+::: {.notebook-only}
+**Your turn:** a store hit 92.5% of its sales goal, stored as `share = 0.925`, and its sales were `18500`. Print `Sales: $18,500.00 (92.5% of goal)` with one f-string.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+share = 0.925
+sales = 18500
+print(f"Sales: ${sales:,.2f} ({share:.1%} of goal)")
+```
+:::
+:::
+
+Try it below. The playground has already run `price = 215000`, `price_per_sqft = 129.830917874` and `rate = 0.0583`. Some buttons hold a spec that doesn't fit its value. Read the error's last line.
+
+```{=html}
+<div class="python-playground" data-setup="price = 215000&#10;price_per_sqft = 129.830917874&#10;rate = 0.0583" data-try='f"{price:,}"|f"{price:,.2f}"|f"{price_per_sqft:.2f}"|f"{price_per_sqft:.0f}"|f"{rate:.1%}"|f"{rate:.1f}"|f"{rate:.3%}"|f"{price_per_sqft:d}"|f"{price:.1d}"|f"Month-{3:02d}.csv"'></div>
+```
+
+## Cleaning text with methods
+
+Text typed by people is messy: extra spaces, odd capitals, a space where the data uses an underscore. Say a search form gave you this:
+
+```{python}
+#| label: raw-text
+raw = "  north ames "
+print("[" + raw + "]")   # the brackets show where the text starts and ends
+```
+
+A **method** is a function attached to a value, written after a dot: `raw.strip()`. Strings come with dozens. These do most of the cleanup:
+
+```{python}
+#| label: string-methods
+print("[" + raw.strip() + "]")         # remove spaces from both ends
+print(raw.upper())                     # all capitals
+print(raw.strip().title())             # a capital at the start of each word
+print(raw.replace(" ", "_"))           # swap every " " for "_"
+print(raw.strip().startswith("north")) # True or False
+print("North Ames".split())            # break into words
+```
+
+`.split()` gives back a **list**, values in order inside square brackets. [Data Structures](data-structures.qmd#lists) covers lists in stage 2. `.lower()` works like `.upper()`, and `.startswith()` has a partner, `.endswith()`. Both answer True or False, like the comparisons in Python Basics. Capitals count, so `.startswith("North")` would be False here.
+
+### Strings don't change
+
+Here's the trap. A string method gives back a *new* string. The original stays exactly as it was:
+
+```{python}
+#| label: not-changed
+raw.strip()
+print("[" + raw + "]")
+```
+
+The first line made a cleaned copy and, since nothing saved it, threw it away. The spaces are all still there. To keep the result, assign it to a name:
+
+```{python}
+#| label: reassign
+clean = raw.strip()
+print("[" + clean + "]")
+```
+
+You can reuse the old name too: `raw = raw.strip()`. That's a choice to give up the original, so make it on purpose.
+
+![](images/working-with-text-methods.svg){fig-alt="Two lines of code side by side. Left, raw.strip() on its own line: .strip() builds the new string \"north ames\", but nothing holds it, so it's lost, and raw still holds \"  north ames \" with its spaces. Right, clean = raw.strip(): the new string \"north ames\" is saved as clean, and raw is unchanged. Caption: a string method returns a new string; assign it to keep it."}
+
+Python gives no error and no warning here. If a cleanup "didn't work", check that you saved it.
+
+::: {.notebook-only}
+**Your turn:** `city = "  AMES, IOWA "`. Make `city_clean` hold `Ames, Iowa`, then print `city` and `city_clean` to see that `city` didn't change.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+city = "  AMES, IOWA "
+city_clean = city.strip().title()
+print("[" + city + "]")         # [  AMES, IOWA ]
+print("[" + city_clean + "]")   # [Ames, Iowa]
+```
+:::
+:::
+
+Try it below. The playground has already run `raw = "  north ames "`, and its Variables panel shows what `raw` holds after each line. Run `raw.strip()`, then watch the panel: `raw` doesn't change until you assign.
+
+```{=html}
+<div class="python-playground" data-show="vars" data-setup="raw = &quot;  north ames &quot;" data-try='raw.strip()|raw|clean = raw.strip()|clean.upper()|clean.title()|clean.replace(" ", "_")|clean.split()|clean.startswith("North")|clean.startswith("north")|raw.uper()'></div>
+```
+
+## Chaining methods
+
+Each method gives back a string, so you can call another method on it straight away. This is **chaining**, and it reads left to right:
+
+```{python}
+#| label: chain
+messy = "  NORTH ames "
+print(messy.strip().lower().replace(" ", "_"))
+```
+
+`.strip()` runs first and gives `"NORTH ames"`. `.lower()` works on that and gives `"north ames"`. `.replace()` works on *that* and gives `"north_ames"`. It's the same chain that cleans column names in [Manipulating Data](manipulating-data.qmd#renaming-columns), on a whole column at once.
+
+Order matters. Swap `.strip()` and `.replace()`, and the spaces at the ends become underscores before `.strip()` can remove them:
+
+```{python}
+#| label: chain-order
+print(messy.lower().replace(" ", "_").strip())
+```
+
+`.strip()` only removes spaces, so the underscores stay. Strip first: it's almost always the right opening step.
+
+::: {.notebook-only}
+**Your turn:** turn `"  Sales Report 2024 "` into the file name `sales_report_2024.csv` with one chain and an f-string.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+title = "  Sales Report 2024 "
+print(f"{title.strip().lower().replace(' ', '_')}.csv")
+```
+
+Inside an f-string that uses double quotes, use single quotes for the text in the field, as `' '` and `'_'` do here.
+:::
+:::
+
+## Putting it together
+
+**An agent is drafting a listing email and wants one line on price: how does this house compare to a typical North Ames sale?** The house is the one from above: built in 1960, sold for \$215,000. [Summarizing Data](aggregating-data.qmd) finds that the median North Ames sale was \$140,000. The agent also typed a note in a hurry, caps lock and all.
+
+```{python}
+#| label: pit-first
+neighborhood = "North Ames"
+price = 215000
+year_built = 1960
+median_price = 140000
+note = "  CORNER LOT, new roof "
+
+difference = price / median_price - 1
+print(f"{neighborhood} house built {year_built}: ${price:,}")
+print(f"{difference:.1f}% above the neighborhood median of ${median_price:,}")
+```
+
+Check by hand before sending it. One and a half times \$140,000 is \$210,000, so \$215,000 is a bit more than 50% above the median. "0.5%" is wrong by a factor of 100: `difference` is a proportion, so it needs the `%` spec. Fix that, and clean up the note:
+
+```{python}
+#| label: pit-fixed
+difference = price / median_price - 1
+clean_note = note.strip().capitalize()
+
+print(f"{neighborhood} house built {year_built}: ${price:,}")
+print(f"{difference:.1%} above the neighborhood median of ${median_price:,}")
+print(f"Agent's note: {clean_note}.")
+```
+
+`.capitalize()` makes the first letter a capital and the rest lowercase, which suits a sentence better than `.title()` would. 53.6% matches the hand check.
+
+**The answer:** the house sold for \$215,000, 53.6% above the North Ames median of \$140,000. The caveat for the agent: a median covers every size of house. This one has 1,656 square feet, so part of that gap is size, not a premium price. A per-square-foot comparison would be fairer.
+
+Both mistakes this lesson warned about could have gone out in this email without an error: the 0.5% and, without the assignment to `clean_note`, the shouting note.
+
+## AI in practice
+
+Let's ask an AI assistant to clean up text so it matches the data, then check what it gives back. The Ames data is public, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
+
+**The task.** The search form from earlier gave `"  north ames "`, and you want to find those homes in the data:
+
+> I'm learning Python in Google Colab, working with the Ames housing data. A user typed a neighborhood into a search form and I got this string:
+>
+> ```python
+> raw = "  north ames "
+> ```
+>
+> Can you write code that cleans it up so it matches how the Ames data writes the neighborhood, then prints an f-string like "Searching for homes in <neighborhood>"? I haven't learned loops or if statements yet.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03:
+
+```python
+raw = "  north ames "
+
+neighborhood = raw.strip().title()
+
+print(f"Searching for homes in {neighborhood}")
+```
+
+The response said this prints `Searching for homes in North Ames`, and explained `.strip()` and `.title()`. Then it added that the Ames data is "written a few different ways depending on the version", and suggested checking which one you have: `North_Ames` would need an underscore, and `NAmes` would need "a lookup (a dictionary)".
+
+**The check.** The code runs and prints what the assistant said it would:
+
+```{python}
+#| label: ai-check-run
+raw = "  north ames "
+
+neighborhood = raw.strip().title()
+
+print(f"Searching for homes in {neighborhood}")
+```
+
+It looks clean, but the task was to match the data. The [data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) lists the neighborhood codes, and this is the one we want:
+
+> NAmes	North Ames
+
+The data writes `NAmes`, not `North Ames`. Try it: open the file from the [Datasets](../../resources/datasets.qmd#ames-housing) page in Excel or Google Sheets and look down the neighborhood column. A comparison from Python Basics confirms it:
+
+```{python}
+#| label: ai-check-match
+print(neighborhood == "NAmes")
+```
+
+A search for `North Ames` would find no homes at all, with no error to say why. The assistant knew this might happen and said so in a note. But the code came back as if it were done, and a reader who runs it and sees tidy text would move on.
+
+**The fix.** The follow-up tells the assistant what the data actually uses:
+
+> I checked: my file uses the code NAmes, and the data documentation lists "NAmes  North Ames". I haven't learned dictionaries or if statements yet. For now I only need this one search to work. How should I change the code, and what will it print?
+
+The reply, recorded from the same conversation:
+
+```{python}
+#| label: ai-fix
+raw = "  north ames "
+
+cleaned = raw.strip().title()          # "North Ames"
+words = cleaned.split()                # ["North", "Ames"]
+neighborhood = words[0][0] + words[1]  # "N" + "Ames" -> "NAmes"
+
+print(f"Searching for homes in {neighborhood}")
+print(neighborhood == "NAmes")
+```
+
+(The last line is our check, not part of the reply.) It now matches. The reply was honest about the limits: "This trick only works for `North Ames`." College Creek is `CollgCr` in the data, and no chain of string methods turns one into the other. It suggested a dictionary for the general case, which [Data Structures](data-structures.qmd#dictionaries) covers in stage 2. It also offered the plainest fix for one search: `neighborhood = "NAmes"`.
+
+::: {.callout-note title="My take"}
+"Clean" isn't the goal. "Matches the data" is. Text that looks tidy to you can still miss every row, so check cleaned text against a real value from the data, with `==`, before you search with it.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. With `price = 215000`, what does `print("Price: {price}")` show?
+
+   - [x] `Price: {price}`
+   - [ ] `Price: 215000`
+   - [ ] `Price: 215,000`
+   - [ ] A `NameError`
+
+   Without the `f` in front, it's ordinary text, braces and all.
+
+2. What does `f"{0.0583:.1%}"` show?
+
+   - [x] `5.8%`
+   - [ ] `0.1%`
+   - [ ] `583.0%`
+   - [ ] `0.0583%`
+
+   The `%` spec multiplies by 100, then shows one decimal and a percent sign.
+
+3. A value is already a percent: `rate_pct = 5.83`. Which f-string shows `5.8%`?
+
+   - [x] `f"{rate_pct:.1f}%"`
+   - [ ] `f"{rate_pct:.1%}"`
+   - [ ] `f"{rate_pct:%}"`
+   - [ ] `f"{rate_pct / 100:.1f}"`
+
+   `.1%` would multiply by 100 again and show `583.0%`. Use `f` and type the `%` sign yourself.
+
+4. After `raw = "  north ames "` and then `raw.strip()` on its own line, what does `raw` hold?
+
+   - [x] `"  north ames "`
+   - [ ] `"north ames"`
+   - [ ] `"North Ames"`
+   - [ ] `None`
+
+   String methods return a new string. Without `raw = raw.strip()` or a new name, the cleaned copy is lost.
+
+5. What does `"  a b ".replace(" ", "_").strip()` give?
+
+   - [x] `"__a_b_"`
+   - [ ] `"a_b"`
+   - [ ] `"_a_b_"`
+   - [ ] `"a b"`
+
+   `.replace()` runs first, so every space, including those at the ends, becomes an underscore. `.strip()` removes only spaces, so nothing is left for it to do.
+
+6. An assistant's cleanup turns `"  north ames "` into `"North Ames"`, and it looks right. What should you check?
+
+   - [x] It equals a real value in the data
+   - [ ] It has no spaces at the ends
+   - [ ] It ran without an error
+   - [ ] It uses an f-string
+
+   The Ames data writes `NAmes`, so `North Ames` would match nothing. Compare with `==` against a value from the data.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above.
+
+1. **Rewrite with an f-string.** Rewrite this line as an f-string that prints the same text, then change it to show the pay with two decimals: `$655.50`.
+
+   ```python
+   hours = 38
+   rate = 17.25
+   print("Worked " + str(hours) + " hours at $" + str(rate) + ": $" + str(hours * rate))
+   ```
+2. **Format a report line.** With `revenue = 1284750.75`, `growth = 0.042` and `quarter = 3`, print `Q3 revenue: $1,284,751 (up 4.2%)`.
+3. **File names.** With `year = 2024` and `month = 7`, print `sales_2024_07.csv`. Then change `month` to `11` and run it again: does the name still have two digits?
+4. **Clean and check.** A form gave `team = "  Cincinnati BENGALS "`. Clean it with one chain so it equals `"cincinnati_bengals"`, and print the result of that comparison with `==` to prove it.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+hours = 38
+rate = 17.25
+print(f"Worked {hours} hours at ${rate}: ${hours * rate}")
+print(f"Worked {hours} hours at ${rate}: ${hours * rate:.2f}")
+```
+
+The first prints `$655.5`, as the original did. `:.2f` adds the missing zero.
+:::
+
+::: {.answer}
+```python
+revenue = 1284750.75
+growth = 0.042
+quarter = 3
+print(f"Q{quarter} revenue: ${revenue:,.0f} (up {growth:.1%})")
+```
+:::
+
+::: {.answer}
+```python
+year = 2024
+month = 7
+print(f"sales_{year}_{month:02d}.csv")   # sales_2024_07.csv
+month = 11
+print(f"sales_{year}_{month:02d}.csv")   # sales_2024_11.csv
+```
+
+`02d` means *at least* two digits, so 11 needs no padding.
+:::
+
+::: {.answer}
+```python
+team = "  Cincinnati BENGALS "
+clean = team.strip().lower().replace(" ", "_")
+print(clean)
+print(clean == "cincinnati_bengals")   # True
+```
+:::
+:::
+
+Once your last exercise works, ask your AI assistant for the same report line.
+
+::: {.callout-ai-challenge title="AI challenge: check the format"}
+Give your AI assistant exercise 2's three values and ask for one f-string that prints the revenue as whole dollars with commas and the growth as a percent with one decimal. Run what comes back, and check:
+
+- [ ] It prints `$1,284,751`, not `$1284750.75` or `$1,284,750.75`.
+- [ ] The growth shows as `4.2%`, not `0.0%`, `0.04%` or `420.0%`.
+- [ ] If it multiplied `growth` by 100 itself, it didn't also use the `%` spec.
+- [ ] You can say what each part of each spec does, using this lesson's table.
+
+Then ask what would change if `growth` were stored as `4.2` instead of `0.042`, and check the answer by running it.
+
+::: {.notebook-only}
+::: {.answer .no-code}
+A good answer uses `{revenue:,.0f}` and `{growth:.1%}`. For `growth = 4.2`, it switches to `{growth:.1f}%`, since `.1%` would show `420.0%`.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"Formatting changes the number."* `f"{price_per_sqft:.2f}"` makes text. `price_per_sqft` keeps every decimal, so format when you print, not before you calculate.
+- *"`.1%` adds a percent sign."* It multiplies by 100 first. Use it for proportions like 0.536; a value that's already a percent needs `.1f` and a typed `%`.
+- *"`raw.strip()` cleans `raw`."* It returns a cleaned copy and leaves `raw` alone. Save it: `clean = raw.strip()`.
+
+## Going deeper
+
+- **[Python Basics](python-basics.qmd)**: the core lesson this extends, where `+` and `str()` first join text and numbers.
+- **[Data Structures](data-structures.qmd#dictionaries)**: dictionaries, the general fix for turning names like North Ames into codes like `NAmes`.
+- **[Manipulating Data](manipulating-data.qmd#renaming-columns)**: the same method chain, `.str.lower().str.replace()`, cleaning every column name at once.
+- **[Repeating Work with Loops](iteration-statements.qmd)**: building `Month-01.csv` to `Month-11.csv` with one f-string inside a loop.
+- **[Python basics cheat sheet](../../resources/cheatsheets/python-basics.qmd)**: f-strings, format specs and string methods on one page.
+
+## Sources
+
+- [Python documentation: Format specification mini-language](https://docs.python.org/3.12/library/string.html#format-specification-mini-language): every option a format spec can hold, read 2026-12-03.
+- [Python documentation: String methods](https://docs.python.org/3.12/library/stdtypes.html#string-methods): the full list of methods on `str`, read 2026-12-03.
+- [Ames Housing data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) (Dean De Cock): the neighborhood codes, including `NAmes` for North Ames, read 2026-12-03.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
