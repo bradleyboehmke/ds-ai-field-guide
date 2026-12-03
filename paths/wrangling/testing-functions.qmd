@@ -1,0 +1,1057 @@
+---
+title: "Testing Your Functions"
+description: "Pin a function's known answers with assert and pytest, choose the cases worth testing, and break the function on purpose to see whether your tests notice."
+tier: extension
+stage: 6
+order: 10
+extends:
+  text: "Functions Other People Can Use"
+  href: reusable-functions.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/testing-functions.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can turn the checks you'd do by hand into tests that run in seconds, choose the cases worth testing, and run them with pytest. You'll also break a function on purpose to find out whether your tests would notice, because a test that passes no matter what protects nothing.
+:::
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+```
+
+## From checking by hand to `assert`
+
+In [Writing Your Own Functions](functions.qmd#putting-it-together) you checked `check_month()` the careful way: you ran it on January, a month whose answer you already knew, and compared the output with that answer by eye. Then [Functions Other People Can Use](reusable-functions.qmd#stopping-with-a-clear-message) added a check that rejects a threshold like 0.12. Here's that version again:
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/monthly_data/Month-01.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
+
+```{python}
+#| label: define
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+jan = check_month('data/monthly_data/Month-01.csv')
+jan
+```
+
+54,535 transactions, 11.8%, not flagged: it matches. (`np.float64(11.8)` and `np.False_` are NumPy's way of writing 11.8 and `False`.) But this check lives in your head. Next month a teammate changes the function, and nobody looks at January again.
+
+A **test** is code that calls your function with an input whose answer you know and checks the answer for you. The smallest is one `assert` line: `assert` and a condition. If the condition is `True`, nothing happens. If it's `False`, Python stops with an `AssertionError`:
+
+```{python}
+#| label: assert-pass
+assert jan['transactions'] == 54535
+assert jan['decline_pct'] == 11.8
+assert not jan['flagged']
+```
+
+No output is the good news: all three held. `assert not jan['flagged']` reads "assert January isn't flagged".
+
+Now a wrong expectation, with an optional message after the comma:
+
+```{python}
+#| label: assert-fail
+#| error: true
+assert jan['decline_pct'] == 11.9, 'January should show 11.9%'
+```
+
+![](images/testing-functions-assert.svg){fig-alt="Two assert lines side by side. Left, assert jan['decline_pct'] == 11.8: the condition is True, so nothing prints and the next line runs. Right, assert jan['decline_pct'] == 11.9 with the message 'January should show 11.9%': the condition is False, so Python stops with AssertionError: January should show 11.9%. Caption: assert is silent when the answer is right and loud when it's wrong."}
+
+Here the test was wrong, not the function: 11.9 was a typo. A failure means the two disagree, and you decide which is right. Comparing with `==` works here because `decline_pct` is rounded. An unrounded 11.7906... would fail over digits you can't see.
+
+::: {.notebook-only}
+**Your turn:** run `check_month()` on November (`'data/monthly_data/Month-11.csv'`) and write two `assert` lines: November shows 12.1%, and it's flagged.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+nov = check_month('data/monthly_data/Month-11.csv')
+assert nov['decline_pct'] == 12.1
+assert nov['flagged']
+```
+:::
+:::
+
+## Which cases to test
+
+You can't test every input, so pick the ones a mistake would get wrong. Three kinds cover most functions:
+
+- **A known answer.** An ordinary input whose result you've checked another way, like January.
+- **A boundary.** Inputs on either side of the line where the answer changes.
+- **Bad input.** A value the function should refuse, such as `threshold=0.12`.
+
+The boundary is the one people skip, and this data has a good one. February and October both show 12.0%, but only February is flagged:
+
+```{python}
+#| label: boundary
+feb = check_month('data/monthly_data/Month-02.csv')
+oct_ = check_month('data/monthly_data/Month-10.csv')
+print('Feb:', feb['decline_pct'], feb['flagged'])
+print('Oct:', oct_['decline_pct'], oct_['flagged'])
+```
+
+(`oct` is already a built-in Python function, hence the underscore.) The unrounded rates show why the flags differ:
+
+```{python}
+#| label: boundary-raw
+for path in ['data/monthly_data/Month-02.csv', 'data/monthly_data/Month-10.csv']:
+    data = pd.read_csv(path)
+    print(path[-12:], round(100 * (data['Transaction_Status'] == 'Declined').mean(), 3))
+```
+
+![](images/testing-functions-boundary.svg){fig-alt="A number line of decline rates from 11.7 to 12.1 percent, with the flag line at 12. January sits at 11.79, left of the line, not flagged. October sits at 11.981, just left of the line, not flagged. February sits at 12.008, just right of it, flagged. A bracket over October and February says both display as 12.0. Caption: test both sides of the line; a test of only February or only October misses half the mistakes."}
+
+February is a hair over the line, and October a hair under. A test for each pins the line from both sides.
+
+Real files are the data the function will see, but you can't work their answers out on paper. A **hand-made** input is the other way round: eight rows, one declined, is 12.5% and over the line, no code needed. Good test files use both.
+
+## Running tests with pytest
+
+Asserts in a notebook run only when you run their cell. **pytest** is a third-party tool, preinstalled in Colab, that runs a whole file of tests and reports which passed. It looks for files whose names start with `test_`, and runs every function inside whose name starts with `test_`.
+
+The tests need to import `check_month()`, so it goes in a file of its own first. [Getting Started with Jupyter Notebooks](jupyter-notebooks.qmd#notebooks-and-.py-files) used `%%writefile` to save a cell as a `.py` file:
+
+```{python}
+#| label: write-module
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+```
+
+Then the tests, one function per case:
+
+```{python}
+#| label: write-tests
+%%writefile test_monthly_checks.py
+import pytest
+from monthly_checks import check_month
+
+JAN = 'data/monthly_data/Month-01.csv'
+FEB = 'data/monthly_data/Month-02.csv'
+OCT = 'data/monthly_data/Month-10.csv'
+
+def test_january_known_answer():
+    result = check_month(JAN)
+    assert result['transactions'] == 54535
+    assert result['decline_pct'] == 11.8
+    assert not result['flagged']
+
+def test_february_just_over_the_line():
+    assert check_month(FEB)['flagged']
+
+def test_october_shows_12_but_is_not_flagged():
+    result = check_month(OCT)
+    assert result['decline_pct'] == 12.0
+    assert not result['flagged']
+
+def test_fraction_threshold_is_rejected():
+    with pytest.raises(ValueError):
+        check_month(JAN, threshold=0.12)
+
+def test_hand_made_month(tmp_path):
+    path = tmp_path / 'tiny.csv'
+    path.write_text('Transaction_Status,Month\n'
+                    + 'Approved,Jan\n' * 7 + 'Declined,Jan\n')
+    result = check_month(path)
+    assert result['transactions'] == 8
+    assert result['decline_pct'] == 12.5
+    assert result['flagged']
+```
+
+![](images/testing-functions-pytest.svg){fig-alt="How pytest reads a test file. The file test_monthly_checks.py holds five functions whose names start with test_: january known answer, february just over the line, october shows 12 but is not flagged, fraction threshold is rejected, and hand-made month. pytest runs each one and prints a dot for each that passes, then a summary line: 5 passed. A test that fails prints an F instead of a dot, then its name and the assert that failed."}
+
+Two pieces are new:
+
+- **`with pytest.raises(ValueError):`** passes only if the indented code raises a `ValueError`, which is how you test that bad input is refused.
+- **`tmp_path`** is a parameter pytest fills in with a new empty folder outside your project. `tmp_path / 'tiny.csv'` is a file path inside it, and `.write_text()` writes the eight rows there.
+
+Now run them. A line that starts with `!` goes to the computer's command line instead of to Python, as `!pip install` did in [Packages, Libraries, and Modules](libraries.qmd#installing-third-party-packages). `-q`, for quiet, keeps the report short:
+
+```{python}
+#| label: run-tests
+!python -m pytest -q test_monthly_checks.py
+```
+
+Each dot is a test that passed, and the last line counts them: five, in under a second. Run it after every change, and all five checks are redone for you.
+
+::: {.notebook-only}
+**Try it:** click the folder icon in Colab's left sidebar. `monthly_checks.py` and `test_monthly_checks.py` are next to your notebook.
+
+**Your turn:** add a sixth test to the file, `test_november_flagged`, which checks that November (`'data/monthly_data/Month-11.csv'`) is flagged. Save the whole file again with `%%writefile`, then rerun pytest: you should see six dots.
+:::
+
+## Breaking it on purpose
+
+A test you've only seen pass hasn't shown it can fail. So break the function the way a teammate plausibly would. Here's a tidy-up that sounds reasonable: the report shows the rounded rate, so round once, at the top, and use it everywhere. In [More Control Flow](more-control-flow.qmd#ai-in-practice), an assistant made the same change in a loop so a printout would stop looking contradictory:
+
+```{python}
+#| label: break-round
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': decline_pct,
+        'flagged': decline_pct > threshold,
+    }
+```
+
+```{python}
+#| label: run-round
+!python -m pytest -q test_monthly_checks.py
+```
+
+Read the report from the bottom up. The last line counts one failure, and the line above names the test. Above that, `>` marks the `assert` that failed, and the `E` line shows what it saw: February's flag came back `np.False_`. Rounded, February is 12.0, which isn't more than 12. Nothing else in the output looks different.
+
+![](images/testing-functions-break.svg){fig-alt="Two ways to break check_month and the test that catches each. Breaking change 1: round first, then compare with >. February becomes 12.0 > 12, False, so the February test fails and the October test still passes. Breaking change 2: round first, then compare with >=. October becomes 12.0 >= 12, True, so the October test fails and the February test still passes. Caption: each half of the boundary pair catches a different mistake."}
+
+Someone else might decide 12.0% "counts" and switch to `>=` too:
+
+```{python}
+#| label: break-gte
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': decline_pct,
+        'flagged': decline_pct >= threshold,
+    }
+```
+
+```{python}
+#| label: run-gte
+!python -m pytest -q test_monthly_checks.py
+```
+
+Now October fails instead: rounded, it's 12.0, which is at least 12. With only one of the pair, you'd miss one of these mistakes. Put the right version back before moving on:
+
+```{python}
+#| label: restore
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+```
+
+Breaking code on purpose to check the tests is called **mutation testing**, and tools exist that do it by the thousand. By hand, one or two plausible mistakes per function is plenty.
+
+::: {.callout-ai title="Asking AI for tests"}
+Give your assistant the answers you already know ("January has 54,535 transactions at 11.8%") and say where the boundary is. An assistant that can't see your files can't pin real answers, so it may only check the shape of the result.
+:::
+
+## AI in practice
+
+Let's ask an assistant for tests, then find out whether they'd catch the February and October mistakes. The files are in the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data), from the [Datasets](../../resources/datasets.qmd#monthly-transactions) page. This is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning Python and pandas in Google Colab, and I'm new to pytest. My team uses this function to check each month of card transactions. Each file has a Transaction_Status column that is 'Approved' or 'Declined', and a Month column like 'Jan'. The threshold is a percent, so 12 means 12%.
+>
+> ```python
+> import pandas as pd
+>
+> def check_month(path, threshold=12):
+>     if threshold < 1 or threshold > 100:
+>         raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+>                          'Got ' + repr(threshold) + '.')
+>     data = pd.read_csv(path)
+>     decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+>     return {
+>         'month': data['Month'].iloc[0],
+>         'transactions': len(data),
+>         'decline_pct': round(decline_pct, 1),
+>         'flagged': decline_pct > threshold,
+>     }
+> ```
+>
+> I saved it to monthly_checks.py with %%writefile. Our files are data/monthly_data/Month-01.csv to data/monthly_data/Month-11.csv. Can you write a pytest file that tests check_month so nobody can break it without us noticing?
+
+**What came back.** Recorded from Claude Sonnet 5.5 on 2026-12-03: 19 test functions, which pytest counts as 38 tests, because two run once per value in a list. Most build small hand-made files with a helper, `make_csv(tmp_path, n_approved, n_declined)`. Two target the boundary:
+
+```python
+def test_exactly_at_threshold_is_not_flagged(tmp_path):
+    path = make_csv(tmp_path, 1, 1)  # exactly 50%
+    assert not check_month(path, threshold=50)["flagged"]
+
+
+def test_flag_uses_unrounded_percent(tmp_path):
+    # 1 of 3 declined: 33.333...% (shown as 33.3). That is above 33.32,
+    # so it must be flagged even though the rounded value 33.3 is not.
+    result = check_month(make_csv(tmp_path, 2, 1), threshold=33.32)
+    assert result["decline_pct"] == 33.3
+    assert result["flagged"]
+```
+
+The real files get one test per month, 11 in all:
+
+```python
+@pytest.mark.parametrize("n", range(1, 12))
+def test_real_monthly_file(n):
+    path = DATA_DIR / f"Month-{n:02d}.csv"
+    if not path.exists():
+        pytest.skip(f"{path} not found")
+
+    df = pd.read_csv(path)
+    assert {"Month", "Transaction_Status"} <= set(df.columns)
+    assert set(df["Transaction_Status"].unique()) <= {"Approved", "Declined"}
+    assert df["Month"].nunique() == 1
+
+    result = check_month(path)
+    assert result["transactions"] == len(df) > 0
+    assert 0 <= result["decline_pct"] <= 100
+    assert result["month"] == df["Month"].iloc[0]
+```
+
+`@pytest.mark.parametrize` runs the test once for each `n`, 1 to 11, and `DATA_DIR` is the `data/monthly_data` folder. The reply was candid: "I didn't hardcode expected numbers for the real files, since I can't see them." It also warned that these tests skip a missing file, "so check that the output shows passes rather than skips."
+
+::: {.callout-note collapse="true" title="The whole recorded test file"}
+```python
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from monthly_checks import check_month
+
+DATA_DIR = Path("data/monthly_data")
+
+
+def make_csv(tmp_path, n_approved, n_declined, month="Jan"):
+    """Write a small CSV with a known number of approved/declined rows."""
+    statuses = ["Approved"] * n_approved + ["Declined"] * n_declined
+    df = pd.DataFrame({
+        "Month": [month] * len(statuses),
+        "Transaction_Status": statuses,
+    })
+    path = tmp_path / "month.csv"
+    df.to_csv(path, index=False)
+    return path
+
+
+# ---------- correct results ----------
+
+def test_returns_expected_keys_and_values(tmp_path):
+    path = make_csv(tmp_path, n_approved=8, n_declined=2, month="Feb")
+    result = check_month(path)
+    assert set(result) == {"month", "transactions", "decline_pct", "flagged"}
+    assert result["month"] == "Feb"
+    assert result["transactions"] == 10
+    assert result["decline_pct"] == 20.0
+
+
+def test_all_approved(tmp_path):
+    result = check_month(make_csv(tmp_path, 10, 0))
+    assert result["decline_pct"] == 0.0
+    assert not result["flagged"]
+
+
+def test_all_declined(tmp_path):
+    result = check_month(make_csv(tmp_path, 0, 10))
+    assert result["decline_pct"] == 100.0
+    assert result["flagged"]
+
+
+def test_decline_pct_is_rounded_to_one_decimal(tmp_path):
+    # 1 of 3 declined = 33.333...%
+    result = check_month(make_csv(tmp_path, 2, 1))
+    assert result["decline_pct"] == 33.3
+
+
+def test_month_comes_from_the_file(tmp_path):
+    result = check_month(make_csv(tmp_path, 5, 5, month="Nov"))
+    assert result["month"] == "Nov"
+
+
+# ---------- flagging and the threshold ----------
+
+def test_default_threshold_is_12_percent(tmp_path):
+    below = check_month(make_csv(tmp_path, 89, 11))   # 11%
+    above = check_month(make_csv(tmp_path, 87, 13))   # 13%
+    assert not below["flagged"]
+    assert above["flagged"]
+
+
+def test_custom_threshold_changes_flag(tmp_path):
+    path = make_csv(tmp_path, 8, 2)  # 20%
+    assert check_month(path, threshold=15)["flagged"]
+    assert not check_month(path, threshold=25)["flagged"]
+
+
+def test_exactly_at_threshold_is_not_flagged(tmp_path):
+    path = make_csv(tmp_path, 1, 1)  # exactly 50%
+    assert not check_month(path, threshold=50)["flagged"]
+
+
+def test_flag_uses_unrounded_percent(tmp_path):
+    # 1 of 3 declined: 33.333...% (shown as 33.3). That is above 33.32,
+    # so it must be flagged even though the rounded value 33.3 is not.
+    result = check_month(make_csv(tmp_path, 2, 1), threshold=33.32)
+    assert result["decline_pct"] == 33.3
+    assert result["flagged"]
+
+
+def test_flagged_is_a_boolean(tmp_path):
+    result = check_month(make_csv(tmp_path, 8, 2))
+    assert result["flagged"] in (True, False)
+
+
+# ---------- threshold validation ----------
+
+@pytest.mark.parametrize("bad", [0, -5, 0.12, 0.99, 100.1, 101, 1200])
+def test_threshold_outside_1_to_100_raises(tmp_path, bad):
+    path = make_csv(tmp_path, 8, 2)
+    with pytest.raises(ValueError, match="percent"):
+        check_month(path, threshold=bad)
+
+
+@pytest.mark.parametrize("ok", [1, 12, 50, 100])
+def test_threshold_edges_are_allowed(tmp_path, ok):
+    path = make_csv(tmp_path, 8, 2)
+    check_month(path, threshold=ok)  # should not raise
+
+
+def test_error_message_shows_the_bad_value(tmp_path):
+    path = make_csv(tmp_path, 8, 2)
+    with pytest.raises(ValueError, match="0.12"):
+        check_month(path, threshold=0.12)
+
+
+def test_threshold_is_checked_before_reading_file():
+    # File doesn't exist, but the bad threshold should be reported first.
+    with pytest.raises(ValueError):
+        check_month("no_such_file.csv", threshold=0)
+
+
+# ---------- bad input files ----------
+
+def test_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        check_month(tmp_path / "nope.csv")
+
+
+def test_missing_status_column_raises(tmp_path):
+    path = tmp_path / "bad.csv"
+    pd.DataFrame({"Month": ["Jan"], "Amount": [5]}).to_csv(path, index=False)
+    with pytest.raises(KeyError):
+        check_month(path)
+
+
+def test_missing_month_column_raises(tmp_path):
+    path = tmp_path / "bad.csv"
+    pd.DataFrame({"Transaction_Status": ["Approved"]}).to_csv(path, index=False)
+    with pytest.raises(KeyError):
+        check_month(path)
+
+
+def test_file_with_header_only_raises(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("Month,Transaction_Status\n")
+    with pytest.raises(IndexError):
+        check_month(path)
+
+
+# ---------- the real data files ----------
+
+@pytest.mark.parametrize("n", range(1, 12))
+def test_real_monthly_file(n):
+    path = DATA_DIR / f"Month-{n:02d}.csv"
+    if not path.exists():
+        pytest.skip(f"{path} not found")
+
+    df = pd.read_csv(path)
+    assert {"Month", "Transaction_Status"} <= set(df.columns)
+    assert set(df["Transaction_Status"].unique()) <= {"Approved", "Declined"}
+    assert df["Month"].nunique() == 1
+
+    result = check_month(path)
+    assert result["transactions"] == len(df) > 0
+    assert 0 <= result["decline_pct"] <= 100
+    assert result["month"] == df["Month"].iloc[0]
+```
+:::
+
+**The check.** Saved as `test_ai_monthly_checks.py`, so it doesn't replace ours, and run against the working function:
+
+```{python}
+#| label: site-only-ai-write
+#| include: false
+%%writefile test_ai_monthly_checks.py
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from monthly_checks import check_month
+
+DATA_DIR = Path("data/monthly_data")
+
+
+def make_csv(tmp_path, n_approved, n_declined, month="Jan"):
+    """Write a small CSV with a known number of approved/declined rows."""
+    statuses = ["Approved"] * n_approved + ["Declined"] * n_declined
+    df = pd.DataFrame({
+        "Month": [month] * len(statuses),
+        "Transaction_Status": statuses,
+    })
+    path = tmp_path / "month.csv"
+    df.to_csv(path, index=False)
+    return path
+
+
+# ---------- correct results ----------
+
+def test_returns_expected_keys_and_values(tmp_path):
+    path = make_csv(tmp_path, n_approved=8, n_declined=2, month="Feb")
+    result = check_month(path)
+    assert set(result) == {"month", "transactions", "decline_pct", "flagged"}
+    assert result["month"] == "Feb"
+    assert result["transactions"] == 10
+    assert result["decline_pct"] == 20.0
+
+
+def test_all_approved(tmp_path):
+    result = check_month(make_csv(tmp_path, 10, 0))
+    assert result["decline_pct"] == 0.0
+    assert not result["flagged"]
+
+
+def test_all_declined(tmp_path):
+    result = check_month(make_csv(tmp_path, 0, 10))
+    assert result["decline_pct"] == 100.0
+    assert result["flagged"]
+
+
+def test_decline_pct_is_rounded_to_one_decimal(tmp_path):
+    # 1 of 3 declined = 33.333...%
+    result = check_month(make_csv(tmp_path, 2, 1))
+    assert result["decline_pct"] == 33.3
+
+
+def test_month_comes_from_the_file(tmp_path):
+    result = check_month(make_csv(tmp_path, 5, 5, month="Nov"))
+    assert result["month"] == "Nov"
+
+
+# ---------- flagging and the threshold ----------
+
+def test_default_threshold_is_12_percent(tmp_path):
+    below = check_month(make_csv(tmp_path, 89, 11))   # 11%
+    above = check_month(make_csv(tmp_path, 87, 13))   # 13%
+    assert not below["flagged"]
+    assert above["flagged"]
+
+
+def test_custom_threshold_changes_flag(tmp_path):
+    path = make_csv(tmp_path, 8, 2)  # 20%
+    assert check_month(path, threshold=15)["flagged"]
+    assert not check_month(path, threshold=25)["flagged"]
+
+
+def test_exactly_at_threshold_is_not_flagged(tmp_path):
+    path = make_csv(tmp_path, 1, 1)  # exactly 50%
+    assert not check_month(path, threshold=50)["flagged"]
+
+
+def test_flag_uses_unrounded_percent(tmp_path):
+    # 1 of 3 declined: 33.333...% (shown as 33.3). That is above 33.32,
+    # so it must be flagged even though the rounded value 33.3 is not.
+    result = check_month(make_csv(tmp_path, 2, 1), threshold=33.32)
+    assert result["decline_pct"] == 33.3
+    assert result["flagged"]
+
+
+def test_flagged_is_a_boolean(tmp_path):
+    result = check_month(make_csv(tmp_path, 8, 2))
+    assert result["flagged"] in (True, False)
+
+
+# ---------- threshold validation ----------
+
+@pytest.mark.parametrize("bad", [0, -5, 0.12, 0.99, 100.1, 101, 1200])
+def test_threshold_outside_1_to_100_raises(tmp_path, bad):
+    path = make_csv(tmp_path, 8, 2)
+    with pytest.raises(ValueError, match="percent"):
+        check_month(path, threshold=bad)
+
+
+@pytest.mark.parametrize("ok", [1, 12, 50, 100])
+def test_threshold_edges_are_allowed(tmp_path, ok):
+    path = make_csv(tmp_path, 8, 2)
+    check_month(path, threshold=ok)  # should not raise
+
+
+def test_error_message_shows_the_bad_value(tmp_path):
+    path = make_csv(tmp_path, 8, 2)
+    with pytest.raises(ValueError, match="0.12"):
+        check_month(path, threshold=0.12)
+
+
+def test_threshold_is_checked_before_reading_file():
+    # File doesn't exist, but the bad threshold should be reported first.
+    with pytest.raises(ValueError):
+        check_month("no_such_file.csv", threshold=0)
+
+
+# ---------- bad input files ----------
+
+def test_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        check_month(tmp_path / "nope.csv")
+
+
+def test_missing_status_column_raises(tmp_path):
+    path = tmp_path / "bad.csv"
+    pd.DataFrame({"Month": ["Jan"], "Amount": [5]}).to_csv(path, index=False)
+    with pytest.raises(KeyError):
+        check_month(path)
+
+
+def test_missing_month_column_raises(tmp_path):
+    path = tmp_path / "bad.csv"
+    pd.DataFrame({"Transaction_Status": ["Approved"]}).to_csv(path, index=False)
+    with pytest.raises(KeyError):
+        check_month(path)
+
+
+def test_file_with_header_only_raises(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("Month,Transaction_Status\n")
+    with pytest.raises(IndexError):
+        check_month(path)
+
+
+# ---------- the real data files ----------
+
+@pytest.mark.parametrize("n", range(1, 12))
+def test_real_monthly_file(n):
+    path = DATA_DIR / f"Month-{n:02d}.csv"
+    if not path.exists():
+        pytest.skip(f"{path} not found")
+
+    df = pd.read_csv(path)
+    assert {"Month", "Transaction_Status"} <= set(df.columns)
+    assert set(df["Transaction_Status"].unique()) <= {"Approved", "Declined"}
+    assert df["Month"].nunique() == 1
+
+    result = check_month(path)
+    assert result["transactions"] == len(df) > 0
+    assert 0 <= result["decline_pct"] <= 100
+    assert result["month"] == df["Month"].iloc[0]
+```
+
+```{python}
+#| label: site-only-ai-run
+#| echo: false
+!python -m pytest -q test_ai_monthly_checks.py
+```
+
+::: {.notebook-only}
+The recorded tests look for the files in a `data/monthly_data` folder on disk. This notebook reads them from GitHub instead, so it doesn't run the recorded tests: in Colab, all 11 real-file tests would be skipped, the trap the assistant warned about. The lesson shows what they print.
+:::
+
+All 38 pass, none skipped. That's necessary, but tests that pass on the right function might pass on a wrong one too. So swap in the rounded version from the last section, which unflags February:
+
+```{python}
+#| label: site-only-ai-break
+#| include: false
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': decline_pct,
+        'flagged': decline_pct > threshold,
+    }
+```
+
+```{python}
+#| label: site-only-ai-run-broken
+#| echo: false
+!python -m pytest -q --tb=no test_ai_monthly_checks.py
+```
+
+`--tb=no` leaves out each failure's details. One test fails, `test_flag_uses_unrounded_percent`, on the made-up 1-in-3 file: the assistant thought about rounding, and caught it.
+
+But all 11 real-file tests passed with February unflagged. They check that each result makes sense, never that it's right. Delete the made-up test as "not real data", and nothing would catch a missed February.
+
+::: {.callout-note title="Try it: open the file yourself"}
+Download `Month-10.csv` from the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data) and open it in Excel or Google Sheets. Count the `Declined` rows in `Transaction_Status` and divide by the number of rows. You should get 9,618 of 80,277, or 0.11981: under 12%, though it shows as 12.0.
+:::
+
+**The fix.** Tell it what you found, and give it the answers only you have:
+
+> I ran them in Colab and all 38 passed. Then I broke check_month on purpose, changing the flag to round(decline_pct, 1) > threshold. One test failed, test_flag_uses_unrounded_percent, so that part works. But with that change February stops being flagged, and all 11 tests on the real files still passed.
+>
+> You suggested adding known numbers for the real files. We know some: January has 54,535 transactions, shows 11.8% and isn't flagged. February shows 12.0% and is flagged. October also shows 12.0% but isn't flagged, because its real rate is a little under 12. Can you add tests that pin those?
+
+The reply, recorded from the same conversation, added three tests to the end of the file with `%%writefile -a`, which appends instead of replacing:
+
+```python
+%%writefile -a test_monthly_checks.py
+
+
+# ---------- pinned results for specific real months ----------
+# February and October both display 12.0%, but only February is flagged.
+# That depends on the flag using the unrounded percent, which synthetic
+# data can't prove for the real files.
+
+def raw_decline_pct(path):
+    df = pd.read_csv(path)
+    return 100 * (df["Transaction_Status"] == "Declined").mean()
+
+
+def test_january_real_result():
+    result = check_month(DATA_DIR / "Month-01.csv")
+    assert result["month"] == "Jan"
+    assert result["transactions"] == 54535
+    assert result["decline_pct"] == 11.8
+    assert not result["flagged"]
+
+
+def test_february_real_result_is_flagged_despite_showing_12_0():
+    path = DATA_DIR / "Month-02.csv"
+    assert raw_decline_pct(path) > 12      # the real rate is just over 12
+    result = check_month(path)
+    assert result["month"] == "Feb"
+    assert result["decline_pct"] == 12.0
+    assert result["flagged"]
+
+
+def test_october_real_result_is_not_flagged_despite_showing_12_0():
+    path = DATA_DIR / "Month-10.csv"
+    assert raw_decline_pct(path) < 12      # the real rate is just under 12
+    result = check_month(path)
+    assert result["month"] == "Oct"
+    assert result["decline_pct"] == 12.0
+    assert not result["flagged"]
+```
+
+It predicted that February's test would fail under the rounded version and October's wouldn't, since October's guards "the opposite mistake, such as switching to `>=` on the rounded value". And these don't skip a missing file: they fail. With the rounded version still in place:
+
+```{python}
+#| label: site-only-ai-fix-write
+#| include: false
+%%writefile -a test_ai_monthly_checks.py
+
+
+# ---------- pinned results for specific real months ----------
+# February and October both display 12.0%, but only February is flagged.
+# That depends on the flag using the unrounded percent, which synthetic
+# data can't prove for the real files.
+
+def raw_decline_pct(path):
+    df = pd.read_csv(path)
+    return 100 * (df["Transaction_Status"] == "Declined").mean()
+
+
+def test_january_real_result():
+    result = check_month(DATA_DIR / "Month-01.csv")
+    assert result["month"] == "Jan"
+    assert result["transactions"] == 54535
+    assert result["decline_pct"] == 11.8
+    assert not result["flagged"]
+
+
+def test_february_real_result_is_flagged_despite_showing_12_0():
+    path = DATA_DIR / "Month-02.csv"
+    assert raw_decline_pct(path) > 12      # the real rate is just over 12
+    result = check_month(path)
+    assert result["month"] == "Feb"
+    assert result["decline_pct"] == 12.0
+    assert result["flagged"]
+
+
+def test_october_real_result_is_not_flagged_despite_showing_12_0():
+    path = DATA_DIR / "Month-10.csv"
+    assert raw_decline_pct(path) < 12      # the real rate is just under 12
+    result = check_month(path)
+    assert result["month"] == "Oct"
+    assert result["decline_pct"] == 12.0
+    assert not result["flagged"]
+```
+
+```{python}
+#| label: site-only-ai-fix-run
+#| echo: false
+!python -m pytest -q --tb=no test_ai_monthly_checks.py
+```
+
+Two failures now, one of them on the real February file, as predicted. With the right version back, all 41 pass:
+
+```{python}
+#| label: site-only-ai-restore
+#| include: false
+%%writefile monthly_checks.py
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+```
+
+```{python}
+#| label: site-only-ai-final-run
+#| echo: false
+!python -m pytest -q test_ai_monthly_checks.py
+```
+
+::: {.callout-note title="My take"}
+Count the tests that would fail if the function were wrong, not the tests that pass. Thirty-eight passing tests sounded thorough, and one stood between the team and a missed February. The assistant tested the rule well and said it couldn't pin the real answers. Those are yours to supply.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does `assert jan['decline_pct'] == 11.8` do when January's rate is 11.8?
+
+   - [x] Nothing; the next line runs
+   - [ ] Prints `True` below the cell
+   - [ ] Returns 11.8 to the caller
+   - [ ] Raises an `AssertionError`
+
+   `assert` is silent when its condition is `True`. It only speaks up, with an `AssertionError`, when the condition is `False`.
+
+2. February (12.008%) and October (11.981%) both show 12.0%. Why test both?
+
+   - [x] Each catches a different mistake at the line
+   - [ ] October is the only month under 12%
+   - [ ] pytest needs at least two tests to run
+   - [ ] One of them is bound to have a typo
+
+   Rounding before a `>` comparison breaks February's flag. Rounding before a `>=` breaks October's. A test on one side of the line misses the other mistake.
+
+3. Which file and function names will pytest find and run on its own?
+
+   - [x] `test_checks.py` holding `def test_jan():`
+   - [ ] `checks_test_file.py` holding `def jan_test():`
+   - [ ] `checks.py` holding `def test_jan():`
+   - [ ] `test_checks.py` holding `def check_jan():`
+
+   pytest looks for files whose names start with `test_`, and inside them, functions whose names start with `test_`.
+
+4. Your test file passes on the working function. What's the best next step?
+
+   - [x] Break the function on purpose and rerun
+   - [ ] Add more tests until there are 50
+   - [ ] Delete the tests that use made-up data
+   - [ ] Run the same tests a second time
+
+   A test only protects you if it fails when the function is wrong. Break it the way someone plausibly would and see what fails.
+
+5. The assistant's 11 tests on real files all passed even with February unflagged. Why?
+
+   - [x] They checked the shape of each result, not the answer
+   - [ ] They skipped the February file
+   - [ ] pytest hides failures on real data
+   - [ ] They used a copy of the file without declines
+
+   They checked that each result existed and was between 0 and 100. Only tests with known answers, January's 54,535 or February's flag, notice a wrong one.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. In Colab, use the GitHub addresses from the notebook's code for the data files.
+
+1. **Assert a known answer.** Import pandas. Write `approval_pct(path)` that reads a monthly file and returns the percent of rows whose `Transaction_Status` is `'Approved'`, rounded to 1 place. Then write `assert` lines checking that January (`'data/monthly_data/Month-01.csv'`) gives `88.2` and February (`'data/monthly_data/Month-02.csv'`) gives `88.0`.
+2. **A test file.** Save `approval_pct()` with `%%writefile approval.py`. Then save `test_approval.py` with three tests: January's known answer, a hand-made file in `tmp_path` with three `Approved` rows and one `Declined` row (75.0), and a file with only `Declined` rows (0.0). Run it with `!python -m pytest -q test_approval.py`.
+3. **Break it on purpose.** Change `approval.py` so it counts `'Declined'` instead of `'Approved'`, save it, and rerun pytest. Which tests fail? Then put the right version back.
+4. **The exact line.** Use `check_month()` from `monthly_checks.py`. Write a test with a hand-made file of 25 rows, 3 of them declined, which is exactly 12%. Should it be flagged? Write the assert, and run it.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+def approval_pct(path):
+    data = pd.read_csv(path)
+    return round(100 * (data['Transaction_Status'] == 'Approved').mean(), 1)
+
+assert approval_pct('data/monthly_data/Month-01.csv') == 88.2
+assert approval_pct('data/monthly_data/Month-02.csv') == 88.0
+```
+:::
+
+::: {.answer}
+```python
+%%writefile approval.py
+import pandas as pd
+
+def approval_pct(path):
+    data = pd.read_csv(path)
+    return round(100 * (data['Transaction_Status'] == 'Approved').mean(), 1)
+```
+
+In a new cell:
+
+```python
+%%writefile test_approval.py
+from approval import approval_pct
+
+def test_january():
+    assert approval_pct('data/monthly_data/Month-01.csv') == 88.2
+
+def test_hand_made(tmp_path):
+    path = tmp_path / 'tiny.csv'
+    path.write_text('Transaction_Status\n' + 'Approved\n' * 3 + 'Declined\n')
+    assert approval_pct(path) == 75.0
+
+def test_all_declined(tmp_path):
+    path = tmp_path / 'declined.csv'
+    path.write_text('Transaction_Status\n' + 'Declined\n' * 4)
+    assert approval_pct(path) == 0.0
+```
+
+Then:
+
+```python
+!python -m pytest -q test_approval.py   # 3 passed
+```
+:::
+
+::: {.answer}
+```python
+%%writefile approval.py
+import pandas as pd
+
+def approval_pct(path):
+    data = pd.read_csv(path)
+    return round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)
+```
+
+Rerun `!python -m pytest -q test_approval.py`, and all three fail: January gives 11.8, the hand-made file 25.0 and the all-declined file 100.0. Save the `'Approved'` version again to put it back.
+:::
+
+::: {.answer}
+```python
+%%writefile test_exact_line.py
+from monthly_checks import check_month
+
+def test_exactly_12_is_not_flagged(tmp_path):
+    path = tmp_path / 'exact.csv'
+    path.write_text('Transaction_Status,Month\n'
+                    + 'Approved,Jan\n' * 22 + 'Declined,Jan\n' * 3)
+    result = check_month(path)
+    assert result['decline_pct'] == 12.0
+    assert not result['flagged']
+```
+
+Then `!python -m pytest -q test_exact_line.py`. It passes: 3 of 25 is exactly 12%, and the rule is "more than 12%", so it isn't flagged.
+:::
+:::
+
+Once your tests work, ask your AI assistant to test a function of yours.
+
+::: {.callout-ai-challenge title="AI challenge: tests for approval_pct()"}
+Give your AI assistant `approval_pct()` from exercise 1 and ask for a pytest file that tests it. Tell it January's and February's answers. Save the file it gives you, run it, then check it:
+
+- [ ] Every test passes on the working `approval_pct()`.
+- [ ] At least one test pins a real answer: January gives `88.2`, or February `88.0`.
+- [ ] Changing `'Approved'` to `'Declined'` in the function makes at least one test fail.
+- [ ] Removing the rounding, so January returns 88.2094..., makes at least one test fail.
+
+The last two items are the real check. If nothing fails when the function is wrong, the tests check only that it runs. Ask the assistant for a test that would catch the change, then break the function again to confirm.
+
+::: {.notebook-only}
+::: {.answer .no-code}
+A good file pins January at `88.2` with `==`, which fails on the `'Declined'` version (11.8) and on the unrounded one (88.2094...). Tests that only check the result is a number between 0 and 100 pass on both broken versions.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"No output from `assert` means it didn't run."* Silence is a pass. `assert` only speaks, with an `AssertionError`, when its condition is `False`.
+- *"All my tests pass, so the function is right."* The assistant's 38 tests passed, and 37 of them still passed with February unflagged. Break the function on purpose and see what fails.
+- *"Testing February is enough for the boundary."* February catches rounding before `>`. Rounding before `>=` leaves February flagged and breaks October instead. Test both sides of the line.
+
+## Going deeper
+
+- **[Functions Other People Can Use](reusable-functions.qmd)**: the lesson this extends, where `check_month()` got the threshold check these tests pin.
+- **[Repeating Work with Loops](iteration-statements.qmd#putting-it-together)**: where February and October first showed up side by side at 12.0%.
+- **[More Control Flow](more-control-flow.qmd#ai-in-practice)**: an assistant rounding before comparing, the same mistake the tests here catch.
+- **Fixtures and `parametrize`**: pytest's ways to share setup between tests and run one test on many inputs, as the assistant's `@pytest.mark.parametrize` did.
+
+## Sources
+
+- [pytest documentation: Get started](https://docs.pytest.org/en/stable/getting-started.html): test discovery by `test_` names, `pytest.raises`, `-q` and `tmp_path`, read 2026-12-03.
+- [The assert statement, Python language reference](https://docs.python.org/3/reference/simple_stmts.html#the-assert-statement): how `assert` and its optional message work, read 2026-12-03.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
