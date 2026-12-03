@@ -3,8 +3,7 @@ title: "Python Basics Cheat Sheet"
 subtitle: "Key concepts, definitions, and code from the Getting started stage"
 ---
 
-A quick-reference summary of the essential ideas from the [Getting started](../../paths/wrangling/index.qmd#stage-1) stage. Click any
-section heading to jump to the full coverage in its lesson.
+A quick-reference summary of the essential ideas from the [Getting started](../../paths/wrangling/index.qmd#stage-1) stage. Click any section heading to jump to the full coverage in its lesson.
 
 ---
 
@@ -19,21 +18,7 @@ section heading to jump to the full coverage in its lesson.
 
 ## [Why Python](../../paths/wrangling/intro-data-mining.qmd#why-python) {.unnumbered}
 
-Python is designed to be readable, so its code looks close to plain English. A **library** is a bundle of code someone else wrote that you can load and use. These are the ones on this path:
-
-| Library | For |
-|---------|-----|
-| `pandas` | Tables: load, clean, combine, summarize |
-| `numpy` | Fast math on many numbers |
-| `matplotlib`, `seaborn` | Plots |
-| `scikit-learn` | Machine learning models |
-
----
-
-## [What learning to code feels like](../../paths/wrangling/intro-data-mining.qmd#what-learning-to-code-feels-like) {.unnumbered}
-
-- **Errors are normal.** Fixing one and hitting the next is what learning looks like.
-- **Use AI to learn, not to skip learning.** Code you can't read is code you can't check.
+Python is designed to be readable, so its code looks close to plain English. A **library** is a bundle of code someone else wrote that you can load and use. This path uses `pandas` for tables, `numpy` for fast math, `matplotlib` and `seaborn` for plots, and `scikit-learn` for models.
 
 ---
 
@@ -41,11 +26,7 @@ Python is designed to be readable, so its code looks close to plain English. A *
 
 > A **notebook** is a document made of cells. Each cell holds either code or text.
 
-Press `Shift + Enter` to run a code cell:
-
-```python
-print("Hello World")   # Hello World
-```
+Press `Shift + Enter` to run a code cell, such as `print("Hello World")`.
 
 ---
 
@@ -59,7 +40,7 @@ print("Hello World")   # Hello World
 | **Anaconda** | Python, JupyterLab and the data libraries on your computer |
 | **VS Code** | A code editor with Git built in; the most setup |
 
-All three run the same Python and open the same `.ipynb` files. Start in Colab, then move to a local setup as the course goes on.
+All three run the same Python and open the same `.ipynb` files. Start in Colab.
 
 ---
 
@@ -90,7 +71,6 @@ print("Hello" + " " + "Taylor!")   # Hello Taylor!
 print("ha" * 3)                    # hahaha
 print("Taylor"[0])                 # T
 print("Taylor"[:3])                # Tay
-print("Cincinnati"[-3:])           # ati: negative counts from the end
 ```
 
 Check a type with `type()`. Convert with the type's name:
@@ -126,10 +106,6 @@ Read the last line of an error first: it names the problem. Here, `str(22)` fixe
 x = 5
 x = x + 1          # x gets 5 + 1
 print(x)           # 6
-
-gpa = 3.85
-gpa = "3.85"       # a name can move to any type
-print(type(gpa))   # <class 'str'>
 ```
 
 Names start with a letter, use only letters, numbers and underscores (`ticket_price`), avoid Python's own words (`if`, `True`), and describe the value.
@@ -154,8 +130,6 @@ print(total_revenue >= revenue_goal)   # True: "at least" needs >=
 print(0.1 + 0.2 == 0.3)                # False: careful with == on decimals
 ```
 
-When a result lands exactly on a boundary, check which operator you used.
-
 ---
 
 ## [What an assistant is good at](../../paths/wrangling/working-with-ai.qmd#what-an-assistant-is-good-at) {.unnumbered}
@@ -177,15 +151,7 @@ Use it as a tutor, not an answer key: ask it to explain before it fixes.
 - **Your organization's approved AI tool.** Work data, within policy.
 - **Never, or ask first.** Passwords, other people's records, anything you're unsure about.
 
-An assistant rarely needs rows. Share the data's shape, its columns and types:
-
-```python
-import pandas as pd
-
-url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv"
-transactions = pd.read_csv(url)
-print(transactions.dtypes)   # household_id int64, sales_value float64, ...
-```
+An assistant rarely needs rows. Share the data's shape instead: its columns and types, from `transactions.dtypes`.
 
 ---
 
@@ -215,15 +181,18 @@ Leave `assert` lines in the notebook, so every rerun checks again.
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | Fix |
-|---------|-----|
-| Errors mean you're falling behind | Everyone gets them. Read the last line |
-| Colab runs a simpler Python | It's the same Python |
-| Shown output means the code ran | Run it yourself |
-| Using `=` to check equality | `==` compares |
-| Treating `"5"` and `5` alike | Check with `type()` |
-| Trusting printed decimals as exact | Round for display |
-| Code that runs is right | Compare with your question |
-| Removing names makes data safe | Use the approved tool |
-| It ran in my notebook | Restart and run all |
-| The assistant knows my columns | Look at the data |
+| Mistake | Why it happens | Fix |
+|---------|----------------|-----|
+| "I'm not a math person" | Code looks like math | It's closer to learning a language |
+| Errors mean you're falling behind | Nobody shows their errors | Everyone gets them. Read the last line |
+| "AI can write the code, so I don't need to learn it" | It writes code fast | It can be wrong. You need the skill to tell |
+| Waiting for the perfect setup | Too many options | There isn't one. Start in Colab |
+| Colab runs a simpler Python | It runs in a browser | It's the same Python |
+| Shown output means the code ran | Assistants predict output | Run it yourself |
+| Using `=` to check equality | It's math's equals sign | `=` assigns, `==` compares |
+| Treating `"5"` and `5` alike | They print the same | Check with `type()` |
+| Trusting printed decimals as exact | Decimals are approximate | Round for display |
+| Code that runs is right | It printed an answer | Check it against your question |
+| Removing names makes data safe | Names feel private | Use the approved tool |
+| It ran in my notebook | Earlier cells left values | Restart and run all |
+| The assistant knows my columns | It sounds sure | It guesses. Look at the data |

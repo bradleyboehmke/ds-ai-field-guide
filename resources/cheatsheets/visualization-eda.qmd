@@ -7,18 +7,18 @@ A quick-reference summary of the essential ideas from the [Visualization and EDA
 
 ---
 
-## [Pick the chart from the question](../../paths/wrangling/data-viz-pandas.qmd#charts-straight-from-a-dataframe) {.unnumbered}
+## [Pick the plot from the question](../../paths/wrangling/data-viz-pandas.qmd#charts-straight-from-a-dataframe) {.unnumbered}
 
-> An **exploratory** chart is a quick one you make for yourself to learn what's in the data. An **explanatory** chart is the polished one you show someone else.
+> An **exploratory** plot is a quick one for you. An **explanatory** plot is the polished one you show someone else.
 
-| Question | Chart | pandas call |
-|----------|-------|-------------|
+| Question | Plot | pandas call |
+|----------|------|-------------|
 | How are the values spread? | Histogram or box plot | `.plot.hist()`, `.plot.box()` |
-| How do groups compare? | Horizontal bar chart | `.plot.barh()` |
-| How does it change over time? | Line chart | `.plot.line()` |
+| How do groups compare? | Horizontal bar plot | `.plot.barh()` |
+| How does it change over time? | Line plot | `.plot.line()` |
 | Do two numbers move together? | Scatter plot | `.plot.scatter(x=, y=)` |
 
-Every Series and DataFrame has a `.plot` attribute, and Matplotlib draws the chart behind the scenes. The examples use the Complete Journey grocery data:
+Every Series and DataFrame has a `.plot` attribute. The examples use the Complete Journey grocery data:
 
 ```python
 import pandas as pd
@@ -28,7 +28,6 @@ from completejourney_py import get_data
 
 cj_data = get_data()
 transactions = cj_data['transactions']
-products = cj_data['products']
 demographics = cj_data['demographics']
 ```
 
@@ -39,7 +38,7 @@ demographics = cj_data['demographics']
 > A **histogram** splits the range into equal-width **bins** and draws one bar per bin. Data is **skewed** when a long tail of rare big values stretches out to one side.
 
 ```python
-# One tall bar? A few big values stretched the bins. Drop $0 rows, add bins, log scale.
+# One tall bar? Drop $0 rows, add bins, use a log scale
 (
     transactions.loc[transactions['sales_value'] > 0, 'sales_value']
     .plot.hist(bins=50, log=True, title='Price paid per product')
@@ -50,31 +49,13 @@ basket_spend.describe()            # median $17.50, mean $29.49: skewed
 basket_spend.plot.box(vert=False);  # box = middle half, line = median
 ```
 
-The `;` at the end of a plotting line hides the text pandas prints about the chart object.
+A `;` at the end of a plotting line hides pandas' text about the plot object.
 
 ---
 
 ## [Comparing groups](../../paths/wrangling/data-viz-pandas.qmd#comparing-groups) {.unnumbered}
 
-```python
-purchases = transactions.merge(products, on='product_id', how='left')
-
-# barh() draws the first row at the bottom, so sort smallest first
-(
-    purchases
-    .groupby('department')['sales_value']
-    .sum()
-    .nlargest(10)
-    .sort_values()
-    .plot.barh(title='Sales by department')
-);
-
-# Lump small groups into 'Other'
-top10 = purchases['department'].value_counts().index[:10]
-purchases['department'].where(purchases['department'].isin(top10), 'Other')
-```
-
-A total grows with the size of the group. [Divide by the group's size](../../paths/wrangling/data-viz-pandas.qmd#putting-it-together) before you name the biggest spender:
+`.plot.barh()` draws the first row at the bottom, so `.sort_values()` smallest first. A total grows with the size of the group. [Divide by the group's size](../../paths/wrangling/data-viz-pandas.qmd#putting-it-together) before you name the biggest spender:
 
 ```python
 with_age = transactions.merge(demographics, on='household_id')
@@ -97,7 +78,7 @@ daily_sales.plot.line(figsize=(10, 4), title='Sales per day');
 daily_sales.loc['2017-12-25']              # 0.0: stores closed, but the day still gets a bucket
 ```
 
-Check the first and last buckets cover a full period before you read a trend. The data ends four hours into January 1, 2018.
+Check that the first and last buckets cover a full period.
 
 ---
 
@@ -117,19 +98,19 @@ per_household.plot.scatter(x='trips', y='spend', alpha=0.3);   # alpha: see-thro
 
 ## [Picking a library](../../paths/wrangling/advanced-data-viz.qmd#picking-a-library) {.unnumbered}
 
-| Library | Buys you | Costs you |
-|---------|----------|-----------|
-| **seaborn** | Statistical charts in one call | Less control |
-| **Matplotlib** | Control over every part | More code |
-| **Bokeh** | Hover, zoom and pan in a browser | Can't go in a printed report |
+| Library | Buys you |
+|---------|----------|
+| **seaborn** | Statistical plots in one call, less control |
+| **Matplotlib** | Control over every part, more code |
+| **Bokeh** | Hover, zoom and pan in a browser |
 
-pandas and seaborn both hand the drawing to Matplotlib, so every `ax` method works on their charts too.
+pandas and seaborn both draw with Matplotlib, so `ax` methods work on their plots too.
 
 ---
 
 ## [Seaborn](../../paths/wrangling/advanced-data-viz.qmd#seaborn-statistical-charts-in-one-call) {.unnumbered}
 
-> You hand **seaborn** the rows and name a column for each part of the chart. It groups and summarizes them itself. `hue=` splits each group by a third column, in colour.
+> You hand **seaborn** the rows and name a column for each part of the plot. `hue=` splits each group by a third column, in color.
 
 ```python
 households = (                                # one row per household with demographics: 801
@@ -142,22 +123,15 @@ households = (                                # one row per household with demog
 fig, ax = plt.subplots(figsize=(8, 4))
 sns.barplot(data=households, x='household_size', y='spend', hue='marital_status',
             order=['1', '2', '3', '4', '5+'], errorbar=None, ax=ax);
-
-income_order = ['Under 15K', '15-24K', '25-34K', '35-49K', '50-74K', '75-99K',
-                '100-124K', '125-149K', '150-174K', '175-199K', '200-249K', '250K+']
-fig, ax = plt.subplots(figsize=(8, 5))
-sns.boxplot(data=households, x='spend', y='income', order=income_order, ax=ax);
 ```
 
-- **`sns.barplot()` averages each group by default** (`estimator='mean'`) and adds a 95% **confidence interval** whisker (`errorbar=('ci', 95)`): a range where the group's true average probably sits.
-- **A long whisker means few or very different rows.** Pass `estimator=` and `errorbar=` on purpose, and say which you chose.
-- **`order=` sets the group order.** Without it, income ranges come out in a scrambled order.
+- **`sns.barplot()` averages each group** and adds a 95% **confidence interval** whisker, where the true average probably sits.
 
 ---
 
 ## [Matplotlib: figure and axes](../../paths/wrangling/advanced-data-viz.qmd#matplotlib-figure-and-axes) {.unnumbered}
 
-> The **figure** is the whole canvas. An **axes** is one chart on it, with its own title, labels and ticks.
+> The **figure** is the whole canvas. An **axes** is one plot on it, with its own title, labels and ticks.
 
 ```python
 monthly = sales.resample('MS').sum().loc[:'2017-12']   # drop the partial January 2018
@@ -165,69 +139,52 @@ monthly = sales.resample('MS').sum().loc[:'2017-12']   # drop the partial Januar
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.bar(monthly.index.strftime('%b'), monthly)
 ax.set_title('Sales per month, 2017')
-ax.set_ylabel('Sales')
 ax.yaxis.set_major_formatter('${x:,.0f}')            # dollars, commas, no decimals
-ax.axhline(monthly.mean(), color='gray', linestyle='--')
-ax.spines[['top', 'right']].set_visible(False)
-
-# Two panels; ax= tells pandas or seaborn where to draw
-fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-monthly.plot.line(ax=axes[0], title='Sales per month')
-sns.histplot(data=households, x='spend', bins=30, ax=axes[1])
-fig.suptitle('Complete Journey, 2017');
-
-# A style for these charts only
-with plt.style.context('fivethirtyeight'):
-    fig, ax = plt.subplots(figsize=(8, 4))
-    ax.bar(monthly.index.strftime('%b'), monthly)
 ```
 
-`sns.heatmap(table)` colours each cell of a grid by its value, such as average trips by day and hour.
+Pass `ax=` to draw pandas or seaborn on an axes. `plt.style.context()` styles only the plots inside its `with` block.
 
 ---
 
 ## [Bokeh](../../paths/wrangling/advanced-data-viz.qmd#bokeh-charts-readers-can-explore) {.unnumbered}
 
-> A **Bokeh** chart is a small web page. A **ColumnDataSource** wraps your DataFrame, and each shape (a **glyph**) and the hover tool read its columns by name, with `@` in front.
+> A **Bokeh** plot is a small web page. A **ColumnDataSource** wraps your DataFrame, and hover reads its columns with `@`.
 
 ```python
 from bokeh.plotting import figure, show
 from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.io import output_notebook
 
-output_notebook()   # show charts in the notebook
+output_notebook()   # show plots in the notebook
 
 source = ColumnDataSource(households)
-p = figure(title='Trips and spend per household', x_axis_label='trips', y_axis_label='spend',
-           sizing_mode='stretch_width', height=400, tools='pan,box_zoom,wheel_zoom,reset')
-p.scatter(x='trips', y='spend', source=source, size=7, alpha=0.5)
-p.add_tools(HoverTool(tooltips=[('Household', '@household_id'), ('Income', '@income'),
-                                ('Spend', '@spend{$0,0}')]))
+p = figure(title='Trips and spend')
+p.scatter(x='trips', y='spend', source=source, alpha=0.5)
+p.add_tools(HoverTool(tooltips=[('Household', '@household_id'), ('Spend', '@spend{$0,0}')]))
 show(p)
 ```
 
-Use Bokeh for readers who'll ask their own questions. Use a Matplotlib picture for a slide or a printed report.
+Use Bokeh for readers who'll explore, and Matplotlib for a printed report.
 
 ---
 
 ## [EDA: the question-first loop](../../paths/wrangling/exploratory-data-analysis.qmd#start-with-a-question) {.unnumbered}
 
-> **Exploratory data analysis (EDA)** is getting to know a dataset before you draw conclusions from it. It starts with a question, and each step answers part of it or raises a better one.
+> **Exploratory data analysis (EDA)** is getting to know a dataset before you draw conclusions. It starts with a question.
 
-A good EDA question names a **unit** (the household), a **measure** (spend) and a **decision** (who gets the offer). Then work through the loop:
+A good EDA question names a **unit** (the household), a **measure** (spend) and a **decision** (who gets the offer). Then work the loop:
 
-1. **[Ask a question.](../../paths/wrangling/exploratory-data-analysis.qmd#start-with-a-question)** "Tell me about our customers" has no finish line.
-2. **[Check the data.](../../paths/wrangling/exploratory-data-analysis.qmd#check-the-data-before-you-chart-it)** What one row is, how much, what time, what's blank, what looks odd.
+1. **[Ask a question.](../../paths/wrangling/exploratory-data-analysis.qmd#start-with-a-question)**
+2. **[Check the data.](../../paths/wrangling/exploratory-data-analysis.qmd#check-the-data-before-you-chart-it)**
 3. **[Build the table at the level of the question.](../../paths/wrangling/exploratory-data-analysis.qmd#build-the-table-at-the-level-of-the-question)** A table's **grain** is what one row stands for.
 4. **[Look at one variable at a time.](../../paths/wrangling/exploratory-data-analysis.qmd#look-at-one-variable-at-a-time)**
 5. **[Compare groups, and count them.](../../paths/wrangling/exploratory-data-analysis.qmd#compare-groups-and-count-them)**
 6. **[Ask who's missing.](../../paths/wrangling/exploratory-data-analysis.qmd#ask-whos-missing)**
-7. **[Write the findings](../../paths/wrangling/exploratory-data-analysis.qmd#putting-it-together)**, then loop back: each answer raises a new question.
+7. **[Write the findings](../../paths/wrangling/exploratory-data-analysis.qmd#putting-it-together)**, then loop back with the new questions.
 
 ```python
 # 2. Check the data
 transactions[['quantity', 'sales_value']].describe()   # quantity max 89,638: gasoline
-demographics.isna().sum()                              # blanks to note as caveats
 
 # 3. One row per household, then check nothing went missing
 trips = (transactions.groupby(['household_id', 'basket_id'], as_index=False)
@@ -237,8 +194,7 @@ households = (trips.groupby('household_id', as_index=False)
 round(households['spend'].sum(), 2) == round(transactions['sales_value'].sum(), 2)   # True
 
 # 4. One variable: mean $1,861, median $1,210, so skewed
-top_n = round(len(households) * 0.2)
-share = households['spend'].nlargest(top_n).sum() / households['spend'].sum()   # 0.55
+households['spend'].describe()
 
 # 5. Compare groups, with the count beside every average
 households['shopper_type'] = pd.cut(households['trips'], bins=[0, 11, 51, 103, households['trips'].max()],
@@ -251,24 +207,24 @@ households['has_demographics'] = households['household_id'].isin(demographics['h
 households.groupby('shopper_type', observed=True)['has_demographics'].agg(['size', 'sum', 'mean'])
 ```
 
-Write the findings in five parts: **Question**, **Data**, **Findings**, **Caveats** and **Next questions**.
+Write up the **Question**, **Data**, **Findings**, **Caveats** and **Next questions**.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | Fix |
-|---------|-----|
-| Trusting the default histogram | One $840 row put almost every product in the first bin. Drop what doesn't belong, add bins, or use `log=True`. |
-| Calling the biggest total the biggest spender | A total grows with group size. Divide by the number of households. |
-| Reading a trend from a line that drops at the end | Check the last bucket is a full period. The monthly cliff was four hours of New Year's Day. |
-| Thinking `resample()` skips empty days | It makes a bucket for every period, and a sum of nothing is 0, as on Christmas Day. |
-| Reading a seaborn bar as a total | `sns.barplot()` averages unless you pass `estimator=`. Say which the bars show. |
-| Trusting a polished bar | The 200–249K dip stood on five households. Show the count or a confidence interval. |
-| Expecting `plt.style.use()` to change one chart | It changes every later chart, and so does `sns.set_theme()`. Use `plt.style.context()` or `sns.reset_defaults()`. |
-| Assuming timestamps are local time | Complete Journey doesn't say. Read as UTC, the rush moved from 10 p.m. to 5 p.m. Check, or say which you assumed. |
-| Making lots of charts to see what turns up | Start with a question that names a unit, a measure and a decision. |
-| Assuming code that ran built the right table | Check totals: the household table must hold the same $4,596,039.58 as `transactions`. |
-| Treating the mean as the typical household | In skewed data it isn't. Report the median too. |
-| Reporting an average whatever the group's size | Show the count beside every comparison, and flag groups under about 30. |
-| Assuming the households with demographics stand for everyone | None of the 345 light shoppers have demographics. Compare who's in a table with who isn't. |
+| Mistake | Why it happens | Fix |
+|---------|----------------|-----|
+| Trusting the default histogram | One $840 row stretched the bins | Add bins, or `log=True` |
+| Calling the biggest total the biggest spender | Totals grow with group size | Divide by households |
+| Reading a trend from a drop at the end | The last bucket was four hours | Check for a full period |
+| Thinking `resample()` skips empty days | Every period gets a bucket | Expect 0 on days like Christmas |
+| Reading a seaborn bar as a total | `sns.barplot()` averages | Say which the bars show |
+| Trusting a polished bar | The 200-249K dip was five households | Show the count |
+| Expecting `plt.style.use()` to change one plot | It changes every later plot | `plt.style.context()` |
+| Assuming timestamps are local time | The data doesn't say | Say which you assumed |
+| Making lots of plots to see what turns up | No question to answer | Start with a question |
+| Assuming code that ran built the right table | Rows can drop quietly | Check the totals match |
+| Treating the mean as the typical household | Skewed data pulls the mean up | Report the median too |
+| Ignoring a group's size | Small groups swing | Show the count |
+| Assuming households with demographics stand for everyone | None of the 345 light shoppers have them | Compare who's in with who isn't |

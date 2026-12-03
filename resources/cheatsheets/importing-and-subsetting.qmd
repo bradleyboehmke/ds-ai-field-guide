@@ -18,7 +18,7 @@ planes = pd.read_csv('data/planes.csv')
 planes.head()    # first five rows; empty values show as NaN
 ```
 
-Changing the DataFrame leaves the file alone. Restart the session and the DataFrame is gone, so read the file again.
+Changing the DataFrame leaves the file alone. Restart the session and it's gone.
 
 ---
 
@@ -29,14 +29,10 @@ Changing the DataFrame leaves the file alone. Restart the session and the DataFr
 ```python
 import os
 
-start = '/Users/you/project/notebooks'
-os.path.normpath(os.path.join(start, '../data/planes.csv'))  # '/Users/you/project/data/planes.csv'
-os.path.isabs('../data/planes.csv')  # False
 os.getcwd()    # prints your working directory
 ```
 
-Jupyter and VS Code start in the notebook's folder. Colab starts in `/content`, wherever the notebook is saved.
-`..` means "go up one folder first". A wrong path raises `FileNotFoundError`, and its last line repeats the path pandas tried. In Colab, upload the file first: it lands in `/content` and disappears with the session.
+Jupyter and VS Code start in the notebook's folder. Colab starts in `/content`. `..` means "go up one folder first". A wrong path raises `FileNotFoundError`. In Colab, an uploaded file disappears with the session.
 
 ---
 
@@ -48,7 +44,7 @@ planes_online = pd.read_csv(url)
 planes_online.shape  # (3322, 9)
 ```
 
-Point at the file itself. A `github.com/.../blob/...` address is a web page, so pandas raises a `ParserError`. Click **Raw** on GitHub for the `raw.githubusercontent.com` address.
+A `github.com/.../blob/...` address is a web page, so pandas raises a `ParserError`. Click **Raw** on GitHub for the file itself.
 
 ---
 
@@ -57,12 +53,11 @@ Point at the file itself. A `github.com/.../blob/...` address is a web page, so 
 ```python
 planes.shape  # (3322, 9)
 planes.columns     # column names
-planes.tail(3)     # last 3 rows
 planes.info()      # each column's non-missing count and dtype
 ```
 
 - **Attribute.** A stored value, no parentheses: `planes.shape`. Adding them raises `TypeError`.
-- **Method.** A function that needs parentheses to run: `planes.head()`. Without them you get a description, not rows.
+- **Method.** A function that needs parentheses to run: `planes.head()`.
 
 ---
 
@@ -79,9 +74,9 @@ ames = pd.read_csv('data/ames_raw.csv', dtype={'PID': str})
 ames['PID'].iloc[0]  # '0526301100'
 ```
 
-Common dtypes: `int64` (whole numbers, nothing missing), `float64` (decimals, or numbers with missing values), `object` (text, usually) and `bool`.
+Common dtypes: `int64`, `float64` (decimals, or numbers with missing values), `object` (text, usually) and `bool`.
 
-**Read IDs as text.** If you'd never do math with a column (IDs, ZIP codes), read it with `dtype=str` to keep leading zeros.
+**Read IDs as text.** Read IDs and ZIP codes with `dtype=str` to keep leading zeros.
 
 ---
 
@@ -96,7 +91,7 @@ products = pd.read_excel('data/products.xlsx', sheet_name='products data')
 products.shape  # (151141, 5)
 ```
 
-`read_excel()` reads the first sheet unless you pass `sheet_name=`, a name or a position from 0. Here the first sheet is empty, and nothing warns you. Other readers include `pd.read_json()` and `pd.read_parquet()`.
+`read_excel()` reads the first sheet unless you pass `sheet_name=`, a name or a position from 0. Here the first sheet is empty, and nothing warns you.
 
 ---
 
@@ -114,7 +109,7 @@ homes.shape  # (6, 5)
 homes.index    # RangeIndex(start=0, stop=6, step=1)
 ```
 
-Each key becomes a column. Each row is one house. The **index** down the left labels the rows, from 0 unless you say otherwise.
+Each key becomes a column and each row is one house. The **index** labels the rows, from 0 by default.
 
 ---
 
@@ -125,7 +120,6 @@ Each key becomes a column. Each row is one house. The **index** down the left la
 ```python
 homes['price']           # labels 0 to 5, then Name: price, dtype: int64
 homes['price'].shape  # (6,)
-homes.loc[0]             # a row is a Series too, dtype object (text and numbers mixed)
 ```
 
 ---
@@ -138,7 +132,7 @@ homes.loc[0]             # a row is a Series too, dtype object (text and numbers
 homes.loc[6]    # error: KeyError, no row is named 6
 homes = homes.set_index('pid')    # save it: set_index() returns a new DataFrame
 homes.loc['0526301100']
-homes = homes.reset_index()       # labels back into a column, index back to 0 to 5
+homes = homes.reset_index()       # labels back into a column
 ```
 
 ---
@@ -147,8 +141,6 @@ homes = homes.reset_index()       # labels back into a column, index back to 0 t
 
 ```python
 prices = homes['price']
-prices.min()  # 105000
-prices.max()  # 244000
 prices.mean()  # 186900.0
 prices.median()  # 192700.0
 prices.idxmax()  # 3
@@ -156,8 +148,8 @@ prices.count()  # 6
 ```
 
 - **`.idxmax()` answers "which row?"** with the row's index label.
-- **`.count()` counts values that aren't missing.** Compare it with `.shape` before you trust a summary.
-- **Mean and median can disagree.** Across all Ames houses the mean is about $180,796 and the median $160,000, because a few expensive houses pull the mean up. That's called **skewed** data.
+- **`.count()` counts values that aren't missing.** Compare it with `.shape`.
+- **Mean and median can disagree.** A few expensive houses pull the mean up. That's called **skewed** data.
 
 ---
 
@@ -229,11 +221,10 @@ embraer.loc[1]    # error: KeyError, the filter dropped label 1
 
 ```python
 planes.loc[planes['manufacturer'] == 'EMBRAER', ['year', 'engines']]
-planes.iloc[0:3, [0, 1]]           # first three rows, first two columns
 planes.loc[:, ['year', 'seats']]   # a lone colon means all rows
 ```
 
-One row and one column give a single value. One of either gives a Series. Lists or slices on both sides give a DataFrame.
+One row and one column give a single value. Lists or slices on both sides give a DataFrame.
 
 ---
 
@@ -248,7 +239,7 @@ planes.loc[wrong_seats, 'seats'] = 60      # right: one .loc call changes planes
 planes.loc[wrong_seats, 'seats'].iloc[0]  # 60
 ```
 
-pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same: `.loc[rows, column] = value`.
+pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same.
 
 ---
 

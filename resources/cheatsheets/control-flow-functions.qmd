@@ -3,11 +3,13 @@ title: "Control Flow and Functions Cheat Sheet"
 subtitle: "Key concepts, definitions, and code from the Automating repeated work stage"
 ---
 
-A quick-reference summary of the essential ideas from the [Automating repeated work](../../paths/wrangling/index.qmd#stage-6) stage. Click any section heading to jump to the full coverage in its lesson. The examples use the [monthly transactions](../datasets.qmd#monthly-transactions) files.
+A quick-reference summary of the essential ideas from the [Automating repeated work](../../paths/wrangling/index.qmd#stage-6) stage. Click any section heading to jump to the full coverage in its lesson.
 
-::: {.callout-tip title="The stage rule: things, not rows"}
-`if` statements, loops and functions are for things you have a handful of, such as files, months and settings. For the rows inside a DataFrame, use column tools.
-:::
+---
+
+## [The stage rule: things, not rows](../../paths/wrangling/control-statements.qmd#making-one-decision-with-if) {.unnumbered}
+
+`if` statements, loops and functions are for things you have a handful of, such as files, months and settings. For the rows inside a DataFrame, use column tools. The examples use the [monthly transactions](../datasets.qmd#monthly-transactions) files.
 
 ---
 
@@ -31,19 +33,18 @@ else:
 print(status)   # alert
 ```
 
-- **The first `True` test wins.** Python skips every test after it, so put the strictest test first.
-- **`and` and `or` combine tests**, as in `if sales_value == 0 and quantity == 0:`.
+The first `True` test wins, so put the strictest test first.
 
 ---
 
 ## [Labeling every row](../../paths/wrangling/control-statements.qmd#applying-a-rule-to-every-row) {.unnumbered}
 
-> `if` needs one `True` or `False`. A comparison on a column gives one per row, so `if` raises an error. This is the stage rule at work.
+> `if` needs one `True` or `False`. A comparison on a column gives one per row, so `if` raises an error.
 
 ```python
 transactions = pd.read_csv('data/transactions.csv')
 
-# two labels: np.where(mask, value if True, value if False)
+# two labels: np.where(mask, if True, if False)
 transactions['is_large'] = np.where(transactions['sales_value'] > 10, 'large', 'not large')
 
 # three or more: np.select(masks, labels, default), first True wins
@@ -67,7 +68,7 @@ def decline_rate(path):
 round(decline_rate('data/monthly_data/Month-10.csv'), 2)   # 11.98
 ```
 
-The parts: `def`, a name, **parameters** in parentheses, a colon, then an indented **body**. Variables made in the body, like `data`, don't exist outside it.
+The parts: `def`, a name, **parameters**, a colon, then an indented **body**.
 
 ---
 
@@ -87,8 +88,6 @@ feb_pct = decline_rate('data/monthly_data/Month-02.csv')
 month_label(feb_pct)   # alert
 ```
 
-A function with `print()` and no `return` gives back `None`, which breaks the next line that uses the answer.
-
 ---
 
 ## [Arguments and parameters](../../paths/wrangling/functions.qmd#arguments-and-parameters) {.unnumbered}
@@ -102,9 +101,7 @@ is_flagged(12, feb_pct)                          # False
 is_flagged(decline_pct=feb_pct, threshold=11.5)  # True
 ```
 
-- **Positional arguments** match by order. Swap them and the call still runs, with the wrong answer.
-- **Keyword arguments** match by name, in any order. Use them past the first argument.
-- **A default** (`threshold=12`) is used when the call leaves it out.
+**Positional arguments** match by order, so swapped ones run with the wrong answer. **Keyword arguments** match by name. A **default** (`threshold=12`) fills in when the call leaves it out.
 
 ---
 
@@ -121,8 +118,7 @@ for row_count in monthly_rows:
 print(total)                    # 152174
 ```
 
-- **`range(1, 12)`** gives 1 to 11. Like a slice, it stops before the second number.
-- **A dictionary gives its keys.** Loop over `.items()` to get each key and value: `for key, value in result.items():`.
+`range(1, 12)` gives 1 to 11. A dictionary gives its keys, so loop over `.items()` for each key and value.
 
 ---
 
@@ -154,9 +150,7 @@ monthly_summary = pd.DataFrame(results)
 monthly_summary['transactions'].sum()   # 698159
 ```
 
-::: {.callout-warning title="The rounding trap"}
-February and October both show `decline_pct` 12.0. February is 12.008 and October 11.981, so only February is flagged. Compare the unrounded number, and round only for display.
-:::
+**The rounding trap.** February and October both show 12.0, but only February (12.008) is flagged. Compare unrounded numbers.
 
 ---
 
@@ -169,13 +163,13 @@ flagged_months = [result['month'] for result in results if result['flagged']]
 print(flagged_months)   # ['Feb', 'Mar', 'Nov']
 ```
 
-Read it as "value, for each item, if test". If one puzzles you, rewrite it as a loop: `for`, then the `if`, then append the value.
+Read it as "value, for each item, if test".
 
 ---
 
 ## [Type hints, docstrings and `raise`](../../paths/wrangling/reusable-functions.qmd#notes-for-the-next-person) (extension) {.unnumbered}
 
-> **Type hints** and a **docstring** tell callers how to use a function, but Python checks neither. `raise` stops bad input.
+> **Type hints** and a **docstring** tell callers how to use a function, but Python checks neither.
 
 ```python
 def check_month(path: str, threshold: float = 12) -> dict:
@@ -195,7 +189,7 @@ def check_month(path: str, threshold: float = 12) -> dict:
 check_month(folder + 'Month-01.csv', threshold=0.12)   # ValueError: ... Got 0.12.
 ```
 
-Raise `TypeError` for the wrong type, `ValueError` for a value that makes no sense.
+`raise` stops bad input: `TypeError` for the wrong type, `ValueError` for a senseless value.
 
 ---
 
@@ -213,17 +207,13 @@ for file_name in file_names + ['Month-6.csv']:   # one typo'd name
 print(len(results), skipped)   # 11 ['Month-6.csv']
 ```
 
-Name the error you expect. A bare `except:` also hides bugs in your own code. Report what you skipped.
+Name the error you expect, and report what you skipped.
 
 ---
 
 ## [`break`, `continue` and `while`](../../paths/wrangling/more-control-flow.qmd#skipping-and-stopping-a-loop) (extension) {.unnumbered}
 
-| Statement | Effect |
-|-----------|--------|
-| `continue` | Ends this pass and moves to the next item |
-| `break` | Ends the whole loop |
-| `while test:` | Repeats while `test` is `True` |
+`continue` ends this pass, `break` ends the whole loop, and `while test:` repeats while `test` is `True`.
 
 ```python
 target = 300000
@@ -236,7 +226,7 @@ while total < target and month_index < len(file_names):   # cap: run out of file
 print(month_index)   # 6
 ```
 
-For a [`while` loop](../../paths/wrangling/more-control-flow.qmd#repeating-until-a-target), name the line that moves it toward `False`, and the cap in case it never gets there.
+For a [`while` loop](../../paths/wrangling/more-control-flow.qmd#repeating-until-a-target), name the line that moves it toward `False`, and the cap.
 
 ---
 
@@ -262,23 +252,25 @@ monthly_summary['action'] = monthly_summary['label'].map(actions)
 monthly_summary['action'].isna().sum()   # 0
 ```
 
-A key missing from `.map()` gives a silent `NaN`. A [dictionary comprehension](../../paths/wrangling/more-control-flow.qmd#dictionary-comprehensions) builds a dictionary in one line: `{result['month']: result['transactions'] for result in results}`.
+A key missing from `.map()` gives a silent `NaN`.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | What happens | Fix |
-|---------|--------------|-----|
-| Least strict test first in an `elif` chain | \$12.50 gets labeled medium | Strictest test first |
-| Trusting labels because the code runs | 772 rows of \$0 got labeled small | Check boundary and extreme rows |
+| Mistake | Why it happens | Fix |
+|---------|----------------|-----|
+| Least strict test first in an `elif` chain | The first `True` wins: \$12.50 gets medium | Strictest test first |
+| Trusting labels because the code runs | 772 rows of \$0 got labeled small | Check boundary rows |
 | `if` on a column | An error: one answer per row | `np.where()` or `np.select()` |
 | `print()` instead of `return` | The function gives back `None` | `return` any answer you'll use |
-| Swapped positional arguments | `is_flagged(12, feb_pct)` runs and unflags February | Use keywords past the first argument |
+| Swapped positional arguments | `is_flagged(12, feb_pct)` still runs | Use keywords |
 | `.apply()` for every row rule | One Python call per row: the slow path | Column tools first |
-| `total = 0` inside the loop | Every pass resets it: 53,259 instead of 152,174 | Create the result before the loop |
-| Comparing rounded numbers | February and October both show 12.0 | Compare unrounded; round for display |
-| Trusting type hints (extension) | `threshold=0.12` flags every month | Check the value; `raise` |
-| A bare `except:` (extension) | Your own bugs look like bad files | Catch the named error; report skips |
-| Uncapped `while` (extension) | Runs off the list, or forever | Add a second way out |
-| Unchecked `.map()` (extension) | Missing keys become silent `NaN` | `.isna().sum()` after every `.map()` |
+| `total = 0` inside the loop | Every pass resets it: 53,259, not 152,174 | Create it before the loop |
+| Adding up counts from each file | Accounts repeat across months: 541,511, not 475,413 | Count distinct values across all files |
+| Comparing rounded numbers | February and October both show 12.0 | Round only for display |
+| Trusting type hints (extension) | Python doesn't check them | `raise` on bad values |
+| A bare `except:` (extension) | Your own bugs look like bad files | Catch the named error |
+| Thinking `break` and `continue` both skip one item (extension) | `break` ends the whole loop | Use `continue` to skip one |
+| Uncapped `while` (extension) | It stops only when its test is `False` | Add a cap |
+| Unchecked `.map()` (extension) | Missing keys become silent `NaN` | `.isna().sum()` after it |
