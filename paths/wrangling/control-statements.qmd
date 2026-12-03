@@ -228,7 +228,7 @@ if transactions['sales_value'] > 10:
 
 `transactions['sales_value'] > 10` isn't one `True` or `False`. It's 100,000 of them, one per row, the same kind of mask you filtered rows with in [Subsetting Data](subsetting-data.qmd). An `if` needs a single answer, and pandas won't guess whether you meant "any row" or "every row". The error's word for that is **ambiguous**.
 
-This is the stage rule at work. A column is rows inside a DataFrame, so it needs a column tool, and `np.where()` from NumPy is built for this. It takes the mask, a value for the `True` rows and a value for the `False` rows, and gives one label per row:
+This is the stage rule at work. A column is rows inside a DataFrame, so it needs a column tool, and `np.where()` from NumPy is built for this. It takes the mask, a value for the `True` rows and a value for the `False` rows, and gives one label per row. [NumPy Arrays](numpy-arrays.qmd#one-label-per-value-with-np.where) shows it on six values you can check by eye.
 
 ![](images/control-statements-where.svg){fig-alt="np.where on five example values of sales_value: 5.99, 1.0, 4.0, 12.5 and 0.0. The test sales_value > 10 gives one True or False per row: False, False, False, True, False. np.where then picks 'large' for the True row and 'not large' for the others. The True or False column is a mask, the same kind used to filter rows."}
 

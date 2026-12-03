@@ -217,6 +217,30 @@ prices * 0.9      # array([11.25,  7.2 , 18.  , 13.5 ]): 10% off every price
 
 ---
 
+## [NumPy arrays](../../paths/wrangling/numpy-arrays.qmd) (extension) {.unnumbered}
+
+> A NumPy **array** holds values of one type, its **dtype**, and does math on all of them at once. A **boolean mask** is an array of `True` and `False`, one per value.
+
+```python
+import numpy as np
+prices = np.array([215000, 105000, 172000, 244000, 189900, 195500])
+sqft = np.array([1656, 896, 1329, 2110, 1629, 1604])
+
+prices * 1.05                 # every price up 5% (on a list: TypeError)
+prices / sqft                 # pairs values by position: 129.83, 117.19, ...
+prices.mean()                 # 186900.0; also .max(), .min(), .sum()
+mask = prices > 190000        # [True, False, False, True, False, True]
+prices[mask]                  # [215000, 244000, 195500]: the True ones
+mask.sum()                    # 3: each True counts as 1
+np.where(mask, 'high', 'low') # one label per value, nothing dropped
+```
+
+- **`*` on a list repeats it.** `price_list * 2` gives 12 items, nothing doubled. Convert with `np.array()` first.
+- **One text value makes every value text.** `np.array([215000, "172000"])` has dtype `<U21`, and math on it fails. Check `.dtype`.
+- **Position is all NumPy knows.** Arrays in different orders give wrong answers with no error.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
