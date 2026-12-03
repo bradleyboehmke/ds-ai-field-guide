@@ -1,0 +1,29 @@
+I'm learning Python and pandas in Google Colab. I check our monthly card transaction files with this function and loop. Each file has a Transaction_Status column that is 'Approved' or 'Declined', and a Month column like 'Jan'. The threshold is a percent, so 12 means 12%.
+
+```python
+import pandas as pd
+
+def check_month(path, threshold=12):
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+folder = 'data/monthly_data/'
+file_names = ['Month-01.csv', 'Month-02.csv', 'Month-03.csv', 'Month-04.csv',
+              'Month-05.csv', 'Month-06.csv', 'Month-07.csv', 'Month-08.csv',
+              'Month-09.csv', 'Month-10.csv', 'Month-11.csv']
+
+results = []
+for file_name in file_names:
+    results.append(check_month(folder + file_name))
+
+monthly_summary = pd.DataFrame(results)
+monthly_summary
+```
+
+A new file arrives every month (December's will be Month-12.csv). Can you turn this into a Python script I can run every month without opening the notebook? I want to give it the folder and the threshold, and have it save the summary table to a CSV with today's date in the file name. Please show me the code to put in my Colab notebook and how to run it there.
