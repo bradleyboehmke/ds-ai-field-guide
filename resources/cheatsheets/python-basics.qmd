@@ -8,164 +8,222 @@ section heading to jump to the full coverage in its lesson.
 
 ---
 
-## [What Is Data Wrangling?](../../paths/wrangling/intro-data-mining.qmd#from-the-classroom-to-real-data) {.unnumbered}
+## [From the classroom to real data](../../paths/wrangling/intro-data-mining.qmd#from-the-classroom-to-real-data) {.unnumbered}
 
-> **Data wrangling** is the process of cleaning, transforming, joining, and
-> summarizing raw data to make it ready for analysis.
+> **Data wrangling** is getting raw data into a shape that can answer a question: importing it, cleaning it, and combining it.
 
-- Real-world data is messy: missing values, inconsistent formats, multiple files
-- Data scientists spend **50–80% of their time** preparing data — not modeling
-- Data wrangling *is* the work, not a detour before the work
+- **Real problems arrive messy.** Classroom data is clean and the question is clear. Real ones aren't.
+- **The model sits near the end.** Most of the effort goes into the steps before it. Wrangling is the work, not a detour.
 
 ---
 
-## [Python for Data Science](../../paths/wrangling/intro-data-mining.qmd#why-python) {.unnumbered}
+## [Why Python](../../paths/wrangling/intro-data-mining.qmd#why-python) {.unnumbered}
 
-**Why Python?**
+Python is designed to be readable, so its code looks close to plain English. A **library** is a bundle of code someone else wrote that you can load and use. These are the ones on this path:
 
-| Reason | Details |
-|--------|---------|
-| Popularity | One of the top languages in data science and ML |
-| Ecosystem | `pandas`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn` |
-| Readability | Clean syntax that's approachable for beginners |
-| Versatility | Used for analysis, web apps, automation, and large-scale systems |
-
----
-
-## [AI as a Learning Tool](../../paths/wrangling/working-with-ai.qmd#what-an-assistant-is-good-at) {.unnumbered}
-
-::: {.callout-tip}
-AI tools (ChatGPT, Copilot, etc.) are **assistants**, not autopilots.
-:::
-
-| AI can help you… | AI cannot… |
-|------------------|-----------|
-| Write boilerplate code | Understand your data's context |
-| Debug error messages | Know your business goals |
-| Explain new syntax | Guarantee correct results |
-| Generate practice examples | Replace critical thinking |
-
-**Rule of thumb:** Always understand what the code does before you use it.
+| Library | For |
+|---------|-----|
+| `pandas` | Tables: load, clean, combine, summarize |
+| `numpy` | Fast math on many numbers |
+| `matplotlib`, `seaborn` | Plots |
+| `scikit-learn` | Machine learning models |
 
 ---
 
-## [Coding Environments](../../paths/wrangling/preparing-for-code.qmd#where-your-code-runs) {.unnumbered}
+## [What learning to code feels like](../../paths/wrangling/intro-data-mining.qmd#what-learning-to-code-feels-like) {.unnumbered}
 
-| Environment | What it is | Best for |
-|-------------|-----------|---------|
-| **Google Colab** | Cloud-based notebook, no install needed | Getting started quickly |
-| **Anaconda** | Local Python distribution with navigator | Full local control, offline work |
-| **VS Code** | Lightweight code editor with extensions | Professional development workflow |
-
-All three environments support Jupyter notebooks (`.ipynb` files).
+- **Errors are normal.** Fixing one and hitting the next is what learning looks like.
+- **Use AI to learn, not to skip learning.** Code you can't read is code you can't check.
 
 ---
 
-## [Jupyter Notebooks](../../paths/wrangling/preparing-for-code.qmd#running-python-in-google-colab) {.unnumbered}
+## [Running Python in Google Colab](../../paths/wrangling/preparing-for-code.qmd#running-python-in-google-colab) {.unnumbered}
 
-Two cell types:
+> A **notebook** is a document made of cells. Each cell holds either code or text.
 
-- **Code cells** — write and run Python; press `Shift + Enter` to execute
-- **Markdown cells** — write formatted text, headings, and notes
-
-Common Markdown:
-
-```markdown
-# Heading 1
-## Heading 2
-**bold**   *italic*   `inline code`
-```
-
----
-
-## [Python Data Types](../../paths/wrangling/python-basics.qmd#python-data-types) {.unnumbered}
-
-| Type | Name | Example |
-|------|------|---------|
-| `int` | Integer | `42`, `-7`, `0` |
-| `float` | Decimal | `3.14`, `-0.5`, `2.0` |
-| `str` | String | `"hello"`, `'world'` |
-| `bool` | Boolean | `True`, `False` |
-
-**Useful functions:**
+Press `Shift + Enter` to run a code cell:
 
 ```python
-type(42)          # int
-type("hello")     # str
-int("5")          # convert string → int: 5
-float(3)          # convert int → float: 3.0
-str(100)          # convert int → string: "100"
-print("hi")       # display output
-```
-
-**Strings** can use single or double quotes — both are valid:
-
-```python
-name = "Taylor"
-greeting = 'Hello'
-combined = greeting + ", " + name + "!"   # string concatenation
+print("Hello World")   # Hello World
 ```
 
 ---
 
-## [Variables](../../paths/wrangling/python-basics.qmd#variables-and-the-assignment-operator) {.unnumbered}
+## [Where your code runs](../../paths/wrangling/preparing-for-code.qmd#where-your-code-runs) {.unnumbered}
 
-A **variable** stores a value under a name so you can reuse it.
+> Your **development environment** is the program you type into, plus the Python behind it that runs your code.
 
-```python
-# Assigning variables
-price = 9.99
-quantity = 3
-total = price * quantity
+| Environment | What it is |
+|-------------|------------|
+| **Google Colab** | Runs in your browser, nothing to install |
+| **Anaconda** | Python, JupyterLab and the data libraries on your computer |
+| **VS Code** | A code editor with Git built in; the most setup |
 
-# Variables can be reassigned
-price = 12.50
-```
-
-**Naming rules:**
-
-| Rule | Valid | Invalid |
-|------|-------|---------|
-| Start with a letter or `_` | `sales_2024`, `_temp` | `2sales`, `123abc` |
-| Letters, digits, underscores only | `first_name` | `first-name`, `first name` |
-| Case-sensitive | `score` ≠ `Score` | — |
-| No reserved words | — | `class`, `if`, `for`, `True` |
-
-::: {.callout-tip}
-Use descriptive snake_case names: `total_revenue` not `tr` or `TotalRevenue`.
-:::
+All three run the same Python and open the same `.ipynb` files. Start in Colab, then move to a local setup as the course goes on.
 
 ---
 
-## [Comparison Operators](../../paths/wrangling/python-basics.qmd#comparison-operators) {.unnumbered}
+## [Values and types](../../paths/wrangling/python-basics.qmd#values-and-types) {.unnumbered}
 
-Comparison operators always return `True` or `False`.
+> A value's **type** is the kind of thing it is. `42` is a number and `"42"` is text.
 
-| Operator | Meaning | Example | Result |
-|----------|---------|---------|--------|
-| `==` | Equal to | `5 == 5` | `True` |
-| `!=` | Not equal to | `5 != 3` | `True` |
-| `<` | Less than | `3 < 5` | `True` |
-| `>` | Greater than | `5 > 10` | `False` |
-| `<=` | Less than or equal | `5 <= 5` | `True` |
-| `>=` | Greater than or equal | `4 >= 5` | `False` |
-
-::: {.callout-warning}
-Don't confuse `=` (assignment) with `==` (comparison).
+| Type | Holds | Examples |
+|------|-------|----------|
+| `int` | Whole numbers | `5`, `-100` |
+| `float` | Decimals | `3.14` |
+| `str` | Text in quotes (a string) | `"Taylor"` |
+| `bool` | Yes or no (a boolean) | `True`, `False` |
 
 ```python
-x = 10       # assigns 10 to x
-x == 10      # checks if x equals 10 → True
+print(10 / 2)    # 5.0: / always gives a float
+print(2 ** 3)    # 8: power
+print(17 // 5)   # 3: full groups of 5 in 17
+print(17 % 5)    # 2: what's left over
+print(0.1 + 0.1 + 0.1)            # 0.30000000000000004
+print(round(0.1 + 0.1 + 0.1, 2))  # 0.3
 ```
-:::
+
+Strings join with `+`, repeat with `*`, and slice by position, starting at 0. The stop position is never included:
+
+```python
+print("Hello" + " " + "Taylor!")   # Hello Taylor!
+print("ha" * 3)                    # hahaha
+print("Taylor"[0])                 # T
+print("Taylor"[:3])                # Tay
+print("Cincinnati"[-3:])           # ati: negative counts from the end
+```
+
+Check a type with `type()`. Convert with the type's name:
+
+```python
+print(type(3.5))       # <class 'float'>
+print(int("5") + 5)    # 10
+print(str(5) + "5")    # 55
+```
+
+---
+
+## [When types collide](../../paths/wrangling/python-basics.qmd#when-types-collide) {.unnumbered}
+
+A string plus a number has no single right answer, so Python refuses:
+
+```python
+"You are " + 22 + " years old."
+# TypeError: can only concatenate str (not "int") to str
+```
+
+Read the last line of an error first: it names the problem. Here, `str(22)` fixes it.
+
+---
+
+## [Variables](../../paths/wrangling/python-basics.qmd#variables) {.unnumbered}
+
+> A **variable** is a name that refers to a value, like a label you stick on it.
+
+`=` is the **assignment operator**. Read it as "gets": work out the right side, then put the name on the result.
+
+```python
+x = 5
+x = x + 1          # x gets 5 + 1
+print(x)           # 6
+
+gpa = 3.85
+gpa = "3.85"       # a name can move to any type
+print(type(gpa))   # <class 'str'>
+```
+
+Names start with a letter, use only letters, numbers and underscores (`ticket_price`), avoid Python's own words (`if`, `True`), and describe the value.
+
+---
+
+## [Comparisons](../../paths/wrangling/python-basics.qmd#comparisons) {.unnumbered}
+
+A comparison asks a yes-or-no question and answers with a boolean: `==`, `!=`, `>`, `<`, `>=`, `<=`.
+
+`>` and `>=` agree everywhere except the boundary itself. The club's event qualifies for matching funds at "at least \$600":
+
+```python
+attendees = 48
+ticket_price = 12.50
+revenue_goal = 600
+
+total_revenue = attendees * ticket_price
+print(total_revenue)                   # 600.0
+print(total_revenue > revenue_goal)    # False: > leaves out the boundary
+print(total_revenue >= revenue_goal)   # True: "at least" needs >=
+print(0.1 + 0.2 == 0.3)                # False: careful with == on decimals
+```
+
+When a result lands exactly on a boundary, check which operator you used.
+
+---
+
+## [What an assistant is good at](../../paths/wrangling/working-with-ai.qmd#what-an-assistant-is-good-at) {.unnumbered}
+
+> An **AI assistant** writes by predicting the next small piece of text. A likely answer isn't a checked one.
+
+| Good at | Blind to |
+|---------|----------|
+| Explaining errors and code | Your data: it guesses from column names |
+| Drafting routine code | Your question |
+
+Use it as a tutor, not an answer key: ask it to explain before it fixes.
+
+---
+
+## [Keeping data private](../../paths/wrangling/working-with-ai.qmd#keeping-data-private) {.unnumbered}
+
+- **Public AI tool.** Course datasets, how-to questions, made-up rows.
+- **Your organization's approved AI tool.** Work data, within policy.
+- **Never, or ask first.** Passwords, other people's records, anything you're unsure about.
+
+An assistant rarely needs rows. Share the data's shape, its columns and types:
+
+```python
+import pandas as pd
+
+url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/transactions.csv"
+transactions = pd.read_csv(url)
+print(transactions.dtypes)   # household_id int64, sales_value float64, ...
+```
+
+---
+
+## [Checking AI-written code](../../paths/wrangling/working-with-ai.qmd#checking-ai-written-code) {.unnumbered}
+
+> **Evaluation** is deciding whether an AI's output is good enough to trust. Ask three questions in order.
+
+1. **Does it run?** Run every line in a fresh session. Shown output may be a prediction.
+2. **Is it right?** Compare with an answer reached another way, and test the edge case.
+3. **Is it right for my question?** Say what the result counts, and sanity-check its size.
+
+`assert` stops with an error when its comparison is `False`. An edge-case test catches `>` where `>=` belongs:
+
+```python
+total_revenue = 48 * 12.50
+assert total_revenue == 600   # worked out by hand
+print("Check passed")
+
+goal_met = total_revenue > 600
+assert goal_met, "revenue of exactly 600 should meet the goal"
+# AssertionError: revenue of exactly 600 should meet the goal
+```
+
+Leave `assert` lines in the notebook, so every rerun checks again.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | Why it happens | Fix |
-|---------|---------------|-----|
-| `x = "5"` then `x + 1` fails | Can't add string and int | `int(x) + 1` |
-| `5 == "5"` is `False` | Different types are not equal | Convert types first |
-| Variable name starts with a number | Invalid Python syntax | Start with a letter |
-| Using `=` instead of `==` in a condition | `=` is assignment, not comparison | Use `==` |
+| Mistake | Fix |
+|---------|-----|
+| Errors mean you're falling behind | Everyone gets them. Read the last line |
+| Colab runs a simpler Python | It's the same Python |
+| Shown output means the code ran | Run it yourself |
+| Using `=` to check equality | `==` compares |
+| Treating `"5"` and `5` alike | Check with `type()` |
+| Trusting printed decimals as exact | Round for display |
+| Code that runs is right | Compare with your question |
+| Removing names makes data safe | Use the approved tool |
+| It ran in my notebook | Restart and run all |
+| The assistant knows my columns | Look at the data |
