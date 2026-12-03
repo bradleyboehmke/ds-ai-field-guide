@@ -295,7 +295,7 @@ checked = transactions.merge(demographics, on='household_id', how='left', indica
 checked['_merge'].value_counts()
 ```
 
-56,372 transactions matched a household and 43,628 didn't. That's 43.6% of the transactions with no demographics, a number worth knowing before you report anything by age or income. To look at only the unmatched rows, filter on it: `checked[checked['_merge'] == 'left_only']`.
+56,372 transactions matched a household and 43,628 didn't. That's 43.6% of the transactions with no demographics, a number worth knowing before you report anything by age or income. To look at only the unmatched rows, filter on it: `checked[checked['_merge'] == 'left_only']`. The three groups are the same ones Python's sets give for two lists of IDs, which [Sets](sets.qmd#comparing-two-sets) works through by hand on one store's week.
 
 **Whether a key repeats.** A join pairs every left row with every right row that has the same key. If a household had two rows in the right table, each of its purchases would match both, and the result would grow. Say household 2's row was entered twice:
 

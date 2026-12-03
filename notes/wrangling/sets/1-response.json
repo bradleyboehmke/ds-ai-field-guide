@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "**Answers (worked out by hand):**\n- **6 households** shopped in week 9: 1758, 212, 533, 1382, 1604, 1507.\n- **3 have no demographics on file:** 1758, 533, 1507.\n- **50%** of week 9's shoppers have demographics (3 of 6: 212, 1382, 1604).\n\n**Code for Colab:**\n\n```python\nweek_9 = [1758, 1758, 1758, 1758, 212, 212, 533, 533, 1382, 1604, 1758, 1507]\non_file = [212, 614, 1382, 1604, 2221]\n\n# set() drops duplicates, so each household appears once\nshoppers = set(week_9)\nhas_demo = set(on_file)\n\nprint(\"Households that shopped:\", len(shoppers))\n\n# Set difference: in shoppers but not in has_demo\nmissing = shoppers - has_demo\nprint(\"No demographics on file:\", sorted(missing))\n\n# Set intersection: in both\nmatched = shoppers & has_demo\npct = len(matched) / len(shoppers) * 100\nprint(f\"Percent with demographics: {pct:.1f}%\")\n```\n\nOutput:\n```\nHouseholds that shopped: 6\nNo demographics on file: [533, 1507, 1758]\nPercent with demographics: 50.0%\n```\n\n**Why sets:** you haven't covered them yet, but they fit this problem well, and they don't need loops. A set is like a list that holds each value only once and supports \"what's in A but not B\" (`-`) and \"what's in both\" (`&`).\n\nTwo details:\n- `week_9` has repeats because a household appears once per item, so `len(week_9)` would give 12, which counts items, not households. Converting to a set first fixes that.\n- Households 614 and 2221 are in `on_file` but didn't shop in week 9. The `&` step correctly excludes them from the percentage. Dividing `len(on_file)` by the shopper count would give the wrong answer."
+}

@@ -200,7 +200,7 @@ weekday = when.dt.day_name().rename('weekday')
 january.groupby([day_number, weekday])['declined'].mean().round(3)
 ```
 
-Grouping by the name alone would sort the days alphabetically, Friday first. `.dt.dayofweek` numbers them from 0 for Monday, so grouping by the number and the name, as in [Summarizing Data](aggregating-data.qmd#grouping-by-two-columns), puts them in calendar order. `.rename()` gives each grouping a name, since both come from `Transaction_Timestamp`.
+Grouping by the name alone would sort the days alphabetically, Friday first. `.dt.dayofweek` numbers them from 0 for Monday, so grouping by the number and the name, as in [Summarizing Data](aggregating-data.qmd#grouping-by-two-columns), puts them in calendar order. `.rename()` gives each grouping a name, since both come from `Transaction_Timestamp`. [Exploring Change over Time](change-over-time.qmd#patterns-within-a-week) uses the same pair to find the weekly pattern in a year of grocery sales.
 
 January 2009 started on a Thursday, so it has five Thursdays, Fridays and Saturdays and four of every other day. That's why this compares rates, not counts of declines: a day with an extra week in the month would have more of everything. Every weekday sits between 10.8% and 12.9%. That's no pattern worth reporting, and it's a fine answer: you looked, and the weekday doesn't matter much. The hour of day is another story:
 
@@ -615,6 +615,7 @@ print(daily.idxmax(), round(daily.max(), 3))   # 2009-02-28 0.154
 
 - **[Manipulating Data](manipulating-data.qmd)**: the core lesson this extends, where `.str` cleans column names and `.map()` quietly makes missing values, as `errors='coerce'` does here.
 - **[Intro to Data Visualization with Pandas](data-viz-pandas.qmd#change-over-time)**: `.resample()`, one total per day, week or month, for line charts.
+- **[Exploring Change over Time](change-over-time.qmd)**: `.dt` parts, periods and `.resample()` together, answering "is it going up or down?" from a year of daily sales.
 - **[Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together)**: converting UTC to a local time zone, and why the busiest hour depends on the clock.
 - **[Working with Text](working-with-text.qmd)**: f-strings and format specs, like the `:.2%` in the AI's answer.
 - **[Reading and Writing Messier Files](messier-files.qmd)**: the other `read_csv()` options, and Parquet, which keeps dates as dates when you save.

@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Plain Python lists can't do math across all items at once, so convert them to NumPy arrays. NumPy does element-by-element math and filtering without loops or `if` statements.\n\n```python\nimport numpy as np\n\nprices = np.array([215000, 105000, 172000, 244000, 189900, 195500])\nsqft = np.array([1656, 896, 1329, 2110, 1629, 1604])\n\n# 1. Price per square foot for every house\nprice_per_sqft = prices / sqft\nprint(price_per_sqft)\n\n# 2. Average price per sq ft, only for houses that sold for more than $190,000\nmask = prices > 190000          # True/False for each house\nprint(mask)                     # [ True False False  True False  True]\n\navg_expensive = price_per_sqft[mask].mean()\nprint(avg_expensive)\n```\n\n**How it works**\n\n- `prices / sqft` divides the two arrays position by position, so the first price is divided by the first square footage, and so on. That gives one price per square foot for each house.\n- `prices > 190000` compares every price to 190000 and returns an array of `True`/`False` values. This is called a boolean mask.\n- `price_per_sqft[mask]` keeps only the entries where the mask is `True`. Here that is the houses at $215,000, $244,000, and $195,500. The $189,900 house misses the cutoff by $100.\n- `.mean()` averages what's left.\n\nBy my hand calculation the per-house values are roughly 129.83, 117.19, 129.42, 115.64, 116.57, and 121.88, and the filtered average comes out to about **$122.45 per square foot**. Run the cell to confirm.\n\nThe mask uses the same position in `prices` and `price_per_sqft`, so the filter lines up correctly. This is also the same pattern pandas uses on DataFrame columns (`df[df[\"SalePrice\"] > 190000]`), so it will carry over once you work with the full Ames dataset."
+}
