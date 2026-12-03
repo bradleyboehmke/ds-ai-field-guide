@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Not with CSV. A CSV is plain text and doesn't store column types, so `pd.read_csv` guesses them: `0526301100` looks like a number, and a year column with blanks becomes floats. The fix is to save in a format that stores the types alongside the data. For pandas-to-pandas sharing, **Parquet** is the standard choice:\n\n```python\ndf.to_parquet(\"sales_clean.parquet\", index=False)\n\nfrom google.colab import files\nfiles.download(\"sales_clean.parquet\")\n```\n\nYour teammate then reads it with:\n\n```python\nimport pandas as pd\ndf = pd.read_parquet(\"sales_clean.parquet\")\n```\n\nPID comes back as text with its leading zero, and Garage Yr Blt comes back as whole years with blanks preserved. Neither of you needs to know anything about `Int64` or `\"string\"`, because the file carries that information.\n\nThings to know:\n\n- Your teammate needs `pyarrow` installed (`pip install pyarrow`). It's already in Colab, and it's included in many Anaconda setups.\n- Parquet isn't human-readable and doesn't open in Excel, so keep `sales_clean.csv` too if anyone needs that.\n- If your teammate must use CSV, the only way to get the types back is for them to pass options, for example:\n\n  ```python\n  pd.read_csv(\"sales_clean.csv\", dtype={\"PID\": str}, na_values=[\"\"])\n  ```\n\n  Even then, Garage Yr Blt will be `1960.0` because of the blanks. A short note next to the file describing each column is the usual workaround.\n\nMy suggestion is to share the Parquet file for pandas work and the CSV for anything else."
+}

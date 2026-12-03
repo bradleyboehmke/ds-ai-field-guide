@@ -88,7 +88,7 @@ ames.columns = ames.columns.str.lower().str.replace(' ', '_')
 ames.columns[:8]
 ```
 
-`.str.lower()` lowers every name, then `.str.replace(' ', '_')` swaps each space for an underscore. Assigning to `ames.columns` changes `ames` directly, so there's no `ames =` this time. Every name is now lowercase with underscores, with one leftover: `'Year Remod/Add'` became `'year_remod/add'`, since the line only replaced spaces. Read the new names after a cleanup like this, because a rule you wrote for spaces won't catch a slash or a hyphen.
+`.str.lower()` lowers every name, then `.str.replace(' ', '_')` swaps each space for an underscore. These are the string methods from [Working with Text](working-with-text.qmd#chaining-methods), and `.str` runs them on every name at once. Assigning to `ames.columns` changes `ames` directly, so there's no `ames =` this time. Every name is now lowercase with underscores, with one leftover: `'Year Remod/Add'` became `'year_remod/add'`, since the line only replaced spaces. Read the new names after a cleanup like this, because a rule you wrote for spaces won't catch a slash or a hyphen.
 
 Prefer video? This short video walks through renaming columns.
 
@@ -248,7 +248,7 @@ ames['central_air'].replace({'Y': 'Yes', 'N': 'No'}).value_counts()   # Yes 2734
 
 ## Missing values
 
-A missing value in pandas shows as `NaN`, short for "not a number", whatever the column's type. pandas turns empty cells and markers such as `NA` in a CSV into `NaN` when it reads the file. `.isna()` asks every cell "are you missing?", and `.sum()` counts the `True` answers in each column, since Python counts `True` as 1:
+A missing value in pandas shows as `NaN`, short for "not a number", whatever the column's type. pandas turns empty cells and markers such as `NA` in a CSV into `NaN` when it reads the file. A file with its own marker, such as `-`, needs `na_values=` ([Reading and Writing Messier Files](messier-files.qmd#missing-values-written-as-text)). `.isna()` asks every cell "are you missing?", and `.sum()` counts the `True` answers in each column, since Python counts `True` as 1:
 
 ```{python}
 #| label: count-missing
@@ -699,7 +699,8 @@ Another fix is to remove the space first with `heart['rest_ecg'].str.strip()`, t
 - **[Summarizing Data](aggregating-data.qmd)**: the next lesson, on summary statistics and the `groupby` the AI used to fill by neighborhood.
 - **[Manipulating data cheat sheet](../../resources/cheatsheets/manipulating-data.qmd)**: renaming, new columns and missing values on one page.
 - **[Writing Your Own Functions](functions.qmd)**: writing your own functions, which `.apply()` runs on every value of a column when no built-in method does the job.
-- **Text and dates**: the pandas guide to [working with text](https://pandas.pydata.org/docs/user_guide/text.html) lists every `.str` method.
+- **[Working with Dates and Times](dates-and-times.qmd)**: turning text timestamps into dates, pulling out the hour or weekday with `.dt`, and measuring the time between events.
+- **Text**: the pandas guide to [working with text](https://pandas.pydata.org/docs/user_guide/text.html) lists every `.str` method.
 
 ## Sources
 

@@ -1,0 +1,603 @@
+---
+title: "Reading Error Messages"
+description: "Read a Python error from the bottom up, know what the errors you'll meet first usually mean, and find the mistake when it isn't on the line Python points at."
+tier: extension
+stage: 1
+order: 10
+extends:
+  text: "Python Basics"
+  href: python-basics.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/reading-errors.ipynb"
+resources:
+  - widgets/python-playground.js
+  - widgets/python-playground.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can read a Python error from its last line up, say what the five errors you'll meet first usually mean, and work through any error one change at a time. You'll also know the case that fools most people: the line Python points at isn't always the line with the mistake.
+:::
+
+## The parts of an error
+
+[Python Basics](python-basics.qmd#when-types-collide) gave one rule for errors: read the last line first. When Python can't run a line, it stops and prints an **error message**, also called a **traceback**: a report of where it stopped and why. The red text looks like an alarm, but it's closer to a note saying where Python got stuck. Here's a cell that stops on its last line:
+
+```{python}
+#| label: anatomy
+#| error: true
+attendees = 48
+ticket_price = 12.50
+total_revenue = attendees * ticket_price
+print("Total revenue: $" + total_revenue)
+```
+
+The message has three parts worth reading, in this order:
+
+![](images/reading-errors-anatomy.svg){fig-alt="A TypeError traceback from a four-line cell, with three numbered parts. Part 1, the last line, TypeError: can only concatenate str (not \"float\") to str, names the kind of error and then what went wrong: read it first. Part 2, the arrow, marks line 4, the line Python was running when it stopped. Part 3, Cell In[1], line 4, says which line of the cell that is, counting from the top. Lines 1 to 3, above the arrow, already ran; nothing below it did."}
+
+1. **The last line.** `TypeError` is the error's **type**, the kind of problem. After the colon comes the message: `+` can join text only to more text, and `total_revenue` is a `float`.
+2. **The arrow.** `---->` marks the line Python was running when it stopped, here line 4.
+3. **The line number.** `Cell In[...], line 4` says the same in words. The number in brackets is the cell's run count, so yours will differ.
+
+The lines above the arrow already ran, so `total_revenue` exists:
+
+```{python}
+#| label: lines-above-ran
+print(total_revenue)
+```
+
+::: {.notebook-only}
+**Your turn:** fix line 4 of the cell above so it prints `Total revenue: $600.0`. Change only that line.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print("Total revenue: $" + str(total_revenue))
+```
+
+`str()` turns the number into text, so `+` can join it to the other text.
+:::
+:::
+
+One kind of error breaks that rule. Before running a cell, Python reads all of it to check that it's written as Python. A **`SyntaxError`** means that check failed, so *nothing* in the cell ran:
+
+```{python}
+#| label: syntax-error
+#| error: true
+refund_amount = 12.50
+print("Refund: $" + str(refund_amount)
+print("Refund issued")
+```
+
+The caret `^` points at the bracket that was opened on line 2 and never closed. Line 1 looks fine, but it never ran:
+
+```{python}
+#| label: syntax-nothing-ran
+#| error: true
+print(refund_amount)
+```
+
+That's a second error, caused by the first. Fix a `SyntaxError` before you trust anything else the cell seems to say.
+
+## Five errors to know first
+
+Python has dozens of error types, but a handful cover most of what goes wrong while you're learning. The type on the last line tells you which kind of mistake to look for. Open each card for what usually causes it and a fix:
+
+```{=html}
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-error">
+<summary><span class="expand-name">SyntaxError</span><span class="expand-desc">Python can't read the cell as Python. Nothing in it ran.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Usual causes</p>
+<ul><li>a bracket or quote that's opened and never closed</li><li>a space inside a name, like <code>ticket price</code></li><li>a stray character, often from copying code out of a web page</li></ul>
+</div>
+<div>
+<p class="expand-h">Example and fix</p>
+<pre><code>print("Total: " + str(600)
+print("Done")
+# SyntaxError: '(' was
+# never closed
+
+print("Total: " + str(600))
+print("Done")</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-error">
+<summary><span class="expand-name">NameError</span><span class="expand-desc">Python doesn't know that name.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Usual causes</p>
+<ul><li>a typo, or different capital letters: <code>Price</code> isn't <code>price</code></li><li>the cell that creates it hasn't run since Colab restarted</li><li>text that's missing its quotes, like <code>print(Taylor)</code></li></ul>
+</div>
+<div>
+<p class="expand-h">Example and fix</p>
+<pre><code>ticket_price = 12.50
+ticket_prise * 2
+# NameError: name
+# 'ticket_prise' is
+# not defined
+
+ticket_price * 2</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-error">
+<summary><span class="expand-name">TypeError</span><span class="expand-desc">The operation doesn't work on this type of value.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Usual causes</p>
+<ul><li>joining text and a number with <code>+</code></li><li>a number stored as text, such as <code>"56"</code>, used in math</li></ul>
+</div>
+<div>
+<p class="expand-h">Example and fix</p>
+<pre><code>"Total: $" + 600.0
+# TypeError: can only
+# concatenate str (not
+# "float") to str
+
+"Total: $" + str(600.0)</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-error">
+<summary><span class="expand-name">ValueError</span><span class="expand-desc">The type is right, but Python can't use this value.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Usual causes</p>
+<ul><li>turning text into a number when the text isn't a clean whole number: <code>int("12.50")</code>, <code>int("$12")</code></li></ul>
+</div>
+<div>
+<p class="expand-h">Example and fix</p>
+<pre><code>int("12.50")
+# ValueError: invalid literal
+# for int() with base 10:
+# '12.50'
+
+float("12.50")</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-error">
+<summary><span class="expand-name">IndexError</span><span class="expand-desc">You asked for a position that isn't there.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">Usual causes</p>
+<ul><li>counting from 1 when Python counts from 0</li><li>a position past the end of the text</li></ul>
+</div>
+<div>
+<p class="expand-h">Example and fix</p>
+<pre><code>"Taylor"[6]
+# IndexError: string
+# index out of range
+
+"Taylor"[5]   # 6th letter
+"Taylor"[-1]  # the same</code></pre>
+</div>
+</div>
+</details>
+</div>
+```
+
+`TypeError` and `ValueError` are the pair people mix up. `int()` takes text, so here the type is right, but `"12.50"` isn't a whole number, so the value is wrong:
+
+```{python}
+#| label: value-error
+#| error: true
+int("12.50")
+```
+
+Python won't guess whether you wanted 12 or 13. `float("12.50")` gives `12.5`.
+
+Try it below. The playground has already run `ticket_price = 12.50`. Most buttons hold a line with a mistake, followed by its fix. Name the error type before you click.
+
+```{=html}
+<link rel="stylesheet" href="widgets/python-playground.css">
+<div class="python-playground" data-setup="ticket_price = 12.50" data-try='ticket_prise * 2|ticket_price * 2|"Total: $" + ticket_price|"Total: $" + str(ticket_price)|int("12.50")|float("12.50")|"Taylor"[6]|"Taylor"[5]|ticket price = 12.50'></div>
+<script src="widgets/python-playground.js"></script>
+```
+
+You'll meet a few more in later lessons:
+
+- **`KeyError`.** A dictionary or table doesn't have the key you asked for, often a misspelled column name. It first appears with [dictionaries](data-structures.qmd#dictionaries).
+- **`AttributeError`.** A value doesn't have that method, usually a misspelled one: `"abc".uper()`.
+- **`FileNotFoundError`.** A path doesn't lead to a file. [Importing Data](importing-data.qmd#file-paths) covers paths.
+- **`ModuleNotFoundError`.** A third-party package isn't installed. [Packages, Libraries, and Modules](libraries.qmd#installing-third-party-packages) shows how to install one.
+
+## When the arrow points at the wrong line
+
+The arrow marks where Python *noticed* a problem, which isn't always where the mistake was made. A value can be wrong from the moment it's set and travel several lines before an operation refuses it. Here a ticket count was copied from a sign-up form, quotes and all:
+
+```{python}
+#| label: noticed-late
+#| error: true
+tickets_sold = "56"      # copied from the sign-up form
+ticket_price = 10.50
+total_revenue = tickets_sold * ticket_price
+```
+
+The message is about a **sequence**, Python's word for values in order. Text is a sequence of characters, so it's saying "`tickets_sold` is text". The arrow is on line 3, but line 3 is fine. The mistake is the quotes on line 1.
+
+![](images/reading-errors-noticed.svg){fig-alt="A three-line cell. Line 1, tickets_sold = \"56\", is marked as where the mistake was made: the quotes make 56 text. Line 2 sets ticket_price = 10.50. Line 3, total_revenue = tickets_sold * ticket_price, is marked as where Python noticed: text can't be multiplied by 10.50, so the arrow and the TypeError point here. A curved arrow traces back from line 3 to line 1. Caption: the arrow shows where Python stopped; check each value on that line, and where it was set."}
+
+An error is the lucky outcome. Multiply the same text by a whole number and Python doesn't complain at all:
+
+```{python}
+#| label: no-error
+print(tickets_sold * 2)
+```
+
+That's the `"ha" * 3` repetition from Python Basics: `"56"` twice is `"5656"`, not 112. When a value came from somewhere else, `type()` tells you what it really is:
+
+```{python}
+#| label: check-type
+print(type(tickets_sold))
+```
+
+Fix the value where it was set, and everything after it works:
+
+```{python}
+#| label: noticed-late-fixed
+tickets_sold = 56
+ticket_price = 10.50
+total_revenue = tickets_sold * ticket_price
+print(total_revenue)
+```
+
+In a notebook, the line that set a value can be in a different cell, or one that hasn't run since you changed it. [Jupyter Notebooks](jupyter-notebooks.qmd#the-kernel-and-run-order) explains why.
+
+::: {.notebook-only}
+**Your turn:** set `price_per_pound = "3.49"` and `pounds = 2` in one cell. Predict what `price_per_pound * pounds` gives, then run it. Is it an error?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+price_per_pound = "3.49"
+pounds = 2
+print(price_per_pound * pounds)   # 3.493.49: no error, and the wrong answer
+```
+
+`pounds` is a whole number, so `*` repeats the text instead of failing. With `pounds = 2.5`, it would be a `TypeError`.
+:::
+:::
+
+Try it below. The playground has already run the cell's first two lines, and its Variables panel shows each value's type. Predict each result, then fix `tickets_sold` and run the multiplication again.
+
+```{=html}
+<div class="python-playground" data-show="vars" data-setup="tickets_sold = &quot;56&quot;&#10;ticket_price = 10.50" data-try='tickets_sold * ticket_price|tickets_sold * 2|type(tickets_sold)|int(tickets_sold) * ticket_price|tickets_sold = 56|tickets_sold * ticket_price'></div>
+```
+
+## A routine for any error
+
+Reading the message is the first of four steps from an error to a fix:
+
+![](images/reading-errors-routine.svg){fig-alt="A routine for any error, in four steps from left to right. 1, read the last line: the type, then the message. 2, find the line: the arrow and the line number. 3, check its values: print() and type(), then trace each back to where it was set. 4, change one thing, then rerun the cell. An arrow loops from step 4 back to step 1: a new error means start again, and a different error usually means progress."}
+
+The third step is where most of the work is: print each value the line uses, and its `type()`, and trace any surprise back to where it was set. The fourth is the one people skip. If you change three things and the error goes away, you don't know which change fixed it, or whether the other two broke something new.
+
+When a `NameError` keeps coming back for a name that's spelled right, the cell that sets it may not have run. In Colab, Runtime → Run all reruns every cell from the top, in order. To search the web for an error, search for the type and the message, without your own variable names: `TypeError can only concatenate str` finds answers, and `total_revenue` doesn't.
+
+::: {.callout-ai title="Asking AI about an error"}
+Paste the whole cell and the full error, as [Python Basics](python-basics.qmd#when-types-collide) suggests. Add the cells that set the values the failing line uses, since the mistake may be there. Then read the fix for values you never gave it. A goal, a price or a file name that appears out of nowhere is the assistant's guess, not a fix.
+:::
+
+## Putting it together
+
+**Your student club's treasurer needs one answer by tonight: did the "Python for Everyone" event qualify for matching funds?** The student activities office matches ticket revenue for any event that brings in at least \$600. A club member wrote the code to check, and it won't run. Here's the cell as it was handed over:
+
+```{python}
+#| label: pit-run-1
+#| error: true
+event_name = "Python for Everyone"
+tickets_sold = "56"      # from the sign-up form
+ticket_price = 10.50
+revenue_goal = 600
+
+total_revenue = tickets_sold * ticket_price
+print("Total revenue: $" + str(total_revenue)
+print("Met the goal? " + str(total_revenue >= revenu_goal))
+```
+
+A `SyntaxError`, so nothing ran. Add line 7's closing bracket, change nothing else, and run again:
+
+```{python}
+#| label: pit-run-2
+#| error: true
+event_name = "Python for Everyone"
+tickets_sold = "56"      # from the sign-up form
+ticket_price = 10.50
+revenue_goal = 600
+
+total_revenue = tickets_sold * ticket_price
+print("Total revenue: $" + str(total_revenue))
+print("Met the goal? " + str(total_revenue >= revenu_goal))
+```
+
+A different error, so the first fix worked. This one is noticed late: the arrow is on line 6, but the cause is the quotes on line 2. Remove them:
+
+```{python}
+#| label: pit-run-3
+#| error: true
+event_name = "Python for Everyone"
+tickets_sold = 56
+ticket_price = 10.50
+revenue_goal = 600
+
+total_revenue = tickets_sold * ticket_price
+print("Total revenue: $" + str(total_revenue))
+print("Met the goal? " + str(total_revenue >= revenu_goal))
+```
+
+Progress: line 7 printed the total before line 8 stopped. `revenu_goal` is missing an `e`. Fix the spelling, rather than adding a `revenu_goal = 600` line, which would leave two names for one number:
+
+```{python}
+#| label: pit-run-4
+event_name = "Python for Everyone"
+tickets_sold = 56
+ticket_price = 10.50
+revenue_goal = 600
+
+total_revenue = tickets_sold * ticket_price
+print("Total revenue: $" + str(total_revenue))
+print("Met the goal? " + str(total_revenue >= revenue_goal))
+```
+
+Before answering, check the total by hand: 56 tickets at \$10 is \$560, and 56 at 50 cents is \$28, so \$588. That matches.
+
+**The answer:** no. The event brought in \$588, \$12 short of the office's \$600, so it doesn't qualify for the match. The caveat for the treasurer: it was close. Two more tickets would have made \$609 and qualified.
+
+Three errors, fixed one at a time in the order Python reported them. One of the three fixes was on a different line from the one Python pointed at.
+
+## AI in practice
+
+Let's ask an AI assistant about an error, then check its fix. The club's numbers are made up for this lesson, so they're fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
+
+**The task.** Suppose you came back to your notebook after a break, ran the comparison cell, and got an error. The cell that sets `revenue_goal = 600` is at the top of the notebook, but you didn't think it mattered, so it isn't in the prompt:
+
+> I'm learning Python in Google Colab. I ran this cell and got an error. How do I fix it?
+>
+> ```python
+> total_revenue = 56 * 10.50
+> print("Met the goal? " + str(total_revenue >= revenue_goal))
+> ```
+>
+> ```
+> NameError                                 Traceback (most recent call last)
+> Cell In[3], line 2
+>       1 total_revenue = 56 * 10.50
+> ----> 2 print("Met the goal? " + str(total_revenue >= revenue_goal))
+>
+> NameError: name 'revenue_goal' is not defined
+> ```
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03:
+
+```python
+revenue_goal = 500  # replace with your actual goal
+total_revenue = 56 * 10.50
+print("Met the goal? " + str(total_revenue >= revenue_goal))
+```
+
+The response said this prints `Met the goal? True`. Below the code it listed three likely causes: an earlier cell that sets `revenue_goal` wasn't run, the runtime restarted and cleared it, or the name is spelled differently. It ended: "If your lesson gave a specific goal value, use that instead of 500."
+
+**The check.** Running the suggested code gives what the assistant predicted, and no error:
+
+```{python}
+#| label: ai-check-run
+revenue_goal = 500  # replace with your actual goal
+total_revenue = 56 * 10.50
+print("Met the goal? " + str(total_revenue >= revenue_goal))
+```
+
+But where did 500 come from? The prompt never gave a goal, so the assistant made one up. The office's goal is \$600, and the hand check already says \$588 falls short:
+
+```{python}
+#| label: ai-check-goal
+print("Met the $600 goal? " + str(total_revenue >= 600))
+```
+
+The fix made the error go away by inventing the missing value, and the error became a wrong answer. A reader who skims past the comment would tell the treasurer yes. The explanation was better than the code: its first cause is the real one.
+
+**The fix.** The follow-up gives the assistant what the first prompt left out:
+
+> The goal isn't 500. My first cell has revenue_goal = 600, and I think Colab disconnected while I was away. I haven't learned if statements yet. What should I do, and what will it print?
+
+The reply, recorded from the same conversation, explained that a disconnect clears every variable, even though the code is still on the page. It said to run the first cell, then the comparison cell, or use Runtime → Run all, and predicted `Met the goal? False`. Running both cells:
+
+```{python}
+#| label: ai-fix
+revenue_goal = 600
+total_revenue = 56 * 10.50
+print("Met the goal? " + str(total_revenue >= revenue_goal))
+```
+
+That matches the hand check. The real fix wasn't a change to the code at all: it was running a cell that hadn't run.
+
+::: {.callout-note title="My take"}
+When a fix includes a number, a name or a file you never mentioned, treat it as a placeholder the assistant had to fill in, and replace it with your own. The comment said as much ("replace with your actual goal"), but code gets copied and comments get skipped.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Which part of an error message should you read first?
+
+   - [x] The last line
+   - [ ] The first line
+   - [ ] The arrow's line
+   - [ ] The cell number
+
+   The last line has the error's type and the message. The arrow and the line number then tell you where Python stopped.
+
+2. A cell's last line has a `SyntaxError`. Which lines of the cell ran?
+
+   - [x] None of them
+   - [ ] All but the last
+   - [ ] Only the first
+   - [ ] All of them
+
+   Python checks the whole cell before running any of it. In the refund example, `refund_amount` didn't exist afterwards.
+
+3. What does `int("12.50")` give?
+
+   - [x] A `ValueError`
+   - [ ] A `TypeError`
+   - [ ] The number `12`
+   - [ ] The number `13`
+
+   `int()` accepts text, so the type is fine, but `"12.50"` isn't a whole number. `float("12.50")` gives `12.5`.
+
+4. After `tickets_sold = "56"`, what does `tickets_sold * 2` give?
+
+   - [x] The text `"5656"`
+   - [ ] The number `112`
+   - [ ] A `TypeError`
+   - [ ] A `ValueError`
+
+   Text times a whole number repeats the text, with no error. That's why `type()` is worth checking.
+
+5. An error's arrow points at `total_revenue = tickets_sold * ticket_price`. Where might the mistake be?
+
+   - [x] Where either value was set
+   - [ ] Only on the arrow's line
+   - [ ] Only on the line above
+   - [ ] Only in the last cell run
+
+   The arrow marks where Python noticed. In this lesson the mistake was the quotes two lines up.
+
+6. An assistant's fix for a `NameError` adds `revenue_goal = 500`, a value you never gave it. What is that 500?
+
+   - [x] A guess to replace
+   - [ ] Python's default goal
+   - [ ] The value Colab lost
+   - [ ] A tested answer
+
+   The assistant had no goal to go on, so it made one up. With the real \$600 goal, the answer flips from True to False.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each cell is broken on purpose: run it and read the error before you change anything.
+
+1. **Read it first.** Before fixing this cell, write down the error type, the line number, and what the message says in your own words. Then change one line so it prints `This week's pay: $655.5`.
+
+   ```python
+   hours_worked = 38
+   hourly_rate = 17.25
+   weekly_pay = hours_worked * hourly_rate
+   print("This week's pay: $" + weekly_pay)
+   ```
+2. **Name that error.** Predict the error type for each line, then run each in its own cell: `print("Bengals"`, `Bengals`, `"Bengals"[7]`, `int("7th")` and `"7" + 7`.
+3. **Fix the cause.** This cell's error points at line 3, but line 3 is fine. Fix the line with the mistake, so it prints `Cost: $8.73`.
+
+   ```python
+   price_per_pound = "3.49"   # from a price sheet
+   pounds = 2.5
+   cost = price_per_pound * pounds
+   print("Cost: $" + str(round(cost, 2)))
+   ```
+4. **One change at a time.** This cell has three mistakes. Fix one, rerun, and note the error each run shows. When it works, it prints three lines, ending with `Hit goal? False`.
+
+   ```python
+   store_name = "Clifton store"
+   weekly_sales = 18500
+   weekly_goal = 20000
+   percent_of_goal = weekly_sales / weekly_goal * 100
+   print(store_name + " reached " + str(round(percent_of_goal, 1)) + "% of goal"
+   print("Short by $" + str(weekly_goal - weekly_sale))
+   print("Hit goal? " + weekly_sales >= weekly_goal)
+   ```
+
+::: {.notebook-only}
+::: {.answer}
+`TypeError` on line 4: `+` can't join text to `weekly_pay`, a `float`.
+
+```python
+hours_worked = 38
+hourly_rate = 17.25
+weekly_pay = hours_worked * hourly_rate
+print("This week's pay: $" + str(weekly_pay))
+```
+:::
+
+::: {.answer}
+`SyntaxError` (an unclosed bracket), `NameError` (without quotes, `Bengals` is a variable name), `IndexError` (7 letters sit at positions 0 to 6), `ValueError` (`"7th"` isn't a whole number) and `TypeError` (text plus a number).
+:::
+
+::: {.answer}
+The quotes on line 1 make the price text, and text times 2.5 fails on line 3.
+
+```python
+price_per_pound = 3.49
+pounds = 2.5
+cost = price_per_pound * pounds
+print("Cost: $" + str(round(cost, 2)))
+```
+
+`float("3.49")` on line 1 works too.
+:::
+
+::: {.answer}
+Run 1: a `SyntaxError` on line 5, the missing bracket. Run 2: a `NameError` on line 6, `weekly_sale` for `weekly_sales`. Run 3: a `TypeError` on line 7, because Python does the `+` before the `>=`. Wrap the whole comparison in `str()`.
+
+```python
+store_name = "Clifton store"
+weekly_sales = 18500
+weekly_goal = 20000
+percent_of_goal = weekly_sales / weekly_goal * 100
+print(store_name + " reached " + str(round(percent_of_goal, 1)) + "% of goal")
+print("Short by $" + str(weekly_goal - weekly_sales))
+print("Hit goal? " + str(weekly_sales >= weekly_goal))
+```
+:::
+:::
+
+Once your last exercise works, ask your AI assistant about the original version.
+
+::: {.callout-ai-challenge title="AI challenge: explain, don't rewrite"}
+Paste exercise 4's original cell and the full error from its first run into your AI assistant. Ask it to explain the error and say which line to change, without rewriting your code. Make only that change, rerun, and check:
+
+- [ ] It names the `SyntaxError` and line 5, the missing closing bracket.
+- [ ] After that one change, the next run shows a different error, a `NameError` on line 6, not the same `SyntaxError`.
+- [ ] It doesn't change any of your numbers or names, such as `18500`, `20000` or `store_name`.
+- [ ] If it also mentions the other two mistakes, each one matches what you found in exercise 4.
+
+Watch for an assistant that hands back a rewritten cell anyway. And if it suggests adding `weekly_sale = ...` to fix the `NameError`, that's the AI in practice mistake again: a made-up value where the fix is a spelling change.
+
+::: {.notebook-only}
+::: {.answer .no-code}
+A good reply says the `print(` on line 5 is never closed, and that adding `)` at the end of line 5 fixes it.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The mistake is on the line the arrow points at."* The arrow marks where Python noticed. The `TypeError` above pointed at line 3, and the mistake was the quotes on line 1.
+- *"No error means the code is right."* `tickets_sold * 2` printed `5656` without a word of complaint. Check that a result makes sense, and check the `type()` of values that came from somewhere else.
+- *"If the assistant's fix runs, the problem's solved."* The recorded fix ran and printed `True` by inventing a \$500 goal. With the real \$600 goal, the answer was `False`.
+
+## Going deeper
+
+- **[Python Basics](python-basics.qmd)**: the core lesson this extends, where the first `TypeError` appears.
+- **[Jupyter Notebooks](jupyter-notebooks.qmd#the-kernel-and-run-order)**: why a name can be "not defined" when the cell that sets it is right there on the page.
+- **[Packages, Libraries, and Modules](libraries.qmd)**: telling a `NameError` from a `ModuleNotFoundError` when an import goes wrong.
+- **[Functions Other People Can Use](reusable-functions.qmd)**: writing your own clear error messages with `raise`, in stage 6.
+- **[Working with an AI Assistant](working-with-ai.qmd)**: what to keep private, and how to check code an assistant writes.
+- **[Python basics cheat sheet](../../resources/cheatsheets/python-basics.qmd)**: the errors from this lesson and their usual fixes, on one page.
+
+## Sources
+
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
+- [Python documentation: Built-in exceptions](https://docs.python.org/3.12/library/exceptions.html): the error types in this lesson. The messages shown are from Python 3.12, the version this site runs; other versions word some of them differently.

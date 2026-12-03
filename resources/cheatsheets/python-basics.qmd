@@ -179,6 +179,62 @@ Leave `assert` lines in the notebook, so every rerun checks again.
 
 ---
 
+## [Working with text](../../paths/wrangling/working-with-text.qmd) (extension) {.unnumbered}
+
+> An **f-string** puts values into text: an `f` before the quote, and each value in `{}`. After a colon inside the braces, a **format spec** says how to show the value. It changes the text, not the number.
+
+```python
+price = 215000
+print(f"Sold for ${price}")       # Sold for $215000
+print("Sold for ${price}")        # no f: prints the braces as they are
+```
+
+| Spec | Means | Example | Shows |
+|------|-------|---------|-------|
+| `,` | Commas every three digits | `f"{215000:,}"` | `215,000` |
+| `.2f` | Two decimal places | `f"{129.8309:.2f}"` | `129.83` |
+| `,.0f` | Commas, no decimals | `f"{1234567.891:,.0f}"` | `1,234,568` |
+| `.1%` | Times 100, one decimal, a % sign | `f"{0.536:.1%}"` | `53.6%` |
+| `02d` | At least 2 digits, padded with 0 | `f"Month-{1:02d}.csv"` | `Month-01.csv` |
+
+| Method | Does | `"  north ames "` gives |
+|--------|------|-------------------------|
+| `.strip()` | Removes spaces from both ends | `"north ames"` |
+| `.upper()` | All capitals (`.lower()`: all lowercase) | `"  NORTH AMES "` |
+| `.title()` | A capital at the start of each word | `"  North Ames "` |
+| `.replace(" ", "_")` | Swaps every match | `"__north_ames_"` |
+| `.split()` | Breaks into a list of words | `['north', 'ames']` |
+| `.startswith("n")` | True or False | `False` (it starts with a space) |
+
+A method returns a **new** string and leaves the original alone, so save it: `clean = raw.strip()`. Chain methods left to right, and strip first: `raw.strip().lower().replace(" ", "_")` gives `"north_ames"`.
+
+---
+
+## [Reading error messages](../../paths/wrangling/reading-errors.qmd) (extension) {.unnumbered}
+
+> Read an error from the bottom up: the **last line** gives the type and the message, and the `---->` **arrow** marks the line Python was running when it stopped. Lines above the arrow already ran. A `SyntaxError` means nothing in the cell ran.
+
+| Error | Usually means | Example |
+|-------|---------------|---------|
+| `SyntaxError` | A bracket or quote never closed, or a space in a name | `print("Total: " + str(600)` |
+| `NameError` | A typo, or the cell that sets it hasn't run | `ticket_prise * 2` |
+| `TypeError` | Text and a number mixed, often a number stored as text | `"Total: $" + 600.0` |
+| `ValueError` | Right type, unusable value | `int("12.50")` |
+| `IndexError` | A position past the end; counting starts at 0 | `"Taylor"[6]` |
+
+1. **Read the last line.** The type, then the message.
+2. **Find the line.** The arrow, or the line number.
+3. **Check its values.** `print()` and `type()` each one, and trace a surprise back to where it was set. The arrow marks where Python noticed, which isn't always where the mistake is.
+4. **Change one thing, then rerun.**
+
+```python
+tickets_sold = "56"            # the mistake: quotes make it text
+tickets_sold * 10.50           # TypeError: can't multiply sequence by non-int of type 'float'
+tickets_sold * 2               # '5656': no error, and the wrong answer
+```
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -195,4 +251,8 @@ Leave `assert` lines in the notebook, so every rerun checks again.
 | Code that runs is right | It printed an answer | Check it against your question |
 | Removing names makes data safe | Names feel private | Use the approved tool |
 | It ran in my notebook | Earlier cells left values | Restart and run all |
+| `.1%` on a value that's already a percent | `%` sounds like "add a % sign" | `%` multiplies by 100; use `.1f` and type the `%` |
+| `raw.strip()` didn't clean `raw` | Methods sound like they change things | Strings don't change. Assign it: `clean = raw.strip()` |
+| The error is on the arrow's line | That's where Python stopped | Trace each value back to where it was set |
+| An AI fix that runs is right | The error went away | Look for values it made up |
 | The assistant knows my columns | It sounds sure | It guesses. Look at the data |

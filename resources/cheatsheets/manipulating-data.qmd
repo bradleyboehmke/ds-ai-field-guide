@@ -218,6 +218,56 @@ ames = (
 
 ---
 
+## [Reshaping data](../../paths/wrangling/reshaping-data.qmd) (extension) {.unnumbered}
+
+> **Long** data has one row per observation (a department in a month). **Wide** data spreads one column's values across the column names (one column per month).
+
+```python
+# Long to wide: one row per department, one column per month
+grid = fresh.pivot_table(index='department', columns='month',
+                         values='sales_value', aggfunc='sum')
+# The same grid: group, then move the inner group to the columns
+fresh.groupby(['department', 'month'])['sales_value'].sum().unstack()
+
+# Wide to long, for seaborn: reset the index first, or the departments are lost
+long = grid.reset_index().melt(id_vars='department', var_name='month', value_name='sales')
+
+# Stack tables with the same columns, numbering the rows fresh
+q1 = pd.concat([jan, feb, mar], ignore_index=True)
+```
+
+- **`.pivot()` needs one row per cell.** Otherwise: `Index contains duplicate entries, cannot reshape`. Use `.pivot_table()`.
+- **Always name `aggfunc`.** The default is the mean, so a grid of "sales" can quietly hold average item prices.
+- **Check the counts.** Cells = groups, cell total = data total, melted rows = grid rows × columns, stacked rows = sum of the pieces, with no new columns.
+
+---
+
+## [Dates and times](../../paths/wrangling/dates-and-times.qmd) (extension) {.unnumbered}
+
+> `read_csv()` reads timestamps as text (`object`). Convert them, then use `.dt` for parts and subtraction for lengths of time.
+
+```python
+january = pd.read_csv('data/monthly_data/Month-01.csv',
+                      parse_dates=['Transaction_Timestamp'])   # or pd.to_datetime(col)
+when = january['Transaction_Timestamp']
+
+pd.to_datetime(col, errors='coerce')       # unreadable values become NaT: count them
+pd.to_datetime(col, format='%d/%m/%Y')     # say the layout when the day comes first
+when.dt.date, when.dt.month, when.dt.hour, when.dt.day_name(), when.dt.dayofweek
+
+january[when < '2009-01-08']               # all of Jan 1 to 7: end with < the next day
+gap = when.max() - when.min()              # a Timedelta: 30 days 23:56:25
+gap.days                                   # 30 whole days (.dt.days on a column)
+when.dt.normalize()                        # midnight of each day, still a datetime
+when.dt.tz_localize(None).dt.to_period('W')   # the week, Monday to Sunday
+```
+
+- **A date with no time means midnight.** `.between('2009-01-01', '2009-01-07')` left out all 2,139 January 7 transactions.
+- **`.dt.days` rounds down.** 8 days 23 hours gives 8. Divide by `pd.Timedelta(days=1)` for 8.96.
+- **The `Z` means UTC.** Say which clock an hour-of-day finding uses.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -233,3 +283,5 @@ ames = (
 | Expecting unmatched rows in a grouped answer | `.groupby()` leaves `NaN` groups out | Report them separately |
 | `ames['col']` inside a chain (extension) | It's the stored table | `lambda d: d['col']` |
 | Reordering chain steps freely (extension) | A median sees only the rows that reach it | Place whole-column steps with care |
+| Ending a date range on its last day (extension) | `'2009-01-07'` means midnight at the start | `< '2009-01-08'` |
+| Filtering a month by `.dt.day` alone (extension) | Day 7 exists in every month | Compare full dates, or add `.dt.month` |

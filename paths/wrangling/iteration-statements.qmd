@@ -285,7 +285,7 @@ for file_name in ['Month-02.csv', 'Month-03.csv', 'Month-10.csv']:
     print(data['Month'].iloc[0], round(decline_pct, 3))
 ```
 
-February is over the line at 12.008, and October is under it at 11.981. The flags are right. A report showing only the rounded column would look like a mistake.
+February is over the line at 12.008, and October is under it at 11.981. The flags are right. A report showing only the rounded column would look like a mistake. [Testing Your Functions](testing-functions.qmd#which-cases-to-test) turns this pair into two tests, so a later change can't quietly flip either flag.
 
 **The answer:** February, March and November, with November highest at 12.1%. The caveat: October also shows 12.0, a few hundredths under the line. If she looks at February, she should look at October too.
 
@@ -363,7 +363,7 @@ print('January accounts that also shop in February:', repeat_accounts)
 Download `Month-01.csv` and `Month-02.csv` from the [`monthly_data` folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data) and open them in Excel or Google Sheets. Sort both by `Account_ID` and find account 150. It shops in both months, so a sum of the monthly counts includes it twice. Most of the accounts near it appear in only one file.
 :::
 
-**The fix.** The answer is correct, but two of its tools, sets and f-strings, aren't ones this path has taught. You can't check code you can't read, so the follow-up asks for what you know:
+**The fix.** The answer is correct, but two of its tools, sets and f-strings, aren't ones this path's core lessons teach. (The [Working with Text](working-with-text.qmd#formatting-numbers) extension covers f-strings, including the `:02d` that pads the month in each file path.) You can't check code you can't read, so the follow-up asks for what you know:
 
 > I haven't learned sets or f-strings yet. Can you rewrite it using only lists, dictionaries, for loops and if statements?
 
@@ -614,6 +614,7 @@ Listing the eleven file names means the loop can't ask for a twelfth, and the li
 
 - **[More Control Flow](more-control-flow.qmd)**: skip one item with `continue`, stop a loop early with `break`, and repeat until a condition changes with `while`.
 - **[Writing Your Own Functions](functions.qmd)**: where `check_month()` comes from, and how a function packages a loop's body so the same check runs on any file.
+- **[Testing Your Functions](testing-functions.qmd)**: tests that pin February and October on either side of the line, so a later change to `check_month()` can't quietly flip them.
 - **[Manipulating Data](manipulating-data.qmd)**: column operations, the faster alternative to looping over a DataFrame's rows.
 - **[Importing Data](importing-data.qmd)**: its AI challenge stacks the same monthly files into one DataFrame with `pd.concat()`.
 - **[Control flow and functions cheat sheet](../../resources/cheatsheets/control-flow-functions.qmd)**: loop and comprehension syntax on one page.

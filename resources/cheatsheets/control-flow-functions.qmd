@@ -256,6 +256,36 @@ A key missing from `.map()` gives a silent `NaN`.
 
 ---
 
+## [Tests with `assert` and pytest](../../paths/wrangling/testing-functions.qmd#running-tests-with-pytest) (extension) {.unnumbered}
+
+> A **test** calls a function with an input whose answer you know, and checks the answer. `assert` is silent when it holds and raises `AssertionError` when it doesn't.
+
+```python
+%%writefile test_monthly_checks.py
+import pytest
+from monthly_checks import check_month        # the function, saved with %%writefile
+
+folder = 'data/monthly_data/'                 # a test file can't see the notebook's names
+
+def test_february_just_over_the_line():       # 12.008%: flagged
+    assert check_month(folder + 'Month-02.csv')['flagged']
+
+def test_october_shows_12_but_is_not_flagged():   # 11.981%: shows 12.0, not flagged
+    assert not check_month(folder + 'Month-10.csv')['flagged']
+
+def test_fraction_threshold_is_rejected():
+    with pytest.raises(ValueError):
+        check_month(folder + 'Month-01.csv', threshold=0.12)
+```
+
+```python
+!python -m pytest -q test_monthly_checks.py   # ...  3 passed
+```
+
+Test a known answer, both sides of a boundary, and bad input. Then [break the function on purpose](../../paths/wrangling/testing-functions.qmd#breaking-it-on-purpose): a test that never fails protects nothing.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -274,3 +304,4 @@ A key missing from `.map()` gives a silent `NaN`.
 | Thinking `break` and `continue` both skip one item (extension) | `break` ends the whole loop | Use `continue` to skip one |
 | Uncapped `while` (extension) | It stops only when its test is `False` | Add a cap |
 | Unchecked `.map()` (extension) | Missing keys become silent `NaN` | `.isna().sum()` after it |
+| Trusting tests you've only seen pass (extension) | Tests that check only the shape pass on a wrong answer | Break the function on purpose |
