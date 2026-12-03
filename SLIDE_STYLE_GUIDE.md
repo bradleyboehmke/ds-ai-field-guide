@@ -1,187 +1,299 @@
 # Slide style guide
 
-How the Tuesday lecture decks are built, drawn from the latest BANA 4080 decks, weeks 11–14 (`uc-bana-4080/slides/week-11.qmd` … `week-14.qmd`, reworked November 2026). Weeks 11–13 are the model for a normal teaching week. Week 14 is a wrap-up and project launch, so it's noted separately. Writing rules for lesson pages are in [STYLE_GUIDE.md](STYLE_GUIDE.md).
+How a deck is built: the shared, per-stage slides described in [#70](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/70). The template was piloted on wrangling stage 6, so [`paths/wrangling/slides/automating-work.qmd`](paths/wrangling/slides/automating-work.qmd) is the worked example for everything below. Writing rules for lesson pages are in [STYLE_GUIDE.md](STYLE_GUIDE.md). Terms such as Deck, Course intro and Lecture notebook are defined in [GLOSSARY.md](GLOSSARY.md).
 
-4080's `planning/templates/tuesday_template_usage_guide.md` describes an older version of the same approach: think-pair-share, gentle introduction, a lab preview. Where the two differ, the week 11–14 decks win, since they're the latest practice.
+The direction comes from the later BANA 4080 machine-learning decks (weeks 11–14): card grids, full speaker notes, interactive figures. Think-pair-share doesn't carry over. Try It and Predict It replace it.
+
+## What a deck is for
+
+- **A deck is the students' first look** at a stage's ideas. Most of the room hasn't read the lessons yet, so every idea starts from zero: why it matters, then one plain example, then a chance to predict and try. The lessons go deeper afterward, and the lab is where the ideas get fully applied.
+- **It doesn't re-teach the reading.** It covers the core idea of each lesson, lets students try it once, and a **More in Your Readings** slide lists what the lessons add.
+- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide.
+- **It fits a 75-minute session:** about 35 slides, because each Try It takes 5 minutes with its answer. Stage 6 runs 38: about 5 minutes of opening, 15–20 per lesson section, 12 for Putting It Together and 4 of wrap-up, with a minute of slack and two named cuts.
+- **When it runs long, cut detail, not practice.** Variations on an idea (`np.select()`, defaults, `.apply()`, comprehensions in stage 6) go to the notes and the More in Your Readings slide. The Try Its, Predict Its and Putting It Together stay.
 
 ## Where decks live
 
-- **One deck per stage**, at `paths/<path>/slides/<stage-slug>.qmd`. It's paired with a lecture notebook (today's "Tuesday Your Turn") at `paths/<path>/lectures/<stage-slug>.ipynb`.
-- **Course-specific decks**, such as a course intro or wrap-up, go in `courses/<course>/slides/`.
-- **Shared assets** live in `slides/` at the repo root:
-  - `styles.css`
-  - `images/`, for pictures used inside slides. The old per-week title photos stayed behind (decision 3).
-- **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root. Quarto only looks for extensions in a deck's own folder and the folders above it, so the root is the one place every deck finds them.
+- **One deck per stage, shared by every course** that teaches the stage, at `paths/<path>/slides/<stage-slug>.qmd`. It's paired with a lecture notebook at `paths/<path>/lectures/<stage-slug>.ipynb`.
+- **A course intro wraps the shared deck** when a course needs its own slides (today, only week 1 of BANA 4080 and 7025). The wrapper lives in `courses/<course>/slides/`, opens with the course intro, then pulls in the shared deck's content, so the instructor teaches from one deck. Weeks without a course intro link the shared deck directly. The reasoning is in [ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md).
+- **A deck that gets wrapped** has to keep its slides includable, so the stand-alone deck and each wrapper pull in the same content. Its title slide and front matter stay outside the included part. The week 1 wrappers (the next piece of #70) set up the pattern for Getting Started.
+- **Shared assets** live in `slides/` at the repo root: `styles.css`, which holds the deck look, and `images/`.
+- **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root, where every deck finds them.
 
-The reasoning is in [MIGRATION_PLAN.md § Slides](MIGRATION_PLAN.md#slides).
+## No weeks, no weekdays
+
+A shared deck serves every course that teaches its stage, in whatever week and on whatever day that course meets. So it never names either:
+
+| Write | Not |
+|---|---|
+| Welcome to Automating Repeated Work | Welcome to Week 6 |
+| Last Time | Last Week, Week 5 Recap |
+| This Week's Lab | Thursday's Lab |
+| See your course page for what's due | Homework due Friday |
+
+Week numbers live on course pages and in course intros. Homework, deadlines and grading stay in Canvas. Speaker notes follow the same rule, and `make test-slides` checks it.
 
 ## Deck setup
 
-Each `slides/` folder has a `_metadata.yml` that every deck in it picks up. It turns on revealjs with `self-contained: false`, `slide-number`, `preview-links`, the appearance plugin, the highlight-text and timer filters, `slides/styles.css` and neutral mermaid. The file is the same in every folder, because `paths/<path>/slides/` and `courses/<course>/slides/` are both three levels down. Copy `paths/wrangling/slides/_metadata.yml` when you start a new `slides/` folder.
+Each `slides/` folder has the same `_metadata.yml`, which every deck in it picks up: revealjs with `self-contained: false`, slide numbers, preview links, the appearance plugin, the highlight-text and timer filters, `slides/styles.css` and neutral mermaid. Copy `paths/wrangling/slides/_metadata.yml` when you start a new `slides/` folder.
 
-A deck's front matter then needs only its own text:
+A deck's front matter then holds only its own settings:
 
 ```yaml
 ---
-title: "Data Wrangling with Python"
-subtitle: "Stage 1: Getting started"
+title: "Automating repeated work"
+subtitle: "Make a choice, wrap it in a function, then repeat it for every file."
+kicker: "Data Wrangling with Python · Stage 6"
+title-figure: ../../../slides/images/automating-work-title.svg
+title-figure-alt: "Eleven monthly files go into check_month(path), which labels each month."
 format: revealjs
-footer: "Data Wrangling with Python · Stage 1"
+footer: "Data Wrangling with Python · Stage 6"
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+code-line-numbers: false
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/branch-tracer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/branch-tracer.js"></script>
 ---
 ```
 
-Add `execute: echo: true` if the deck runs code. `paths/wrangling/slides/getting-started.qmd` is a full example, and `make test-slides` checks every deck after a site render.
-
-**Timers.** Write a timer as a div. The timer filter writes the start-up script and loads `timer.js` once for the whole deck:
-
-```markdown
-::: {.timer #tps1 seconds=180 starton=slide}
-:::
-```
-
-Each timer needs its own id. `starton` is `slide` (start when the slide shows) or `interaction` (start on a click). Decks never hand-write timer script tags. Don't paste `<script src="_extensions/produnis/timer/timer.js">` or an `initializeTimer(...)` script into a slide, as the 4080 decks did: the path breaks once the deck moves, and the filter already does both.
-
-## How a deck maps onto its reading
-
-- **One deck covers one stage:** all of its lessons, usually 2–3 (week 11 covers chapters 25–27).
-- **The deck comes first.** It's students' first look at the ideas, before they read. The opening notes for week 11 say: "This is a gentle introduction before students read chapters 25-27."
-- **The deck doesn't re-teach the reading.** It covers the core idea of each lesson, then a **More in Your Readings** slide lists what the lessons add, as cards. In week 13, those cards are hierarchical clustering, DBSCAN, when K-Means struggles, and how PCA works.
-- **Section dividers follow the lessons in order**, one section per lesson, plus a recap section at the start and a "Looking Forward" section at the end:
-
-  > Week 11 Recap · All Models Are Wrong, But Some Are Useful · Decision Trees · Random Forests · Feature Importance · Looking Forward
-
-- **Its terms match the lesson's,** so a student can search the lesson for anything on a slide.
+- **Title slide:** `slides/title-slide.html` lays it out as in look D: the path and stage as a small `kicker` above the stage's title, a one-line `subtitle` saying what the stage does, and on the right a `title-figure` drawn for the stage (an SVG in `slides/images/`, listed under `resources`, with `title-figure-alt`). The footer repeats the path and stage. No course names and no week.
+- **`execute: echo: true`**, so every number on a slide is real. Decks freeze like lessons, and the freeze is committed.
+- **`code-line-numbers: false`**, because code cards are short.
+- **Widgets** are loaded once in the front matter, one stylesheet and one script per widget the deck uses (see [Widgets](#widgets)).
+- **A hidden setup chunk** (`#| include: false`) right after the front matter runs `%xmode Minimal` (so errors show only their last line, as in the lessons), the imports, `np.set_printoptions(legacy='1.25')` (so values print as `12.0` and `True`, not `np.float64(12.0)` and `np.True_`; the lecture notebook's setup cell sets it too, with a comment), and the deck's colors.
 
 ## Structure of a deck
 
-The same sequence every week (weeks 11–13):
+| Part | Slides |
+|---|---|
+| **Opening** (~5 min) | Title on navy · **Welcome**: today's plan, one numbered item per lesson plus Putting It Together, and under it the lessons' companion notebook banner (`.colab-launch`) linking the lecture notebook · **Last Time**, a 2×2 card grid recapping the previous stage, then a takeaway bar bridging to today · **Today's Question**, the business question the lessons build toward, with the stage rule if the stage has one |
+| **One section per lesson** (~20 min each) | A navy lesson divider, then a **why it matters** slide (what goes wrong without the idea, before any syntax), then 3–5 concept and visual slides, 1–2 **Predict Its** and one **Try It** followed by its solution. |
+| **Putting It Together** (~12 min) | A navy divider (`.pit-divider`, every lesson marked in the strip), then **The Plan**: Today's Question again, over a picture of how the stage's ideas fit together to answer it, with the answer still hidden (stage 6: the files go through the loop into `check_month()` and its `> 12` test, and every "flagged" cell is a question mark). Then 3–4 slides that answer it, the way each lesson's Putting It Together section does: build it, run it on the real data, check it, then **The Answer** in the asker's terms with one caveat. |
+| **Wrap-up** (~5 min) | **Key Takeaways**, 3–5 bullets · **More in Your Readings**, a card grid of what the lessons cover beyond the deck, links to the lessons, and a callout naming one or two of the stage's optional extension lessons · **This Week's Lab** preview, if the stage has a lab · **Any Final Questions?**, one prompt per section, and a callout pointing to the stage's cheat sheet in `resources/cheatsheets/` |
 
-| # | Slide | What's on it |
-|---|---|---|
-| 1 | Title | Course title; subtitle "Week N: Topic"; full-bleed background image chosen for the topic |
-| 2 | **Welcome to Week N** | Today's plan as 4–6 bullets, one per section. The speaker notes hold the timing plan for the whole deck (see below). |
-| 3 | **Follow Along in the Notebook** | A `callout-tip` with the Colab badge for the lecture notebook |
-| 4 | Section: **Week N−1 Recap** | Dark divider |
-| 5 | **Last Week in 60 Seconds** | A 2×2 `card-grid`, one card per idea from last week, then a fragment with a `callout-tip` bridging to today |
-| 6 | Sections, one per lesson | A dark divider, then 5–12 content slides: the idea, a demo, a think-pair-share |
-| | Section: **Looking Forward** | |
-| | **Key Takeaways** | 3–5 bullets |
-| | **More in Your Readings** | A `card-grid` of what the lessons cover beyond the deck |
-| | **Thursday's Lab** | A `callout-tip` "This Week's Lab Preview" (3–4 bullets), then a `callout-important` for homework |
-| | **Any Final Questions?** | 2–3 prompts, one per section |
+## Slide types
+
+All of these are styled in `slides/styles.css`. Copy the markup from the stage 6 deck.
+
+### Lesson divider
+
+```markdown
+# [Lesson 1 of 3]{.lesson-label} Conditional Statements {#conditional-statements .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Conditional Statements]{.on} [Writing Your Own Functions]{} [Repeating Work with Loops]{}
+:::
+```
+
+The heading text is the lesson's title, exactly, and the `{#id}` keeps the slide's link short. The strip lists every lesson in the stage, with the current one marked `.on`.
+
+### Picture slide
+
+When a slide explains **how something runs** (which lines run, what each pass does, why a test fails on a column), a picture beats code cards. Students seeing an idea for the first time follow a picture faster than two blocks of code they have to trace. Stage 6 shows five ideas this way: `if` Runs Only When True, Put the Strictest Test First, One Test, Every Row, A `for` Loop, and The Plan.
+
+```markdown
+## Put the Strictest Test First
+
+![](../images/control-statements-chain.svg){fig-alt="..." width="100%" fig-align="center"}
+
+::: {.notes}
+...walk the picture here...
+:::
+```
+
+- **Use the lesson's picture when it has one** (the SVGs in `paths/<path>/images/`), so students see the same picture in class and in the reading.
+- **Fix the shared picture, don't fork it.** If a lesson picture leaves something out on a slide (stage 6: the chain picture was missing the indented `print()` lines), improve the file itself, so the lesson gets the better version too. Then update its `fig-alt` in the lesson, the lesson's companion notebook and the deck, and re-render the lesson so `make check-freeze` passes.
+- **Draw a deck picture when no lesson has one,** as an SVG in `slides/images/` named after the deck (`automating-work-column.svg`, `automating-work-plan.svg`). Draw it in the lesson pictures' style:
+  - code in a monospace font, exactly as Python would read it, and the real names (`df['sales_value']`, not `sales`);
+  - green for True and for what runs, red for False and for errors, a grey dashed box for "not checked" or "skipped", orange to point at the part that matters;
+  - real values: take the rows from the deck's data, as the column picture does with the first rows of `transactions.csv`, and keep the same rows on the slides that follow;
+  - a real error message, word for word;
+  - a full `aria-label` that says everything the picture shows, reused as the slide's `fig-alt`.
+- **The picture carries the slide.** Show it at `width="100%"`, with no bullets or takeaway bar competing with it. The walk-through, in the order you'll point at things, goes in the notes.
+- **Preview a new SVG in Chrome before it goes on a slide.** Quote font names that contain a space or a digit (`'Source Sans 3'`): unquoted, the browser drops the whole font list and falls back to a serif.
+
+### Concept slide with code cards
+
+Code cards are for code the room should **read line by line**: two short, runnable examples side by side, each output shown as a result chip, and the point in a takeaway bar. Stage 6 keeps them for `return`, Not `print()` and Name Your Arguments.
+
+````markdown
+## `return`, Not `print()`
+
+::: {.code-cards}
+::: {.code-card}
+[Ends with `return`]{.card-head}
+
+```{python}
+def add_fee(price):
+    return price + 2
+
+total = add_fee(10)
+print(total * 2)
+```
+:::
+
+::: {.code-card .wrong}
+[Ends with `print()`]{.card-head}
+
+```{python}
+#| error: true
+...
+```
+:::
+:::
+
+::: {.takeaway}
+Without `return`, a function hands back `None`.
+:::
+````
+
+- **`.wrong`** turns a card's result chip red.
+- **The title states the takeaway** ("Put the Strictest Test First"), not the topic, in Title Case, on one line.
+- **Keep the example tiny.** A two-line function with plain numbers (`add_fee(10)`) beats one that reads a file: the room should see the idea, not the plumbing.
+- **A slide with one code block** skips the cards and pairs the code with a numbered list or a **Settings worth knowing** `callout-note`.
+- **A table beside its code:** put the code and its output in `:::: {.columns}` (code about 58%, the table in a `.pit-table` column). Show the whole result rather than filtering it, and point at the rows that matter with a hidden (`#| echo: false`) pandas Styler chunk that highlights them, as Every Month: One Loop does for the flagged months. The room sees every month and which ones crossed the line.
+
+### Predict It
+
+The room commits to a guess, then the answer is revealed with a widget, a fragment or an interactive figure. One or two per section.
+
+````markdown
+## [Predict It]{.tag} Which Labels Change? {.scrollable}
+
+Click **Tiers out of order**. Which values get a new label?
+
+::: {.slide-widget .run-to-reveal}
+```{=html}
+<div class="branch-tracer" data-values="5.99,1.0,4.0,10.0,12.5,0.0"></div>
+```
+:::
+````
+
+The question is on the slide, in one sentence. The answer, and what to click, are in the notes. With `.run-to-reveal`, the widget shows its inputs and code but hides its answers until **Run** is clicked (see [Widgets](#widgets)), so the room predicts before it sees. A widget may scroll inside the slide (`{.scrollable}`).
+
+### Try It and its solution
+
+A 2–4 minute task applying code the students just saw. They do it in a numbered cell of the lecture notebook, which has the data loaded and starter code in place.
+
+```markdown
+## [Try It]{.tag} Label the temperature {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write an `if`/`elif`/`else` chain** that prints a label for `temperature`:
+
+- over 85 → `'hot'`
+- 60 to 85 → `'mild'`
+- below 60 → `'cold'`
+
+Test it with
+
+::: {.vals}
+`90` `85` `60` `59`
+:::
+
+[Lecture notebook · Try It 1]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+```
+
+- **The task opens with what to write**, in bold (**Write an `if`/`elif`/`else` chain**, **Write a function**, **Write a `for` loop**), then the rule as a short list. A first-time student shouldn't have to work out which tool the task wants.
+- **The timer waits for its Start button** (`starton=interaction`), so the instructor sets up the task before the clock runs. The same button then pauses and resumes it, and Reset puts it back to the full time. Each timer needs its own id.
+- **The badge** names the lecture notebook cell, whose heading is `## Try It 1: Label the temperature`. Try Its are numbered 1, 2, 3 through the deck.
+- **The next slide is the solution**: `## [Try It 1]{.tag} One Answer {.solution}`, with the executed code in `.solution-code` on the left and an **Every test value** `.code-card` on the right. That card runs the answer on each test value from the Try It and prints a result chip per value, using the deck's `chips()` helper in a hidden `#| output: asis` chunk, so the room sees the real result for every value, edge cases included.
+
+### Widgets
+
+The path's lesson widgets run on slides unchanged: one implementation, shared by lessons and decks.
+
+- **Load each widget once**, in the deck's front matter (see [Deck setup](#deck-setup)).
+- **Wrap it in `.slide-widget`**, which scales it up for the room and supplies the `--bs-*` colors the widgets read from the site's theme.
+- **Add `.run-to-reveal` for a Predict It.** `slides/slide-widgets.js` (loaded in the front matter with the widgets) puts a **Run** button above the widget and hides its answers until it's clicked; changing any input hides them again. Which parts count as answers is set per widget in `slides/styles.css` under `.run-to-reveal.pending`: the if-runner's True/False mark, output and explanation; the branch tracer's results, labels and output (its code stays visible, without the highlight on the line that runs); the call binder's table and output. A widget that already reveals one step at a time, like the loop stepper, doesn't need it.
+- **A widget that needs slide-specific sizing or behavior** gets a slide stylesheet rule or a slide mode, not a fork. Its Node tests then cover the slide mode.
+- **Use plain values in a widget on a slide.** A call like `is_flagged(15, 12)` reads at a glance; `is_flagged(feb_pct, 12)` makes the room ask what `feb_pct` is. The call binder takes `data-presets="numbers"` for this.
+- **The Python playground** (`python-playground`) handles slides where basic Python is enough. Anything that needs pandas becomes a Try It in the lecture notebook. Pyodide isn't used: the download is too large and it starts too slowly on student laptops.
+
+### Interactive figures
+
+Plotly figures are built by hidden code (`#| echo: false`) when the deck renders, then frozen. Use them where hovering or stepping through shows the idea, such as the exact decline rates hiding behind a rounded 12.0. Keep to the site's palette: navy `#0f2740`, blue `#2780e3`, and orange `#e8590c` for the values the slide is about.
+
+## Speaker notes
+
+Every slide has notes (`::: {.notes}`), and `make test-slides` checks it. The title slide is the one exception, because it's built from the front matter.
+
+- **The Welcome slide's notes hold the timing plan:** a table of the sections with minutes, totalling 75, and the **first cut** to make if the class runs behind.
+- **Every other slide's notes start with the timing** (`**Timing: ~3 minutes.**`), then what to say and what to ask, then a quoted **Transition** line.
+- **Predict It notes** say when to stop and ask for votes, then give the answer.
+- **Try It notes** give the minutes on the timer and the slip to watch for.
+- **Personal stories go in as placeholders:** `[your example: a copy-paste bug you or your team shipped]`. Never invent the author's experiences. Existing anecdotes are kept word for word.
+- **The voice** is the author's: plain, a little funny, and jargon explained the first time.
 
 ## Density
 
-Measured on weeks 11–13. The counts are approximate, because callout headings inside slides are counted as slides.
+Keep slides uncluttered: the slide shows the idea, and the notes carry the explanation.
 
-| | Week 11 | Week 12 | Week 13 |
-|---|---:|---:|---:|
-| Content slides | about 55 | about 40 | about 40 |
-| Section dividers | 6 | 6 | 5 |
-| Median words on a slide (excluding code and notes) | 36 | 28 | 29 |
-| 90th percentile words | 86 | 77 | 74 |
-| Slides with speaker notes | 58% | 69% | 68% |
-
-**Rules that follow:**
-
-- **About 30 words on a typical slide, and no more than about 80.** When a slide needs more, split it or move the detail into the notes.
-- **Most slides use `{.smaller}`**: about 100 of them across the four decks. Treat it as the default for content slides.
-- **One idea per slide.** The title says what it is ("Scale Before You Cluster", "Unscaled, PC1 is just 'proline'"). A title can state the takeaway rather than the topic.
-- **Reveal content in steps** with `. . .` pauses (fragments), usually two or three per slide. The last step is often a callout that lands the point.
-
-## Code on slides
-
-- **Visible code is short.** Shown chunks (`#| echo: true`) are typically 5–12 lines, the core API call and nothing else:
-
-  ```python
-  kmeans = KMeans(n_clusters=3, n_init=10, random_state=42)
-  cluster_labels = kmeans.fit_predict(customers_scaled)
-  ```
-
-- **A callout after the code names the settings worth knowing** (`n_init`, `random_state`) in a bullet each.
-- **Use `{.scrollable}`** on the rare slide whose output is long.
-- **Charts are generated by hidden code** (`#| echo: false`, `#| fig-align: center`). Most code in these decks is hidden and builds interactive Plotly figures with sliders: an optimism gap that grows as you try more settings, K-Means step by step, PCA in 3D. Roughly 40 hidden chunks vs 30 shown across weeks 11–14.
-- **Shared setup goes in a hidden `#| include: false` chunk** right after the first slide: imports, a color pair (`ORANGE, BLUE = '#e58139', '#399de5'`, the same across weeks), and helper functions.
-- **Decks execute** (`execute: echo: true` in the front matter), so every number on a slide is real.
-
-## Interaction and pacing
-
-- **Think-pair-share, 2–3 per deck.** Two columns:
-  - **Left (70%):** the prompt and 3–5 lettered scenarios.
-  - **Right (30%):** a timer, usually 3 minutes (`::: {.timer #tps1 seconds=180 starton=slide}`, see [Deck setup](#deck-setup)).
-
-  The notes hold the answers and a debrief question.
-- **Live demos** happen in the lecture notebook, not on the slide. The notes say "Live in the notebook if the room is following along."
-- **Every content slide's notes start with `**Timing: ~N minutes.**`**, then what to say, then a `**Transition:**` line quoted as speech:
-
-  > **Transition:** "We asked for 3 clusters because we drew the data and could see three groups. With 14 features, you can't draw it. So how do you choose K?"
-
-- **The first slide's notes hold the timing plan:** a table of sections with minutes and a total. It names the first slide to cut if the class runs behind. Week 12: "Check the clock when you reach 'How Lucky Was Your Split?'… if you're behind, skip it." Plans run about 90 minutes for a 75-minute class, with named cuts.
+- **Titles fit on one line:** 34 characters at most, tag included. `make test-slides` checks it.
+- **About 15 words of prose on a slide**, plus code. A prompt or task is one sentence. A takeaway bar is one short sentence, ten words or so.
+- **One idea per slide.** When a slide needs more, split it or move the detail into the notes.
+- **Visible code is 5–12 lines**, the core idea and nothing else. Lines in a code card are 32 characters at most (checked by `make test-slides`); full-width code stays under about 70.
+- **Stack, don't split, when it's one thought.** Bullets with a related callout read better with the callout below them than beside them. Keep side-by-side for real comparisons: two code cards, before and after.
+- **Don't shrink text to make it fit.** `{.smaller}` is for card grids only. Shorten the code or split the slide instead. `{.scrollable}` is for widgets.
+- **Output is plain:** the setup chunk's `np.set_printoptions(legacy='1.25')` shows `12.0` and `True`. Don't wrap a result just to tidy it (`pd.Series(...)` around a dictionary): show what the student's own code would show.
+- **Check the fit in a browser** before calling a deck done: at 1600×900 and 1280×800, no title wraps and nothing runs past the slide or out of its box.
+- **Reveal in steps** with `. . .` where a guess should come before the answer.
 
 ## Visual conventions
 
-**Section dividers** are level-1 headings on a dark background: `# Title {background="#43464B"}`. Content slides are level 2.
-
-**Card layouts** (`styles.css`, introduced in week 8):
-
-- **`card-grid .cols-2` / `.cols-3` / `.cols-4`:** a grid of cards.
-- **`card` with a `[label]{.card-title}`:** a short title, starting with an emoji, plus 1–2 lines. These are the one place emoji are used, as icons for the card.
-- **`flow`:** cards joined by `arrow` elements for a left-to-right process.
-- **`lane-label` and `scored-on` badges:** used for "wrong way vs right way" comparisons (week 12).
-- **`big-statement`, `scenario`, `answer`, `legend`:** for single claims, scenarios, and voting slides.
-
-**Callouts:**
-
-| Callout | Use |
-|---|---|
-| `callout-tip` | Bridges, the notebook link, the lab preview |
-| `callout-warning` | "The consequence: …", the cost of getting it wrong |
-| `callout-important` | Homework |
-| `callout-note` | Settings worth knowing, side detail |
-
-**Colors:**
+The look (look D from the #70 comparison) is set in `slides/styles.css`, not deck by deck.
 
 | Use | Color |
 |---|---|
-| Headings and dark UI | `#2c3e50` |
-| Highlights | orange `#e58139`, blue `#399de5` |
-| "Wrong" | red `#b03a2e` |
-| Neutral | gray `#95a5a6` |
-| Section dividers | `#43464B` |
+| Title slide, dividers, headings | navy `#0f2740` |
+| Accent, tags, takeaway bars, timer | blue `#2780e3` |
+| Lesson label on dividers | sky `#6fb1f5` |
+| A right result chip | green `#11643a` on `#e3f4ea` |
+| A wrong result chip | red `#a1271b` on `#fde8e6` |
 
-**Title slide:** a full-bleed background image per topic (`data-background-image`, `cover`), with near-white title text when an image is present. In the Field Guide, the title slide is plain by default (decision 3).
+- **Fonts:** Source Sans 3 for text, Source Code Pro for code.
+- **Slide number:** bottom left, beside the menu button.
+- **Card grids** (`card-grid .cols-2` / `.cols-3`, each `card` with a `[label]{.card-title}`) frame Last Time and More in Your Readings. Card titles start with an emoji, the one place emoji are used.
+- **Callouts:** `callout-tip` for the notebook link and the lab preview, `callout-note` for settings worth knowing, `callout-warning` for the cost of getting something wrong.
+- **The title slide** is navy, with the stage's drawing on the right. A stage may have one background photo instead if it earns its place, after its license is checked.
 
-**Front matter settings:** `slide-number: true`, `preview-links: auto`, the `appearance` plugin, the `highlight-text` and `timer` filters, `mermaid: theme: neutral`. In the Field Guide these come from the folder's `_metadata.yml` (see [Deck setup](#deck-setup)).
+## AI on slides
 
-## Changes for the Field Guide
-
-- **Footer.** Shared decks can't say "BANA 4080 | Week 12". They say the path and stage ("Machine Learning with Python · Stage 5"). Course-specific decks keep the course and week.
-- **Title.** The course title becomes the path title. The subtitle names the stage, not the week.
-- **"Week N−1 Recap" becomes "Last Time".** The 60-second recap covers the previous stage, which is the previous week in both courses.
-- **"Thursday's Lab" stays**, linking to the stage's lab. 7025 and 4080 both run Thursday labs in weeks 2–5; 7025's project checkpoints are an open question in the migration plan.
-- **Homework goes in course notes, not the slide.** Homework differs by course, so the shared deck says "See your course page for this week's homework".
-- **`self-contained: false`.** Inside one website, decks share the reveal.js library instead of each carrying a copy (the 4080 site is about 150 MB, mostly decks).
-- **Timers are divs.** The `<script src=…>` tags pasted into each 4080 timer slide are gone. Use the `.timer` div from [Deck setup](#deck-setup), and the extension loads `timer.js` once.
-- **Week 14** (wrap-up, reflection, final project launch) has a median of 110 words per slide and long code blocks. It's a course-specific deck and doesn't follow the density rules above.
+AI appears the way it does in the lessons: at most one AI slide per section, showing the prompt, the output and the check, mirroring the lesson's AI challenge. A stage's deck may leave AI to the readings, as stage 6 does, and list it under More in Your Readings.
 
 ## Checklist for a new deck
 
-- [ ] One deck for the stage. Each lesson in the stage has its own section, in lesson order.
-- [ ] Welcome slide with today's plan. Its notes hold a timing plan with a named first cut.
-- [ ] Notebook slide links the stage's lecture notebook in Colab.
-- [ ] "Last Time" recap in a 2×2 card grid, plus a bridge.
-- [ ] About 30 words per content slide, no more than about 80. `{.smaller}` by default.
-- [ ] Visible code is 5–12 lines, followed by a callout naming the settings worth knowing.
-- [ ] 2–3 think-pair-share slides with timers, answers in the notes.
-- [ ] Every content slide's notes open with **Timing** and end with a **Transition**.
-- [ ] Key Takeaways, More in Your Readings, the lab preview, and Final Questions close the deck.
-- [ ] Terms match the lessons. No numbered chapter references ("Chapters 31-32" becomes the lesson names).
-- [ ] AI appears the way it does in the lessons: one AI slide per section at most, showing the prompt, the output, and the check, matching the lesson's AI challenge. The 4080 decks have no AI slides yet, so this rule is new (decision 1).
-
-## Decisions
-
-Recorded 2026-11-28 from the review page.
-
-1. **AI on slides.** Accepted: at most one AI slide per section, showing the prompt, the output and the check, mirroring the lesson's AI challenge.
-2. **Emoji in card titles.** Accepted: kept on slides, where they work as icons.
-3. **Title slide images.** Changed: a plain title slide is the default. A stage may have one background photo if it earns its place, after its license is checked. The old per-week photos don't carry over by default.
+- [ ] One deck for the stage. Each core lesson has its own section, in lesson order, behind a navy lesson divider that uses the lesson's exact title.
+- [ ] No week numbers or weekdays anywhere, notes included.
+- [ ] About 35 slides. Welcome with today's plan and the notebook banner; its notes hold the 75-minute timing plan with a named first cut.
+- [ ] Last Time is a 2×2 card grid with a bridge.
+- [ ] Each section has 1–2 Predict Its and one Try It with a timer, followed by its solution.
+- [ ] Each Try It names its lecture notebook cell (`Lecture notebook · Try It N`), and the notebook has a `## Try It N:` cell with the data loaded and starter code in place. No solutions in the notebook.
+- [ ] Widgets are the lesson's own, loaded once in the front matter.
+- [ ] Every slide has speaker notes: timing first, a transition last, `[your example: …]` where a story would fit.
+- [ ] Each lesson section opens with a why it matters slide, written for someone who hasn't read the lesson.
+- [ ] Putting It Together opens with The Plan (the question over a picture, answer hidden), answers Today's Question with every idea from the stage, and ends on The Answer with one caveat.
+- [ ] Slides that explain how something runs use a picture: the lesson's, improved in place if needed, or a new one in `slides/images/` drawn from the deck's real data.
+- [ ] Each Try It opens with what to write in bold, then the rule as a short list.
+- [ ] Widgets on slides use plain values, not variables from earlier slides.
+- [ ] Predict Its with a widget use `.run-to-reveal`, so answers stay hidden until Run.
+- [ ] Titles fit on one line. About 15 words of prose per slide. Visible code is 5–12 lines, card lines 32 characters at most, and nothing is shrunk to fit.
+- [ ] Try It timers wait for Start, and each solution shows the result for every test value.
+- [ ] Key Takeaways, More in Your Readings (with one or two optional extensions named), the lab preview (if there's a lab) and Final Questions (with the cheat sheet link) close the deck.
+- [ ] The stage is added to `REDESIGNED` in `tests/wrangling_stages.py`, and `make test-slides` passes after a render.

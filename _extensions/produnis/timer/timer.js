@@ -1,4 +1,8 @@
 // Credit: Mateusz Rybczonec
+//
+// Field Guide change (#70): each timer gets Pause and Reset buttons under the ring,
+// and Reset restarts a timer that has run out. Clicking the ring still pauses it.
+// With starton=interaction the first button reads Start until it's clicked.
 
 // dash array value is the circumference of the circle radius (here 45)
 const FULL_DASH_ARRAY = 2 * Math.PI * 45;
@@ -28,6 +32,10 @@ function initializeTimer(containerId, timeLimit, startOn) {
           </text>
         </g>
       </svg>
+      <div class="base-timer__controls">
+        <button type="button" data-timer-action="pause">Pause</button>
+        <button type="button" data-timer-action="reset">Reset</button>
+      </div>
     </div>
     `;
 
@@ -35,14 +43,28 @@ function initializeTimer(containerId, timeLimit, startOn) {
     toggleTimer();
   });
 
+  const container = document.getElementById(containerId);
+  const pauseButton = container.querySelector('[data-timer-action="pause"]');
+  pauseButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleTimer();
+  });
+  container.querySelector('[data-timer-action="reset"]').addEventListener("click", (event) => {
+    event.stopPropagation();
+    resetTimer();
+  });
+  let ticking = false;
+
   // Set the timer to inactive and then change to type slide
   if ( startOn === "interaction" ) {
     toggleTimer();
     startOn = "slide";
+    pauseButton.textContent = "Start";
   }
 
   // Startet den Timer für einen bestimmten Container
-  (function startTimer() {
+  function startTimer() {
+    ticking = true;
     // only advance time when focus is required and slide is in focus
     if (active && (startOn === 'presentation' || (startOn === 'slide' && !isHidden()))) {
 
@@ -59,8 +81,22 @@ function initializeTimer(containerId, timeLimit, startOn) {
     }
     if (timeLeft > 0) {
       setTimeout(startTimer, 1000);
+    } else {
+      ticking = false;
     }
-  }());
+  }
+  startTimer();
+
+  function resetTimer() {
+    timePassed = 0;
+    timeLeft = timeLimit;
+    document.getElementById(`${containerId}-label`).innerHTML = formatTime(timeLeft);
+    document.getElementById(`${containerId}-path-remaining`).classList.remove("lvl0", "lvl1");
+    setCircleDasharray();
+    if (!ticking) {
+      setTimeout(startTimer, 1000);
+    }
+  }
 
   function isHidden() {
     let timecont = document.getElementById(containerId);
@@ -75,11 +111,12 @@ function initializeTimer(containerId, timeLimit, startOn) {
 
   function toggleTimer() {
     if (active) {
-      document.getElementById(`${containerId}-circle`).style.fill = '#fcb';
+      document.getElementById(`${containerId}-circle`).style.fill = '#eef4fc';
     } else {
       document.getElementById(`${containerId}-circle`).style.fill = '';
     }
     active = !active;
+    pauseButton.textContent = active ? "Pause" : "Resume";
   }
 
   // Funktion zur Formatierung der verbleibenden Zeit

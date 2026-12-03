@@ -1,6 +1,7 @@
 // Call binder, for the Writing Your Own Functions lesson.
 //
 //   <div class="call-binder" data-call="is_flagged(feb_pct, 12)"></div>
+//   <div class="call-binder" data-call="is_flagged(15, 12)" data-presets="numbers"></div>
 //
 // Shows the lesson's function,
 //
@@ -175,8 +176,23 @@
     ["keyword first", "is_flagged(threshold=12, feb_pct)"],
   ];
 
+  // data-presets="numbers": the same calls with plain numbers and text in place of
+  // the lesson's variables, for slides where the room hasn't met them (#70).
+  const NUMBER_PRESETS = [
+    ["by position", "is_flagged(15, 12)"],
+    ["swapped", "is_flagged(12, 15)"],
+    ["by keyword", "is_flagged(threshold=12, decline_pct=15)"],
+    ["use the default", "is_flagged(9)"],
+    ["change the default", "is_flagged(9, threshold=8)"],
+    ["rate as text", "is_flagged('15')"],
+    ["one missing", "is_flagged()"],
+    ["twice", "is_flagged(15, decline_pct=12)"],
+    ["typo", "is_flagged(15, treshold=12)"],
+    ["keyword first", "is_flagged(threshold=12, 15)"],
+  ];
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { run: run, parse: parse, PRESETS: PRESETS, DATA: DATA, DEF: DEF };
+    module.exports = { run: run, parse: parse, PRESETS: PRESETS, NUMBER_PRESETS: NUMBER_PRESETS, DATA: DATA, DEF: DEF };
     return;
   }
 
@@ -202,7 +218,8 @@
     input.type = "text";
     input.spellcheck = false;
     input.setAttribute("aria-label", "A call to " + FUNC);
-    input.value = root.dataset.call || PRESETS[0][1];
+    const presetList = root.dataset.presets === "numbers" ? NUMBER_PRESETS : PRESETS;
+    input.value = root.dataset.call || presetList[0][1];
     const go = el("button", "cb-go", "Run");
     go.type = "submit";
     form.appendChild(input);
@@ -237,7 +254,7 @@
       out.textContent = r.error ? r.error : r.note ? r.note : "print() shows: " + r.output;
     }
 
-    PRESETS.forEach(function (p) {
+    presetList.forEach(function (p) {
       const b = el("button", null, p[0]);
       b.type = "button";
       b.addEventListener("click", function () { input.value = p[1]; render(); });
