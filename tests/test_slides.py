@@ -1,27 +1,44 @@
-"""Check the rendered sample deck picks up the shared slide setup in slides/.
+"""Check every rendered deck picks up the shared slide setup in slides/.
 
 Render the site first (make site), then run: make test-slides
 """
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from wrangling_stages import STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
-SAMPLE_DECK = "paths/wrangling/slides/sample"
-DECK_SOURCE = ROOT / f"{SAMPLE_DECK}.qmd"
-DECK = SITE / f"{SAMPLE_DECK}.html"
 SHARED_METADATA = ROOT / "paths/wrangling/slides/_metadata.yml"
+# Every deck source: <paths|courses>/<name>/slides/<deck>.qmd
+DECK_SOURCES = sorted(p for top in ("paths", "courses")
+                      for p in (ROOT / top).glob("*/slides/*.qmd"))
+DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 
 
-@pytest.fixture(scope="module")
-def html():
-    if not DECK.exists():
-        pytest.fail(f"{DECK.relative_to(ROOT)} not found: render the site first (make site)")
-    return DECK.read_text(encoding="utf-8")
+def test_decks_found():
+    # The six wrangling stage decks (#19), at least.
+    assert {f"paths/wrangling/slides/{slug}" for slug in STAGES.values()} <= set(DECK_IDS)
+
+
+@dataclass(frozen=True)
+class Deck:
+    source: Path    # the deck's .qmd
+    rendered: Path  # its .html in _site
+    html: str       # the rendered page
+
+
+@pytest.fixture(scope="module", params=DECK_SOURCES, ids=DECK_IDS)
+def deck(request):
+    source = request.param
+    rendered = SITE / source.relative_to(ROOT).with_suffix(".html")
+    if not rendered.exists():
+        pytest.fail(f"{rendered.relative_to(ROOT)} not found: render the site first (make site)")
+    return Deck(source, rendered, rendered.read_text(encoding="utf-8"))
 
 
 def script_srcs(html):
@@ -38,60 +55,76 @@ def stylesheet_hrefs(html):
     ]
 
 
-def resolve(ref):
+def resolve(rendered, ref):
     """The file in _site that a relative src or href from the deck points at."""
-    return (DECK.parent / urlparse(ref).path).resolve()
+    return (rendered.parent / urlparse(ref).path).resolve()
 
 
-def test_deck_is_a_revealjs_page(html):
-    assert 'class="reveal"' in html
-    assert any(src.endswith("reveal.js") for src in script_srcs(html))
+def test_deck_is_a_revealjs_page(deck):
+    assert 'class="reveal"' in deck.html
+    assert any(src.endswith("reveal.js") for src in script_srcs(deck.html))
 
 
-def test_deck_shares_one_revealjs_copy(html):
-    reveal = [src for src in script_srcs(html) if src.endswith("reveal.js")]
+def test_deck_shares_one_revealjs_copy(deck):
+    reveal = [src for src in script_srcs(deck.html) if src.endswith("reveal.js")]
     assert len(reveal) == 1
-    target = resolve(reveal[0])
+    target = resolve(deck.rendered, reveal[0])
     assert target.exists(), f"{reveal[0]} does not resolve to a file in _site"
     assert (SITE / "site_libs") in target.parents, f"reveal.js is not the shared copy: {target}"
-    assert "data:application/javascript" not in html  # self-contained decks inline their scripts
+    assert "data:application/javascript" not in deck.html  # self-contained decks inline their scripts
 
 
-def test_every_script_resolves(html):
-    missing = [src for src in script_srcs(html)
-               if not urlparse(src).scheme and not resolve(src).exists()]
+def test_every_script_resolves(deck):
+    missing = [src for src in script_srcs(deck.html)
+               if not urlparse(src).scheme and not resolve(deck.rendered, src).exists()]
     assert missing == []
 
 
-def test_appearance_plugin_loads(html):
-    appearance_js = [src for src in script_srcs(html) if src.endswith("appearance/appearance.js")]
-    assert len(appearance_js) == 1 and resolve(appearance_js[0]).exists()
-    assert any(resolve(h).name == "appearance.css" and resolve(h).exists()
-               for h in stylesheet_hrefs(html))
+def test_appearance_plugin_loads(deck):
+    appearance_js = [src for src in script_srcs(deck.html) if src.endswith("appearance/appearance.js")]
+    assert len(appearance_js) == 1 and resolve(deck.rendered, appearance_js[0]).exists()
+    assert any(resolve(deck.rendered, h).name == "appearance.css" and resolve(deck.rendered, h).exists()
+               for h in stylesheet_hrefs(deck.html))
     # Quarto registers the plugin by its name in Reveal.initialize's plugin list.
-    assert re.search(r"plugins:\s*\[[^\]]*\bAppearance\b", html)
+    assert re.search(r"plugins:\s*\[[^\]]*\bAppearance\b", deck.html)
 
 
-def test_highlight_text_filter_runs(html):
+def test_highlight_text_filter_runs(deck):
+    if "bg-colour" not in deck.source.read_text(encoding="utf-8"):
+        pytest.skip("deck highlights no text")
     # The filter turns [text]{bg-colour="..."} into a styled span.
-    assert re.search(r'<span[^>]*\sstyle="[^"]*background-color: #', html)
+    assert re.search(r'<span[^>]*\sstyle="[^"]*background-color: #', deck.html)
 
 
-def test_timer_loads_once_from_the_extension(html):
-    timer = [src for src in script_srcs(html) if src.endswith("timer.js")]
+def test_timer_loads_once_from_the_extension(deck):
+    if ".timer" not in deck.source.read_text(encoding="utf-8"):
+        pytest.skip("deck has no timer")
+    timer = [src for src in script_srcs(deck.html) if src.endswith("timer.js")]
     assert len(timer) == 1, f"expected one timer.js script, found {timer}"
-    assert resolve(timer[0]).exists()
-    assert "initializeTimer(" in html
+    assert resolve(deck.rendered, timer[0]).exists()
+    assert "initializeTimer(" in deck.html
 
 
-def test_deck_source_has_no_hand_written_timer_script():
-    assert "<script" not in DECK_SOURCE.read_text(encoding="utf-8")
-
-
-def test_deck_links_shared_styles(html):
-    targets = [resolve(href) for href in stylesheet_hrefs(html)]
+def test_deck_links_shared_styles(deck):
+    targets = [resolve(deck.rendered, href) for href in stylesheet_hrefs(deck.html)]
     assert (SITE / "slides/styles.css").resolve() in targets
     assert (SITE / "slides/styles.css").exists()
+
+
+@pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
+def test_deck_source_drops_the_old_course_setup(source):
+    # Timers are .timer divs, title slides are plain, and nothing points at the old course repos.
+    text = source.read_text(encoding="utf-8")
+    found = [s for s in ("<script", "initializeTimer", "title-slide-attributes", "uc-bana-")
+             if s in text]
+    assert found == []
+
+
+@pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
+def test_deck_images_exist(source):
+    refs = re.findall(r'\.\./\.\./\.\./slides/images/[^)"\s]+', source.read_text(encoding="utf-8"))
+    missing = [r for r in refs if not (source.parent / r).exists()]
+    assert missing == []
 
 
 def test_stylesheet_hrefs_reads_rel_before_or_after_href():

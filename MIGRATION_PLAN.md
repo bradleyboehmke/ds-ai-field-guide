@@ -171,6 +171,8 @@ Each old week's material, and where it goes:
 
   I need to split the week 1 deck: its chapters 1–3 content is shared, but its intro slides aren't.
 
+**Done for weeks 1–6 (#19, 2026-12-03).** The wrangling stage slugs are `getting-started`, `data-science-ecosystem`, `dataframes-and-importing`, `manipulating-data`, `visualization-and-eda` and `automating-work`. Each stage has a deck in `paths/wrangling/slides/`; stages 2–6 have a lecture notebook in `paths/wrangling/lectures/`, and stages 1–4 a lab in `paths/wrangling/labs/`. The stage 1 deck holds the week 1 deck's shared chapter 1–3 slides plus the Python basics slides from `week-01-lab`. Both course pages link weeks 1–6 to them. The course-specific week 1 intro decks and the week 5 project-ideation lab are still to come (#21).
+
 **Slide infrastructure:** `slides/styles.css` (290 lines in 4080; 7025's 18-line copy is older) and `slides/images/` move to `slides/` at the repo root, and the extensions in 4080's `slides/_extensions/` (appearance, highlight-text, timer) move to `_extensions/` at the repo root. All of it is shared by every deck. See [Slides](#slides).
 
 ### Assignments, projects, and data
