@@ -218,6 +218,30 @@ ames = (
 
 ---
 
+## [Reshaping data](../../paths/wrangling/reshaping-data.qmd) (extension) {.unnumbered}
+
+> **Long** data has one row per observation (a department in a month). **Wide** data spreads one column's values across the column names (one column per month).
+
+```python
+# Long to wide: one row per department, one column per month
+grid = fresh.pivot_table(index='department', columns='month',
+                         values='sales_value', aggfunc='sum')
+# The same grid: group, then move the inner group to the columns
+fresh.groupby(['department', 'month'])['sales_value'].sum().unstack()
+
+# Wide to long, for seaborn: reset the index first, or the departments are lost
+long = grid.reset_index().melt(id_vars='department', var_name='month', value_name='sales')
+
+# Stack tables with the same columns, numbering the rows fresh
+q1 = pd.concat([jan, feb, mar], ignore_index=True)
+```
+
+- **`.pivot()` needs one row per cell.** Otherwise: `Index contains duplicate entries, cannot reshape`. Use `.pivot_table()`.
+- **Always name `aggfunc`.** The default is the mean, so a grid of "sales" can quietly hold average item prices.
+- **Check the counts.** Cells = groups, cell total = data total, melted rows = grid rows × columns, stacked rows = sum of the pieces, with no new columns.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
