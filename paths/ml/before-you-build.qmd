@@ -1,6 +1,6 @@
 ---
 title: "Before You Build"
-description: "Frame a business problem for ML, pick model and business metrics, check data readiness, and spot ethical risks before building."
+description: "Turn a vague request into a question a model can answer, agree on how to measure success, and catch data leakage before building."
 tier: core
 stage: 1
 order: 2
@@ -14,10 +14,10 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can turn a vague request into a question a model can answer, with metrics that agree, and split the data the way the model will be used. You can also spot data leakage, which makes a model look great in testing and fail on its first real day, and ask the fairness and privacy questions a model affecting people needs.
+By the end you can turn a vague request into a question a model can answer, with a model metric and a business metric that agree. You can also check each column against the moment of prediction, which catches data leakage: the mistake that makes a model look great in testing and fail on its first real day.
 :::
 
-## Framing the problem
+## Framing the question
 
 Most ML projects that fail don't fail on the algorithm. They fail because nobody pinned down what the model was for. "Use AI to improve retention" can't be built. "Which current subscribers will cancel in the next 30 days, so we can send them an offer on the 1st?" can.
 
@@ -26,15 +26,6 @@ A question a model can answer has four parts: who gets scored, what's predicted,
 ![](images/before-you-build-question.svg){fig-alt="A vague request, use ML to reduce churn, becomes a question a model can answer. It names who is scored (current subscribers), what is predicted (will they cancel), the time window (the next 30 days), and the action (send a discount offer on the 1st)."}
 
 The last part matters most. A prediction nobody acts on is trivia. Knowing the decision tells you how fast the prediction has to arrive, how many customers the team can contact, and what a wrong prediction costs.
-
-Before building anything, agree on how you'll know it worked. There are two answers, and you need both:
-
-- **A model metric** says how often the predictions are right, measured on data the model hasn't seen. "85% of the customers it flags really do cancel." Later lessons cover the common ones: error measures for regression, and accuracy, precision and recall for classification.
-- **A business metric** says whether using the predictions changed anything. "Cancellations fell 15% this quarter." This is the number that justifies the project: revenue, cost, time saved, customers kept.
-
-The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are. It catches no fraud. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
-
-Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture thousands of legitimate transactions a day flagged for review, and their team has to plan for that.
 
 Every model feeds a decision, made by a person or automatically. Ask these before you build:
 
@@ -46,53 +37,26 @@ Every model feeds a decision, made by a person or automatically. Ask these befor
 
 A model that suggests movies and one that approves loans can use the same algorithm, and need very different care.
 
-## Getting the data ready
-
-The field's oldest saying is "garbage in, garbage out": a model learns from whatever you give it, mistakes included, and no algorithm can recover information the data doesn't hold. Before modeling, look for the problems the wrangling path taught you to find. Missing values, duplicate rows, impossible values like negative ages, and dates in three formats all reach the model unless you catch them.
-
-The hardest problems aren't visible in the data at all: what counts as an "active customer", or why a column is blank for every customer before 2021.
+A question also needs data that can answer it, and the data's meaning isn't always in the data. What counts as an "active customer"? Why is a column blank for every customer before 2021? No amount of modeling recovers an answer to those.
 
 ::: {.callout-tip title="Ask the people who own the data"}
-Find the team that owns each table and ask what each column means, how it's collected, and what changed over time. Ten minutes with them can save a week of modeling the wrong thing.
+Find the team that owns each table and ask what each column means, how it's collected, when it's updated, and what changed over time. Ten minutes with them can save a week of modeling the wrong thing.
 :::
 
-### Train and test
+## Two ways to measure success
 
-You can't judge a model on the data it learned from. It's like practicing for an exam with the exact questions that will be on it: your practice score says nothing about how you'd do on new ones. So before any modeling, you split the data in two:
+Before building anything, agree on how you'll know it worked. There are two answers, and you need both:
 
-- **The training set,** usually 70 to 80% of the rows, is what the model learns from.
-- **The test set,** the other 20 to 30%, is locked away until the very end. It's the model's first look at data it hasn't seen, which is what it will face in real use.
+- **A model metric** says how often the predictions are right, measured on data held back from training so the model hasn't seen it (stage 2 shows how). "85% of the customers it flags really do cancel." Later lessons cover the common ones: error measures for regression, and accuracy, precision and recall for classification.
+- **A business metric** says whether using the predictions changed anything. "Cancellations fell 15% this quarter." This is the number that justifies the project: revenue, cost, time saved, customers kept.
 
-The rule is that the test set gets used once, at the end. If you check test results, change the model, and check again, the test set has quietly become training data, and its score stops being honest. Complex projects add a third piece, a **validation set**, for comparing models along the way, which stage 5 covers.
+The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are. It catches no fraud. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
 
-Prefer video? This [short explanation of train/test splits](https://youtu.be/dSCFk168vmo?si=3fpD-5VoW2lLEi0i) shows why the split matters.
-
-### Choosing how to split
-
-The default is a **random split**: each row goes to train or test by chance. It works when rows are independent snapshots, such as one email sent to each customer in a single campaign. It goes wrong in four common cases:
-
-- **Time.** If the model will predict next month from past months, a random split lets it train on December and be tested on February. It has seen the future of the rows it's tested on. Split by time instead: train on older months, test on the newest.
-- **Groups.** If each customer has many rows, a random split puts some of a customer's rows on each side. The model can learn to recognize that customer rather than a general pattern. If it's meant for new customers, keep each customer's rows on one side.
-- **Rare outcomes.** If 2% of rows are equipment failures, a random test set might hold hardly any. A **stratified** split keeps the 2% rate on both sides.
-- **Nesting.** Students in the same classroom are more alike than students in different ones. Split by classroom, not by student, so the test has classrooms the model hasn't seen.
-
-![](images/before-you-build-split.svg){fig-alt="Two ways to split a year of monthly customer data. A random split puts February, May, July and November in the test set, so the model trains on months that come after rows it's tested on. A split by time trains on January to September and tests on October to December."}
-
-The rule behind all four: make the test look like the model's real job. If it will predict the future, test on the future. If it will score new customers, test on customers it hasn't seen.
-
-Try it with four customers over three months. Each cell is one customer's month, and its value is whether they canceled the following month. Pick a split and read the two checks underneath. Which split passes the first check? Shuffle the random split a few times: does it ever pass both?
-
-```{=html}
-<link rel="stylesheet" href="widgets/readiness-explorer.css">
-<div class="readiness-explorer" data-mode="split"></div>
-<script src="widgets/readiness-explorer.js"></script>
-```
-
-No split passes every check. The time split puts every customer on both sides, and that's fine for a churn model that will score these same customers next month. Which check matters depends on the model's job.
+Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture thousands of legitimate transactions a day flagged for review, and their team has to plan for that.
 
 ## Data leakage
 
-**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model is peeking at the answer, so it looks remarkable in testing and fails when it's used. Leakage is dangerous because nothing errors. The code runs, and the score is excellent.
+**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model is peeking at the answer, so it looks remarkable when you test it on past data and fails when it's used. Leakage is dangerous because nothing errors. The code runs, and the score is excellent.
 
 ![](images/before-you-build-leakage.svg){fig-alt="A timeline for a hospital readmission model that predicts on the day a patient is discharged. Known by then, and safe to use: the diagnosis, the length of the first stay, and past admissions. Known only later, and leaks: total days in hospital counting any readmission, and follow-up visit notes."}
 
@@ -117,35 +81,18 @@ Warning signs that something has leaked:
 Here's a loan model that decides on the day someone applies. Mark each column keep or drop, then check your picks. Before you check, ask of each one: is it known on the day of the application?
 
 ```{=html}
+<link rel="stylesheet" href="widgets/readiness-explorer.css">
 <div class="readiness-explorer" data-mode="leak"></div>
+<script src="widgets/readiness-explorer.js"></script>
 ```
 
 The leaks here would sound reasonable in a meeting. Today's credit score is a real fact about the applicant, and the income check really was done. Neither existed on the day the model had to decide.
 
 Prefer video? This [explanation of data leakage](https://www.youtube.com/watch?v=UYHCwBUjxeQ) walks through more examples.
 
-## Fairness, privacy and explanation
-
-Models make decisions about people: who gets a loan, an interview, or a second look from a fraud team. Three questions belong in the plan from the start, not after launch.
-
-**Is it fair?** A model learns whatever patterns its data holds, including unfair ones. Bias gets in four common ways:
-
-- **Historical bias:** the past decisions in the data were unfair, such as hiring records that favored one group.
-- **Representation bias:** some groups have too few rows for the model to learn them well.
-- **Measurement bias:** the thing measured is itself skewed, such as arrest counts standing in for crime.
-- **Proxies:** a column that looks neutral, like zip code, stands in for one you'd never use, like race.
-
-![](images/before-you-build-proxy.svg){fig-alt="A hiring model is never given applicants' race, but it is given their zip code. Because neighborhoods are often segregated, zip code carries much of the same information, so the model can treat groups differently without ever seeing race."}
-
-Check outcomes by group before launch, and keep a person in the loop for high-stakes decisions. Cathy O'Neil's book [Weapons of Math Destruction](https://www.amazon.com/Weapons-Math-Destruction-Increases-Inequality/dp/0553418815) documents what happens when nobody checks.
-
-**Is personal data protected?** Collect only the columns the model needs. Removing names doesn't make data anonymous: a few ordinary columns together, like birth date, zip code and gender, can point to one person. And notice when a prediction is itself sensitive: a model can infer a health condition from purchases nobody thought were medical.
-
-**Can you explain it?** Some decisions legally require a reason. A lender has to tell an applicant why they were denied. And you can't fix a bias you can't see. Some models, like linear regression and decision trees, can be read directly. Stage 4 covers tools that explain more complex models, such as which features drive predictions overall, and why one applicant got one answer.
-
-These goals sometimes pull against accuracy. A slightly less accurate model that you can explain, or that treats groups more evenly, is often the better choice: make that trade on purpose, and write down why.
-
-Prefer video? Microsoft Research's [talk on responsible AI](https://youtu.be/nnoAZ2wUta0?si=t-2gNwaF-ArjghXQ) shows how teams handle fairness and interpretability in real systems.
+::: {.callout-note title="Models that decide about people"}
+Leakage isn't the only way a model that tests well goes wrong. A model can be accurate and still treat groups unfairly, expose private details, or make decisions nobody can explain. If yours will decide about people, read the optional lesson [Responsible ML](responsible-ml.qmd) before you build.
+:::
 
 ## Putting it together
 
@@ -157,11 +104,9 @@ Prefer video? Microsoft Research's [talk on responsible AI](https://youtu.be/nno
 
 **Check the data.** TechFlow's past tickets already carry a category, so the labels exist. Ask the support team who sets the category and when. If reps fix it after reading the ticket, it's accurate; if it's chosen by the customer from a menu, it may not be.
 
-**Split it.** The model will score tomorrow's tickets, so train on older months and test on the most recent one.
-
 **Look for leakage.** The model decides the moment a ticket arrives. Resolution time, the rep it was assigned to, and the reply text don't exist yet, so they go. The subject line, the message and the customer's account details stay.
 
-**Ask who's affected.** Ticket text holds names, emails and account details, so the model should see only what it needs. And customers whose tickets it misses wait longer, so check that it catches cancellations as well for small accounts as for large ones.
+**Ask who's affected.** Customers whose tickets it misses wait longer, and they never learn why. Check that it catches cancellations as well for small accounts as for large ones.
 
 **The answer:** build a classifier that flags likely cancellation tickets the moment they arrive, judged by how many real cancellations it catches, and by the share of flagged customers who stay. The caveat for the manager: the model only routes tickets. The customers are saved by the reps who answer them, so the 30% save rate holds only if flagged tickets really do jump the queue.
 
@@ -234,14 +179,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    If 99% of transactions are legitimate, a model that never flags fraud is 99% accurate and catches nothing. The model metric has to match the business goal.
 
-3. A churn model will predict next month's cancellations. How should you split the data?
+3. One model suggests movies and another approves loans, using the same algorithm. Why does the loan model need more care?
 
-   - [x] Train on older months, test on the newest
-   - [ ] Shuffle the rows, then split 80/20
-   - [ ] Test on the oldest months, train on the rest
-   - [ ] Use all of the rows for both steps
+   - [x] Its mistakes cost far more, and land on people
+   - [ ] Its algorithm is harder to train on loan data
+   - [ ] Loan data always has many more rows to check
+   - [ ] Movie models never make any wrong predictions
 
-   The test should look like the model's real job: learn from the past, predict what comes next. A random split lets it train on the future of rows it's tested on.
+   Asking what happens when a prediction is wrong is part of framing. A bad movie pick wastes an evening; a wrongly denied loan changes someone's life.
 
 4. Which column leaks into a model that predicts loan default on the day someone applies?
 
@@ -252,14 +197,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Missed payments happen after the loan is made, so they don't exist on the day the model decides. Everything known at application time is fair to use.
 
-5. A hiring model never sees applicants' race, but uses their zip code. Why might it still be unfair?
+5. A churn model scores 99% on messy customer data, and dropping one column makes the score collapse. What should you suspect first?
 
-   - [x] Zip code can stand in for race
-   - [ ] Zip codes are too precise to use
-   - [ ] Models can't use location columns
-   - [ ] Removing race makes it fair already
+   - [x] That column leaks the answer
+   - [ ] The model is far too simple
+   - [ ] The test data was too small
+   - [ ] Churn is easy to predict well
 
-   A column that looks neutral can be a proxy for one you'd never use. Check the model's outcomes by group before it goes live.
+   A score that's too good, carried by one column, is the classic sign of leakage. Ask when that column's value becomes known.
 
 6. In the AI in practice example, what turned up the leaky columns the assistant had listed as features?
 
@@ -273,12 +218,12 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Practice
 
-These don't need code. For each project, list what could make it fail, and what the team should settle before building. Use the lesson's sections as a checklist: the question, the metrics, the data and split, leakage, and the people affected.
+These don't need code. For each project, list what could make it fail, and what the team should settle before building. Use the lesson as a checklist: the question, the decision it feeds, the two metrics, and leakage.
 
 1. **Customer lifetime value.** A streaming service wants "a model to predict how much revenue each new customer will generate over their entire relationship with us." They'll use all their data, including viewing history, payments and support contacts, want 90% accuracy to convince executives, and need it in two weeks for the next campaign. What's unclear about the question, and what's unrealistic about the plan?
-2. **Loan approval.** A bank has 10 years of loans with applicant demographics, credit scores, employment history and outcomes. It plans to approve loans instantly with a model, and notes: "We included `loan_officer_final_decision` because it correlates perfectly with approval." Name the leak, and two fairness questions the bank should answer.
-3. **Skin conditions.** A startup has 50,000 photos labeled by dermatologists: 95% healthy skin, 5% various conditions. A random 80/20 split gives 95% accuracy, and they plan to show diagnoses directly to patients in their app. Why is 95% unimpressive, and what's risky about the plan?
-4. **Content moderation.** A social platform has 1 million posts labeled by moderators and wants to catch 99% of hate speech, using posts, profiles, posting history and network connections. What does a goal of catching 99% leave out, and what privacy and fairness issues come with that data?
+2. **Loan approval.** A bank has 10 years of loans with applicant demographics, credit scores, employment history and outcomes. It plans to approve loans instantly with a model, and notes: "We included `loan_officer_final_decision` because it correlates perfectly with approval." Name the leak, and what a wrong prediction costs in each direction.
+3. **Skin conditions.** A startup has 50,000 photos labeled by dermatologists: 95% healthy skin, 5% various conditions. Their model is 95% accurate on held-back photos, and they plan to show diagnoses directly to patients in their app. Why is 95% unimpressive, and what's risky about the plan?
+4. **Content moderation.** A social platform has 1 million posts labeled by moderators and wants to catch 99% of hate speech, using posts, profiles, posting history and network connections. What does a goal of catching 99% leave out, and who pays when the model is wrong in each direction?
 
 Once you've written your own answers, try the last scenario with an assistant.
 
@@ -287,23 +232,24 @@ Give your AI assistant this plan and ask it to review it before the team builds 
 
 - [ ] It names `maintenance_scheduled_next_week` as leakage, and says why: technicians schedule maintenance when they already suspect a failure.
 - [ ] It treats the perfect validation score as a warning sign, not a success.
-- [ ] It recommends splitting by time, training on earlier months and testing on later ones.
+- [ ] It asks when each column becomes known, compared with the moment the model predicts.
 - [ ] It asks what the plant will do with a prediction, such as how much warning it needs to schedule a repair.
 
-Watch for an answer that lists general ML advice without naming the column, or that suggests a random split for sensor readings taken over time. If it misses the leak, ask it one more question: would the team know next week's maintenance schedule at the moment the model predicts?
+Watch for an answer that lists general ML advice without naming the column. If it misses the leak, ask it one more question: would the team know next week's maintenance schedule at the moment the model predicts?
 :::
 
 ## What to avoid
 
 - *"High accuracy means the model works."* A fraud model that never flags fraud can be 99% accurate. Match the model metric to the business goal.
-- *"A random split is always fair."* For anything that predicts the future, it trains the model on the future of rows it's tested on. Make the test look like the model's real job.
+- *"We'll work out how it gets used once it's built."* The decision sets the time window, how fast the prediction must arrive, and what a wrong one costs. Settle it before the first model.
 - *"If the code runs and the score is great, there's no leakage."* Leakage never errors. In the example above, the leaky columns came from a table pulled a month after the prediction date, and only the documentation showed it.
-- *"Fairness is something to check after launch."* By then the model has made its decisions about real people. Check outcomes by group before it goes live.
+- *"Fairness is something to check after launch."* By then the model has made its decisions about real people. [Responsible ML](responsible-ml.qmd) shows how to check outcomes by group before it goes live.
 
 ## Going deeper
 
+- **[Responsible ML](responsible-ml.qmd)** (optional): fairness, privacy and explanation for models that decide about people.
 - **[Correlation and Linear Regression](linear-regression.qmd)**: the next lesson, where you build your first model.
-- **[Evaluating Regression Models](regression-evaluation.qmd)**: train/test splits in code, and model metrics tied to business goals.
+- **[Evaluating Regression Models](regression-evaluation.qmd)**: holding back test data, choosing how to split it, and model metrics tied to business goals.
 - **[Evaluating Classification Models](classification-evaluation.qmd)**: why accuracy misleads on rare outcomes, and the metrics that don't.
 - **[Cross-validation](cross-validation.qmd)**: comparing models without touching the test set.
 - **[Feature Importance](feature-importance.qmd)**: tools for explaining what drives a model's predictions.

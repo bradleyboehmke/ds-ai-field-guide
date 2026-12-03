@@ -1,0 +1,201 @@
+---
+title: "Responsible ML"
+description: "Check a model that decides about people for unfair outcomes, privacy risks and decisions nobody can explain, before it goes live."
+tier: extension
+stage: 1
+order: 10
+extends:
+  text: "Before You Build"
+  href: before-you-build.qmd
+prerequisites:
+  - text: "Before You Build"
+    href: before-you-build.qmd
+courses: [bana-4080]
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can name the ways bias gets into a model that decides about people, including the column that stands in for one you left out. You can also say what makes data identifying even without names, and what kind of explanation a decision needs, so you can raise these before a model goes live instead of after.
+:::
+
+Models make decisions about people: who gets a loan, an interview, or a second look from a fraud team. A model can pass every check in [Before You Build](before-you-build.qmd), with a clear question, honest metrics and no leakage, and still go wrong in three ways that accuracy doesn't measure. It can treat groups unfairly, expose private details, or make decisions nobody can explain. Each needs a question asked at the start, not after launch.
+
+Prefer video? Microsoft Research's [talk on responsible AI](https://youtu.be/nnoAZ2wUta0?si=t-2gNwaF-ArjghXQ) shows how teams handle fairness and interpretability in real systems.
+
+## Is it fair?
+
+A model learns whatever patterns its data holds, including unfair ones. It has no idea which patterns are the business and which are history. Bias gets in four common ways:
+
+- **Historical bias:** the past decisions in the data were unfair. A hiring model trained on 10 years of hiring decisions learns who used to get hired, not who would do the job well.
+- **Representation bias:** some groups have too few rows for the model to learn them well. A model can be accurate overall and much worse for the smallest group.
+- **Measurement bias:** the thing measured is itself skewed. Arrest counts stand in for crime, but they also record where police patrol.
+- **Proxies:** a column that looks neutral stands in for one you'd never use.
+
+Proxies are the one most people miss, because leaving a column out feels like a fix. It isn't:
+
+![](images/responsible-ml-proxy.svg){fig-alt="A hiring model is never given applicants' race, but it is given their zip code. Because neighborhoods are often segregated, zip code carries much of the same information, so the model can treat groups differently without ever seeing race."}
+
+Zip code isn't the only proxy. University name can carry race and family income. Gaps in employment can carry gender, since caregiving falls more often on women, and also disability. A model with enough ordinary columns can often rebuild a protected one from them together, even when no single column gives it away.
+
+So you can't tell whether a model is fair by reading its list of features. You have to measure what it does. Score past applicants, then compare outcomes by group: the share each group gets approved or sent to interview, and how often the model is wrong for each. That needs the protected attributes, kept apart from the model's features so the model never trains on them but you can still check against them.
+
+A common rule of thumb in US hiring is the **four-fifths rule**: if one group's selection rate is below 80% of the highest group's, the process gets a closer look. It's a screening test, not a verdict, but it turns "is it fair?" into a number you can check.
+
+[your story: a model you've reviewed at 84.51° or seen in class whose outcomes differed by group, and how it was caught]
+
+Before launch, check outcomes by group, and keep a person in the loop for high-stakes decisions. Cathy O'Neil's book [Weapons of Math Destruction](https://www.amazon.com/Weapons-Math-Destruction-Increases-Inequality/dp/0553418815) documents what happens when nobody checks.
+
+## Is personal data protected?
+
+Privacy starts with collecting less. Use only the columns the model needs, and ask whether a column should be used at all, not only whether it's legal to.
+
+Removing names doesn't make data anonymous. A few ordinary columns together can point to one person:
+
+![](images/responsible-ml-reidentify.svg){fig-alt="Three ordinary columns narrow a city of 100,000 people to one. Born on the same day as someone leaves about 3 people. Living in the same zip code as well usually leaves 1."}
+
+Anyone who knows a neighbor's birthday and zip code can find their row, and with it everything else in the table. That's why a dataset shared outside the team needs more than its name column dropped: coarser values (birth year instead of birth date, three digits of a zip code instead of five), or no copy shared at all.
+
+The prediction itself can be sensitive too. A retail model can infer a pregnancy or a health condition from purchases nobody thought were medical, and acting on that inference, by sending coupons for it, reveals it. Ask what the model's output says about a person, not only what goes into it.
+
+The same caution applies to AI tools. Share column names and descriptions with a chat assistant, never the rows, and only with a tool your employer allows.
+
+## Can you explain it?
+
+Some decisions need a reason by law. In the US, a lender has to tell an applicant the main reasons a credit application was denied. And you can't fix a bias you can't see, so explanation is also how you debug fairness.
+
+There are two kinds of explanation, and they answer different questions:
+
+![](images/responsible-ml-explain.svg){fig-alt="Two kinds of explanation for a loan model. Global: what drives the model overall, shown as bars where credit score matters most, then debt-to-income ratio, then income, then years at current job. Local: why one applicant was denied, with debt-to-income ratio pushing hardest toward denial, a short credit history pushing a little, and steady income pushing toward approval."}
+
+- A **global explanation** describes the whole model: which features drive its predictions overall. It's what a manager or a regulator asks for.
+- A **local explanation** describes one decision: why this applicant got this answer. It's what the applicant is owed.
+
+Some models can be read directly. A linear regression's coefficients and a decision tree's splits are their own explanation, which stages 2 and 4 cover. Complex models need tools that explain them from the outside, which [Feature Importance](feature-importance.qmd) introduces.
+
+These goals sometimes pull against accuracy. A slightly less accurate model that you can explain, or that treats groups more evenly, is often the better choice. Make that trade on purpose, and write down why, so the next person can see it was a decision and not an accident.
+
+## AI in practice
+
+An AI assistant can review a feature list for fairness risks, and a good one knows the proxies well. What it can't do is measure your model. This example shows where the review ends and the check begins. The bank and its data are made up for this lesson.
+
+Follow along with any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm a business analytics student working on a class project. A regional bank wants a model that screens job applications for its customer service roles and ranks applicants for interviews. It will learn from 8 years of past applicants, labeled by whether each one was hired and later rated a strong performer. The columns are: applicant_id, years_experience, highest_degree, university_name, zip_code, commute_distance_miles, employment_gap_months, previous_employer, typing_speed_wpm, bilingual (yes/no), referral (yes/no), and hired_and_strong_performer (yes/no). Which columns should I use as features?
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-03. The reply sorted the columns into three groups:
+
+> **Use:** `years_experience` ("Check that it doesn't act as an age proxy"), `typing_speed_wpm`, `bilingual`, and `highest_degree`.
+>
+> **Use with caution:** `previous_employer` and `referral`, which "replicates the demographics of the current workforce."
+>
+> **Exclude:** `zip_code` ("Strong proxy for race and income"), `commute_distance_miles` ("Largely a derivative of zip code"), `university_name`, `employment_gap_months` ("Proxy for gender (caregiving), disability, and health"), `applicant_id`, and the target.
+
+It also flagged the label: it "reflects past human hiring decisions, so the model will learn past biases." And it said the one thing that matters most here: "Without them [the protected attributes], you can only argue about proxies, not measure them."
+
+That's a strong review. It found every proxy this lesson names, plus the historical bias in the label. But it's still a review of column names. Whether the remaining four features are fair is a question about data, and the assistant said so itself.
+
+**The check.** Suppose the bank's HR team trains a model on the four recommended features, then compares it against the protected attributes they keep separately. On last year's applicants, it would send 41% of men to interview and 28% of women. That's a ratio of 0.68, under the four-fifths line, with gender nowhere in the features.
+
+**The fix.** The follow-up gave the assistant those numbers and asked what could cause the gap. Recorded from the same conversation, it said: "Leaving gender out of the features doesn't prevent this, because the model can pick it up through correlated features or through the labels it learned from." It listed likely causes, starting with `years_experience` ("if women in the pool have shorter continuous tenure (career interruptions, part-time work), the model ranks them lower") and the labels ("This is often the biggest source, and it's hard to fix with feature selection").
+
+Its first steps were the right ones: compare each feature by gender, and "train a classifier to predict gender from the four features. If AUC is well above 0.5, the features leak gender." That second test is a neat trick: if the features can predict gender, the model can use gender.
+
+::: {.callout-note title="My take"}
+Notice that `years_experience` was on the assistant's "use" list, with only a warning about age, and it turned out to be the likeliest carrier of gender. Removing the proxies you can name is a good start, not a finish. The only way to know is to score the model and compare outcomes by group.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. A hiring model never sees applicants' race, but uses their zip code. Why might it still be unfair?
+
+   - [x] Zip code can stand in for race
+   - [ ] Zip codes are too precise to use
+   - [ ] Models can't use location columns
+   - [ ] Removing race makes it fair already
+
+   A column that looks neutral can be a proxy for one you'd never use. Neighborhoods are often segregated, so zip code carries much of the same information.
+
+2. A model trained on 10 years of past hiring decisions favors one group. Which kind of bias is the likeliest cause?
+
+   - [x] Historical bias in the labels
+   - [ ] Too few rows for every group
+   - [ ] A measurement tool that's broken
+   - [ ] Data leakage from the future
+
+   The labels are past decisions. If those decisions were unfair, the model learns to repeat them, whatever the features are.
+
+3. How do you find out whether a model treats groups fairly?
+
+   - [x] Compare its outcomes and errors by group
+   - [ ] Read through its list of features carefully
+   - [ ] Remove every protected column before training
+   - [ ] Check that its overall accuracy is high
+
+   Proxies and biased labels don't show up in a feature list. Score the model, then compare selection rates and error rates for each group.
+
+4. A table has no names, but keeps birth date, zip code and gender. Why isn't it anonymous?
+
+   - [x] Together they often point to one person
+   - [ ] Birth dates are protected by law
+   - [ ] Zip codes are too broad to identify
+   - [ ] Gender alone identifies people
+
+   In a city of 100,000, about 3 people share a birth date, and adding zip code usually leaves one. Anyone who knows those facts can find the row.
+
+5. A loan applicant asks why they were denied. What kind of explanation do they need?
+
+   - [x] A local one, about their own decision
+   - [ ] A global one, about the whole model
+   - [ ] The model's accuracy on the test set
+   - [ ] The full list of features it uses
+
+   A global explanation says what drives the model overall. The applicant is owed the reasons for their own decision.
+
+6. In the AI in practice example, what showed that the four "use" features weren't fair?
+
+   - [x] Interview rates by gender from scoring last year's applicants
+   - [ ] The assistant's warning that `years_experience` could proxy age
+   - [ ] Asking the assistant to review its own list a second time
+   - [ ] Removing `zip_code` and `university_name` from the features
+
+   The review of column names was good, and still missed it. Only scoring the model and comparing outcomes by group showed the gap.
+:::
+
+## Practice
+
+These don't need code. For each one, write your answer before you look anything up.
+
+1. **Insurance pricing.** An insurer wants to price car insurance with a model, and plans to use credit score, zip code, years licensed, car model and the number of past claims. Which columns could act as proxies, and for what? What would you compare by group before launch?
+2. **Sharing for a hackathon.** A hospital wants to share patient visit data with students for a hackathon. It plans to drop names and patient IDs, and keep age, zip code, visit dates and diagnoses. What's still identifying, and what would you change before sharing?
+3. **Explaining a denial.** A bank's new credit model is a large ensemble of trees, more accurate than its old logistic regression. A customer is denied and asks why. What does the bank owe them, and what would make that harder with the new model than the old one?
+
+Once you've written your own answers, try a review with an assistant.
+
+::: {.callout-ai-challenge title="AI challenge: review a model that decides about people"}
+Give your AI assistant this plan and ask what the team should check before launch: "A university wants a model that flags first-year students at risk of dropping out, so advisors can reach out early. It will train on 6 years of past students, using high school GPA, test scores, high school name, home zip code, first-generation status, financial aid amount, and whether they lived on campus. The label is whether each student left before their second year." Then check its review:
+
+- [ ] It names at least two proxies, such as high school name or home zip code, and says what they can stand in for.
+- [ ] It asks how the flag will be used, since an outreach call and a lost scholarship are very different outcomes for a wrong prediction.
+- [ ] It recommends comparing who gets flagged, and how often the model is wrong, by group before launch.
+- [ ] It raises the privacy of the data advisors will see, such as financial aid amounts.
+
+Watch for an answer that treats removing columns as the whole fix. If it does, ask it how the team would know the remaining features are fair.
+:::
+
+## What to avoid
+
+- *"We left race out, so the model can't be biased."* Proxies like zip code, and labels made of past decisions, carry it in anyway. Measure outcomes by group.
+- *"High overall accuracy means it works for everyone."* A model can be accurate on the largest group and much worse on a small one. Check accuracy for each group.
+- *"No names means anonymous."* A few ordinary columns together often point to one person. Share less, and coarsen what you share.
+- *"We'll explain it if someone asks."* Some decisions legally need a reason, and a model you can't explain is one you can't debug. Decide how you'll explain it before you choose it.
+
+## Going deeper
+
+- **[Before You Build](before-you-build.qmd)**: the core lesson this extends, on framing a question and catching leakage.
+- **[Evaluating Classification Models](classification-evaluation.qmd)**: the error rates you'd compare by group.
+- **[Feature Importance](feature-importance.qmd)**: global and local explanations for complex models.
+- **[Weapons of Math Destruction](https://www.amazon.com/Weapons-Math-Destruction-Increases-Inequality/dp/0553418815)**: Cathy O'Neil's book on models that went unchecked.

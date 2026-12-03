@@ -175,7 +175,8 @@ local function course_weeks()
         local h = str(href)
         local m = read_front_matter(pandoc.path.normalize(pandoc.path.join({ docdir, h }))) or {}
         local nb = m.notebook and (' ' .. link(str(m.notebook), "Colab", "fg-sub")) or ""
-        table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. nb .. '</li>')
+        local opt = str(m.tier) == "extension" and ' <span class="fg-sub">optional</span>' or ""
+        table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. opt .. nb .. '</li>')
       end
       table.insert(out, '</ul></section>')
       -- Tuesday lecture (only once the week has slides or a notebook)
