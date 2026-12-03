@@ -397,7 +397,7 @@ Proposed only. Nothing will be done until you approve it.
 - **Why per stage:** today's decks are per week, and each covers one module's 2–3 chapters in about 75–90 minutes. With stages = modules, "one deck per stage" is the current practice unchanged. A deck per lesson would be 2–3 times as many decks and would break the Tuesday flow (see [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md)).
 - **Where:**
   - decks: `paths/<path>/slides/<stage-slug>.qmd`, each with its lecture notebook in `paths/<path>/lectures/`
-  - shared CSS, extensions, and images: `slides/` at the root
+  - shared CSS and images: `slides/` at the root; extensions: `_extensions/` at the root, where Quarto finds them from any deck folder
   - course-specific decks (week 1 intros, 4080 week 14): `courses/<course>/slides/`
 - **How:** rendered by the website project itself, so there's no separate `render-slides.sh` step. Each deck sets `format: revealjs` in its front matter.
 - **Linked from:** the course page's `lecture:` slot (already built) and a "Slides" link on each stage row of the path index (Phase 3).
