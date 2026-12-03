@@ -171,7 +171,7 @@ Each old week's material, and where it goes:
 
   I need to split the week 1 deck: its chapters 1–3 content is shared, but its intro slides aren't.
 
-**Slide infrastructure:** `slides/_extensions/` (appearance, highlight-text, timer), `slides/styles.css` (290 lines in 4080; 7025's 18-line copy is older), and `slides/images/` (38 MB) all move to `slides/` at the repo root, shared by every deck. See [Slides](#slides).
+**Slide infrastructure:** `slides/styles.css` (290 lines in 4080; 7025's 18-line copy is older) and `slides/images/` move to `slides/` at the repo root, and the extensions in 4080's `slides/_extensions/` (appearance, highlight-text, timer) move to `_extensions/` at the repo root. All of it is shared by every deck. See [Slides](#slides).
 
 ### Assignments, projects, and data
 

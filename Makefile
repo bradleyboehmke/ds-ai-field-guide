@@ -45,7 +45,7 @@ test-widgets:
 
 # Check the sample deck picks up the shared slide setup in slides/. Render the site first.
 test-slides:
-	uv run --project paths/wrangling --group test pytest tests/test_slides.py
+	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py
 
 # Re-record what real Python prints for the Python playground's test cases,
 # and what pandas gives for the DataFrame and subsetting explorers.

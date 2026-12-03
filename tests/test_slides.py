@@ -11,8 +11,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
-DECK_SOURCE = ROOT / "paths/wrangling/slides/sample.qmd"
-DECK = SITE / "paths/wrangling/slides/sample.html"
+SAMPLE_DECK = "paths/wrangling/slides/sample"
+DECK_SOURCE = ROOT / f"{SAMPLE_DECK}.qmd"
+DECK = SITE / f"{SAMPLE_DECK}.html"
+SHARED_METADATA = ROOT / "paths/wrangling/slides/_metadata.yml"
 
 
 @pytest.fixture(scope="module")
@@ -27,10 +29,12 @@ def script_srcs(html):
 
 
 def stylesheet_hrefs(html):
+    """hrefs of <link rel="stylesheet"> tags, whichever order the attributes come in."""
+    links = re.findall(r"<link\b[^>]*>", html)
     return [
-        m.group(2)
-        for m in re.finditer(r'<link([^>]*)\shref="([^"]+)"', html)
-        if 'rel="stylesheet"' in m.group(1) or 'rel="stylesheet"' in m.group(0)
+        re.search(r'\shref="([^"]+)"', link).group(1)
+        for link in links
+        if re.search(r'\srel="stylesheet"', link) and re.search(r'\shref="', link)
     ]
 
 
@@ -60,8 +64,12 @@ def test_every_script_resolves(html):
 
 
 def test_appearance_plugin_loads(html):
-    assert any(src.endswith("appearance.js") for src in script_srcs(html))
-    assert "RevealAppearance" in html or "Appearance" in html
+    appearance_js = [src for src in script_srcs(html) if src.endswith("appearance/appearance.js")]
+    assert len(appearance_js) == 1 and resolve(appearance_js[0]).exists()
+    assert any(resolve(h).name == "appearance.css" and resolve(h).exists()
+               for h in stylesheet_hrefs(html))
+    # Quarto registers the plugin by its name in Reveal.initialize's plugin list.
+    assert re.search(r"plugins:\s*\[[^\]]*\bAppearance\b", html)
 
 
 def test_highlight_text_filter_runs(html):
@@ -84,3 +92,32 @@ def test_deck_links_shared_styles(html):
     targets = [resolve(href) for href in stylesheet_hrefs(html)]
     assert (SITE / "slides/styles.css").resolve() in targets
     assert (SITE / "slides/styles.css").exists()
+
+
+def test_stylesheet_hrefs_reads_rel_before_or_after_href():
+    page = ('<link rel="stylesheet" href="a.css">'
+            '<link href="b.css" rel="stylesheet">'
+            '<link href="c.png" rel="icon">')
+    assert stylesheet_hrefs(page) == ["a.css", "b.css"]
+
+
+def deck_metadata_files():
+    return sorted(p for top in ("paths", "courses")
+                  for p in (ROOT / top).glob("**/slides/_metadata.yml"))
+
+
+def test_every_slides_folder_shares_one_metadata_file():
+    files = deck_metadata_files()
+    assert SHARED_METADATA in files
+    expected = SHARED_METADATA.read_bytes()
+    differ = [str(p.relative_to(ROOT)) for p in files if p.read_bytes() != expected]
+    assert differ == [], f"copy {SHARED_METADATA.relative_to(ROOT)} over these: {differ}"
+
+
+def test_every_slides_folder_can_reach_the_shared_styles():
+    # _metadata.yml points css at ../../../slides/styles.css, so each copy must sit
+    # three folders below the repo root: <paths|courses>/<name>/slides/.
+    assert "../../../slides/styles.css" in SHARED_METADATA.read_text(encoding="utf-8")
+    wrong = [str(p.relative_to(ROOT)) for p in deck_metadata_files()
+             if not (p.parent / "../../../slides/styles.css").resolve().exists()]
+    assert wrong == []

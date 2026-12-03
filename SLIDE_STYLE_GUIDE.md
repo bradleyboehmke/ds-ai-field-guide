@@ -10,7 +10,7 @@ How the Tuesday lecture decks are built, drawn from the latest BANA 4080 decks, 
 - **Course-specific decks**, such as a course intro or wrap-up, go in `courses/<course>/slides/`.
 - **Shared assets** live in `slides/` at the repo root:
   - `styles.css`
-  - `images/`
+  - `images/`, for pictures used inside slides. The old per-week title photos stayed behind (decision 3).
 - **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root. Quarto only looks for extensions in a deck's own folder and the folders above it, so the root is the one place every deck finds them.
 
 The reasoning is in [MIGRATION_PLAN.md § Slides](MIGRATION_PLAN.md#slides).
@@ -39,7 +39,7 @@ Add `execute: echo: true` if the deck runs code. `paths/wrangling/slides/sample.
 :::
 ```
 
-Each timer needs its own id. `starton` is `slide` (start when the slide shows) or `interaction` (start on a click). Don't paste `<script src="_extensions/produnis/timer/timer.js">` or an `initializeTimer(...)` script into a slide, as the 4080 decks did: the path breaks once the deck moves, and the filter already does both.
+Each timer needs its own id. `starton` is `slide` (start when the slide shows) or `interaction` (start on a click). Decks never hand-write timer script tags. Don't paste `<script src="_extensions/produnis/timer/timer.js">` or an `initializeTimer(...)` script into a slide, as the 4080 decks did: the path breaks once the deck moves, and the filter already does both.
 
 ## How a deck maps onto its reading
 
@@ -108,7 +108,7 @@ Measured on weeks 11–13. The counts are approximate, because callout headings 
 
 - **Think-pair-share, 2–3 per deck.** Two columns:
   - **Left (70%):** the prompt and 3–5 lettered scenarios.
-  - **Right (30%):** a timer, usually 3 minutes (`initializeTimer("id", 180, "slide")`).
+  - **Right (30%):** a timer, usually 3 minutes (`::: {.timer #tps1 seconds=180 starton=slide}`, see [Deck setup](#deck-setup)).
 
   The notes hold the answers and a debrief question.
 - **Live demos** happen in the lecture notebook, not on the slide. The notes say "Live in the notebook if the room is following along."

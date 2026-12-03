@@ -71,6 +71,7 @@ make site             # render the whole site from the stored results
 make notebook LESSON=paths/wrangling/python-basics.qmd   # rebuild a companion notebook
 make test-notebooks   # run every companion notebook top to bottom
 make test-widgets     # test the widgets' logic (Node's built-in test runner)
+make test-slides      # check the rendered sample deck picks up the shared slide setup
 ```
 
 **Rendering a single lesson** while `quarto preview` is running: add `--execute-daemon-restart`, so the lesson runs in a fresh Python session. Otherwise it reuses the preview's session, and the stored output picks up its numbering (a traceback shows `In[172]` instead of `In[4]`). Delete any file a lesson writes, like `movie_snacks.py`, before rendering, or the stored output says "Overwriting" instead of "Writing".
