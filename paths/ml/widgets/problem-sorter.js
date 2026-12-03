@@ -3,6 +3,7 @@
 // Markup:
 //   <div class="problem-sorter" data-mode="supervised"></div>   regression or classification
 //   <div class="problem-sorter" data-mode="all"></div>          adds clustering and "no model needed"
+//   <div class="problem-sorter" data-mode="steps"></div>        the all-mode requests, sorted one question at a time
 //
 // The learner reads one business request at a time and picks the kind of problem
 // it is. The widget then marks the phrase that gives it away (what the request
@@ -103,6 +104,33 @@
     return { choice: choice, correct: choice === s.answer, answer: s.answer, learning: learningType(s.answer), why: s.why };
   }
 
+
+  // The steps mode: the lesson's two questions, then number or category.
+  const STEPS = {
+    inData: { q: "Is the answer already in your data?", choices: [["yes", "Yes, summarize it"], ["no", "No"]] },
+    recorded: { q: "Was the right answer recorded for past examples?", choices: [["yes", "Yes"], ["no", "No, find groups"]] },
+    shape: { q: "Is the answer a number or a category?", choices: [["number", "A number"], ["category", "A category"]] }
+  };
+
+  // The steps that lead to each kind of problem, as [step, choice] pairs.
+  function pathFor(answer) {
+    if (answer === "summary") return [["inData", "yes"]];
+    if (answer === "clustering") return [["inData", "no"], ["recorded", "no"]];
+    if (answer === "regression") return [["inData", "no"], ["recorded", "yes"], ["shape", "number"]];
+    if (answer === "classification") return [["inData", "no"], ["recorded", "yes"], ["shape", "category"]];
+    throw new Error("Unknown answer: " + answer);
+  }
+
+  function checkStep(id, index, choice) {
+    const s = SCENARIOS[id];
+    if (!s) throw new Error("Unknown scenario: " + id);
+    const path = pathFor(s.answer);
+    if (index < 0 || index >= path.length) throw new Error("No step " + index + " for " + id);
+    const step = path[index][0];
+    return { step: step, correct: choice === path[index][1], expected: path[index][1],
+      done: index === path.length - 1, answer: s.answer, why: s.why };
+  }
+
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -110,7 +138,97 @@
     return e;
   }
 
+
+  function buildSteps(root) {
+    const ids = MODES.all.ids;
+    let index = 0;
+    const state = {};   // per scenario: { taken: [[step, choice, correct]], finished }
+
+    const head = el("div", "ps-head");
+    const counter = el("span", "ps-counter");
+    const scoreBox = el("span", "ps-score");
+    head.append(counter, scoreBox);
+    const scenario = el("p", "ps-scenario");
+    const trail = el("ol", "ps-trail");
+    const verdict = el("div", "ps-verdict");
+    verdict.setAttribute("aria-live", "polite");
+    const nav = el("div", "ps-nav");
+    const prev = el("button", null, "Previous");
+    const next = el("button", null, "Next request");
+    prev.type = next.type = "button";
+    nav.append(prev, next);
+    root.append(head, scenario, trail, verdict, nav);
+
+    function render() {
+      const id = ids[index];
+      const s = SCENARIOS[id];
+      const st = state[id] || (state[id] = { taken: [], finished: false });
+      counter.textContent = "Request " + (index + 1) + " of " + ids.length;
+      const finished = ids.filter((k) => state[k] && state[k].finished);
+      const clean = finished.filter((k) => state[k].taken.every((t) => t[2]));
+      scoreBox.textContent = clean.length + " sorted without a slip, of " + finished.length + " finished";
+
+      scenario.replaceChildren();
+      s.text.forEach(function (p) {
+        if (p[1] === "clue" && st.finished) scenario.append(el("mark", "ps-clue", p[0]));
+        else scenario.append(document.createTextNode(p[0]));
+      });
+
+      trail.replaceChildren();
+      const path = pathFor(s.answer);
+      const steps = st.finished ? st.taken.length : st.taken.length + 1;
+      for (let i = 0; i < steps; i++) {
+        const stepName = path[i][0];
+        const li = el("li", "ps-step");
+        li.append(el("span", "ps-q", STEPS[stepName].q));
+        const row = el("span", "ps-choices");
+        STEPS[stepName].choices.forEach(function (c) {
+          const b = el("button", "ps-choice", c[1]);
+          b.type = "button";
+          const taken = st.taken[i];
+          if (taken) {
+            b.disabled = true;
+            if (c[0] === path[i][1]) b.classList.add("ps-right");
+            else if (c[0] === taken[1]) b.classList.add("ps-wrong");
+          }
+          b.addEventListener("click", function () {
+            const r = checkStep(id, i, c[0]);
+            st.taken.push([stepName, c[0], r.correct]);
+            if (r.done) st.finished = true;
+            render();
+          });
+          row.append(b);
+        });
+        li.append(row);
+        trail.append(li);
+      }
+
+      verdict.replaceChildren();
+      verdict.className = "ps-verdict";
+      const last = st.taken[st.taken.length - 1];
+      if (st.finished) {
+        const slips = st.taken.filter((t) => !t[2]).length;
+        verdict.classList.add(slips ? "bad" : "ok");
+        verdict.append(el("strong", null, (slips ? "✗ It ends at " : "✓ Sorted: ") +
+          CHOICE_LABELS[s.answer].toLowerCase() + " (" + LEARNING_LABELS[learningType(s.answer)] + "). "));
+        verdict.append(document.createTextNode(s.why));
+      } else if (last && !last[2]) {
+        verdict.classList.add("bad");
+        verdict.append(el("strong", null, "✗ Not quite. "), document.createTextNode("The marked answer is the one that fits this request. Carry on with the next question."));
+      } else {
+        verdict.append(el("span", "ps-hint", "Answer each question in turn. Look for what the request asks for, and whether anyone recorded it."));
+      }
+      prev.disabled = index === 0;
+      next.disabled = index === ids.length - 1;
+    }
+
+    prev.addEventListener("click", function () { index -= 1; render(); });
+    next.addEventListener("click", function () { index += 1; render(); });
+    render();
+  }
+
   function build(root) {
+    if (root.dataset.mode === "steps") { buildSteps(root); return; }
     const modeName = MODES[root.dataset.mode] ? root.dataset.mode : "all";
     const mode = MODES[modeName];
     let index = 0;
@@ -182,7 +300,8 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { MODES: MODES, SCENARIOS: SCENARIOS, grade: grade, learningType: learningType };
+    module.exports = { MODES: MODES, SCENARIOS: SCENARIOS, grade: grade, learningType: learningType,
+      STEPS: STEPS, pathFor: pathFor, checkStep: checkStep };
   }
   if (typeof document !== "undefined") {
     const start = function () { document.querySelectorAll(".problem-sorter").forEach(build); };
