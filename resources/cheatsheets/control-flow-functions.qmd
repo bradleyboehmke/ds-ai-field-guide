@@ -3,298 +3,282 @@ title: "Control Flow and Functions Cheat Sheet"
 subtitle: "Key concepts, definitions, and code from the Automating repeated work stage"
 ---
 
-A quick-reference summary of the essential ideas from the [Automating repeated work](../../paths/wrangling/index.qmd#stage-6) stage. Click any section heading to jump to the full coverage in its lesson.
+A quick-reference summary of the essential ideas from the [Automating repeated work](../../paths/wrangling/index.qmd#stage-6) stage. Click any section heading to jump to the full coverage in its lesson. The examples use the [monthly transactions](../datasets.qmd#monthly-transactions) files.
 
----
-
-## [`if` / `elif` / `else`](../../paths/wrangling/control-statements.qmd) {.unnumbered}
-
-> **Conditional statements** let Python choose which code to run based on whether a condition is `True` or `False`.
-
-```python
-x = 22.50
-
-if x < 10:
-    print('low')
-elif x < 20:
-    print('medium-low')
-elif x < 30:
-    print('medium')
-else:
-    print('preferred')
-```
-
-- Conditions are checked **top to bottom**; only the first `True` branch runs.
-- Any non-zero number or non-empty object is **truthy**; `0`, `0.0`, `[]`, `""`, and `None` are **falsy**.
-- Combine conditions with `and` / `or`; Python stops evaluating as soon as the result is known.
-
-::: {.callout-warning}
-Using multiple `if` statements instead of `elif` means every condition is checked independently. Use `elif` when branches are mutually exclusive.
+::: {.callout-tip title="The stage rule: things, not rows"}
+`if` statements, loops and functions are for things you have a handful of, such as files, months and settings. For the rows inside a DataFrame, use column tools.
 :::
 
 ---
 
-## [Dictionary Switch Pattern](../../paths/wrangling/more-control-flow.qmd) {.unnumbered}
+## [`if`, `elif` and `else`](../../paths/wrangling/control-statements.qmd#several-outcomes-elif-and-else) {.unnumbered}
 
-> Python 3.10 added `match` for branching on exact values (see the lesson). For a plain value-to-value mapping, a **dictionary** lookup is often shorter.
-
-```python
-# value lookup
-prices = {'spam': 1.25, 'ham': 1.99, 'eggs': 0.99}
-choice = 'ham'
-prices.get(choice, 'Bad choice')   # returns 1.99; default if key missing
-
-# function dispatch
-actions = {
-    'upper': str.upper,
-    'lower': str.lower,
-    'title': str.title,
-}
-actions.get('upper', str)('hello')  # 'HELLO'
-```
-
-Dictionary lookup is faster than a long `if/elif` chain and easier to update.
-
----
-
-## [Vectorized Conditionals in Pandas](../../paths/wrangling/control-statements.qmd) {.unnumbered}
-
-> Apply conditional logic across every row of a DataFrame without a Python loop.
-
-| Approach | Best for | Speed |
-|----------|----------|-------|
-| `np.where(cond, val_true, val_false)` | Two outcomes | Fast |
-| `np.select(conds, choices, default=...)` | Three or more outcomes; first `True` wins | Fast |
+> A **conditional statement** runs a block of code only when its test is `True`.
 
 ```python
 import numpy as np
+import pandas as pd
 
-# two outcomes: np.where
-df['tier'] = np.where(df['sales_value'] > 10, 'high', 'low')
+decline_pct = 12.3
 
-# three or more: np.select, strictest test first
-conditions = [df['sales_value'] > 10, df['sales_value'] > 5]
-df['tier'] = np.select(conditions, ['high', 'medium'], default='low')
+if decline_pct > 12:
+    status = 'alert'
+elif decline_pct > 11.5:
+    status = 'watch'
+else:
+    status = 'ok'
+
+print(status)   # alert
 ```
 
-`df.apply(func, axis=1)` runs a Python function once per row. It's the slow path: keep it for logic no mask can express.
+- **The first `True` test wins.** Python skips every test after it, so put the strictest test first.
+- **`and` and `or` combine tests**, as in `if sales_value == 0 and quantity == 0:`.
 
 ---
 
-## [`for` Loops](../../paths/wrangling/iteration-statements.qmd) {.unnumbered}
+## [Labeling every row](../../paths/wrangling/control-statements.qmd#applying-a-rule-to-every-row) {.unnumbered}
 
-> A `for` loop iterates over every element in a **sequence** (list, dict, DataFrame, range, …).
+> `if` needs one `True` or `False`. A comparison on a column gives one per row, so `if` raises an error. This is the stage rule at work.
 
 ```python
-# iterate over a range
-squared = {}
-for n in range(5):
-    squared[n] = n ** 2          # {0:0, 1:1, 2:4, 3:9, 4:16}
+transactions = pd.read_csv('data/transactions.csv')
 
-# iterate over a list
-for file in file_list:
-    monthly_data[file] = pd.read_csv(file)
+# two labels: np.where(mask, value if True, value if False)
+transactions['is_large'] = np.where(transactions['sales_value'] > 10, 'large', 'not large')
 
-# iterate over dict keys
-for key in my_dict:
-    print(key, my_dict[key])
+# three or more: np.select(masks, labels, default), first True wins
+conditions = [transactions['sales_value'] > 10, transactions['sales_value'] > 5]
+transactions['size'] = np.select(conditions, ['large', 'medium'], default='small')
 ```
 
-Use `enumerate()` to get both index and value: `for i, val in enumerate(items):`
+`.apply(your_function)` calls your function once per row: [the slow path](../../paths/wrangling/functions.qmd#running-a-function-on-every-row). Keep it for rules column tools can't say.
 
 ---
 
-## [`break` and `continue`](../../paths/wrangling/more-control-flow.qmd) {.unnumbered}
+## [Writing a function](../../paths/wrangling/functions.qmd#why-write-a-function) {.unnumbered}
+
+> A **function** packages steps under a name, so you write them once.
+
+```python
+def decline_rate(path):
+    data = pd.read_csv(path)
+    return 100 * (data['Transaction_Status'] == 'Declined').mean()
+
+round(decline_rate('data/monthly_data/Month-10.csv'), 2)   # 11.98
+```
+
+The parts: `def`, a name, **parameters** in parentheses, a colon, then an indented **body**. Variables made in the body, like `data`, don't exist outside it.
+
+---
+
+## [`return` versus `print`](../../paths/wrangling/functions.qmd#getting-the-answer-back-with-return) {.unnumbered}
+
+> `return` hands the answer back to the code that called the function. `print()` only shows it on screen.
+
+```python
+def month_label(decline_pct):
+    if decline_pct > 12:
+        return 'alert'
+    elif decline_pct > 11.5:
+        return 'watch'
+    return 'ok'
+
+feb_pct = decline_rate('data/monthly_data/Month-02.csv')
+month_label(feb_pct)   # alert
+```
+
+A function with `print()` and no `return` gives back `None`, which breaks the next line that uses the answer.
+
+---
+
+## [Arguments and parameters](../../paths/wrangling/functions.qmd#arguments-and-parameters) {.unnumbered}
+
+```python
+def is_flagged(decline_pct, threshold=12):
+    return decline_pct > threshold
+
+is_flagged(feb_pct)                              # True
+is_flagged(12, feb_pct)                          # False
+is_flagged(decline_pct=feb_pct, threshold=11.5)  # True
+```
+
+- **Positional arguments** match by order. Swap them and the call still runs, with the wrong answer.
+- **Keyword arguments** match by name, in any order. Use them past the first argument.
+- **A default** (`threshold=12`) is used when the call leaves it out.
+
+---
+
+## [`for` loops](../../paths/wrangling/iteration-statements.qmd#for-loop) {.unnumbered}
+
+> A **`for` loop** runs its indented body once per item. Each run is a **pass**.
+
+```python
+monthly_rows = [54535, 44380, 53259]
+
+total = 0                       # 1. create the result before the loop
+for row_count in monthly_rows:
+    total = total + row_count   # 2. update it on each pass
+print(total)                    # 152174
+```
+
+- **`range(1, 12)`** gives 1 to 11. Like a slice, it stops before the second number.
+- **A dictionary gives its keys.** Loop over `.items()` to get each key and value: `for key, value in result.items():`.
+
+---
+
+## [Collecting results into a DataFrame](../../paths/wrangling/iteration-statements.qmd#collecting-results) {.unnumbered}
+
+> Append one dictionary per pass to a list, then make the DataFrame once, after the loop.
+
+```python
+def check_month(path, threshold=12):
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+folder = 'data/monthly_data/'
+file_names = ['Month-01.csv', 'Month-02.csv', 'Month-03.csv', 'Month-04.csv',
+              'Month-05.csv', 'Month-06.csv', 'Month-07.csv', 'Month-08.csv',
+              'Month-09.csv', 'Month-10.csv', 'Month-11.csv']
+
+results = []
+for file_name in file_names:
+    results.append(check_month(folder + file_name))
+
+monthly_summary = pd.DataFrame(results)
+monthly_summary['transactions'].sum()   # 698159
+```
+
+::: {.callout-warning title="The rounding trap"}
+February and October both show `decline_pct` 12.0. February is 12.008 and October 11.981, so only February is flagged. Compare the unrounded number, and round only for display.
+:::
+
+---
+
+## [Reading comprehensions](../../paths/wrangling/iteration-statements.qmd#list-comprehensions) {.unnumbered}
+
+> A **list comprehension** is the "start empty, loop, append" pattern in one line.
+
+```python
+flagged_months = [result['month'] for result in results if result['flagged']]
+print(flagged_months)   # ['Feb', 'Mar', 'Nov']
+```
+
+Read it as "value, for each item, if test". If one puzzles you, rewrite it as a loop: `for`, then the `if`, then append the value.
+
+---
+
+## [Type hints, docstrings and `raise`](../../paths/wrangling/reusable-functions.qmd#notes-for-the-next-person) (extension) {.unnumbered}
+
+> **Type hints** and a **docstring** tell callers how to use a function, but Python checks neither. `raise` stops bad input.
+
+```python
+def check_month(path: str, threshold: float = 12) -> dict:
+    """Check one month of card transactions for a high decline rate."""
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+check_month(folder + 'Month-01.csv', threshold=0.12)   # ValueError: ... Got 0.12.
+```
+
+Raise `TypeError` for the wrong type, `ValueError` for a value that makes no sense.
+
+---
+
+## [`try` and `except` in a loop](../../paths/wrangling/reusable-functions.qmd#keeping-a-loop-going) (extension) {.unnumbered}
+
+```python
+results = []
+skipped = []
+for file_name in file_names + ['Month-6.csv']:   # one typo'd name
+    try:
+        results.append(check_month(folder + file_name))
+    except FileNotFoundError:
+        skipped.append(file_name)
+
+print(len(results), skipped)   # 11 ['Month-6.csv']
+```
+
+Name the error you expect. A bare `except:` also hides bugs in your own code. Report what you skipped.
+
+---
+
+## [`break`, `continue` and `while`](../../paths/wrangling/more-control-flow.qmd#skipping-and-stopping-a-loop) (extension) {.unnumbered}
 
 | Statement | Effect |
 |-----------|--------|
-| `break` | Exit the loop immediately |
-| `continue` | Skip the rest of this iteration; move to the next |
+| `continue` | Ends this pass and moves to the next item |
+| `break` | Ends the whole loop |
+| `while test:` | Repeats while `test` is `True` |
 
 ```python
-for year in range(2018, 2024):
-    if year == 2020:
-        continue          # skip 2020, keep going
-    print(year)
+target = 300000
+total = 0
+month_index = 0
+while total < target and month_index < len(file_names):   # cap: run out of files
+    total = total + len(pd.read_csv(folder + file_names[month_index]))
+    month_index = month_index + 1                          # moves toward False
 
-for year in range(2018, 2024):
-    if year == 2020:
-        break             # stop at 2020
-    print(year)
+print(month_index)   # 6
 ```
+
+For a [`while` loop](../../paths/wrangling/more-control-flow.qmd#repeating-until-a-target), name the line that moves it toward `False`, and the cap in case it never gets there.
 
 ---
 
-## [List & Dict Comprehensions](../../paths/wrangling/iteration-statements.qmd) {.unnumbered}
-
-> **Comprehensions** condense a build-and-append loop into a single readable line.
+## [Dictionary lookups, `match` and `.map()`](../../paths/wrangling/more-control-flow.qmd#looking-values-up-with-a-dictionary) (extension) {.unnumbered}
 
 ```python
-# list comprehension — all squares
-squares = [n ** 2 for n in range(10)]
+actions = {'alert': 'call the fraud team', 'watch': 'recheck next month', 'ok': 'no action'}
 
-# with filter — squares of odd numbers only
-odd_squares = [n ** 2 for n in range(10) if n % 2 != 0]
+actions['Alert']                         # KeyError: 'Alert'
+actions.get('Alert', 'check the label')  # check the label
 
-# conditional expression — discount or keep original price
-prices = [p * 0.8 if p > 100 else p for p in price_list]
+label = 'watch'
+match label:                     # Python 3.10+; case _ catches the rest
+    case 'alert':
+        action = 'call the fraud team'
+    case _:
+        action = 'no action'
 
-# dict comprehension
-sq_dict = {n: n ** 2 for n in range(10)}
+monthly_summary['label'] = np.select(
+    [monthly_summary['flagged'], monthly_summary['decline_pct'] > 11.5],
+    ['alert', 'watch'], default='ok')
+monthly_summary['action'] = monthly_summary['label'].map(actions)
+monthly_summary['action'].isna().sum()   # 0
 ```
 
-::: {.callout-tip}
-Read a comprehension as: **[expression for item in sequence if condition]**.
-The `if` at the end *filters*; a ternary `… if … else …` before `for` *transforms without dropping rows*.
-:::
-
----
-
-## [`while` Loops](../../paths/wrangling/more-control-flow.qmd) {.unnumbered}
-
-> Use a `while` loop when you don't know the number of iterations in advance — only a stopping **condition**.
-
-```python
-attempts = 0
-found = False
-
-while not found:
-    result = try_something()
-    found = result is not None
-    attempts += 1
-
-print(f'Found after {attempts} attempts')
-```
-
-::: {.callout-warning}
-Always ensure the condition can eventually become `False`, or add a safety counter — otherwise the loop runs forever.
-:::
-
----
-
-## [Defining Functions](../../paths/wrangling/functions.qmd) {.unnumbered}
-
-> Wrap repeated logic in a **function** when you've copied the same block more than twice.
-
-```python
-def store_sales(data, store, week):
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    return data['sales_value'][filt].sum()
-
-store_sales(df, store=309, week=48)
-```
-
-Four steps: `def` + name → parameters → body → `return`.
-Without `return`, the function returns `None`.
-
----
-
-## [Parameters & Arguments](../../paths/wrangling/functions.qmd) {.unnumbered}
-
-| Pattern | Syntax | Purpose |
-|---------|--------|---------|
-| Positional | `f(df, 309, 48)` | Order-dependent; error-prone |
-| Keyword | `f(data=df, store=309, week=48)` | Explicit; order-free |
-| Default | `def f(x, n=2):` | Optional param with a fallback value |
-| `*args` | `def f(*args):` | Variable positional args → tuple |
-| `**kwargs` | `def f(**kwargs):` | Variable keyword args → dict |
-
-::: {.callout-warning}
-Default arguments must come **after** required parameters. `def f(n=2, x)` raises a `SyntaxError`.
-:::
-
----
-
-## [Type Hints & Docstrings](../../paths/wrangling/reusable-functions.qmd) {.unnumbered}
-
-> **Type hints** signal expected input/output types; **docstrings** explain intent, parameters, and return values.
-
-```python
-def store_sales(data: pd.DataFrame, store: int, week: int) -> float:
-    """
-    Compute total store sales for a given store and week.
-
-    Parameters
-    ----------
-    data : pd.DataFrame
-        Transactions DataFrame with columns store_id, week, sales_value.
-    store : int
-        Store identifier.
-    week : int
-        Week of year.
-
-    Returns
-    -------
-    float
-        Sum of sales_value for the matching rows.
-
-    Examples
-    --------
-    >>> store_sales(df, store=309, week=48)
-    395.6
-    """
-    filt = (data['store_id'] == store) & (data['week'] == week)
-    return data['sales_value'][filt].sum()
-```
-
----
-
-## [Error Handling](../../paths/wrangling/reusable-functions.qmd) {.unnumbered}
-
-> Three tools for robust functions:
-
-```python
-# raise — signal a specific error
-if not isinstance(store, int):
-    raise TypeError('`store` must be an integer')
-
-# assert — internal sanity check (use for bugs, not user errors)
-assert 0 <= discount <= 1, 'Discount must be between 0 and 1'
-
-# try / except — handle expected failures gracefully
-try:
-    result = store_sales(df, store=35, week=48)
-except ValueError as e:
-    print(f'Invalid input: {e}')
-    result = 0.0
-finally:
-    print('Cleanup runs regardless of error')
-```
-
-Use `raise` / `TypeError` / `ValueError` for user-facing validation; `assert` for internal invariants.
-
----
-
-## [Lambda Functions](../../paths/wrangling/method-chaining.qmd) {.unnumbered}
-
-> A **lambda** is a short, anonymous function for simple one-off transformations — most useful inside `apply()`, `map()`, or `groupby()`.
-
-```python
-# equivalent definitions
-def square(x): return x ** 2
-square = lambda x: x ** 2
-
-# common pandas patterns
-df['tier'] = df['sales_value'].apply(lambda x: 'high' if x > 10 else 'low')
-
-df.groupby('basket_id').apply(
-    lambda g: (g['sales_value'] / g['quantity']).mean()
-)
-```
-
-::: {.callout-tip}
-Lambda bodies are limited to a **single expression** — no statements, no multi-line logic. For anything more complex, write a named function.
-:::
+A key missing from `.map()` gives a silent `NaN`. A [dictionary comprehension](../../paths/wrangling/more-control-flow.qmd#dictionary-comprehensions) builds a dictionary in one line: `{result['month']: result['transactions'] for result in results}`.
 
 ---
 
 ## Common Pitfalls {.unnumbered}
 
-| Mistake | Why it happens | Fix |
-|---------|---------------|-----|
-| `elif` conditions in wrong order | More general condition checked before specific one; e.g., `>= 5000` before `>= 10000` | Put the **most restrictive** condition first |
-| Modifying a list while iterating over it | Loop index goes out of sync as the list shrinks | Iterate over a **copy**: `for item in items[:]` |
-| Forgetting `else price` in a list comprehension filter | `[price * 0.8 for price in prices if price > 100]` silently drops cheap items | Use ternary form: `[price * 0.8 if price > 100 else price for price in prices]` |
-| Infinite `while` loop | Condition never becomes `False` | Add a counter or break condition as a safety exit |
-| Default argument before required parameter | `def f(n=2, x)` is a `SyntaxError` | Required params always come **before** defaults |
-| Using `df.apply(func)` on a large DataFrame for a simple condition | Row-wise Python loop is much slower than vectorized ops | Use `np.where()` or pandas boolean indexing for two-outcome conditions |
+| Mistake | What happens | Fix |
+|---------|--------------|-----|
+| Least strict test first in an `elif` chain | \$12.50 gets labeled medium | Strictest test first |
+| Trusting labels because the code runs | 772 rows of \$0 got labeled small | Check boundary and extreme rows |
+| `if` on a column | An error: one answer per row | `np.where()` or `np.select()` |
+| `print()` instead of `return` | The function gives back `None` | `return` any answer you'll use |
+| Swapped positional arguments | `is_flagged(12, feb_pct)` runs and unflags February | Use keywords past the first argument |
+| `.apply()` for every row rule | One Python call per row: the slow path | Column tools first |
+| `total = 0` inside the loop | Every pass resets it: 53,259 instead of 152,174 | Create the result before the loop |
+| Comparing rounded numbers | February and October both show 12.0 | Compare unrounded; round for display |
+| Trusting type hints (extension) | `threshold=0.12` flags every month | Check the value; `raise` |
+| A bare `except:` (extension) | Your own bugs look like bad files | Catch the named error; report skips |
+| Uncapped `while` (extension) | Runs off the list, or forever | Add a second way out |
+| Unchecked `.map()` (extension) | Missing keys become silent `NaN` | `.isna().sum()` after every `.map()` |
