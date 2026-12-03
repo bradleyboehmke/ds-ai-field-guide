@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "Good catch. Those 91 rows from January 1, 2018 were being added into the January 2017 column. Filter by year before building the month column:\n\n```python\ndf = (\n    transactions\n    .merge(products[['product_id', 'department']], on='product_id', how='inner')\n    .query('department in @depts')\n    .loc[lambda d: d['transaction_timestamp'].dt.year == 2017]\n    .assign(month=lambda d: d['transaction_timestamp'].dt.month)\n)\n```\n\nThe rest (`pivot_table`, month names) stays the same.\n\n**How to check it worked:**\n\n```python\n# 1. Date range is now entirely within 2017\nprint(df['transaction_timestamp'].agg(['min', 'max']))\n\n# 2. Exactly the 91 rows were dropped\nbefore = (\n    transactions\n    .merge(products[['product_id', 'department']], on='product_id')\n    .query('department in @depts')\n)\nprint(len(before) - len(df))   # expect 91\n\n# 3. The grid total dropped by exactly those rows' sales\nleaked = before.loc[before['transaction_timestamp'].dt.year != 2017, 'sales_value'].sum()\nprint(round(before['sales_value'].sum() - df['sales_value'].sum(), 2), round(leaked, 2))  # should match\n\n# 4. Grid total equals the filtered data's total\nprint(round(sales_grid.to_numpy().sum(), 2), round(df['sales_value'].sum(), 2))\n```\n\nCheck 1 should show a max on or before 2017-12-31 23:59:59. Checks 2 and 3 confirm that only the 2018 rows were removed. Check 4 confirms that nothing else was lost in the pivot. The January column should also drop slightly compared to your first run.\n\nA more general alternative is `dt.to_period('M')` as the column key, which would show 2018-01 as its own column rather than hiding it. That's useful as a diagnostic, but since your manager wants 2017 only, filtering is the right fix."
+}

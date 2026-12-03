@@ -243,6 +243,34 @@ pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same.
 
 ---
 
+## [Reading and writing messier files](../../paths/wrangling/messier-files.qmd) (extension) {.unnumbered}
+
+> Look at the file before you read it. Each problem in an export has a `read_csv()` option, and **Parquet** keeps column types that a CSV forgets.
+
+```python
+sales = pd.read_csv(
+    'data/ames_sales_export.csv',
+    skiprows=2,                  # two title lines above the header (or header=2)
+    sep=';',                     # semicolons between values
+    na_values='-',               # adds '-' to the missing codes; N/A is one already
+    usecols=['PID', 'Sale Month', 'Neighborhood', 'SalePrice', 'Garage Yr Blt'],
+    dtype={'PID': str},          # keep the leading zeros
+    parse_dates=['Sale Month'],  # '2010-05' becomes 2010-05-01
+)
+sales.shape                      # (2930, 5); a plain read gave (2932, 1)
+
+sales.to_csv('sales_clean.csv', index=False)   # without index=False: 'Unnamed: 0'
+pd.read_csv('sales_clean.csv')['PID'].iloc[0]  # 526301100: the zero is gone again
+
+sales.to_parquet('sales_clean.parquet', index=False)
+pd.read_parquet('sales_clean.parquet').equals(sales)  # True: types kept
+```
+
+- **`nrows=5` for a quick look** at a big file, and `encoding='cp1252'` when UTF-8 raises a `UnicodeDecodeError`.
+- **Parquet needs pyarrow**, which Colab has. It won't open in Excel, so send people a CSV and say which columns are text.
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -256,3 +284,5 @@ pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same.
 | `and` / `or` between masks | They need one `True` or `False` | `&` and `|`, with parentheses |
 | `.loc[0:5]` for five rows | `.loc` includes the end | `.iloc[0:5]` |
 | Too few rows after a filter | Typos match nothing; `NaN` fails every comparison | Check the count and `.unique()` |
+| One wide column, or a title as the header (extension) | The file has semicolons or lines above the header | `sep=';'`, `skiprows=` |
+| IDs and dates change after a CSV round trip (extension) | A CSV stores no types | `dtype=` again, or Parquet |

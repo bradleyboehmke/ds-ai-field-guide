@@ -1,0 +1,20 @@
+I'm learning Python and pandas in Google Colab, and I'm new to pytest. My team uses this function to check each month of card transactions. Each file has a Transaction_Status column that is 'Approved' or 'Declined', and a Month column like 'Jan'. The threshold is a percent, so 12 means 12%.
+
+```python
+import pandas as pd
+
+def check_month(path, threshold=12):
+    if threshold < 1 or threshold > 100:
+        raise ValueError('threshold is a percent from 1 to 100, such as 12. '
+                         'Got ' + repr(threshold) + '.')
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'transactions': len(data),
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+```
+
+I saved it to monthly_checks.py with %%writefile. Our files are data/monthly_data/Month-01.csv to data/monthly_data/Month-11.csv. Can you write a pytest file that tests check_month so nobody can break it without us noticing?

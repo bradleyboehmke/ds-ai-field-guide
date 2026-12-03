@@ -1,0 +1,594 @@
+---
+title: "Reshaping Data: Wide and Long"
+description: "Turn a long table into a grid people can read across with pivot_table() and .unstack(), melt a grid back to long for plotting, and stack tables with pd.concat()."
+tier: extension
+stage: 4
+order: 10
+extends:
+  text: "Summarizing Data"
+  href: aggregating-data.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/reshaping-data.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can turn a long table of totals into a grid with one row per group and one column per month, turn a grid back into a long table for plotting, and stack tables that share their columns into one. You'll also know how to check that a reshape kept every value, and why a pivot that runs can still put the wrong numbers in its cells.
+:::
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Render-only setup, left out of the notebook: show just the last line of each
+# error, so the stored output doesn't carry this machine's file paths.
+%xmode Minimal
+```
+
+## Wide and long
+
+A category manager looks after four fresh-food departments at a grocery chain, and wants sales by department by month. [Summarizing Data](aggregating-data.qmd#grouping-by-two-columns) would give them one row per department and month. Here are two departments and three months of it, typed in from the real totals:
+
+```{python}
+#| label: small-long
+import pandas as pd
+
+small = pd.DataFrame({
+    'department': ['PRODUCE', 'PRODUCE', 'PRODUCE', 'MEAT', 'MEAT', 'MEAT'],
+    'month': [1, 2, 3, 1, 2, 3],
+    'sales': [26639, 23452, 26344, 25136, 23746, 24947],
+})
+small
+```
+
+This is **long** data: one row per observation, here a department in a month, with a column saying what each value is. It's what `.groupby()` gives back, and what seaborn wants.
+
+A person would rather read the same six numbers as a grid, one row per department and one column per month. That's **wide** data: the months have moved out of a column and into the column names.
+
+![](images/reshaping-data-wide-long.svg){fig-alt="The same six sales totals two ways. Long: six rows with department, month and sales columns, PRODUCE for months 1 to 3, then MEAT for months 1 to 3. Wide: two rows, PRODUCE and MEAT, with one column per month, 1, 2 and 3. An arrow from long to wide is labeled pivot_table(); an arrow back is labeled melt(). Caption: same values, different shape; 6 rows of long data fill 2 rows by 3 columns of wide."}
+
+Neither shape is wrong. The work is moving between them without losing a value.
+
+## Long to wide with `pivot_table()`
+
+`.pivot()` builds the grid. You name the column whose values become the row labels (`index`), the one whose values become the column names (`columns`), and the one that fills the cells (`values`):
+
+```{python}
+#| label: small-pivot
+small.pivot(index='department', columns='month', values='sales')
+```
+
+Now the real data. It's [Complete Journey](../../resources/datasets.qmd#complete-journey) from 84.51°: a year of grocery purchases, one row per product bought, loaded with the `completejourney_py` package.
+
+::: {.notebook-only}
+Colab doesn't come with the `completejourney_py` package. This cell installs it if it's missing; it takes a few seconds.
+
+```python
+try:
+    import completejourney_py
+except ImportError:
+    %pip install completejourney_py
+```
+:::
+
+The department is in the products table, so join it on as in [Relational Data](joining-data.qmd), keep the four departments, and add a month column. The data runs about four hours past midnight into 2018, so keep 2017 only. AI in practice shows why that line matters.
+
+```{python}
+#| label: load
+from completejourney_py import get_data
+
+cj_data = get_data()
+transactions = cj_data['transactions']
+products = cj_data['products']
+
+fresh = (
+    transactions
+    .merge(products[['product_id', 'department']], on='product_id')
+    .loc[lambda d: d['department'].isin(['PRODUCE', 'MEAT', 'DELI', 'PASTRY'])]
+    .loc[lambda d: d['transaction_timestamp'].dt.year == 2017]
+    .assign(month=lambda d: d['transaction_timestamp'].dt.month)
+)
+fresh.shape
+```
+
+`.dt.year` and `.dt.month` pull the year and the month number out of a date. Try `.pivot()` on these rows:
+
+```{python}
+#| label: pivot-error
+#| error: true
+fresh.pivot(index='department', columns='month', values='sales_value')
+```
+
+Read the last line: `Index contains duplicate entries, cannot reshape`. PRODUCE in month 1 isn't one row here. It's one row per item bought:
+
+```{python}
+#| label: pivot-count
+len(fresh[(fresh['department'] == 'PRODUCE') & (fresh['month'] == 1)])
+```
+
+`.pivot()` only moves values, and it won't guess which of 11,883 goes in the cell.
+
+`.pivot_table()` takes one more argument, `aggfunc`, the summary to run on the rows that share a cell:
+
+```{python}
+#| label: pivot-table
+grid = fresh.pivot_table(index='department', columns='month',
+                         values='sales_value', aggfunc='sum').round(2)
+grid
+```
+
+Four departments by twelve months. `.round(2)` keeps the cents tidy.
+
+![](images/reshaping-data-pivot.svg){fig-alt="Why .pivot() fails on the full data and .pivot_table() works. The first rows of fresh for PRODUCE in month 1 have sales_value 1.27, 0.97, 0.19 and 1.38, and there are 11,883 such rows, all aimed at the same cell of the grid. .pivot() stops with ValueError: Index contains duplicate entries, cannot reshape. .pivot_table(aggfunc='sum') adds all 11,883 and puts 26639.25 in the cell. Caption: pivot moves one value into each cell; pivot_table summarizes the rows that share a cell."}
+
+Leave out `aggfunc` and you still get a grid, with no warning. The default is `'mean'`, so every cell is the average price of one item:
+
+```{python}
+#| label: pivot-mean
+fresh.pivot_table(index='department', columns='month', values='sales_value').round(2)
+```
+
+PRODUCE in January shows 2.24 dollars. Say what you want in the cells every time.
+
+### `.unstack()` is the same move
+
+You can also group first, then move the inner group to the columns. `.unstack()` does that last part. It's how [Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together) builds its day-by-hour grid:
+
+```{python}
+#| label: unstack
+by_group = fresh.groupby(['department', 'month'])['sales_value'].sum().round(2)
+by_group.unstack().equals(grid)
+```
+
+`True`: the same grid. `by_group` has one row per department and month, so plain `.pivot()` would work on it too, after `.reset_index()`.
+
+::: {.notebook-only}
+**Your turn:** make a grid of the *number of items* bought in each department and month, with `aggfunc='size'`. Which department sold the most items in December?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+fresh.pivot_table(index='department', columns='month', values='sales_value', aggfunc='size')
+# PRODUCE has the most items every month
+```
+:::
+:::
+
+## Wide to long with `melt()`
+
+seaborn draws one line per department if each row is one point: a department, a month and a sales total. That's long data, so the grid has to go back. `.melt()` does it:
+
+```{python}
+#| label: melt
+long = grid.reset_index().melt(id_vars='department', var_name='month', value_name='sales')
+long.head()
+```
+
+- **`id_vars`** are the columns to keep as they are, repeated on each new row.
+- **`var_name`** names the new column that holds the old column names, here the months.
+- **`value_name`** names the column that holds the cell values.
+
+![](images/reshaping-data-melt.svg){fig-alt="How melt() unpivots a grid. The PRODUCE row of the wide grid, with 26639.25 under month 1 and 23452.45 under month 2, becomes two long rows. department is the id_vars column, so PRODUCE is copied to both. The old column names 1 and 2 go into a new column named by var_name, month. The cell values go into a column named by value_name, sales. Caption: each cell of the grid becomes one row."}
+
+`.reset_index()` matters here. `.melt()` ignores the index, and in `grid` the departments *are* the index. Leave it out and they're gone:
+
+```{python}
+#| label: melt-no-reset
+grid.melt(var_name='month', value_name='sales').head(3)
+```
+
+Still 48 rows, but whose sales are they? No error says.
+
+::: {.notebook-only}
+**Your turn:** melt `grid` again, but name the value column `revenue`. How many rows does the result have, and why that many?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+grid.reset_index().melt(id_vars='department', var_name='month', value_name='revenue').shape
+# (48, 3): 4 departments times 12 months, one row per cell
+```
+:::
+:::
+
+## Stacking with `pd.concat()`
+
+Sometimes the data arrives in pieces with the same columns: one file per month. The repo's [monthly_data folder](https://github.com/bradleyboehmke/ds-ai-field-guide/tree/main/data/monthly_data) holds 11 of them, one row per card transaction. `pd.concat()` takes a list of tables and puts them end to end:
+
+```{python}
+#| label: concat
+jan = pd.read_csv('data/monthly_data/Month-01.csv')
+feb = pd.read_csv('data/monthly_data/Month-02.csv')
+mar = pd.read_csv('data/monthly_data/Month-03.csv')
+
+q1 = pd.concat([jan, feb, mar], ignore_index=True)
+print('Rows in each:', len(jan), len(feb), len(mar))
+print('Stacked:', q1.shape)
+```
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/monthly_data/Month-01.csv'`. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab without uploading anything.
+:::
+
+54,535 + 44,380 + 53,259 = 152,174, so every row made it. `ignore_index=True` numbers the stacked rows 0 to 152,173. Without it, each table keeps its own row labels, so there are three rows labeled 0, and `q1.loc[0]` would give back all three.
+
+`.merge()` puts tables side by side, matching rows on a key, so it adds columns. `pd.concat()` puts them one under another, matching columns by name, so it adds rows:
+
+![](images/reshaping-data-concat.svg){fig-alt="Stacking compared with joining. Left, pd.concat([jan, feb]): jan's rows and feb's rows, with the same columns Account_ID, Response and Month, are placed one under the other, so the result has more rows and the same columns. Right, .merge(on='product_id'): transactions and products are placed side by side, rows matched on product_id, so the result has the same rows and more columns."}
+
+::: {.notebook-only}
+**Your turn:** stack `jan` and `feb` without `ignore_index=True`. How many rows are labeled 0?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+no_reset = pd.concat([jan, feb])
+print(len(no_reset.loc[[0]]))     # 2: one from each file
+print(no_reset.index.is_unique)   # False
+```
+:::
+:::
+
+## Checking a reshape
+
+Like a join, a reshape almost never complains. Each has a count that should come out exact:
+
+- **Pivot:** the grid's cells should equal the number of groups, and the cells should add up to the column you summarized.
+- **Melt:** the long rows should equal the grid's rows times its value columns.
+- **Concat:** the stacked rows should equal the sum of the pieces, with no new columns.
+
+```{python}
+#| label: check-pivot
+print('Groups:', fresh.groupby(['department', 'month']).ngroups, ' Cells:', grid.size)
+print('Grid total:', round(grid.to_numpy().sum(), 2))
+print('Data total:', round(fresh['sales_value'].sum(), 2))
+print('Long rows:', len(long))
+```
+
+`grid.size` counts the cells, and `.to_numpy().sum()` adds every cell at once. 48 groups, 48 cells, 48 long rows, and $848,600.08 both ways.
+
+The last rule catches a quiet one. `pd.concat()` lines columns up by name, so if one file spells a column differently, you get an extra column with blanks, not an error:
+
+```{python}
+#| label: check-concat
+feb_renamed = feb.rename(columns={'Month': 'month'})
+mixed = pd.concat([jan, feb_renamed], ignore_index=True)
+print(mixed.shape)
+print(mixed[['Month', 'month']].isna().sum())
+```
+
+11 columns, not 10. January's rows are blank in `month`, and February's are blank in `Month`.
+
+## Putting it together
+
+**The category manager asks: which of my departments peak in summer, and which at the holidays?** They're planning staff and stock, and want numbers and a picture for their team. Start from the raw tables, build the grid, then find each department's best month. `.idxmax(axis=1)` gives the column label of each row's largest value:
+
+```{python}
+#| label: pit-grid
+grid = (
+    transactions
+    .merge(products[['product_id', 'department']], on='product_id')
+    .loc[lambda d: d['department'].isin(['PRODUCE', 'MEAT', 'DELI', 'PASTRY'])]
+    .loc[lambda d: d['transaction_timestamp'].dt.year == 2017]
+    .assign(month=lambda d: d['transaction_timestamp'].dt.month)
+    .pivot_table(index='department', columns='month', values='sales_value', aggfunc='sum')
+    .round(2)
+)
+print('Grid:', grid.shape)
+grid.idxmax(axis=1)
+```
+
+Then melt it and plot it. [Advanced Data Visualization](advanced-data-viz.qmd) covers seaborn; here, `hue='department'` draws one line per department:
+
+```{python}
+#| label: pit-plot
+import seaborn as sns
+
+long = grid.reset_index().melt(id_vars='department', var_name='month', value_name='sales')
+print('Long rows:', len(long))
+sns.lineplot(data=long, x='month', y='sales', hue='department', marker='o');
+```
+
+So the answer: PRODUCE and DELI peak in July, at $31,434.49 and $14,458.79, while MEAT peaks in December, at $28,422.20, and PASTRY in November, at $6,410.76. DELI's December, $14,201.75, is close behind its July, so it gets both.
+
+The caveat: every line dips in February, and that's mostly the calendar. February has 28 days and January 31:
+
+```{python}
+#| label: pit-per-day
+print('MEAT per day, Jan:', round(grid.loc['MEAT', 1] / 31, 2))
+print('MEAT per day, Feb:', round(grid.loc['MEAT', 2] / 28, 2))
+```
+
+Per day, February meat sales beat January's. A monthly total compares months of different lengths.
+
+## AI in practice
+
+Let's ask an AI assistant for the department grid from the raw tables, and check it. Complete Journey is public data, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning pandas. I'm working with the Complete Journey grocery data, loaded like this:
+>
+> ```python
+> import pandas as pd
+> from completejourney_py import get_data
+>
+> cj_data = get_data()
+> transactions = cj_data['transactions']
+> products = cj_data['products']
+> ```
+>
+> transactions has one row per product bought, with columns including product_id, sales_value and transaction_timestamp (a datetime). products has one row per product, with product_id and department. It's a year of grocery transactions from 2017. My manager wants total sales for the PRODUCE, MEAT, DELI and PASTRY departments as a grid: one row per department, one column per month. Write the code.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03:
+
+```python
+depts = ['PRODUCE', 'MEAT', 'DELI', 'PASTRY']
+
+df = (
+    transactions
+    .merge(products[['product_id', 'department']], on='product_id', how='inner')
+    .query('department in @depts')
+    .assign(month=lambda d: d['transaction_timestamp'].dt.month)
+)
+
+sales_grid = df.pivot_table(
+    index='department',
+    columns='month',
+    values='sales_value',
+    aggfunc='sum',
+    fill_value=0,
+).round(2)
+
+# Optional: readable month names (Jan, Feb, ...) instead of 1-12
+sales_grid.columns = pd.to_datetime(sales_grid.columns, format='%m').strftime('%b')
+
+print(sales_grid)
+```
+
+It explained `fill_value=0` (a 0 instead of `NaN` for an empty month), noted that `.groupby()` with `.unstack()` gives the same grid, and warned that `MEAT` doesn't include `MEAT-PCKGD`. It also said "`dt.month` is safe here: the data covers a single year (2017)".
+
+::: {.callout-note title="What's `@depts` in a query?"}
+`.query()` filters with the condition written as text, as in [Method Chaining](method-chaining.qmd). `@` in front of a name means "the Python variable called this", so `'department in @depts'` keeps the rows whose department is in the list. It does what `.isin(depts)` does.
+:::
+
+**The check.** Run it from the top:
+
+```{python}
+#| label: ai-check-run
+depts = ['PRODUCE', 'MEAT', 'DELI', 'PASTRY']
+
+df = (
+    transactions
+    .merge(products[['product_id', 'department']], on='product_id', how='inner')
+    .query('department in @depts')
+    .assign(month=lambda d: d['transaction_timestamp'].dt.month)
+)
+
+sales_grid = df.pivot_table(
+    index='department',
+    columns='month',
+    values='sales_value',
+    aggfunc='sum',
+    fill_value=0,
+).round(2)
+
+sales_grid.columns = pd.to_datetime(sales_grid.columns, format='%m').strftime('%b')
+
+sales_grid
+```
+
+Four rows, twelve columns, and February to December match this lesson's grid. January doesn't: PRODUCE shows $26,728.29, against $26,639.25 above. The reply rested on "a single year", and that came from the prompt, not the data. Check the dates:
+
+```{python}
+#| label: ai-check-dates
+print(df['transaction_timestamp'].agg(['min', 'max']))
+
+from_2018 = df[df['transaction_timestamp'].dt.year == 2018]
+print('Rows from 2018:', len(from_2018))
+print('Their sales:', round(from_2018['sales_value'].sum(), 2))
+```
+
+The last purchase is at 3:34 a.m. on 1 January 2018. `.dt.month` keeps only the month, so those purchases landed in January 2017's column. It's 91 rows and $294.81, small enough to miss and enough to make every January number wrong.
+
+**The fix.** The follow-up tells the assistant what the dates show:
+
+> I ran it and got a 4 by 12 grid. Then I checked the dates with df['transaction_timestamp'].agg(['min', 'max']) and the last one is 2018-01-01 03:34:45. There are 91 rows from early on January 1, 2018 in these four departments, and dt.month put them in the Jan column with January 2017. How should I change the code so the grid only has 2017, and how do I check it worked?
+
+The reply, recorded from the same conversation, added a filter for 2017 before the month column, and four checks: the date range, 91 rows dropped, the total down by exactly their sales, and the grid adding up to the data, this lesson's pivot check. It also mentioned `dt.to_period('M')`, which would have shown 2018-01 as a thirteenth column instead of hiding it in January.
+
+```{python}
+#| label: ai-fix
+df = (
+    transactions
+    .merge(products[['product_id', 'department']], on='product_id', how='inner')
+    .query('department in @depts')
+    .loc[lambda d: d['transaction_timestamp'].dt.year == 2017]
+    .assign(month=lambda d: d['transaction_timestamp'].dt.month)
+)
+print('Last purchase:', df['transaction_timestamp'].max())
+print('Rows:', len(df))
+```
+
+254,579 rows, the same as `fresh`, so the fixed grid is the one in this lesson.
+
+::: {.callout-note title="My take"}
+An assistant can only be as right as what you tell it about the data, and I've told it plenty of things that turned out not to be true. Before a pivot by month, I look at the first and last dates.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What makes a table "long"?
+
+   - [x] One row per observation, with a column naming what each value is
+   - [ ] One row per group, with one column per month or category
+   - [ ] More rows than columns, whatever is in them
+   - [ ] Rows sorted from the largest value to the smallest
+
+   Wide data spreads the months across the column names instead.
+
+2. `fresh.pivot(index='department', columns='month', values='sales_value')` raises `Index contains duplicate entries`. Why?
+
+   - [x] Many rows share each department and month
+   - [ ] `month` holds numbers, not text
+   - [ ] `.pivot()` needs `aggfunc` to run at all
+   - [ ] The department names have extra spaces
+
+   `.pivot()` moves one value into each cell. Use `.pivot_table()` and say how to summarize them.
+
+3. You call `.pivot_table()` without `aggfunc`. What's in each cell?
+
+   - [x] The mean of the rows in that cell
+   - [ ] The sum of the rows in that cell
+   - [ ] The first row's value in that cell
+   - [ ] An error, since aggfunc is required
+
+   The default is `'mean'`, so the grid holds average item prices. Name `aggfunc` every time.
+
+4. `grid` has the departments as its index. What does `grid.melt(var_name='month', value_name='sales')` lose?
+
+   - [x] Which department each row belongs to
+   - [ ] The month names
+   - [ ] Every row after the first department
+   - [ ] Nothing: it's the same as with `.reset_index()`
+
+   `.melt()` ignores the index. `.reset_index()` first, and name the column in `id_vars`.
+
+5. You stack three files of 100 rows each with `pd.concat()`, and get 300 rows and 11 columns, though each file has 10. What happened?
+
+   - [x] One file spells a column name differently
+   - [ ] `ignore_index=True` added a column
+   - [ ] One file has a duplicated row
+   - [ ] `pd.concat()` matched the rows on a key
+
+   `pd.concat()` lines columns up by name. A different spelling becomes its own column, blank for the other files' rows.
+
+6. In AI in practice, why was January's PRODUCE total too high?
+
+   - [x] Purchases from 1 January 2018 were counted in it
+   - [ ] `fill_value=0` added zeros to the total
+   - [ ] `.query()` kept `MEAT-PCKGD` as well
+   - [ ] `aggfunc='sum'` double-counted some items
+
+   `.dt.month` keeps only the month. The prompt said 2017 only, and the assistant believed it.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. Colab can't see this repo's `data/` folder, so read the files by their GitHub address, starting with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`. The first three use the [Ames Housing data](../../resources/datasets.qmd#ames-housing), `ames_raw.csv`.
+
+1. **Pivot.** Import pandas, read `ames_raw.csv`, and keep the sales in `NAmes`, `CollgCr` and `NridgHt` (the `Neighborhood` column). Make a grid of total `SalePrice` with one row per neighborhood and one column per `Yr Sold`. It should be 3 rows by 5 columns, and NridgHt's 2009 should be 14,841,757.
+2. **Pivot again, another way.** Try `.pivot()` on the same rows and read the error. Then build the grid with `.groupby()` and `.unstack()`, and check it `.equals()` your grid from exercise 1.
+3. **Melt and check.** Melt the grid back to long, with columns `Neighborhood`, `year` and `total`. Before you run it, say how many rows it should have. Then check that the `total` column adds up to the `SalePrice` total of the rows you kept.
+4. **Stack.** Read `monthly_data/Month-04.csv`, `Month-05.csv` and `Month-06.csv` and stack them with fresh row numbers. Check the row count against the three files, and that there are still 10 columns.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+ames = pd.read_csv('data/ames_raw.csv')
+three = ames[ames['Neighborhood'].isin(['NAmes', 'CollgCr', 'NridgHt'])]
+by_year = three.pivot_table(index='Neighborhood', columns='Yr Sold',
+                            values='SalePrice', aggfunc='sum')
+print(by_year.shape)              # (3, 5)
+by_year.loc['NridgHt', 2009]      # 14841757
+```
+:::
+
+::: {.answer}
+```python
+three.pivot(index='Neighborhood', columns='Yr Sold', values='SalePrice')
+# ValueError: Index contains duplicate entries, cannot reshape
+```
+
+```python
+stacked = three.groupby(['Neighborhood', 'Yr Sold'])['SalePrice'].sum().unstack()
+stacked.equals(by_year)           # True
+```
+:::
+
+::: {.answer}
+```python
+long_years = by_year.reset_index().melt(id_vars='Neighborhood', var_name='year', value_name='total')
+print(long_years.shape)                                   # (15, 3): 3 rows times 5 columns
+print(long_years['total'].sum(), three['SalePrice'].sum())  # 171614675 171614675
+```
+:::
+
+::: {.answer}
+```python
+apr = pd.read_csv('data/monthly_data/Month-04.csv')
+may = pd.read_csv('data/monthly_data/Month-05.csv')
+jun = pd.read_csv('data/monthly_data/Month-06.csv')
+q2 = pd.concat([apr, may, jun], ignore_index=True)
+print(len(apr) + len(may) + len(jun))   # 165778
+print(q2.shape)                         # (165778, 10)
+```
+:::
+:::
+
+Once your reshapes check out, ask your AI assistant to stack and pivot in one go.
+
+::: {.callout-ai-challenge title="AI challenge: approvals by month"}
+The monthly files have a `Month` column (`Jan`, `Feb` and so on) and a `Transaction_Status` column (`Approved` or `Declined`). Ask your AI assistant for code that reads `Month-01.csv`, `Month-02.csv` and `Month-03.csv` from GitHub, stacks them, and makes a grid that counts the transactions, with one row per month and one column per status. Run what it gives you, then check it:
+
+- [ ] The stacked table has 152,174 rows and 10 columns.
+- [ ] The grid is 3 rows by 2 columns, and its cells add up to 152,174.
+- [ ] January shows 48,105 approved and 6,430 declined.
+- [ ] The rows run Jan, Feb, Mar.
+
+The last check is the one most likely to fail. A pivot sorts its row labels, and as text, `Feb` comes before `Jan`: right counts, in an order a reader will take for the calendar. Ask the assistant how to fix the order, and check the counts didn't move.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+base = 'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/monthly_data/'
+q1 = pd.concat([pd.read_csv(f'{base}Month-0{i}.csv') for i in (1, 2, 3)], ignore_index=True)
+print(q1.shape)    # (152174, 10)
+
+status = q1.pivot_table(index='Month', columns='Transaction_Status',
+                        values='Account_ID', aggfunc='count')
+status = status.reindex(['Jan', 'Feb', 'Mar'])
+print(status)                     # Jan: 48105 approved, 6430 declined
+print(status.to_numpy().sum())    # 152174
+```
+
+`.reindex()` puts the rows in the order you list.
+:::
+:::
+:::
+
+## What to avoid
+
+- *"If `.pivot_table()` ran, the cells are totals."* The default `aggfunc` is the mean: PRODUCE's January became 2.24, an average item price, not $26,639.25.
+- *"`.melt()` keeps the row labels."* It ignores the index. Without `.reset_index()` first, the departments disappeared.
+- *"`pd.concat()` checks that the tables match."* It lines columns up by name and fills gaps with `NaN`: one renamed column made 11 columns from 10.
+- *"Grouping by month number is safe for a year of data."* Only for one calendar year. Complete Journey runs into 1 January 2018, and `.dt.month` put those purchases in January 2017.
+
+## Going deeper
+
+- **[Summarizing Data](aggregating-data.qmd)**: the core lesson this extends, where `.groupby()` makes the long table a pivot starts from.
+- **[Relational Data](joining-data.qmd)**: `.merge()`, which adds columns by matching keys, where `pd.concat()` adds rows.
+- **[Advanced Data Visualization](advanced-data-viz.qmd)**: seaborn, which wants long data, and a heatmap built from an `.unstack()` grid.
+- **[pandas: Reshaping and pivot tables](https://pandas.pydata.org/docs/user_guide/reshaping.html)**: the official guide, including `stack()`, `crosstab()` and pivots with more than one index.
+
+## Sources
+
+- [pandas user guide: Reshaping and pivot tables](https://pandas.pydata.org/docs/user_guide/reshaping.html): `pivot()` raising an error on duplicate entries, `pivot_table()` with `aggfunc`, `unstack()` and `melt()`, read 2026-12-03.
+- pandas API reference: [DataFrame.pivot_table](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html), [DataFrame.melt](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.melt.html) and [concat](https://pandas.pydata.org/docs/reference/api/pandas.concat.html): `aggfunc` defaulting to the mean, `melt()` ignoring the index, and columns lined up by name, read 2026-12-03.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-12-03.

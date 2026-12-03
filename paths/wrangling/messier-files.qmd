@@ -1,0 +1,621 @@
+---
+title: "Reading and Writing Messier Files"
+description: "Read exports with title lines, semicolons and text codes for missing values, keep the columns and types you need, and save a DataFrame as CSV or Parquet."
+tier: extension
+stage: 3
+order: 9
+extends:
+  text: "Importing Data"
+  href: importing-data.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/messier-files.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can read a file that has lines above its header, semicolons between its values, or text codes for missing values, keeping only the columns you need with the types you mean. You can also save a DataFrame and read it back unchanged, avoiding the two ways a CSV changes your data on the round trip: an extra index column, and IDs that lose their leading zeros again.
+:::
+
+```{python}
+#| label: site-only-setup
+#| include: false
+# Errors raised inside pandas print tracebacks through its installed files, with this
+# machine's paths in them. Show only the error line. The site-only label keeps this
+# cell out of the companion notebook.
+%xmode Minimal
+```
+
+## Lines above the header
+
+[Importing Data](importing-data.qmd) read files that start with their column names and put commas between values. Exports from business systems often don't. `ames_sales_export.csv` holds the 2,930 sales from the [Ames Housing data](../../resources/datasets.qmd#ames-sales-export), written the way such a system might write them. Read it the usual way:
+
+```{python}
+#| label: naive-read
+import pandas as pd
+
+export = 'data/ames_sales_export.csv'
+sales = pd.read_csv(export)
+sales.shape
+```
+
+::: {.callout-note title="Following along in the companion notebook"}
+The companion notebook reads `'data/ames_sales_export.csv'` and the other files from this site's GitHub repository, so it runs in Colab with no upload. Files the lesson saves, such as `sales_clean.csv`, go to your working directory: `/content` in Colab.
+:::
+
+That's 2,932 rows and 1 column, and no error. The first rows show what went wrong:
+
+```{python}
+#| label: naive-head
+sales.head(3)
+```
+
+pandas took the report's title as the column name and put each whole line into that one column. When a read looks like this, look at the file itself. Here are its first four lines (the third cut short), or [view it on GitHub](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/ames_sales_export.csv) and click **Raw**:
+
+```text
+Ames Housing sales report
+Source: ames_raw.csv (Ames Housing data). Missing values are shown as - or N/A.
+Order;PID;Sale Month;Neighborhood;MS SubClass;Sale Condition;SalePrice;Living Area (ft²);...
+1;0526301100;2010-05;NAmes;020;Normal;215000;1656;1960;141;1960;112;6
+```
+
+The file has four problems, and `read_csv()` has an option for each:
+
+![](images/messier-files-anatomy.svg){fig-alt="The first six lines of ames_sales_export.csv, numbered from 0. Lines 0 and 1 are a title and a source note, marked orange: skip them with skiprows=2, or say the header is line 2 with header=2. Line 2 is the header row. Every semicolon between values is marked blue: sep=';'. In the data rows, N/A in Lot Frontage and - in Garage Yr Blt are marked green: missing values written as text, so pass na_values='-', since pandas already reads N/A as missing. The leading 0 of each PID is marked pink: keep it with dtype={'PID': str}."}
+
+Start with the title lines. `skiprows=2` skips the first two lines, so the header row comes first:
+
+```{python}
+#| label: skiprows
+sales = pd.read_csv(export, skiprows=2)
+sales.shape
+```
+
+Now there are 2,930 rows, one per sale. `header=2` does the same here: it names line 2, counting from 0, as the header, and drops the lines above it. There's still one column, though.
+
+## A different separator
+
+The one column's name shows why:
+
+```{python}
+#| label: one-column
+sales.columns
+```
+
+All 13 names sit in one string, with semicolons between them. "CSV" says comma-separated, but plenty of exports use semicolons, often in countries that write one and a half as `1,5`. `sep=` tells pandas which character splits the values:
+
+```{python}
+#| label: sep
+sales = pd.read_csv(export, skiprows=2, sep=';')
+sales.shape
+```
+
+```{python}
+#| label: sep-head
+sales.head(3)
+```
+
+Thirteen columns. A file with tabs between its values needs `sep='\t'`.
+
+## Missing values written as text
+
+The file's second line said missing values are shown as `-` or `N/A`. `.isna()` asks every cell whether it's missing, and `.sum()` counts the yeses in each column. ([Manipulating Data](manipulating-data.qmd#missing-values) covers both in stage 4.)
+
+```{python}
+#| label: missing-before
+sales.isna().sum()
+```
+
+Only `Lot Frontage` has any. pandas reads `N/A` as missing on its own, since it's on a built-in list along with blanks, `NA` and `n/a`. The `-` isn't on that list, and the column types give it away:
+
+```{python}
+#| label: dtypes-before
+sales[['Garage Yr Blt', 'Mas Vnr Area']].dtypes
+```
+
+Years and areas came back as `object`, text. One `-` makes a whole column text, so you can't do math with any year in it. Row 27 holds one:
+
+```{python}
+#| label: dash-rows
+sales.loc[26:28, 'Garage Yr Blt']
+```
+
+`na_values=` adds codes to pandas's list of missing values:
+
+```{python}
+#| label: na-values
+sales = pd.read_csv(export, skiprows=2, sep=';', na_values='-')
+sales[['Lot Frontage', 'Garage Yr Blt', 'Mas Vnr Area']].isna().sum()
+```
+
+![](images/messier-files-missing.svg){fig-alt="The Garage Yr Blt column read two ways. Left, read with sep=';' only: the values are the text '1960', '1961', '1970', '-' and '1999'. Because '-' is text, the whole column is object, text, and .isna().sum() gives 0. Right, read with na_values='-' as well: the values are 1960.0, 1961.0, 1970.0, NaN and 1999.0. The column is float64, numbers, and .isna().sum() gives 159."}
+
+Now 159 garage years and 23 veneer areas are missing, and both columns are numbers again. `N/A` still counts too, because `na_values=` adds to the list rather than replacing it.
+
+`na_values=` applies to every column, so a `-` that means something in another column would vanish there too. A dictionary limits it to the columns you name: `na_values={'Garage Yr Blt': '-'}`.
+
+::: {.notebook-only}
+**Your turn:** read the export with `-` treated as missing in `Mas Vnr Area` only. Count the missing values in `Lot Frontage`, `Garage Yr Blt` and `Mas Vnr Area`, and check the dtype of `Garage Yr Blt`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+sales = pd.read_csv(export, skiprows=2, sep=';', na_values={'Mas Vnr Area': '-'})
+print(sales[['Lot Frontage', 'Garage Yr Blt', 'Mas Vnr Area']].isna().sum())   # 490, 0, 23
+print(sales['Garage Yr Blt'].dtype)   # object: its dashes are still text
+```
+:::
+:::
+
+## Reading only what you need
+
+A file can hold more than you need. `nrows=` reads only the first few rows, which is a fast first look at a big file:
+
+```{python}
+#| label: nrows
+pd.read_csv(export, skiprows=2, sep=';', nrows=3)
+```
+
+`usecols=` keeps only the columns you list, so the rest never reach memory:
+
+```{python}
+#| label: usecols
+columns = ['PID', 'Sale Month', 'Neighborhood', 'SalePrice', 'Garage Yr Blt']
+sales = pd.read_csv(export, skiprows=2, sep=';', na_values='-', usecols=columns)
+sales.shape
+```
+
+Five columns. They come back in the file's order, whatever order your list is in. A name has to match the header exactly, spaces and capitals included. This file writes `SalePrice` as one word:
+
+```{python}
+#| label: usecols-typo
+#| error: true
+pd.read_csv(export, skiprows=2, sep=';', usecols=['PID', 'Sale Price'])
+```
+
+The error names the column it couldn't find. Check it against `.columns` from a quick `nrows=` read.
+
+::: {.notebook-only}
+**Your turn:** read only `Neighborhood` and `SalePrice` from the first 10 sales. What's the highest price among them?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+first_ten = pd.read_csv(export, skiprows=2, sep=';', nrows=10, usecols=['Neighborhood', 'SalePrice'])
+print(first_ten.shape)              # (10, 2)
+print(first_ten['SalePrice'].max()) # 244000
+```
+:::
+:::
+
+## Telling pandas the types
+
+The PIDs lost their leading zeros, as they did in [Importing Data](importing-data.qmd#checking-what-pandas-guessed):
+
+```{python}
+#| label: pid-lost
+sales['PID'].head(3)
+```
+
+`dtype={'PID': str}` keeps them, as it did there. The sale month is text too, such as `'2010-05'`. `parse_dates=` turns the columns you list into dates, reading `'2010-05'` as May 1, 2010. [Dates and Times](dates-and-times.qmd) covers what you can do with a date column.
+
+```{python}
+#| label: types
+sales = pd.read_csv(export, skiprows=2, sep=';', na_values='-', usecols=columns,
+                    dtype={'PID': str}, parse_dates=['Sale Month'])
+sales.dtypes
+```
+
+```{python}
+#| label: types-head
+sales.head(3)
+```
+
+The IDs keep all ten digits, and `Sale Month` is `datetime64[ns]`, pandas's type for dates and times.
+
+## Strange characters
+
+A file stores text as bytes, and an **encoding** is the code that maps bytes to characters. Most files use UTF-8, pandas's default, and so does this one. Some older Windows programs save cp1252 instead. The wrong encoding gives you either a `UnicodeDecodeError` or text that's quietly garbled. Here's the garbling, reading this UTF-8 file as cp1252:
+
+```{python}
+#| label: encoding
+pd.read_csv(export, skiprows=2, sep=';', nrows=1, encoding='cp1252').columns[7]
+```
+
+The `²` became `Â²`. Stray `Â` or `Ã` characters are the sign of this mix-up. If UTF-8 raises the error, try `encoding='cp1252'`.
+
+## Writing a CSV
+
+`to_csv()` is `read_csv()` in reverse: it writes a DataFrame to a file. Save the clean `sales`, then read it back:
+
+```{python}
+#| label: to-csv-index
+sales.to_csv('sales_clean.csv')
+pd.read_csv('sales_clean.csv').columns
+```
+
+There's a new first column, `Unnamed: 0`. `to_csv()` writes the index, the row labels from [Deeper Dive on DataFrames](dataframes.qmd#the-index), as a column with no name, and `read_csv()` names it for you:
+
+![](images/messier-files-index.svg){fig-alt="Left, a DataFrame in memory, sales, with the columns PID and Neighborhood, and its index, the row labels 0, 1 and 2, in gray: the index labels the rows and isn't a column of data. Arrow to_csv(). Top right, to_csv('sales_clean.csv') writes the index as a first column with no name: each line starts with 0, or 1, and the header starts with a comma. Read back, that column is called Unnamed: 0. Bottom right, with index=False, only the columns are written, and the shape matches when read back."}
+
+`index=False` leaves it out:
+
+```{python}
+#| label: to-csv
+sales.to_csv('sales_clean.csv', index=False)
+back = pd.read_csv('sales_clean.csv')
+back.shape
+```
+
+The shape matches `sales`. The types don't:
+
+```{python}
+#| label: csv-dtypes
+back.dtypes
+```
+
+```{python}
+#| label: csv-pid
+back['PID'].head(3)
+```
+
+The zeros are gone again, and `Sale Month` is text again. The file holds `0526301100`, but a CSV is only characters, so every read is a fresh guess. Whoever reads your CSV next has to pass `dtype=` and `parse_dates=` too. (In Colab, download the file from the Files panel before the session ends.)
+
+## Keeping types with Parquet
+
+**Parquet** is a file format that stores each column's type next to its values. `to_parquet()` writes one, and `read_parquet()` reads it:
+
+```{python}
+#| label: parquet
+sales.to_parquet('sales_clean.parquet', index=False)
+back = pd.read_parquet('sales_clean.parquet')
+back.dtypes
+```
+
+```{python}
+#| label: parquet-equal
+print(back['PID'].iloc[0])
+print(back.equals(sales))
+```
+
+The PID keeps its zero, and `.equals()` says the two DataFrames match: same shape, values and types.
+
+![](images/messier-files-roundtrip.svg){fig-alt="Two round trips for the same two values: PID '0526301100', object, and Garage Yr Blt 1960.0, float64. Top, CSV: to_csv writes only text, PID,Garage Yr Blt then 0526301100,1960.0, with no types. read_csv guesses again, and PID comes back as the number 526301100, int64: the zero is gone. Bottom, Parquet: to_parquet stores the values in binary plus each column's type, and read_parquet gives back '0526301100' as object and 1960.0 as float64, the types as they were saved."}
+
+pandas reads and writes Parquet with a third-party package called pyarrow. Colab has it installed; on your own computer, run `pip install pyarrow` once if pandas asks for it.
+
+The cost: Parquet is binary, not text, so it won't open in Excel or a text editor. And it keeps the types you saved, wrong ones included: save `PID` as a number and it comes back a number.
+
+::: {.callout-tip title="CSV for people, Parquet for pandas"}
+Send a CSV when someone will open the file in a spreadsheet, and say which columns are text. Send Parquet when the next reader is pandas, so your types arrive with the data.
+:::
+
+## Putting it together
+
+**An appraiser on the county's housing team asks: how many of these sales were homes with no garage?** They also want a copy of the data they can load in pandas without redoing your cleanup.
+
+Start from the raw export, with every option in one read:
+
+```{python}
+#| label: together-read
+export = 'data/ames_sales_export.csv'
+columns = ['PID', 'Sale Month', 'Neighborhood', 'SalePrice', 'Garage Yr Blt']
+sales = pd.read_csv(export, skiprows=2, sep=';', na_values='-', usecols=columns,
+                    dtype={'PID': str}, parse_dates=['Sale Month'])
+print('Rows:', sales.shape[0])
+print('No garage year:', sales['Garage Yr Blt'].isna().sum())
+```
+
+Check before answering. The file's second line says it came from `ames_raw.csv`, so count the same things there, plus `Garage Type`, which the [data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) marks `NA` for "No Garage":
+
+```{python}
+#| label: together-check
+ames = pd.read_csv('data/ames_raw.csv')
+print('Rows:', ames.shape[0])
+print('No garage year:', ames['Garage Yr Blt'].isna().sum())
+print('No garage type:', ames['Garage Type'].isna().sum())
+```
+
+The read lost no rows, and the 159 blank years match. But only 157 houses have no garage type. A blank year isn't the same as no garage: two houses have a detached garage whose year nobody recorded.
+
+Now save the copy and check that it comes back the same:
+
+```{python}
+#| label: together-save
+sales.to_parquet('sales_clean.parquet', index=False)
+check = pd.read_parquet('sales_clean.parquet')
+print('Same shape:', check.shape == sales.shape)
+print('Same types:', (check.dtypes == sales.dtypes).all())
+```
+
+**The answer:** 157 of the 2,930 sales were homes with no garage, not the 159 that blank garage years suggest. The appraiser gets `sales_clean.parquet`, with each PID's leading zero and the sale month as a date. The caveat: Parquet won't open in Excel. If anyone needs a spreadsheet, send a CSV too, with a note that `PID` must be read as text.
+
+## AI in practice
+
+Let's ask an AI assistant to read the export and save a clean copy for a teammate, then check the copy the way the teammate will read it. The Ames data is public, so it's fine to paste into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, even with the same prompt, so yours won't match word for word. Check it the same way.
+
+**The task.** The prompt pastes the file's first four lines:
+
+> I'm learning pandas in Google Colab. I have a file ames_sales_export.csv, a sales report exported from another system. These are its first four lines:
+>
+> ```text
+> Ames Housing sales report
+> Source: ames_raw.csv (Ames Housing data). Missing values are shown as - or N/A.
+> Order;PID;Sale Month;Neighborhood;MS SubClass;Sale Condition;SalePrice;Living Area (ft²);Year Built;Lot Frontage;Garage Yr Blt;Mas Vnr Area;Overall Qual
+> 1;0526301100;2010-05;NAmes;020;Normal;215000;1656;1960;141;1960;112;6
+> ```
+>
+> Write code to read it into a DataFrame, keep only PID, Sale Month, Neighborhood, SalePrice and Garage Yr Blt, and save a clean copy as sales_clean.csv that my teammate can open.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-03:
+
+```python
+import pandas as pd
+
+cols = ["PID", "Sale Month", "Neighborhood", "SalePrice", "Garage Yr Blt"]
+
+df = pd.read_csv(
+    "ames_sales_export.csv",
+    sep=";",                          # the file is semicolon-delimited
+    skiprows=2,                       # skip the title and "Source:" lines
+    usecols=cols,                     # keep only the 5 columns you want
+    na_values=["-", "N/A"],           # this export's missing-value markers
+    dtype={"PID": "string", "Sale Month": "string"},  # keep "0526301100" and "2010-05" as text
+)
+
+# Missing values would otherwise turn these into floats (1960.0)
+df["Garage Yr Blt"] = df["Garage Yr Blt"].astype("Int64")
+df["SalePrice"] = df["SalePrice"].astype("Int64")
+
+df = df[cols]  # fix column order
+print(df.dtypes)
+print(df.isna().sum())
+df.head()
+
+df.to_csv("sales_clean.csv", index=False, encoding="utf-8-sig")
+
+# In Colab, download it to your computer to share
+from google.colab import files
+files.download("sales_clean.csv")
+```
+
+It explained each option, including `index=False`. It warned that Excel may strip the PIDs' leading zeros and turn `2010-05` into a date, and said "The file itself is correct."
+
+::: {.callout-note title="What are Int64 and \"string\"?"}
+`Int64`, with a capital I, is a pandas type for whole numbers that allows missing values, so a year shows as `1960`, not `1960.0`. `"string"` is a pandas type for text; for this lesson, `str` does the same job. The [pandas guide to nullable integers](https://pandas.pydata.org/docs/user_guide/integer_na.html) has more.
+:::
+
+::: {.notebook-only}
+`Int64`, with a capital I, is a pandas type for whole numbers that allows missing values. `"string"` is a pandas type for text; `str` does the same job here.
+:::
+
+**The check.** Run it from the top, with this site's path, and without the last two lines, which only work in Colab:
+
+```{python}
+#| label: ai-check-run
+cols = ["PID", "Sale Month", "Neighborhood", "SalePrice", "Garage Yr Blt"]
+
+df = pd.read_csv(
+    'data/ames_sales_export.csv',
+    sep=";",
+    skiprows=2,
+    usecols=cols,
+    na_values=["-", "N/A"],
+    dtype={"PID": "string", "Sale Month": "string"},
+)
+df["Garage Yr Blt"] = df["Garage Yr Blt"].astype("Int64")
+df["SalePrice"] = df["SalePrice"].astype("Int64")
+df = df[cols]
+print(df.isna().sum())
+
+df.to_csv("sales_clean.csv", index=False, encoding="utf-8-sig")
+```
+
+159 missing garage years, the same count as this lesson's own read, and the file holds every PID's zero. Now read it the way the teammate will, in pandas, with no options:
+
+```{python}
+#| label: ai-check-teammate
+teammate = pd.read_csv('sales_clean.csv')
+print(teammate['PID'].iloc[0])
+print(teammate.dtypes)
+```
+
+The zero is gone, and the garage years are `1960.0` again. The reply warned about Excel, and pandas does the same. Nothing in the code is wrong: a CSV can't say which columns are text, so every reader has to redo the `dtype=` line.
+
+**The fix.** The follow-up asks for a file that keeps its types:
+
+> I ran it and sales_clean.csv looks right. But my teammate reads it in pandas with pd.read_csv("sales_clean.csv"), and PID comes back as 526301100 and Garage Yr Blt as 1960.0 again. Is there a way to save it so the types come back on their own, without my teammate having to know which options to use? I haven't learned the Int64 or "string" types yet.
+
+The reply, recorded from the same conversation, opened with "Not with CSV", explained that a CSV doesn't store column types, and recommended Parquet. Run its code, with the teammate's read straight after:
+
+```{python}
+#| label: ai-fix
+df.to_parquet("sales_clean.parquet", index=False)
+
+teammate = pd.read_parquet("sales_clean.parquet")
+print(teammate['PID'].iloc[0])
+print(teammate.dtypes)
+```
+
+(The `print` lines are our check, not part of the reply.) The zero survives, and the garage years come back as `Int64`, the type the first reply set. The reply added that pyarrow is already in Colab and that Parquet won't open in Excel, so keep the CSV for anyone who needs one. Its CSV fallback passes `na_values=[""]`, which adds nothing: pandas reads blanks as missing already.
+
+::: {.callout-note title="My take"}
+Cleaning a file isn't done until the next read of it works. Before you hand a file on, read it back the way its reader will, and compare `dtypes`.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. `pd.read_csv()` on a file with a title line above its header runs without an error. What do you get?
+
+   - [x] The title as the column name
+   - [ ] A `ParserError` naming line 1
+   - [ ] The header, with the title dropped
+   - [ ] An empty DataFrame
+
+   pandas takes the first line as the header, whatever it says. Here that gave 2,932 rows and 1 column. `skiprows=` or `header=` fixes it.
+
+2. A read gives the right number of rows but only one column, named `'Order;PID;Sale Month;...'`. Which option fixes it?
+
+   - [x] `sep=';'`
+   - [ ] `skiprows=1`
+   - [ ] `usecols=[0]`
+   - [ ] `encoding='cp1252'`
+
+   The semicolons inside the column name are the separator. `sep=` tells pandas which character splits values.
+
+3. A file writes missing values as `N/A` and `-`. After `na_values='-'`, which are read as missing?
+
+   - [x] Both `N/A` and `-`
+   - [ ] Only `-`
+   - [ ] Only `N/A`
+   - [ ] Neither, until you pass a list
+
+   `na_values=` adds to pandas's built-in list, and `N/A` is already on it.
+
+4. You save with `sales.to_csv('sales_clean.csv')` and read it back. What's new?
+
+   - [x] A first column called `Unnamed: 0`
+   - [ ] A last column called `index`
+   - [ ] One extra row, holding the index
+   - [ ] Nothing: the round trip is exact
+
+   `to_csv()` writes the index as an unnamed column unless you pass `index=False`.
+
+5. You read PIDs with `dtype={'PID': str}`, save with `to_csv(index=False)`, and a teammate reads the file with plain `read_csv()`. What do they see?
+
+   - [x] PIDs without their leading zeros
+   - [ ] PIDs with their leading zeros
+   - [ ] A `ValueError` for the PID column
+   - [ ] PIDs as text, with the zeros
+
+   The file holds the zeros, but a CSV doesn't store types, so pandas guesses a number again.
+
+6. An assistant saved a clean CSV, and its code is right. What's the check that catches a problem for the next reader?
+
+   - [x] Read the file back and compare `dtypes`
+   - [ ] Confirm the code ran without an error
+   - [ ] Open the file and look at the first line
+   - [ ] Count the columns in the saved file
+
+   Running without an error proves nothing about the next read. Reading it back as your reader will shows PID turned back into a number.
+:::
+
+## Practice
+
+Work these in the companion notebook. Write the code yourself rather than copying it from above. The files' addresses all start with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`.
+
+1. **A different set of columns.** Import pandas as `pd`. Read `ames_sales_export.csv` keeping only `PID`, `Neighborhood`, `Lot Frontage` and `Mas Vnr Area`, with PID as text and both missing-value codes read as missing. Show the shape and the missing values per column.
+2. **header= instead of skiprows=.** Read the first five rows of the export with `header=2` and `sep=';'`. Check that the column names match the ones `skiprows=2` gives.
+3. **The index trap.** Read `planes.csv`, save it to `planes_copy.csv` without `index=False`, and read it back. How many columns does it have now? Then save it with `index=False` and check again.
+4. **Two round trips.** Read `demographics.csv` with `household_id` as text. Save it as a CSV and as Parquet, read each back, and compare the `household_id` dtype in each.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+export = 'data/ames_sales_export.csv'
+homes = pd.read_csv(export, skiprows=2, sep=';', na_values='-',
+                    usecols=['PID', 'Neighborhood', 'Lot Frontage', 'Mas Vnr Area'],
+                    dtype={'PID': str})
+print(homes.shape)          # (2930, 4)
+print(homes.isna().sum())   # Lot Frontage 490, Mas Vnr Area 23
+```
+
+`N/A` needs no option, since pandas reads it as missing already.
+:::
+
+::: {.answer}
+```python
+first = pd.read_csv(export, header=2, sep=';', nrows=5)
+print(first.shape)   # (5, 13)
+print(list(first.columns) == list(pd.read_csv(export, skiprows=2, sep=';', nrows=5).columns))   # True
+```
+:::
+
+::: {.answer}
+```python
+planes = pd.read_csv('data/planes.csv')
+planes.to_csv('planes_copy.csv')
+print(pd.read_csv('planes_copy.csv').shape)   # (3322, 10): Unnamed: 0 was added
+
+planes.to_csv('planes_copy.csv', index=False)
+print(pd.read_csv('planes_copy.csv').shape)   # (3322, 9)
+```
+:::
+
+::: {.answer}
+```python
+households = pd.read_csv('data/demographics.csv', dtype={'household_id': str})
+
+households.to_csv('households.csv', index=False)
+households.to_parquet('households.parquet', index=False)
+
+print(pd.read_csv('households.csv')['household_id'].dtype)          # int64
+print(pd.read_parquet('households.parquet')['household_id'].dtype)  # object
+```
+
+The CSV round trip turns the IDs back into numbers. Parquet keeps them as text.
+:::
+:::
+
+Once your last exercise works, give the whole export to your AI assistant.
+
+::: {.callout-ai-challenge title="AI challenge: the whole export"}
+Paste the export's first four lines into your AI assistant, from the start of this lesson or the AI in practice prompt. Ask for code that reads all 13 columns with every missing-value code handled, PID kept as text and `Sale Month` as dates, then saves the result as Parquet and reads it back. Run what comes back, and check:
+
+- [ ] The DataFrame has 2,930 rows and 13 columns.
+- [ ] `.isna().sum()` gives 490 for `Lot Frontage`, 159 for `Garage Yr Blt` and 23 for `Mas Vnr Area`.
+- [ ] The first PID is `'0526301100'`, with its zero.
+- [ ] `Sale Month` is `datetime64[ns]`, and `MS SubClass` keeps values like `'020'` if you asked for it as text.
+- [ ] The DataFrame read back from Parquet `.equals()` the one you saved.
+
+Watch for a read that handles only one of the two codes, a missing-value count of 0 for a column that has dashes, and a save to CSV when you asked for Parquet.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+
+sales = pd.read_csv('data/ames_sales_export.csv', skiprows=2, sep=';', na_values='-',
+                    dtype={'PID': str, 'MS SubClass': str}, parse_dates=['Sale Month'])
+print(sales.shape)   # (2930, 13)
+print(sales[['Lot Frontage', 'Garage Yr Blt', 'Mas Vnr Area']].isna().sum())   # 490, 159, 23
+
+sales.to_parquet('sales_all.parquet', index=False)
+back = pd.read_parquet('sales_all.parquet')
+print(back.equals(sales))   # True
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"If `read_csv()` raised no error, it found the columns."* The first read here gave 2,932 rows and 1 column without a word. Check `shape`.
+- *"`na_values=` replaces pandas's list of missing-value codes."* It adds to it, so `N/A`, `NA` and blanks still count, in every column unless you pass a dictionary.
+- *"Saving to CSV and reading it back gives the same DataFrame."* It can add an `Unnamed: 0` column, and pandas guesses every type again: IDs lose their zeros and dates come back as text. Use `index=False`, and Parquet when types matter.
+
+## Going deeper
+
+- **[Importing Data](importing-data.qmd)**: the core lesson this extends, with clean CSVs, Excel sheets and the first `dtype=` fix.
+- **[Dates and Times](dates-and-times.qmd)**: what to do with a column once `parse_dates=` has made it dates.
+- **[Manipulating Data](manipulating-data.qmd#missing-values)**: deciding what each missing value means, like the 159 blank garage years, once they're counted.
+- **[Importing and subsetting cheat sheet](../../resources/cheatsheets/importing-and-subsetting.qmd)**: the read and write options from this lesson on one page.
+
+## Sources
+
+- [pandas `read_csv` documentation](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html): `skiprows`, `header`, `sep`, `na_values` adding to the default list of missing-value codes, `usecols`, `nrows`, `dtype`, `parse_dates` and `encoding`, read 2026-12-03. This site was built with pandas 2.3.0.
+- [pandas `to_csv`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html), [`to_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_parquet.html) and [`read_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html) documentation: writing the index by default, and pyarrow as the Parquet engine, read 2026-12-03.
+- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): pyarrow is installed in Colab's runtime, read 2026-12-03.
+- [Ames Housing data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) (Dean De Cock): `Garage Type` is `NA` for "No Garage", read 2026-11-30.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.

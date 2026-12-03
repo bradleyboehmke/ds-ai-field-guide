@@ -315,6 +315,8 @@ pandas has a `read_` function for each common format, and they all return a Data
 - `read_parquet` A compact format for large tables `.parquet`
 :::
 
+[Reading and Writing Messier Files](messier-files.qmd#keeping-types-with-parquet) saves and reads Parquet, which keeps each column's type.
+
 An Excel file can hold several sheets, so `read_excel()` needs to know which one. It reads the first sheet unless you say otherwise:
 
 ![](images/importing-data-sheets.svg){fig-alt="The workbook products.xlsx has three sheets, in this order: metadata at position 0, which is empty; products data at position 1, with 151,141 products; and grocery list at position 2, which is empty. pd.read_excel('data/products.xlsx') with no sheet_name reads position 0, the empty metadata sheet, and gives shape (0, 0). With sheet_name='products data' it reads the products and gives shape (151141, 5)."}
@@ -575,7 +577,7 @@ print(january.shape)                            # (54535, 10)
 print(january['Transaction_Timestamp'].dtype)   # object
 ```
 
-The timestamps are read as text (`object`). pandas doesn't turn text into dates unless you ask it to.
+The timestamps are read as text (`object`). pandas doesn't turn text into dates unless you ask it to; [Working with Dates and Times](dates-and-times.qmd) shows how.
 :::
 
 ::: {.answer}
@@ -622,7 +624,7 @@ print((combined['Month'] == 'Feb').sum()) # 44380
 print(combined.index.is_unique)           # True
 ```
 
-`{i:02d}` writes each month number with two digits, and `range(1, 12)` stops at 11. `pd.concat()` stacks the DataFrames, and `ignore_index=True` numbers the rows fresh.
+`{i:02d}` writes each month number with two digits, and `range(1, 12)` stops at 11. [`pd.concat()`](reshaping-data.qmd#stacking-with-pd.concat) stacks the DataFrames, and `ignore_index=True` numbers the rows fresh.
 :::
 :::
 :::
@@ -635,6 +637,7 @@ print(combined.index.is_unique)           # True
 
 ## Going deeper
 
+- **[Reading and Writing Messier Files](messier-files.qmd)**: files with lines above the header, semicolons or text codes for missing values, and saving a DataFrame as CSV or Parquet.
 - **[Deeper Dive on DataFrames](dataframes.qmd)**: the Series that make up each column, and the index that labels each row.
 - **[Subsetting Data](subsetting-data.qmd)**: pick out the rows and columns you need from a DataFrame you've loaded.
 - **[Packages, Libraries, and Modules](libraries.qmd)**: why `import pandas as pd` works in Colab, and what openpyxl's install means.
