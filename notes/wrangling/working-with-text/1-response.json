@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nraw = \"  north ames \"\n\nneighborhood = raw.strip().title()\n\nprint(f\"Searching for homes in {neighborhood}\")\n```\n\nOutput:\n\n```\nSearching for homes in North Ames\n```\n\n- `.strip()` removes the leading and trailing spaces.\n- `.title()` capitalizes the first letter of each word, so `\"north ames\"` becomes `\"North Ames\"`.\n\nThe Ames data is written a few different ways depending on the version. Check yours before matching against it:\n\n```python\ndf[\"Neighborhood\"].unique()\n```\n\n- If you see `North_Ames`, add `.replace(\" \", \"_\")` to the chain: `raw.strip().title().replace(\" \", \"_\")`.\n- If you see `NAmes`, that's a short code, and turning free text into it needs a lookup (a dictionary), which you can learn once you're ready for it."
+}
