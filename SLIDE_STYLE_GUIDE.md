@@ -30,7 +30,7 @@ footer: "Data Wrangling with Python · Stage 1"
 ---
 ```
 
-Add `execute: echo: true` if the deck runs code. `paths/wrangling/slides/sample.qmd` shows each piece working, and `make test-slides` checks it after a site render.
+Add `execute: echo: true` if the deck runs code. `paths/wrangling/slides/getting-started.qmd` is a full example, and `make test-slides` checks every deck after a site render.
 
 **Timers.** Write a timer as a div. The timer filter writes the start-up script and loads `timer.js` once for the whole deck:
 

@@ -128,7 +128,7 @@ local function course_weeks()
     local lab = w.lab
     local checkpoint = w.checkpoint
     local quick = {}
-    if lecture.slides then table.insert(quick, link(str(lecture.slides), "Slides")) end
+    if lecture.slides then table.insert(quick, link(to_html(str(lecture.slides)), "Slides")) end
     if lecture.notebook then table.insert(quick, link(str(lecture.notebook), "Notebook")) end
     if lab then table.insert(quick, link(str(lab.href), "Lab")) end
     if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
@@ -169,8 +169,8 @@ local function course_weeks()
       -- Tuesday lecture (only once the week has slides or a notebook)
       if lecture.slides or lecture.notebook then
         table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
-        if lecture.slides then table.insert(out, '<li>' .. link(str(lecture.slides), "Week " .. num .. " slides") .. '</li>') end
-        if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Your Turn notebook") .. ' <span class="fg-sub">Colab</span></li>') end
+        if lecture.slides then table.insert(out, '<li>' .. link(to_html(str(lecture.slides)), "Slides") .. '</li>') end
+        if lecture.notebook then table.insert(out, '<li>' .. link(str(lecture.notebook), "Lecture notebook") .. ' <span class="fg-sub">Colab</span></li>') end
         table.insert(out, '</ul></section>')
       end
       -- Lab and the week's cheat sheet; labelled "Reference" until the week has a lab

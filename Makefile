@@ -23,10 +23,12 @@ site:
 notebook:
 	python3 scripts/build_notebook.py $(LESSON)
 
-# Run every companion notebook top to bottom, as the weekly GitHub Actions check does.
+# Run every companion notebook, lecture notebook and lab top to bottom, as the weekly
+# GitHub Actions check does.
 test-notebooks:
-	@for p in $$(ls -d paths/*/notebooks | cut -d/ -f2); do \
-	  uv run --locked --project paths/$$p --group test pytest --nbmake paths/$$p/notebooks || exit 1; \
+	@for p in $$(ls -d paths/*/notebooks paths/*/lectures paths/*/labs 2>/dev/null | cut -d/ -f2 | sort -u); do \
+	  uv run --locked --project paths/$$p --group test pytest --nbmake \
+	    $$(ls -d paths/$$p/notebooks paths/$$p/lectures paths/$$p/labs 2>/dev/null) || exit 1; \
 	done
 
 # Check that every lesson's frozen results match its text, as the PR check does.
@@ -43,9 +45,10 @@ word-count:
 test-widgets:
 	node --test tests/widgets/*.test.js
 
-# Check the sample deck picks up the shared slide setup in slides/. Render the site first.
+# Check every deck picks up the shared slide setup in slides/, and the course pages link
+# each week's deck, lecture notebook and lab. Render the site first.
 test-slides:
-	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py
+	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py
 
 # Re-record what real Python prints for the Python playground's test cases,
 # and what pandas gives for the DataFrame and subsetting explorers.

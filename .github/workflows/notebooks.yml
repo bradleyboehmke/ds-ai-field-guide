@@ -1,4 +1,5 @@
-# Runs every companion notebook top to bottom in its path's environment.
+# Runs every companion notebook, lecture notebook and lab top to bottom in its
+# path's environment.
 #
 # Weekly, to catch what breaks without any change here: a data link that moved,
 # a package that stopped installing. Also on any change to a notebook or an
@@ -17,6 +18,8 @@ on:
     branches: [main]
     paths:
       - "paths/*/notebooks/**"
+      - "paths/*/lectures/**"
+      - "paths/*/labs/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
@@ -24,6 +27,8 @@ on:
   pull_request:
     paths:
       - "paths/*/notebooks/**"
+      - "paths/*/lectures/**"
+      - "paths/*/labs/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
@@ -33,7 +38,8 @@ permissions:
   contents: read
 
 jobs:
-  # Every path that has a notebooks/ folder, so a new path is tested without editing this file.
+  # Every path that has a notebooks/, lectures/ or labs/ folder, so a new path is tested
+  # without editing this file.
   find:
     runs-on: ubuntu-latest
     outputs:
@@ -42,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: list
         run: |
-          paths=$(ls -d paths/*/notebooks 2>/dev/null | cut -d/ -f2 | jq -R . | jq -sc .)
+          paths=$(ls -d paths/*/notebooks paths/*/lectures paths/*/labs 2>/dev/null | cut -d/ -f2 | sort -u | jq -R . | jq -sc .)
           echo "paths=$paths" >> "$GITHUB_OUTPUT"
 
   test:
@@ -59,4 +65,4 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0   # setup-uv publishes exact tags only, no floating v10
 
       - name: Run notebooks
-        run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 paths/${{ matrix.path }}/notebooks
+        run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(ls -d paths/${{ matrix.path }}/{notebooks,lectures,labs} 2>/dev/null)
