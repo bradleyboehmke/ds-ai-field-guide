@@ -4,7 +4,7 @@
 
 PATHS_WITH_CODE := wrangling ml
 
-.PHONY: all site preview datasets notebook test-notebooks test-widgets check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-widgets test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -42,6 +42,10 @@ word-count:
 # Test the widgets' logic with Node's built-in test runner (no npm install needed).
 test-widgets:
 	node --test tests/widgets/*.test.js
+
+# Check the sample deck picks up the shared slide setup in slides/. Render the site first.
+test-slides:
+	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py
 
 # Re-record what real Python prints for the Python playground's test cases,
 # and what pandas gives for the DataFrame and subsetting explorers.
