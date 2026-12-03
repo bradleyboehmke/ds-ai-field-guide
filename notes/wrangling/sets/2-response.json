@@ -1,0 +1,9 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "**Answer:** 4 of the 12 items, or **33.3%**, were bought by households on file.\n\n- 212 bought 2 items, 1382 bought 1, and 1604 bought 1, which makes 4.\n- The other 8 items came from 1758 (5 items), 533 (2), and 1507 (1), none of whom are on file.\n\n**Code** (continuing from the earlier cells, where `matched` is the set of shoppers who are on file):\n\n```python\n# .count() tells you how many times a value appears in a list\nitems_with_demo = sum(map(week_9.count, matched))\ntotal_items = len(week_9)\n\npct_items = items_with_demo / total_items * 100\nprint(f\"{items_with_demo} of {total_items} items ({pct_items:.1f}%)\")\n```\n\nOutput:\n```\n4 of 12 items (33.3%)\n```\n\n`map(week_9.count, matched)` runs `week_9.count` once for each household in `matched` without you writing a loop, and `sum` adds the results. If `map` feels too new, this does the same thing spelled out:\n\n```python\nitems_with_demo = week_9.count(212) + week_9.count(1382) + week_9.count(1604)\n```\n\nThe only catch is that you'd have to retype the IDs if the data changes, which is why the `map` version is better.\n\nYour manager now has two different numbers: **50%** of households but only **33%** of items. The gap exists because household 1758 alone accounts for 5 of the 12 items and has no demographics on file. If the question is how much of the shopping you can describe, the 33% figure is the right one to report."
+}
