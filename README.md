@@ -69,9 +69,9 @@ quarto preview
 make wrangling        # run a path's lesson code and update _freeze/ (or: make ml)
 make site             # render the whole site from the stored results
 make notebook LESSON=paths/wrangling/python-basics.qmd   # rebuild a companion notebook
-make test-notebooks   # run every companion notebook top to bottom
+make test-notebooks   # run every companion notebook, lecture notebook and lab top to bottom
 make test-widgets     # test the widgets' logic (Node's built-in test runner)
-make test-slides      # check the rendered sample deck picks up the shared slide setup
+make test-slides      # check every rendered deck and the course pages' week links
 ```
 
 **Rendering a single lesson** while `quarto preview` is running: add `--execute-daemon-restart`, so the lesson runs in a fresh Python session. Otherwise it reuses the preview's session, and the stored output picks up its numbering (a traceback shows `In[172]` instead of `In[4]`). Delete any file a lesson writes, like `movie_snacks.py`, before rendering, or the stored output says "Overwriting" instead of "Writing".
@@ -83,7 +83,7 @@ uv run --project paths/wrangling quarto render paths/wrangling/<lesson>.qmd --ex
 **Two GitHub Actions workflows keep it running:**
 
 - **Publish site** ([`publish.yml`](.github/workflows/publish.yml)) renders the site and deploys it to GitHub Pages on every push to `main`. It runs no code: it renders from `_freeze/`. Render an edited lesson locally and commit its `_freeze/` changes, or the build fails.
-- **Test notebooks** ([`notebooks.yml`](.github/workflows/notebooks.yml)) runs every companion notebook each Monday, and whenever a notebook, environment or data file changes. It catches what breaks with no change here, like a moved data link or a package that stopped installing.
+- **Test notebooks** ([`notebooks.yml`](.github/workflows/notebooks.yml)) runs every companion notebook, lecture notebook and lab each Monday, and whenever one of them, an environment or a data file changes. It catches what breaks with no change here, like a moved data link or a package that stopped installing.
 
 **To add a lesson,** copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its path folder, add it to that path's sidebar in `_quarto.yml`, and follow [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
 
@@ -93,15 +93,20 @@ uv run --project paths/wrangling quarto render paths/wrangling/<lesson>.qmd --ex
 index.qmd               landing page
 paths/<path>/           a path: index.qmd, _metadata.yml (stages), one .qmd per lesson
   notebooks/            companion notebooks, built from the lessons
+  slides/               one reveal.js deck per stage, named by stage slug
+  lectures/             lecture notebooks that go with the decks (Colab)
+  labs/                 labs (Colab)
   widgets/              interactive widgets (JavaScript and CSS)
   images/               lesson illustrations (SVG)
 courses/<course>/       a course page: `weeks:` front matter links into the paths
+slides/                 CSS and images shared by every deck
 resources/              cheat sheets, setup guides, datasets
 about/                  About page
 data/                   datasets shared by every path
 filters/                Lua filters: lesson header, Colab banner, callouts, quizzes, tiles
 scripts/                build_notebook.py
 tests/widgets/          widget logic tests, checked against real Python (make test-widgets)
+tests/                  deck and course-page checks on the rendered site (make test-slides)
 notes/<path>/<lesson>/  recorded AI prompts and responses for AI in practice (not published)
 styles/                 site CSS
 _templates/             starting point for new lessons (not rendered)

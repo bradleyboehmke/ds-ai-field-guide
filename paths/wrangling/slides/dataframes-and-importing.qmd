@@ -1,0 +1,1238 @@
+---
+title: "Data Wrangling with Python"
+subtitle: "Stage 3: DataFrames and importing data"
+format: revealjs
+footer: "Data Wrangling with Python · Stage 3"
+execute:
+  echo: true
+---
+
+## Welcome Data Detectives! {.smaller}
+
+**Today's Mission:**
+
+- Solve a spreadsheet challenge by hand
+- Learn to import real-world datasets
+- Master DataFrame investigation techniques
+- Discover the power of data subsetting
+- Solve the spreadsheet challenge again, the Python way
+
+::: {.notes}
+**Timing: ~2 minutes.** Today's lessons: [Importing Data](../importing-data.qmd), [Deeper Dive on DataFrames](../dataframes.qmd) and [Subsetting Data](../subsetting-data.qmd).
+
+| Section | Minutes |
+|---------|---------|
+| Welcome, notebook, Last Time | 6 |
+| Experience First: The Spreadsheet Challenge | 8 |
+| Getting Data Into Python | 8 |
+| Getting to Know Your Data | 10 |
+| Understanding DataFrames & Series | 15 |
+| Data Subsetting: Finding What Matters | 28 |
+| Putting It All Together | 8 |
+| Looking Forward | 5 |
+| **Total** | **88** |
+
+Check the clock when you reach "Data Mystery #2". If you're behind, skip it and walk through its solution slide instead. If you're still behind, skip "Common Detective Mistakes".
+
+**Transition:** "Open the notebook first, so you can follow along."
+:::
+
+## Follow Along in the Notebook
+
+::: {.callout-tip}
+## Lecture Notebook
+
+Open the companion notebook in Colab now and follow along as we work through today's examples on importing data, exploring DataFrames, and subsetting rows and columns.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/dataframes-and-importing.ipynb)
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Give the room a moment to open the notebook and sign in to Colab.
+
+**Transition:** "Before anything new, a quick look back."
+:::
+
+# Last Time {background="#43464B"}
+
+## Last Time in 60 Seconds {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📓 Jupyter notebooks]{.card-title}
+Code, output and notes in one document, run a cell at a time.
+:::
+::: {.card}
+[📦 Data structures]{.card-title}
+Lists, tuples, dictionaries and sets hold many values under one name.
+:::
+::: {.card}
+[📚 Libraries]{.card-title}
+`import pandas as pd` brings in code someone else wrote and tested.
+:::
+::: {.card}
+[❓ Your questions]{.card-title}
+Variables, types, notebooks, problem-solving: what still feels shaky?
+:::
+:::
+
+. . .
+
+::: {.callout-tip}
+## Today
+We put pandas to work on [real data]{bg-colour="#e58139" colour="#ffffff"}: get it in, get to know it, and pull out the part that matters.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** One sentence per card, then open the floor for questions about last time. Don't hesitate to ask: chances are others have the same questions.
+
+**Transition:** "Let's start with a challenge, and no Python yet."
+:::
+
+# Experience First: The Spreadsheet Challenge {background="#43464B"}
+
+## Try This! {.smaller}
+
+**Your Task:** Find the **average number of seats** on aircraft manufactured by **Embraer** in **2004 or later**
+
+:::: {.columns}
+::: {.column width="70%"}
+
+1. Download and open: [https://tinyurl.com/42nartw7](https://tinyurl.com/42nartw7)
+2. Use Excel, Google Sheets, or any spreadsheet tool
+3. Try to answer the question using filters, sorting, or manual search
+
+**Reflect while you work:**
+
+- How long is this taking?
+- What if this had 1 million rows?
+- Could you repeat this process tomorrow, exactly the same way?
+
+:::
+::: {.column width="30%"}
+
+::: {.timer #challenge seconds=300 starton=slide}
+:::
+
+:::
+::::
+
+**Let's see what people found...**
+
+::: {.notes}
+**Timing: ~8 minutes.** Five minutes to work, then collect answers. Expect several different numbers: that's the point. Ask how they got theirs and how long it took.
+
+**Transition:** "Hold on to that answer. We'll solve the same question in Python at the end of class. First, we need the data in Python."
+:::
+
+# Getting Data Into Python {background="#43464B"}
+
+## The Data Journey: From Disk to Detective Work {.smaller}
+
+Python stores data in **memory** for fast analysis, but first we need to get it there!
+
+:::: {.columns}
+::: {.column}
+
+**The Process:**
+
+1. Data sits on your computer's **"disk"** (hard drive)
+2. Python copies the file into **memory** (RAM)
+3. You can now investigate and analyze!
+
+:::
+::: {.column}
+
+![](../../../slides/images/import-framework.png)
+
+:::
+::::
+
+::: {.callout-important}
+## Copied, not connected
+
+Importing **copies** the data into your Python session. It does not open a live link to the file.
+
+This matters most in **Colab**, where your session runs on a temporary cloud machine: when you close the notebook or the runtime restarts, that copy is gone. Same idea locally: close Python, and the data in memory disappears.
+
+**The takeaway:** every session starts by re-importing your data. That's not a chore, it's what makes your analysis reproducible.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "The tool that does the copying is pandas."
+:::
+
+## Your Detective Toolkit: Pandas {.smaller}
+
+**Meet Pandas:** Python's most powerful tool for working with spreadsheet-like data
+
+:::: {.columns}
+::: {.column}
+**Pandas enables:**
+
+- **Importing** data from files like CSV and Excel
+- **Exploring** and understanding datasets
+- **Cleaning** and transforming messy data
+- **Filtering** and subsetting rows/columns
+- **Analyzing** and summarizing information
+
+:::
+::: {.column}
+::: {.callout-tip}
+**Think of Pandas as:**
+
+Excel + Python power = Reproducible & scalable data analysis
+
+[Pandas Documentation](https://pandas.pydata.org/docs/)
+:::
+:::
+::::
+
+::: {.notes}
+**Timing: ~1 minute.**
+
+**Transition:** "Let's import our first dataset."
+:::
+
+## Let's Import Our First Dataset! {.smaller}
+
+**Step 1:** Import pandas and load the Ames housing data
+
+```{python}
+import pandas as pd
+
+# Load the real estate data straight from the Field Guide's repo
+url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/ames_raw.csv"
+ames = pd.read_csv(url)
+```
+
+. . .
+
+<br>
+
+**Working from a local file instead?** `read_csv()` takes a file path as happily as a URL:
+
+:::: {.columns}
+::: {.column width="52%"}
+```python
+# Absolute path: full address from the root
+pd.read_csv("/Users/jane/project/data/ames_raw.csv")
+
+# Relative path: directions from where you are
+pd.read_csv("../data/ames_raw.csv")
+```
+:::
+::: {.column width="48%"}
+```
+my_project/
+├── notebooks/
+│   └── analysis.ipynb  ← You are here
+└── data/
+    └── ames_raw.csv    ← Your data
+```
+
+:::
+::::
+
+::: {.callout-tip}
+**Pro tip:** Prefer relative paths over absolute ones. They're easier to share and maintain with co-workers.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Live in the notebook if the room is following along. `..` means "go up one folder."
+
+**Transition:** "In Colab, your files aren't where you might expect."
+:::
+
+## Importing Data in Google Colab {.smaller}
+
+**The challenge:** In Colab, your files aren't on your local machine. They're on a cloud VM.
+
+**Option 1: Load directly from a URL** (what we did a moment ago)
+
+Because we read from a URL, that import ran the same way on your laptop and in Colab. This is the approach we'll use most in this path.
+
+**Option 2: Upload a local file** (for data that isn't online)
+```python
+from google.colab import files
+
+# Opens a file picker: select a file from your computer
+uploaded = files.upload()
+```
+
+Then read the uploaded file like any local file:
+
+```python
+ames = pd.read_csv('ames_raw.csv')
+```
+
+::: {.callout-warning}
+Files uploaded this way **only persist for the current Colab session**. If you close the browser or restart your runtime, you'll need to re-upload.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "The data's in. Now let's get to know it."
+:::
+
+# Getting to Know Your Data {background="#43464B"}
+
+## Meet Your Data {.smaller .scrollable}
+
+Here's what we imported:
+
+```{python}
+ames
+```
+
+::: {.notes}
+**Timing: ~1 minute.** Point at the row and column counts under the table.
+
+**Transition:** "pandas gives you a toolkit for sizing up a dataset like this."
+:::
+
+## Size It Up Yourself {.smaller}
+
+Pandas gives you a whole toolkit for getting to know a new dataset. Run each of these in your notebook and read what comes back:
+
+```python
+ames.shape       # How big is it?
+ames.columns     # What are the columns called?
+ames.dtypes      # What type is each column?
+ames.head()      # What do the first rows look like?
+ames.info()      # Types and missing values, all at once
+ames.describe()  # Summary statistics for numeric columns
+```
+
+::: {.callout-tip}
+Don't only run them: *read* the output. Anything surprise you?
+:::
+
+::: {.notes}
+**Timing: ~4 minutes.** Live in the notebook if the room is following along.
+
+**Transition:** "Did you notice that some of those had parentheses and some didn't?"
+:::
+
+## Attributes vs Methods: Your Detective Tools {.smaller}
+
+**Spot the difference:** what separates these two groups of commands?
+
+:::: {.columns}
+::: {.column}
+```python
+ames.shape      # No parentheses
+ames.columns    # No parentheses
+ames.dtypes     # No parentheses
+```
+
+**Attributes** = Looking at the "ID card"
+
+- Basic properties of your data
+- No parentheses needed
+:::
+::: {.column}
+```python
+ames.head()     # With parentheses
+ames.info()     # With parentheses
+ames.describe() # With parentheses
+```
+
+**Methods** = Asking questions
+
+- Functions that DO something
+- Always need parentheses
+:::
+::::
+
+::: {.callout-tip}
+**Memory Trick:** Methods = Actions = Parentheses!
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "Why bother with all this before the real analysis?"
+:::
+
+## Why Inspect Before You Analyze {.smaller}
+
+Those six commands take about ten seconds. Skipping them costs hours.
+
+:::: {.columns}
+::: {.column}
+**What you're really checking:**
+
+- **`.shape`:** did every row load, or did the file get truncated?
+- **`.dtypes`:** is `SalePrice` actually numeric, or did pandas read it as text because one cell had a stray character?
+- **`.info()`:** which columns have missing values, and how many?
+- **`.describe()`:** any impossible values? A minimum of 0, a maximum of 999999?
+:::
+::: {.column}
+::: {.callout-important}
+## The real point
+
+Every dataset arrives with a story attached: *"this is last year's sales."*
+
+Inspection is how you check whether the data matches the story **before** you build an analysis on top of it.
+:::
+:::
+::::
+
+::: {.callout-tip}
+**Golden Rule:** `.shape`, `.info()`, `.describe()`, every time, before anything else.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's "Checking what pandas guessed" section shows the `.dtypes` check catching a real problem: Ames IDs losing their leading zeros.
+
+**Transition:** "So what exactly is this thing we inspected?"
+:::
+
+# Understanding DataFrames & Series {background="#43464B"}
+
+## DataFrames: Your Digital Spreadsheet {.smaller .scrollable}
+
+A **DataFrame** is like an Excel spreadsheet in Python:
+
+:::: {.columns}
+::: {.column}
+- **2D structure** (rows × columns)
+- **Labeled rows** (index)
+- **Named columns**
+- Each column is a **Series**
+- Built for data analysis
+
+:::
+::: {.column}
+![](../../../slides/images/dataframe-illustration.png){width="90%"}
+:::
+::::
+
+```{python}
+# Let's look at our Ames data again
+ames
+```
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "Let's play a prediction game."
+:::
+
+## Quick Challenge!
+
+**Prediction Game:** What will each of these return?
+
+:::: {.columns}
+::: {.column}
+**Single brackets:**
+```python
+ames['SalePrice']
+```
+
+**Double brackets:**
+```python
+ames[['SalePrice']]
+```
+
+**Multiple columns:**
+```python
+ames[['SalePrice', 'Year Built']]
+```
+:::
+::: {.column}
+**Think about:**
+
+- What do `[]` do?
+- What do you think the output values will be?
+- What do you think the output types will be?
+
+:::
+::::
+
+::: {.notes}
+**Timing: ~2 minutes.** Get a few predictions out loud before revealing.
+
+**Transition:** "Let's see who was right."
+:::
+
+## The Answer Revealed! {.smaller}
+
+Same column, three different requests. Look at how the output *shape* changes:
+
+:::: {.columns}
+::: {.column width="33%"}
+**Single brackets → Series**
+
+<br>
+
+```{python}
+ames['SalePrice'].head(3)
+```
+:::
+::: {.column width="33%"}
+**Double brackets → DataFrame**
+
+```{python}
+ames[['SalePrice']].head(3)
+```
+:::
+::: {.column width="34%"}
+**Two columns → DataFrame**
+
+<br>
+
+```{python}
+ames[['SalePrice', 'Year Built']].head(3)
+```
+:::
+::::
+
+::: {.callout-note}
+**What's actually happening:** the outer `[ ]` is pandas' selection syntax. The inner `[ ]` is a plain Python **list**.
+
+So `ames[['SalePrice']]` is really `ames[ ]` handed the list `['SalePrice']`. And because it's an ordinary list, you can keep adding to it (`['SalePrice', 'Year Built', 'Neighborhood']`), which is exactly why double brackets scale to as many columns as you want, and single brackets don't.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.**
+
+**Transition:** "Why should you care which one you get?"
+:::
+
+## Why Should You Care? {.smaller .scrollable}
+
+**Rule #1: always know which one you're holding.**
+
+:::: {.columns}
+::: {.column}
+**A Series:** one column, with a `dtype:` footer underneath and **no header row**:
+
+```{python}
+ames['SalePrice'].head(3)
+```
+
+Three parts: **values**, **index**, and a single **dtype**.
+:::
+::: {.column}
+**A DataFrame:** a **table with a header row**, even holding one column:
+
+
+```{python}
+ames[['SalePrice']].head(3)
+```
+
+:::
+::::
+
+::: {.callout-tip}
+Luckily, you can tell at a glance!
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "Rule two is where it starts to bite."
+:::
+
+## Why Should You Care? {.smaller .scrollable}
+
+**Rule #2: they don't share the same toolkit.**
+
+Sometimes the *same* attribute or method works on both, but hands back **different output**:
+
+```{python}
+print("Series .shape:   ", ames['SalePrice'].shape)
+print("DataFrame .shape:", ames[['SalePrice']].shape)
+```
+
+```{python}
+ames['SalePrice'].mean()      # one number
+```
+
+```{python}
+ames[['SalePrice']].mean()    # a Series: note the dtype: footer!
+```
+
+```{python}
+ames[['SalePrice', 'Year Built']].mean()
+```
+
+. . .
+
+Other times an attribute or method exists for one and **isn't there** on the other:
+
+```python
+ames['SalePrice'].columns    # AttributeError: a Series has no columns
+ames[['SalePrice']].columns  # Index(['SalePrice'], dtype='object')
+```
+
+::: {.callout-important}
+**Key Rule:** Reach for `[[ ]]` when you want to keep working like a DataFrame: selecting several columns, chaining, joining, or writing back out to a file.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.**
+
+**Transition:** "Your turn to try it."
+:::
+
+## Your Turn! {.smaller .scrollable}
+
+:::: {.columns}
+::: {.column width="65%"}
+
+Using the `ames` DataFrame:
+
+1. Extract the `Neighborhood` column as a **Series**. What neighborhood are the first 3 records in?
+2. Extract the `Neighborhood` column as a **DataFrame**.
+3. Extract the `Neighborhood`, `Overall Qual`, and `SalePrice` columns as a **DataFrame**.
+
+:::
+::: {.column width="35%"}
+
+::: {.timer #your-turn seconds=180 starton=slide}
+:::
+
+:::
+::::
+
+::: {.fragment}
+**1. One name in `[ ]` gives a Series.** The first three records are all in **NAmes** (North Ames):
+
+```{python}
+ames['Neighborhood'].head(3)
+```
+:::
+
+::: {.fragment}
+**2. Wrap that same name in a list to get a DataFrame back:**
+
+```{python}
+ames[['Neighborhood']].head(3)
+```
+:::
+
+::: {.fragment}
+**3. Keep adding to the list:**
+
+```{python}
+ames[['Neighborhood', 'Overall Qual', 'SalePrice']].head(3)
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Three minutes to work, then reveal the answers one fragment at a time.
+
+**Transition:** "Picking columns is half of subsetting. Let's look at the other half."
+:::
+
+# Data Subsetting: Finding What Matters {background="#43464B"}
+
+## The Two Dimensions of Subsetting {.smaller}
+
+When analyzing data, you often want only a **subset** of your dataset:
+
+:::: {.columns}
+::: {.column width="50%"}
+**Dimension 1: Select Columns**
+![](../../../slides/images/selecting_columns.png)
+
+*"I only care about year and engines"*
+:::
+::: {.column width="50%"}
+**Dimension 2: Filter Rows**
+![](../../../slides/images/selecting_rows.png)
+
+*"I only want aircraft built after 2000"*
+:::
+::::
+
+. . .
+
+<br>
+
+:::: {.columns}
+::: {.column}
+*(Translates to Ames data: "I only care about price and year built")*
+:::
+::: {.column}
+*(Translates to Ames data: "I only want houses built after 2000")*
+:::
+::::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "You already know the first one."
+:::
+
+## Selecting Columns: Pick Your Variables {.smaller .scrollable}
+
+**You already know how to do this!**
+
+**One column → Series**
+
+```{python}
+ames['SalePrice'].head(3)
+```
+
+**Two columns → DataFrame**
+
+```{python}
+ames[['SalePrice', 'Year Built']].head(3)
+```
+
+**Three columns → DataFrame**
+
+```{python}
+ames[['SalePrice', 'Year Built', 'Neighborhood']].head(3)
+```
+
+::: {.callout-tip}
+Notice the pattern: the list keeps growing. Want a fourth column? Add it to the list. The only real decision is **one name in `[ ]`** (a Series) versus **a list in `[[ ]]`** (a DataFrame, however many columns).
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "Let's put those column tools to work on a mystery."
+:::
+
+## Data Mystery #1 {.smaller .scrollable}
+
+**Challenge:** Using our Ames dataset, can you find:
+
+:::: {.columns}
+::: {.column}
+1. How many houses are in our dataset?
+2. What's the highest sale price?
+3. What's the average year built?
+4. How many **unique neighborhoods** are represented?
+
+**Detective Tools:**
+
+- `.shape`
+- `.max()`
+- `.mean()`
+- `.nunique()`
+
+:::
+::: {.column}
+
+::: {.timer #mystery1 seconds=300 starton=slide}
+:::
+
+::: {.callout-tip}
+**Hint:** Can't remember what a column is called? `ames.columns` will list every one of them.
+:::
+
+:::
+::::
+
+**Let's see what you discovered...**
+
+::: {.notes}
+**Timing: ~6 minutes.** Five minutes to work, then the solutions.
+
+**Transition:** "Here's one way to solve each one."
+:::
+
+## Data Mystery #1 Solutions {.smaller}
+
+:::: {.columns}
+::: {.column}
+**Mystery 1: How many houses?**
+```{python}
+# Check dataset dimensions
+print(f"Dataset shape: {ames.shape}")
+print(f"Number of houses: {ames.shape[0]}")
+```
+
+**Mystery 2: Highest sale price?**
+```{python}
+# Find maximum sale price
+highest_price = ames['SalePrice'].max()
+print(f"Highest sale price: ${highest_price:,}")
+```
+:::
+::: {.column}
+**Mystery 3: Average year built?**
+```{python}
+# Calculate average year built
+avg_year = ames['Year Built'].mean()
+print(f"Average year built: {avg_year:.0f}")
+```
+
+**Mystery 4: Unique neighborhoods?**
+```{python}
+# Count the distinct values in the column
+n_hoods = ames['Neighborhood'].nunique()
+print(f"Unique neighborhoods: {n_hoods}")
+```
+
+:::
+::::
+
+::: {.callout-tip}
+**Detective Skills Unlocked!**
+
+You now know how to:
+
+- Check dataset size with `.shape`
+- Find maximum values with `.max()`
+- Calculate averages with `.mean()`
+- Count distinct values with `.nunique()`
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "Columns, done. Now for rows."
+:::
+
+## Filtering Rows: The Magic of Conditions {.smaller}
+
+**The Process:** Ask a yes/no question about each row
+
+:::: {.columns}
+::: {.column}
+**Step 1:** Create a condition (True/False for each row)
+```{python}
+#| code-line-numbers: "2"
+# Which houses sold for more than $200,000?
+expensive_houses = ames['SalePrice'] > 200000
+expensive_houses
+```
+
+This creates a **boolean Series**: True/False for each row!
+:::
+::: {.column}
+**Step 2:** Use the condition to filter
+```{python}
+#| code-line-numbers: "2"
+# Keep only the True rows
+filtered_ames = ames[expensive_houses]
+print(f"Original dataset: {ames.shape[0]} houses")
+print(f"Expensive houses: {filtered_ames.shape[0]} houses")
+filtered_ames.head()
+```
+
+Now we have a **filtered DataFrame** with only expensive houses!
+:::
+::::
+
+::: {.notes}
+**Timing: ~3 minutes.**
+
+**Transition:** "One condition is rarely enough. Let's combine them."
+:::
+
+## Building More Complex Filters {.smaller .scrollable}
+
+**Real Estate Question:** Find houses that are **expensive** AND **recently built**
+
+```{python}
+#| code-line-numbers: "2,3,6,9"
+# Step 1: Define our conditions
+expensive = ames['SalePrice'] > 200000
+recent = ames['Year Built'] > 2000
+
+# Step 2: Combine with & (AND)
+expensive_and_recent = expensive & recent
+
+# Step 3: Filter the data
+result = ames[expensive_and_recent]
+print(f"Expensive AND recent houses: {result.shape[0]}")
+```
+
+::: {.callout-warning}
+**Important:** Always use `&` for AND and `|` for OR with pandas (not `and`/`or`)
+:::
+
+::: {.fragment}
+**Another Real Estate Question:** Find houses at either end of the market: **inexpensive** (under \$100,000) OR **expensive** (over \$500,000)
+
+```{python}
+#| code-line-numbers: "2,3,6,9"
+# Step 1: Define our conditions
+inexpensive = ames['SalePrice'] < 100000
+expensive = ames['SalePrice'] > 500000
+
+# Step 2: Combine with | (OR)
+either_extreme = inexpensive | expensive
+
+# Step 3: Filter the data
+result = ames[either_extreme]
+print(f"Inexpensive: {inexpensive.sum()}  |  Expensive: {expensive.sum()}")
+print(f"Either extreme: {result.shape[0]}")
+```
+
+::: {.callout-note}
+Notice the difference: `&` **narrows** your results, because a row must satisfy *both* conditions. `|` **widens** them, because a row only needs *one*. Here no house can be under \$100k and over \$500k at once, so the two groups don't overlap and the counts add up.
+:::
+:::
+
+::: {.notes}
+**Timing: ~4 minutes.**
+
+**Transition:** "So far it's been columns or rows. Most of the time you want both."
+:::
+
+## The Powerful .loc Accessor {.smaller .scrollable}
+
+So far we've treated our two dimensions separately: **pick columns**, or **filter rows**. In practice you almost always want them *at the same time*:
+
+> *"Give me the neighborhood, price, and size, but only for the homes I actually care about."*
+
+You could do it in two steps, filtering and then selecting. `.loc[]` does both in one:
+
+::: {.callout-tip}
+**Pattern:** `df.loc[rows, columns]`: the row condition first, the column list second.
+:::
+
+**Why `.loc`?** Cleaner, more explicit, avoids pandas warnings, and it's what you'll see in professional code.
+
+. . .
+
+**Example 1: Recent *and* expensive.** Neighborhood, price, and living area for homes built after 2000 **and** sold above \$200,000:
+
+```{python}
+#| code-line-numbers: "1,2,4"
+rows = (ames['Year Built'] > 2000) & (ames['SalePrice'] > 200000)
+cols = ['Neighborhood', 'SalePrice', 'Gr Liv Area']
+
+recent_expensive = ames.loc[rows, cols]
+print(f"Matching homes: {recent_expensive.shape[0]}")
+recent_expensive.head(3)
+```
+
+. . .
+
+**Example 2: Either end of the market.** Same three columns, but for homes under \$100,000 **or** over \$500,000:
+
+```{python}
+#| code-line-numbers: "1,2,4"
+rows = (ames['SalePrice'] < 100000) | (ames['SalePrice'] > 500000)
+cols = ['Neighborhood', 'SalePrice', 'Gr Liv Area']
+
+price_extremes = ames.loc[rows, cols]
+print(f"Matching homes: {price_extremes.shape[0]}")
+price_extremes.head(3)
+```
+
+::: {.callout-note}
+Recognize that **254**? It's the same set of houses we found on the previous slide, except now we're getting back only the three columns we asked for instead of all 82.
+:::
+
+::: {.notes}
+**Timing: ~4 minutes.** Live in the notebook if the room is following along.
+
+**Transition:** "Time for a harder mystery."
+:::
+
+## Data Mystery #2 {.smaller .scrollable}
+
+**Your Challenge:** A developer wants to know where the market for **newer, larger homes** actually is. Work these in order; each step builds on the one before it:
+
+:::: {.columns}
+::: {.column}
+1. Use **`.loc[]`** to pull the `Neighborhood`, `Year Built`, `Gr Liv Area`, and `SalePrice` columns for homes built in **2000 or later** *and* **3,000 sq ft or larger**.
+2. **How many homes** meet that condition?
+3. For those homes: what's the **average sale price**, and **how many different neighborhoods** do they span?
+
+:::
+::: {.column}
+
+::: {.timer #mystery2 seconds=300 starton=slide}
+:::
+
+:::
+::::
+
+::: {.callout-tip}
+**Hint:** Save your `.loc[]` result to a variable. Then steps 2 and 3 are one short line each.
+
+**Detective Tools:** `.loc[]` · `.shape` · `.mean()` · `.nunique()`
+:::
+
+::: {.notes}
+**Timing: ~6 minutes.** First cut if you're behind: skip the work time and walk through the solution slide.
+
+**Transition:** "Let's see how you did."
+:::
+
+## Data Mystery #2 Solutions {.smaller .scrollable}
+
+**Step 1: filter rows and select columns in one move:**
+
+```{python}
+#| code-line-numbers: "1,2,4"
+rows = (ames['Year Built'] >= 2000) & (ames['Gr Liv Area'] >= 3000)
+cols = ['Neighborhood', 'Year Built', 'Gr Liv Area', 'SalePrice']
+
+new_large = ames.loc[rows, cols]
+new_large.head(3)
+```
+
+. . .
+
+**Step 2: how many homes?**
+
+```{python}
+print(f"Homes built 2000+ at 3,000+ sq ft: {new_large.shape[0]}")
+```
+
+. . .
+
+**Step 3: now ask questions of that subset:**
+
+```{python}
+avg_price = new_large['SalePrice'].mean()
+n_hoods = new_large['Neighborhood'].nunique()
+
+print(f"Average sale price: ${avg_price:,.0f}")
+print(f"Spanning {n_hoods} of the {ames['Neighborhood'].nunique()} neighborhoods in Ames")
+```
+
+::: {.callout-important}
+**That last number is the real finding.** Homes this new *and* this large exist in only **4 of 28** neighborhoods: the top of this market is concentrated in a handful of places. Our developer now knows where this market is concentrated.
+
+Notice the workflow: **subset first, then analyze.** Once `new_large` exists, every follow-up question is a one-liner.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.**
+
+**Transition:** "Before we finish, the mistakes everyone makes at least once."
+:::
+
+## Common Detective Mistakes {.smaller}
+
+**Avoid these rookie errors:**
+
+:::: {.columns}
+::: {.column}
+**Forgetting parentheses:**
+```python
+ames.head     # Returns function, not data
+ames.head()   # Right: returns first 5 rows
+```
+
+**Case sensitivity:**
+```python
+ames['saleprice']  # Wrong: KeyError!
+ames['SalePrice']  # Right: correct spelling
+```
+
+**Wrong logical operators:**
+```python
+ames[(SalePrice > 200000) and (ames['Year Built'] > 2000)]       # Wrong
+ames[(ames['SalePrice'] > 200000) & (ames['Year Built'] > 2000)]  # Right
+```
+:::
+::: {.column}
+**Confusing brackets:**
+```python
+ames['SalePrice']    # Series
+ames[['SalePrice']]  # DataFrame
+```
+
+**Forgetting column references:**
+```python
+ames[Year Built > 2000]         # Wrong: NameError
+ames[ames['Year Built'] > 2000] # Right
+```
+
+::: {.callout-tip}
+**Pro Tip:** Use `.columns` to check exact column names!
+:::
+:::
+::::
+
+::: {.notes}
+**Timing: ~4 minutes.** Second cut if you're behind.
+
+**Transition:** "Now, back to the planes."
+:::
+
+# Putting It All Together {background="#43464B"}
+
+## Real-World Detective Work Challenge! {.smaller}
+
+**Back to our original challenge:** Let's solve it the Python way!
+
+**Your Task:** Find the **average number of seats** on aircraft manufactured by **Embraer** in **2004 or later**
+
+```{python}
+# Load the planes dataset
+planes_url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/planes.csv"
+planes = pd.read_csv(planes_url)
+
+# Take a quick look at the data structure
+planes.head()
+```
+
+**Now it's your turn!** Write Python code to:
+
+1. Filter for Embraer aircraft built in 2004 or later
+2. Calculate the average number of seats
+
+**Hint:** Remember to use `.loc[]` for filtering and `.mean()` for averages!
+
+**Compare this experience to your earlier spreadsheet work...**
+
+::: {.notes}
+**Timing: ~5 minutes.** Live in the notebook if the room is following along.
+
+**Transition:** "Here's the full solution."
+:::
+
+## The Python Solution {.smaller}
+
+**Complete Solution:** Here's how to solve it step by step
+
+```{python}
+#| code-line-numbers: "1-5,8-9"
+# Step 1: Filter for Embraer aircraft built in 2004 or later
+embraer_recent = planes.loc[
+    (planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)
+]
+
+print(f"Found {embraer_recent.shape[0]} matching aircraft")
+
+# Step 2: Calculate the average number of seats
+avg_seats = embraer_recent['seats'].mean()
+
+print(f"Average seats on Embraer aircraft (2004+): {avg_seats:.1f}")
+
+# Bonus: Let's see the range too
+print(f"Seat range: {embraer_recent['seats'].min()} to {embraer_recent['seats'].max()}")
+```
+
+::: {.callout-tip}
+**Python vs Spreadsheet:**
+
+- **Spreadsheet:** Manual filtering + manual calculation = prone to errors
+- **Python:** Automated, reproducible, scalable to millions of rows!
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Compare with the answers from the spreadsheet challenge.
+
+**Transition:** "Let's wrap up what we learned."
+:::
+
+# Looking Forward {background="#43464B"}
+
+## What You Learned {.smaller .scrollable}
+
+| Code | What it does |
+|------|--------------|
+| `pd.read_csv(url)` / `pd.read_csv(path)` | Reads a CSV into a DataFrame, copying it into memory **for this session only** |
+| `df.shape` | How big is it? Rows and columns, as a tuple |
+| `df.head()` | Peek at the first 5 rows |
+| `df.columns` | Every column name: your lookup when you forget one |
+| `df.dtypes` | The data type of each column |
+| `df.info()` | Types *and* missing-value counts, in one summary |
+| `df.describe()` | Summary statistics for the numeric columns |
+| `df['col']` | One column, as a **Series** |
+| `df[['col']]` | One column, as a **DataFrame** |
+| `df[['a', 'b', 'c']]` | Several columns: the inner `[ ]` is a Python list |
+| `df[df['col'] > value]` | Keeps only the rows where the condition is `True` |
+| `&` and <code>&#124;</code> | Combine conditions: `&` **narrows** (AND), <code>&#124;</code> **widens** (OR) |
+| `df.loc[rows, cols]` | Filter rows **and** select columns in a single step |
+| `s.mean()` · `s.max()` · `s.min()` | Collapse a column down to one number |
+| `s.nunique()` | How many *distinct* values a column holds |
+
+::: {.callout-important}
+**The two ideas underneath all of it:**
+
+1. **Know what you're holding.** One name in `[ ]` gives you a Series; a list in `[[ ]]` gives you a DataFrame, and they don't share the same toolkit.
+2. **Subset first, then analyze.** Narrow to the rows and columns that matter, *then* ask your questions of that subset.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.**
+
+**Transition:** "The lessons go further than we could today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🔎 Checking what pandas guessed]{.card-title}
+Dtypes, and `dtype=` to keep IDs like Ames' `PID` as text. [Importing Data](../importing-data.qmd#checking-what-pandas-guessed)
+:::
+::: {.card}
+[📗 Excel and other formats]{.card-title}
+`read_excel()` and choosing a sheet with `sheet_name=`. [Importing Data](../importing-data.qmd#excel-and-other-formats)
+:::
+::: {.card}
+[🏷️ The index]{.card-title}
+Row labels, `.set_index()` and `.reset_index()`. [Deeper Dive on DataFrames](../dataframes.qmd#the-index)
+:::
+::: {.card}
+[📏 Summarizing a column]{.card-title}
+`.min()`, `.max()`, `.mean()` and `.idxmax()` on a Series. [Deeper Dive on DataFrames](../dataframes.qmd#summarizing-a-column)
+:::
+::: {.card}
+[📍 Rows by label or position]{.card-title}
+`.loc` uses labels, `.iloc` uses positions. [Subsetting Data](../subsetting-data.qmd#rows-by-label-or-position)
+:::
+::: {.card}
+[✏️ Changing values in a subset]{.card-title}
+Why chained assignment fails, and `.loc[rows, col] = value`. [Subsetting Data](../subsetting-data.qmd#changing-values-in-a-subset)
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point students at the lessons before Thursday.
+
+**Transition:** "Here's what's coming in the lab."
+:::
+
+## Thursday's Lab {.smaller}
+
+::: {.callout-tip}
+## This Week's Lab Preview: Data Detective Training
+
+**You'll practice:**
+
+- Importing a real-world dataset
+- Exploring real-world messy data
+- Solving data mysteries with filtering
+- Building detective workflows
+
+**Dataset:** New York Times COVID-19 college data. Help universities understand their data!
+:::
+
+::: {.callout-important}
+See your course page for this week's homework.
+:::
+
+**Come prepared with questions about anything that felt confusing today!**
+
+::: {.notes}
+**Timing: ~1 minute.** The lab is [Become a Data Detective](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/labs/dataframes-and-importing.ipynb).
+
+**Transition:** "Before you go, any questions?"
+:::
+
+## Any Final Questions? {.smaller}
+
+**About today's concepts:**
+
+- Data importing or file paths?
+- DataFrame vs Series confusion?
+- Filtering or selection techniques?
+- About Thursday's lab?
+
+::: {.notes}
+**Timing: ~1 minute.** One prompt per section; take whatever comes.
+:::
