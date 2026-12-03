@@ -1,4 +1,5 @@
-// Python playground, for the Python Basics and Data Structures lessons.
+// Python playground, for the Python Basics, Reading Error Messages and Data
+// Structures lessons.
 //
 // Markup:
 //   <div class="python-playground"
@@ -20,9 +21,10 @@
 // It isn't Python. It's a small interpreter for the part of Python this stage
 // uses: numbers, strings, True/False/None, lists, tuples and dictionaries;
 // indexing and slicing; + - * / // %; comparisons and `in`; len, sum, max, min,
-// sorted, list, tuple, round, abs, print and type; the list, tuple, dict and a
-// few str methods; assignment, unpacking, += and del. Anything else gets a note
-// to try it in a notebook. run() is exported for testing against real Python.
+// sorted, list, tuple, round, abs, print, type, int, float and str; the list,
+// tuple, dict and a few str methods; assignment, unpacking, += and del. Anything
+// else gets a note to try it in a notebook. run() is exported for testing against
+// real Python.
 (function () {
   // ---------- values ----------
   // int: JS number. float: Float. str: string. bool: boolean. None: null.
@@ -157,6 +159,7 @@
         for (let i = 0; i < k; i++) out = out.concat(seq.a);
         return { t: seq.t, a: out };
       }
+      if (typeof seq === "string" || isSeq(seq)) throw err("TypeError", "can't multiply sequence by non-int of type '" + typeName(n) + "'");
     }
     throw err("TypeError", "unsupported operand type(s) for " + op + ": '" + typeName(a) + "' and '" + typeName(b) + "'");
   }
@@ -260,6 +263,10 @@
     if (v.p) return v.p.length > 0;
     return true;
   }
+  function bigCheck(x) {
+    if (!Number.isSafeInteger(x)) throw new Unsupported("Whole numbers that big aren't in this playground.");
+    return x;
+  }
   function roundHalfEven(x, n) {
     const f = Math.pow(10, n), y = x * f, r = Math.round(y);
     return (Math.abs(y % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r) / f;
@@ -290,6 +297,44 @@
       return numResult(roundHalfEven(numVal(args[0]), numVal(args[1])), args[0] instanceof Float);
     },
     type: function (args) { needArgs("type", args, 1, 1); return { t: "type", name: typeName(args[0]) }; },
+    // Conversions, base 10 only. Text is stripped of spaces first and may use
+    // underscores between digits, as in Python; the error repeats the text unstripped.
+    int: function (args) {
+      if (args.length > 1) throw new Unsupported("int() with a base isn't in this playground.");
+      if (!args.length) return 0;
+      const v = args[0];
+      if (typeof v === "boolean") return v ? 1 : 0;
+      if (typeof v === "number") return v;
+      if (v instanceof Float) {
+        if (Number.isNaN(v.v)) throw err("ValueError", "cannot convert float NaN to integer");
+        if (!Number.isFinite(v.v)) throw err("OverflowError", "cannot convert float infinity to integer");
+        return bigCheck(Math.trunc(v.v));
+      }
+      if (typeof v === "string") {
+        const s = v.trim();
+        if (!/^[+-]?\d(?:_?\d)*$/.test(s)) throw err("ValueError", "invalid literal for int() with base 10: " + strRepr(v));
+        return bigCheck(Number(s.replace(/_/g, "")));
+      }
+      throw err("TypeError", "int() argument must be a string, a bytes-like object or a real number, not '" + typeName(v) + "'");
+    },
+    float: function (args) {
+      if (args.length > 1) throw err("TypeError", "float expected at most 1 argument, got " + args.length);
+      if (!args.length) return new Float(0);
+      const v = args[0];
+      if (isNum(v)) return new Float(numVal(v));
+      if (typeof v === "string") {
+        const s = v.trim();
+        if (/^[+-]?(?:inf|infinity)$/i.test(s)) return new Float(s[0] === "-" ? -Infinity : Infinity);
+        if (/^[+-]?nan$/i.test(s)) return new Float(NaN);
+        if (!/^[+-]?(?:(?:\d(?:_?\d)*)?\.\d(?:_?\d)*|\d(?:_?\d)*\.?)(?:[eE][+-]?\d(?:_?\d)*)?$/.test(s)) throw err("ValueError", "could not convert string to float: " + strRepr(v));
+        return new Float(Number(s.replace(/_/g, "")));
+      }
+      throw err("TypeError", "float() argument must be a string or a real number, not '" + typeName(v) + "'");
+    },
+    str: function (args) {
+      if (args.length > 1) throw new Unsupported("str() with an encoding isn't in this playground.");
+      return args.length ? str(args[0]) : "";
+    },
     print: function (args, kw, out) { out.push(args.map(str).join(" ")); return null; }
   };
 
@@ -614,7 +659,7 @@
         if (Object.prototype.hasOwnProperty.call(env, node.name)) throw err("TypeError", "'" + typeName(env[node.name]) + "' object is not callable");
         const f = BUILTINS[node.name];
         if (!f) {
-          if (["dict", "range", "enumerate", "zip", "str", "int", "float", "input", "open", "set", "map", "filter"].indexOf(node.name) >= 0) throw new Unsupported(node.name + "() isn't in this playground.");
+          if (["dict", "range", "enumerate", "zip", "input", "open", "set", "map", "filter"].indexOf(node.name) >= 0) throw new Unsupported(node.name + "() isn't in this playground.");
           throw err("NameError", "name '" + node.name + "' is not defined");
         }
         const kw = evalKw(node.args.kw, env, out);

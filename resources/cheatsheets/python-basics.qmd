@@ -179,6 +179,31 @@ Leave `assert` lines in the notebook, so every rerun checks again.
 
 ---
 
+## [Reading error messages](../../paths/wrangling/reading-errors.qmd) (extension) {.unnumbered}
+
+> Read an error from the bottom up: the **last line** gives the type and the message, and the `---->` **arrow** marks the line Python was running when it stopped. Lines above the arrow already ran. A `SyntaxError` means nothing in the cell ran.
+
+| Error | Usually means | Example |
+|-------|---------------|---------|
+| `SyntaxError` | A bracket or quote never closed, or a space in a name | `print("Total: " + str(600)` |
+| `NameError` | A typo, or the cell that sets it hasn't run | `ticket_prise * 2` |
+| `TypeError` | Text and a number mixed, often a number stored as text | `"Total: $" + 600.0` |
+| `ValueError` | Right type, unusable value | `int("12.50")` |
+| `IndexError` | A position past the end; counting starts at 0 | `"Taylor"[6]` |
+
+1. **Read the last line.** The type, then the message.
+2. **Find the line.** The arrow, or the line number.
+3. **Check its values.** `print()` and `type()` each one, and trace a surprise back to where it was set. The arrow marks where Python noticed, which isn't always where the mistake is.
+4. **Change one thing, then rerun.**
+
+```python
+tickets_sold = "56"            # the mistake: quotes make it text
+tickets_sold * 10.50           # TypeError: can't multiply sequence by non-int of type 'float'
+tickets_sold * 2               # '5656': no error, and the wrong answer
+```
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Why it happens | Fix |
@@ -195,4 +220,6 @@ Leave `assert` lines in the notebook, so every rerun checks again.
 | Code that runs is right | It printed an answer | Check it against your question |
 | Removing names makes data safe | Names feel private | Use the approved tool |
 | It ran in my notebook | Earlier cells left values | Restart and run all |
+| The error is on the arrow's line | That's where Python stopped | Trace each value back to where it was set |
+| An AI fix that runs is right | The error went away | Look for values it made up |
 | The assistant knows my columns | It sounds sure | It guesses. Look at the data |
