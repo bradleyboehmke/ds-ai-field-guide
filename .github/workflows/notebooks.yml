@@ -62,5 +62,16 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.0   # setup-uv publishes exact tags only, no floating v10
 
+      # Notebooks read data from main on GitHub, so they work in Colab. On a pull request,
+      # read the PR's own data/ instead: a file the PR adds isn't on main until it merges.
+      - name: Read data from this checkout (pull requests)
+        if: github.event_name == 'pull_request'
+        run: |
+          for d in $NOTEBOOK_DIRS; do
+            [ -d "paths/${{ matrix.path }}/$d" ] || continue
+            find "paths/${{ matrix.path }}/$d" -name '*.ipynb' -exec \
+              sed -i "s#https://raw.githubusercontent.com/${{ github.repository }}/main/data/#$GITHUB_WORKSPACE/data/#g" {} +
+          done
+
       - name: Run notebooks
         run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)
