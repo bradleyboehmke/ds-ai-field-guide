@@ -1,1309 +1,1143 @@
 ---
-title: "Data Wrangling with Python"
-subtitle: "Stage 2: The Python data science ecosystem"
+title: "The Python data science ecosystem"
+subtitle: "Work in a notebook, hold many values at once, and use code other people wrote."
+kicker: "Data Wrangling with Python · Stage 2"
+title-figure: ../../../slides/images/data-science-ecosystem-title.svg
+title-figure-alt: "A notebook's cells feed three containers and a package: a list [79, 83, 81], a tuple ('NAmes', 3), a dictionary {'price': 148000}, and import pandas as pd."
 format: revealjs
 footer: "Data Wrangling with Python · Stage 2"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
 execute:
   echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets used on this deck's slides (see SLIDE_STYLE_GUIDE.md § Widgets).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/run-order.css">
+      <link rel="stylesheet" href="../widgets/python-playground.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/run-order.js"></script>
+      <script src="../widgets/python-playground.js"></script>
+resources:
+  - ../../../slides/images/data-science-ecosystem-title.svg
+  - ../widgets/run-order.js
+  - ../widgets/run-order.css
+  - ../widgets/python-playground.js
+  - ../widgets/python-playground.css
 ---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+
+# Show numbers as 70.75 and True, not np.float64(70.75) and np.True_ (as the other decks do).
+np.set_printoptions(legacy='1.25')
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per test value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+```
 
 ## Welcome
 
-<br>
-
-1. Jupyter Notebooks: how we organize our analyses
-2. Data Structures: how we organize data
-3. Packages & Libraries: how we expand Python
-
-<br>
-
-::: {.callout-tip}
-## Today's Session
-**Follow along:** Open the companion notebook and run code as we work through each concept.
-
-**Participate:** We'll pause throughout for group discussions and hands-on activities, so come ready to think out loud with your neighbors!
+::: {.plan}
+1. **Getting Started with Jupyter Notebooks**: run it from the top
+2. **Introduction to Data Structures**: many values, one name
+3. **Packages, Libraries, and Modules**: use code others wrote
+4. **Putting It Together**: answer one real question
 :::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the starter code in place. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/data-science-ecosystem.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
 
 ::: {.notes}
-**Timing: ~2 minutes.**
+**Timing plan (75 minutes):**
 
 | Section | Minutes |
-|---------|---------|
-| Welcome and notebook | 3 |
-| Last Time (recap + Predict the Output) | 8 |
-| Jupyter Notebooks | 25 |
-| Python Data Structures | 30 |
-| Packages, Libraries & Modules | 20 |
-| Looking Forward | 5 |
-| **Total** | **91** |
+|---|---:|
+| Welcome, Last Time, today's question | 5 |
+| Getting Started with Jupyter Notebooks (Try It 1) | 18 |
+| Introduction to Data Structures (Try It 2) | 21 |
+| Packages, Libraries, and Modules (Try It 3) | 15 |
+| Putting It Together (starts with The Plan) | 11 |
+| Wrap-up | 4 |
+| **Total** | **74** |
 
-Check the clock when you reach "Your Turn: Now Bring in numpy". If you're behind, skip it: the lecture notebook has the same exercise.
+That leaves about a minute of slack, so know your cuts. **First cut if you're behind:** the "Does `temps` Change?" Predict It; the `.sort()` slide right after it makes the main point. Say "the playground is in the lesson". Second cut: "Writing Markdown"; the lab's three-cell pattern practices it.
 
-**Transition:** "Open the notebook first, so you can follow along."
+Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Last stage every value had its own name. Today is about three things that make real work possible: a notebook you can trust, containers that hold many values, and code other people already wrote.
+
+[your example: the first time a notebook of yours gave a different answer the next day]
+
+Ask everyone to open the lecture notebook now. There's no data to load today, so it opens fast.
+
+**Transition:** "Quick look back before we start."
 :::
 
-## Follow Along in the Notebook
-
-::: {.callout-tip}
-## Lecture notebook
-
-Open this now and keep it handy throughout class. We'll run code, try exercises, and explore examples together.
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/data-science-ecosystem.ipynb)
-
-You can also use it after class as a reference and for more "Try It" practice.
-:::
-
-# Last Time {background="#43464B"}
-
-## Last Time in 60 Seconds {.smaller}
+## Last Time {.smaller}
 
 ::: {.card-grid .cols-2}
 ::: {.card}
-[⛏️ Why data]{.card-title}
-Why we work with real data, and why Python is the tool for it.
+[⛏️ Why real data]{.card-title}
+
+Messy data, and why Python is the tool for it
 :::
+
 ::: {.card}
 [💻 Where code runs]{.card-title}
-Where we write and run Python code: Colab or your own computer.
+
+Colab in the browser, or Python on your own computer
 :::
+
 ::: {.card}
-[🐍 Variables and types]{.card-title}
-A variable names a value; `int`, `float`, `str` and `bool` behave differently.
+[🐍 Values and variables]{.card-title}
+
+`int`, `float`, `str` and `bool`, each with a name
 :::
+
 ::: {.card}
 [🤖 AI help]{.card-title}
-Ask, read the answer, then check it.
+
+Ask, read the answer, then check it runs
 :::
 :::
 
 . . .
 
-::: {.callout-tip}
-## Today
-We go from single values to the tools that hold and extend them: [notebooks, data structures and libraries]{bg-colour="#e58139" colour="#ffffff"}.
+::: {.takeaway}
+One name held one value. Today: many values, and other people's code.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Ask the room for one example per card before revealing the bridge: what is a variable? What are Python's basic data types? Where do we write and run Python code?
+**Timing: ~2 minutes.** Don't re-teach. Ask: "What type is `7.50`? And `'7.50'`?" (a float, then a string) and move on.
 
-**Transition:** "Let's see how much of last time stuck. Predict before you run."
+The bridge is the point: every variable so far held one value. Real data is hundreds of values, and nobody writes the tools for it from scratch.
+
+**Transition:** "Here's the question we'll answer by the end."
 :::
 
-## Predict the Output {.smaller .scrollable}
+## Today's Question
 
-**With your neighbor (3 min): what does each snippet print, *before* running it?**
-
-:::: {.columns}
-::: {.column width="60%"}
-```{python}
-#| eval: false
-x = 10
-print(x // 3)
-print(x % 3)
-```
-
-<br>
-
-```{python}
-#| eval: false
-name = "Alice"
-score = 94.5
-print(f"Student {name} scored {score:.0f}%")
-```
-
-<br>
-
-```{python}
-#| eval: false
-words = "data mining"
-print(words.upper()[:4])
-```
-
-<br>
-
-```{python}
-#| eval: false
-print(type(5 / 2))
-print(type(5 // 2))
-```
-
-<br>
-
-```{python}
-#| eval: false
-word = "data"
-print(word + "!" * 3)
-print(len(word + "!"))
-```
+::: {.big-question}
+What price range should I quote for a three-bedroom house in North Ames?
 :::
-::: {.column width="40%"}
-::: {.timer #codePrediction seconds=180 starton=slide}
+
+- A real estate agent in Ames, Iowa is asking
+- Seven recent sales from the Ames Housing data
+
+::: {.rule-card}
+**The rule for today: run it from the top.** A notebook that only works in the order you happened to run it doesn't work yet.
 :::
-:::
-::::
-
-. . .
-
-**Answers:**
-
-```{python}
-x = 10
-print(x // 3)
-print(x % 3)
-```
-
-<br>
-
-```{python}
-name = "Alice"
-score = 94.5
-print(f"Student {name} scored {score:.0f}%")
-```
-
-<br>
-
-```{python}
-words = "data mining"
-print(words.upper()[:4])
-```
-
-<br>
-
-```{python}
-print(type(5 / 2))
-print(type(5 // 2))
-```
-
-<br>
-
-```{python}
-word = "data"
-print(word + "!" * 3)
-print(len(word + "!"))
-```
 
 ::: {.notes}
-**Timing: ~5 minutes.** Three minutes on the timer, then reveal the answers. The usual surprises: `x % 3` is the remainder, `:.0f` rounds 94.5 to `94` (round half to even), and `5 / 2` is a `float` even though both inputs are `int`.
+**Timing: ~1 minute.** A seller wants to know what their house might fetch, and the agent would rather quote recent sales than a guess. Answering it takes all three lessons: a notebook to work in, containers to hold the sales, and a package to find the middle price. We answer it in Putting It Together.
 
-**Transition:** "Today we start organizing that code into something someone else can read: a notebook."
+Read the rule aloud. It's the habit I want them to leave with. We'll see why in the first section.
+
+**Transition:** "First, the place all your code lives: the notebook."
 :::
 
-# Jupyter Notebooks {background="#43464B"}
+# [Lesson 1 of 3]{.lesson-label} Getting Started with Jupyter Notebooks {#getting-started-with-jupyter-notebooks .lesson-divider background-color="#0f2740"}
 
-## Think-Pair-Share: Data Analysis Reality {.smaller}
+::: {.lesson-strip}
+[Getting Started with Jupyter Notebooks]{.on} [Introduction to Data Structures]{} [Packages, Libraries, and Modules]{}
+:::
 
-Your manager gives you customer data and asks for a report by Friday that:
+::: {.notes}
+**About 18 minutes for this section,** including Try It 1.
 
-1. **Explains the business problem** clearly
-2. **Shows your analytical process** step by step
-3. **Presents results** with visualizations
-4. **Provides actionable recommendations**
-5. **Can be updated** when new data arrives next month
+**Transition:** "You've used notebooks already. Let's look at what they're actually made of."
+:::
+
+## Question, Code, Answer
+
+![](../images/jupyter-notebooks-cells.svg){fig-alt="A notebook as a column of three cells. A text cell with the heading Snack value and the question: which combo gives the most calories per dollar? Then a code cell, numbered 1, with price = 7.50, calories = 500 and calories / price, and its output, 66.66666666666667, right underneath. Then a text cell with the answer in words: combo 1 gives about 67 calories per dollar." width="72%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Why notebooks: a script prints a number with no context, and a spreadsheet hides its formulas. A notebook keeps the question, the code and the answer in one place, in the order you'd explain them. This is the lesson's picture.
+
+Walk it top to bottom. A **text cell** asks the question. A **code cell** does the work, and its result sits right underneath. Another text cell says what the number means. That's a notebook that reads like a short report, and it's the pattern the lab asks for.
+
+Shift + Enter runs a cell and moves to the next one.
+
+[your example: a notebook or report someone handed you that had numbers but no explanation]
+
+**Transition:** "One thing about code cells surprises almost everyone."
+:::
+
+## [Predict It]{.tag} What Shows Under It?
+
+```{python}
+#| label: last-line
+#| output: false
+price = 7.50
+calories = 500
+calories * price
+calories / price
+```
+
+**Four lines run. What shows under the cell?**
 
 . . .
 
-:::: {.columns}
-::: {.column width="70%"}
-**How would you approach this *before* learning notebooks?**
-
-And **what breaks at step 5** when new data arrives next month?
-
-You have 2–3 minutes: chat with a neighbor!
-:::
-::: {.column width="30%"}
-::: {.timer #tpsAnalysis seconds=180 starton=slide}
-:::
-:::
-::::
-
-## Data Analysis: Before vs After Jupyter {.smaller}
-
-:::: {.columns}
-::: {.column width="50%"}
-**Traditional Workflow Problems**
-
-```
-Excel Analysis
-    ↓
-Screenshot Charts
-    ↓
-Word Document
-    ↓
-Email to Boss
-    ↓
-"Can you update this?"
-    ↓
-Start over!
+```{python}
+#| label: last-line-output
+#| echo: false
+calories / price
 ```
 
-- Manual copy/paste errors
-- No audit trail
-- Hard to reproduce
-- Version control nightmare
+::: {.takeaway}
+Only the last line's value shows. Use `print()` for more.
 :::
 
-::: {.column width="50%"}
-**Jupyter Notebook Solution**
+::: {.notes}
+**Timing: ~3 minutes.** A \$7.50 snack combo with 500 calories. Give them 20 seconds, then take a show of hands: one value, two values, or nothing?
 
+Reveal: only the division, 66.67 calories per dollar. All four lines ran, but a code cell displays the value of its **last line** on its own. The multiplication worked out 3,750 and threw it away.
+
+To show more than one value, wrap each in `print()`. A line that's only an assignment, like `price = 7.50`, never shows anything, even when it's last. The lesson has a widget with checkboxes for each case.
+
+**Transition:** "Text cells have their own little language."
+:::
+
+## Writing Markdown
+
+![](../images/jupyter-notebooks-markdown.svg){fig-alt="A Markdown cell before and after running it. Left, the text you type: a line starting with #, a sentence with **most** and *dollar*, two lines starting with a dash, and an equation between dollar signs. Right, what it shows after Shift + Enter: a heading, a sentence with most in bold and dollar in italics, two bullet points, and the equation drawn as a fraction." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Second cut if you're behind; the lab practices it.
+
+Text cells use **Markdown**: a few plain symbols that turn into formatting when you run the cell. Walk left to right: `#` and a space makes a heading, two stars make bold, one star italics, a dash starts a bullet, and math goes between dollar signs.
+
+Two slips to warn about: no space after the `#` and it's not a heading; no blank line between two lines and they join into one paragraph. Double-click a text cell to edit it again.
+
+**Transition:** "Now the part of notebooks that bites people: the order things run in."
+:::
+
+## [Predict It]{.tag} What Does Cell 2 Print? {.scrollable}
+
+Run cell 1, cell 2, cell 3, then **cell 2 again**. What prints?
+
+::: {.slide-widget}
+```{=html}
+<div class="run-order"></div>
 ```
-Data + Code + Narrative
-         ↓
-Single Document
-         ↓
-Export & Share
-         ↓
-"Update with new data?"
-         ↓
-Re-run notebook!
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The widget already shows one run at a time, so it has no Run button: predict before each click.
+
+Click cell 1, then cell 2: it prints 66.67, as expected. Click cell 3, which changes `price` to 9.00 and `calories` to 700. Now stop and ask: "If I run cell 2 again, what prints?" Take guesses: 66.67 or something else?
+
+Click cell 2: 77.78. The **kernel**, the Python running behind the notebook, used the values cell 3 set, even though cell 1 still says 7.50 on the page. Point at the `In [ ]` numbers and the kernel memory panel.
+
+If there's time, click cell 2 right after **Restart**: `NameError`, because a restart wipes the kernel's memory.
+
+**Transition:** "Here's that run laid out next to the page."
+:::
+
+## Run Order Isn't Page Order
+
+![](../images/jupyter-notebooks-run-order.svg){fig-alt="The same notebook seen two ways. Left, the page: cell 1 sets price = 7.50 and calories = 500, cell 2 divides calories by price and prints 77.78, cell 3 sets price = 9.00 and calories = 700. Their numbers read In [1], In [4] and In [3]. Right, the order the kernel ran them: cell 1, cell 2, cell 3, then cell 2 again. By the fourth run the kernel's memory holds price = 9.0 and calories = 700, so cell 2 printed 700 / 9.0 = 77.78, even though the page shows price = 7.50 above it." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the lesson's picture. Left is what a reader sees: the page. Right is what actually happened: the kernel ran the cells in the order you clicked them, not the order they sit in.
+
+The clue is the `In [ ]` numbers: 1, 4, 3 down the page. Anyone reading this notebook would believe 77.78 came from 7.50, and it didn't.
+
+Think of the kernel as a whiteboard: every cell you run writes on it, and every later cell reads whatever is there, no matter which cell wrote it or when.
+
+**Transition:** "The cure takes one click."
+:::
+
+## Restart and Run All
+
+| Where | Menu |
+|---|---|
+| Colab | **Runtime > Restart session and run all** |
+| JupyterLab | **Kernel > Restart Kernel and Run All Cells** |
+| VS Code | **Restart**, then **Run All** |
+
+::: {.takeaway}
+It runs every cell from the top, like the next person will.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** **Restarting** wipes the kernel's memory, as if you'd opened the notebook fresh. **Run all** then runs every cell in page order. That's exactly what your instructor, your teammate or your boss will do when they open it.
+
+Colab also wipes an idle notebook's memory after a while, so a notebook you left open overnight starts fresh anyway.
+
+The lesson's take: restart and run all is the most useful habit in the lesson. Do it before every submission.
+
+**Transition:** "Your turn: a notebook that worked yesterday and fails today."
+:::
+
+## [Try It]{.tag} Fix the Run Order {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Restart and run all**, read the error, then **move one cell** so the notebook runs from the top:
+
+- Cell 1: combo 1's price, calories
+- Cell 2: calories per dollar
+- Cell 3: combo 2's price, calories
+
+It should print
+
+::: {.vals}
+`value_1` `value_2`
+:::
+
+[Lecture notebook · Try It 1]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. In Colab, the arrows at the top right of a cell move it up or down.
+
+The usual slip: defining `price_2` again inside cell 2 to make the error go away. It runs, but now the value lives in two places. Move the cell instead.
+
+Ask them to read the last line of the error first: which name does it say isn't defined?
+
+**Transition:** "Which name did the error complain about?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+price_1 = 7.50
+calories_1 = 500
+
+price_2 = 9.00
+calories_2 = 700
+
+value_1 = calories_1 / price_1
+value_2 = calories_2 / price_2
+print(round(value_1, 2))
+print(round(value_2, 2))
 ```
-
-- Automatic documentation
-- Reproducible analysis
-- Version controlled
-- Professional presentation
-:::
-::::
-
-**Bottom line:** Notebooks let you explore, document, and communicate all in one place. Change one cell and the entire report updates.
-
-## Notebook Building Blocks {.smaller}
-
-**From your reading:** Notebooks combine two cell types for complete analysis documentation
-
-:::: {.columns}
-::: {.column width="50%"}
-**Markdown Cells**
-
-- **Business context:** Explain the problem
-- **Methodology:** Describe your approach
-- **Insights:** Interpret results
-- **Recommendations:** What should we do?
-
-<br>
-
-*Like the narrative in a business report*
 :::
 
-::: {.column width="50%"}
-**Code Cells**
-
-- **Data loading:** Import customer data
-- **Analysis:** Calculate key metrics
-- **Visualization:** Create charts/tables
-- **Validation:** Test assumptions
-
-<br>
-
-*Like the calculations in a spreadsheet*
-:::
-::::
-
-<br>
-
-**The Magic:** These work together to create professional, reproducible analysis reports!
-
-
-## Code Cells in Action {.smaller}
-
-A single code cell holds your logic **and** its output: no copy/paste into a slide deck.
+::: {.code-card}
+[From the top, after a restart]{.card-head}
 
 ```{python}
-#| echo: true
-# Quarterly revenue analysis: code and result live together in one cell
-revenue = {"Q1": 125_000, "Q2": 98_000, "Q3": 142_000, "Q4": 110_000}
-
-annual = sum(revenue.values())
-best_quarter = max(revenue, key=revenue.get)
-
-print(f"Annual revenue: ${annual:,.0f}")
-print(f"Quarterly avg:  ${annual / 4:,.0f}")
-print(f"Best quarter:   {best_quarter} (${revenue[best_quarter]:,.0f})")
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+print(chips([('value_1', round(value_1, 2)),
+             ('value_2', round(value_2, 2))]))
 ```
-
-::: {.callout-tip}
-## Your Turn
-In the companion notebook, find the "Try It" cell for this section. Write code that:
-
-1. Assigns your name to a variable
-2. Assigns any number to a second variable
-3. Prints both using an f-string
+:::
 :::
 
+::: {.notes}
+**Timing: ~2 minutes.** The error said `calories_2` isn't defined: it's the first undefined name Python reaches in that line. Moving the combo 2 cell above the division fixes it.
 
-## Notebooks Tell a Story {.smaller}
+Check the math, not just the absence of an error: 500 calories for \$7.50 is about 67 per dollar, and 700 for \$9.00 is about 78. Combo 2 is the better deal.
 
-**The 3-cell pattern: context → analysis → interpretation**
+It worked yesterday because the student had run cell 3 at some point, so the kernel already knew combo 2. A fresh session exposed it.
 
-::: {.callout-note}
-## Markdown Cell: *Before*
-**Business Question:** Which subscription plan is most popular?
-
-We'll look at the distribution of customers across plan tiers to identify where to focus retention efforts.
+**Transition:** "Six variables for two snack combos. That doesn't scale. Next: holding many values under one name."
 :::
+
+# [Lesson 2 of 3]{.lesson-label} Introduction to Data Structures {#introduction-to-data-structures .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Getting Started with Jupyter Notebooks]{} [Introduction to Data Structures]{.on} [Packages, Libraries, and Modules]{}
+:::
+
+::: {.notes}
+**About 21 minutes for this section,** including Try It 2.
+
+**Transition:** "Say you want to store a student's four exam scores."
+:::
+
+## Many Values, One Name
+
+::: {.code-cards}
+::: {.code-card}
+[Four variables]{.card-head}
 
 ```{python}
-#| echo: true
-subscriptions = {"Basic": 820, "Premium": 310, "Enterprise": 120}
-total = sum(subscriptions.values())
-
-for plan, count in subscriptions.items():
-    bar = "█" * (count // 40)
-    print(f"{plan:12s}: {count:4,} customers ({count/total:.0%})  {bar}")
+#| label: four-names
+grade_1 = 85
+grade_2 = 90
+grade_3 = 88
+grade_4 = 92
+print(grade_1 + grade_2
+      + grade_3 + grade_4)
 ```
-
-::: {.callout-note}
-## Markdown Cell: *After*
-**Finding:** Basic plan dominates at 66% of customers. Premium (25%) is the primary upsell opportunity: targeted Basic → Premium campaigns could meaningfully improve revenue.
 :::
 
-
-## Why Notebook Organization Matters {.smaller .scrollable}
-
-**Your notebook has three different readers. Organization is what lets one document serve all three.**
-
-<br>
-
-:::: {.columns}
-::: {.column width="33%"}
-**Stakeholders**
-
-They need the *business story*:
-
-- What problem are we solving?
-- What did you find?
-- What should we do about it?
-
-*Most will never read a line of your code.*
-:::
-::: {.column width="33%"}
-**Technical Reviewers**
-
-They need your *reasoning*:
-
-- Why this analytic approach?
-- What assumptions did you make?
-- Can I trust (and reproduce) this?
-
-*Your code shows **what**. Your writing shows **why**.*
-:::
-::: {.column width="33%"}
-**Future You**
-
-Six months from now:
-
-- What was I trying to do here?
-- Why did I do it *that* way?
-- Where do I pick this back up?
-
-*You will not remember. Write it down.*
-:::
-::::
-
-::: {.callout-tip}
-## Open both examples now: we'll review them next
-[Project notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/example-notebook.ipynb) · [Assignment notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/example-homework-notebook.ipynb)
-:::
-
-
-## Exercise: What Makes These Notebooks Work? {.smaller}
-
-**Both examples:** [Project notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/example-notebook.ipynb) · [Assignment notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/example-homework-notebook.ipynb)
-
-:::: {.columns}
-::: {.column width="70%"}
-**With your neighbor (5 min), skim both and discuss:**
-
-1. **What works?** Do they feel well organized? Are they clear to follow? What stands out as particularly clear or helpful?
-
-2. **What's missing?** What would you **add or change** to make either one clearer?
-
-:::
-::: {.column width="30%"}
-::: {.timer #notebookReview seconds=300 starton=slide}
-:::
-:::
-::::
-
-
-## What Makes a Notebook Work {.smaller .scrollable}
-
-**Most of what you called out probably lands somewhere on this list.**
-
-:::: {.columns}
-::: {.column width="50%"}
-**Structure: tells the story**
-
-- **Clear title** with date and author
-- **Executive summary** in 1–2 sentences
-- **Business problem** stated up front
-- **Methodology** explaining your approach
-- **Key findings** called out, not buried
-- **Recommendations** with next steps
-:::
-
-::: {.column width="50%"}
-**Craft: makes it usable**
-
-- **Descriptive file name:** `customer_churn_2026.ipynb`
-- **Markdown headers** to signal sections
-- **Explain your thinking,** not only your code
-- **State assumptions** and data caveats
-- **Professional writing:** grammar counts
-- **Export to HTML/PDF** to share outside Jupyter
-:::
-::::
-
-::: {.callout-important}
-*"Structure your notebook like a story: introduce the goal, describe your approach, show the results, and summarize your findings."*
-
-**The test:** could a stakeholder, a reviewer, and future-you each get what they need, without you in the room to explain it?
-:::
-
-
-## Avoiding Common Pitfalls {.smaller .scrollable}
-
-**The #1 Problem: Execution order ≠ cell order, so output can lie**
-
-The number in brackets `[N]` shows *when* each cell last ran, not its position:
-
-**Out-of-order (untrustworthy)**
+::: {.code-card}
+[One list]{.card-head}
 
 ```{python}
+#| label: one-list
+grades = [85, 90, 88, 92]
+print(sum(grades))
+```
+:::
+:::
+
+::: {.takeaway}
+A **list** keeps many values in order, under one name.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Why data structures, before any syntax: four variables work, until there are 40 scores, or a fifth exam shows up and every calculation has to name it. The list version doesn't care how many there are.
+
+A **data structure** is a container that holds many values. Today's three: lists, tuples and dictionaries. Every table you'll meet in pandas is built from ideas like these.
+
+A list is square brackets with items separated by commas. It can hold any type, even a mix.
+
+**Transition:** "To get one item back out, you need its position."
+:::
+
+## Python Counts from 0
+
+![](../images/data-structures-index.svg){fig-alt="The list temps holds 79, 83, 81, 89 and 78. Their positions are 0 to 4 counting from the front, and -5 to -1 counting from the back. temps[0] is 79 and temps[-1] is 78." width="90%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the lesson's picture: five days of high temperatures. Each item's position is its **index**, and you put the index in square brackets to get the item.
+
+Python counts from 0, so the first item is `temps[0]`. If that feels odd, read an index as "how many steps from the start": the first item is zero steps in. Negative indexes count back from the end, so `temps[-1]` is always the last item, however long the list.
+
+A five-item list has indexes 0 to 4. Ask: "What does `temps[5]` give?" An `IndexError`. It's the same rule as characters in a string from last time.
+
+**Transition:** "Lists can change. Let's see which lines change this one."
+:::
+
+## [Predict It]{.tag} Does `temps` Change? {.scrollable}
+
+Before each click: what shows, and does `temps` change?
+
+::: {.slide-widget}
+```{=html}
+<div class="python-playground" data-setup="temps = [79, 83, 81, 89, 78]" data-try="temps[-1]|sorted(temps)|temps.append(85)|temps.pop()|temps.sort()|temps[5]"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** First cut if you're behind.
+
+The playground runs one line per click, like a notebook cell, so there's no Run button: ask for a prediction, then click. Go left to right.
+
+- `temps[-1]`: shows 78; `temps` unchanged.
+- `sorted(temps)`: shows a sorted copy; `temps` unchanged.
+- `temps.append(85)`: shows nothing, but `temps` grows. That's changing it **in place**.
+- `temps.pop()`: removes the last item *and* shows it.
+- `temps.sort()`: shows nothing at all, yet `temps` is now sorted.
+- `temps[5]`: depends on what you ran before. Ask why.
+
+A function written after a dot, like `.append()`, is a **method**: it belongs to the value.
+
+**Transition:** "That silent `.sort()` causes a classic bug."
+:::
+
+## `.sort()` Hands Back `None`
+
+::: {.code-cards}
+::: {.code-card}
+[Sort in place]{.card-head}
+
+```{python}
+#| label: sort-in-place
+temps = [79, 83, 81, 89, 78]
+temps.sort()
+print(temps)
+```
+:::
+
+::: {.code-card .wrong}
+[Save what `.sort()` returns]{.card-head}
+
+```{python}
+#| label: sort-assign
+temps = [79, 83, 81, 89, 78]
+temps = temps.sort()
+print(temps)
+```
+:::
+:::
+
+::: {.takeaway}
+Want a sorted copy? Use `sorted(temps)`.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** `.sort()` rearranges the list you have, and hands back `None`, Python's value for "nothing". So `temps = temps.sort()` carefully sorts the list and then throws it away.
+
+No error, just a `None` where your data used to be. When you want a sorted copy and the original left alone, use the function `sorted()`, which returns a new list. We'll use it in Putting It Together.
+
+When an AI assistant sorts or cleans a list for you, it often reaches for in-place methods. If your code uses the list again further down, print it afterward.
+
+**Transition:** "Sometimes you want the opposite: values that can't change."
+:::
+
+## Lists Change, Tuples Don't
+
+::: {.code-cards}
+::: {.code-card}
+[A list]{.card-head}
+
+```{python}
+#| label: list-change
+temps = [79, 83, 81]
+temps[0] = 76
+print(temps)
+```
+:::
+
+::: {.code-card .wrong}
+[A tuple]{.card-head}
+
+```{python}
+#| label: tuple-change
 #| error: true
-print(f"Hello {my_name}!")
+coordinates = (39.10, -84.51)
+coordinates[0] = 41.62
 ```
-
-<br>
-
-```{python}
-my_name = "Brad"
-```
-
-. . .
-
-<br>
-
-**After "Restart & Run All"**
-
-```{python}
-my_name = "Brad"
-```
-
-<br>
-
-```{python}
-#| error: true
-print(f"Hello {my_name}!")
-```
-
-
-. . .
-
-::: {.callout}
-## Pro Tip:
-Always restart the kernel and run all cells before sharing your notebook. This ensures that your code runs in the correct order and that all outputs are reproducible.
+:::
 :::
 
-
-## Questions & Discussion {.smaller}
-
-**Open floor for any questions about Jupyter notebooks:**
-
-- Organizing professional analysis reports
-- Best practices for reproducible research
-- Cell execution and kernel management
-- Markdown formatting and documentation
-- Sharing notebooks with stakeholders
-
-
-<br>
-
-*Let's make sure everyone feels confident with notebooks before moving to data structures!*
-
-
-# Python Data Structures {background="#43464B"}
-
-## Why Do We Care? {.smaller}
-
-Last time, we worked with **individual data types** like:
-
-- `int` for numbers
-- `float` for decimals
-- `str` for text
-
-. . .
-
-But in real-world analyses, we usually need to work with **collections** of values.
-
-- A list of product names
-- A mapping of customer IDs to sales
-- A set of unique email addresses
-
-::: {.callout-important}
-This is where **data structures** come in. **Data structures help us organize values.**
+::: {.takeaway}
+A **tuple** is a list that can't change. That's the point.
 :::
 
-## Data Structures in Python {.smaller}
+::: {.notes}
+**Timing: ~2 minutes.** A **tuple** is made with parentheses instead of square brackets. Indexing works exactly as it does for lists. Changing an item doesn't: the last line of the error says a tuple doesn't support item assignment.
 
-**Python's built-in structures are designed for the work data analysis actually does:**
+That refusal is the feature. Cincinnati's latitude and longitude, or a student's ID numbers, shouldn't change halfway through your code, and a tuple guarantees they won't.
 
-:::: {.columns}
-::: {.column width="50%"}
-**What They Give You**
+The most useful thing about tuples is **unpacking**: `lat, lon = coordinates` gives each item its own name in one line. The counts have to match. We'll unpack one in Putting It Together.
 
-- **Fast lookups:** get a record by name or ID instantly, no scanning row by row
-- **Scales cleanly:** the same code works on 100 rows or 100 million
-- **Ready to automate:** write the logic once, re-run it on next month's data
-- **Built-in protection:** some structures refuse to change by accident
-- **Purpose-built:** dedupe, order, and label your data with no extra work
+**Transition:** "Lists and tuples find things by position. Sometimes position means nothing."
 :::
-::: {.column width="50%"}
-**What They Look Like**
 
-```python
-# Dictionary
-customer_plans = {
-    "sarah": "premium",
-    "mike": "basic"
+## Look Up by Key
+
+![](../images/data-structures-dict.svg){fig-alt="The dictionary student has three keys, each pointing to its value: 'name' to 'Jordan', 'score' to 95, and 'major' to 'Data Science'. student['score'] looks up the key 'score' and gives 95, with no position involved." width="90%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the lesson's picture. For a record like a student's name, score and major, you'd have to remember that index 1 happens to be the score. A **dictionary** stores each value with a label, its **key**, and you look values up by key, the way you look up a word in a paper dictionary.
+
+Curly braces, and each pair written `key: value`. Each key appears once. Dictionaries can change: assign to a key that exists to replace its value, or to a new key to add a pair.
+
+**Transition:** "Let's see what happens when you ask for a key that isn't there."
+:::
+
+## [Predict It]{.tag} Which Lines Fail? {.scrollable}
+
+Before each click: does it work, and what comes back?
+
+::: {.slide-widget}
+```{=html}
+<div class="python-playground" data-setup='student = {"name": "Jordan", "score": 95, "major": "Data Science"}' data-try='student["score"]|student["gpa"]|student.get("gpa", 0)|"major" in student|student["Score"]|student["grad_year"] = 2027'></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Take a vote on each before you click.
+
+- `student["score"]`: 95.
+- `student["gpa"]`: `KeyError`, naming the missing key.
+- `student.get("gpa", 0)`: 0. `.get()` gives back a default instead of an error.
+- `"major" in student`: True. `in` checks the keys.
+- `student["Score"]`: `KeyError`. Keys are exact, and a capital S is a different key.
+- `student["grad_year"] = 2027`: works, and adds a new pair.
+
+**Transition:** "Three structures. How do you pick one?"
+:::
+
+## Label or Position?
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🏷️ By label]{.card-title}
+
+**dict**: one house's details
+
+`{"price": 215000}`
+:::
+
+::: {.card}
+[🔢 By position, changes]{.card-title}
+
+**list**: daily temperatures
+
+`[79, 83, 81]`
+:::
+
+::: {.card}
+[🔒 By position, fixed]{.card-title}
+
+**tuple**: a location
+
+`(39.10, -84.51)`
+:::
+:::
+
+::: {.takeaway}
+Two questions: label or position? Will it change?
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Two questions settle most choices. Do you find things by position or by label? If by label, a dictionary. If by position, will the values change? If they will, a list; if they shouldn't, a tuple.
+
+They also nest. A list of dictionaries, one per row with the same keys, is how a table looks in plain Python. pandas DataFrames, next stage, are built for exactly that shape. The lesson's picture walks through it.
+
+**Transition:** "Your turn: one house, as a dictionary."
+:::
+
+## [Try It]{.tag} One House, One Dict {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write a dictionary** `house` with:
+
+- `"neighborhood"`: `"NAmes"`
+- `"price"`: `215000`
+- `"year_built"`: `1960`
+
+Then **raise the price** by 5,000. Test with
+
+::: {.vals}
+`house["price"]` `house.get("garage", 0)`
+:::
+
+[Lecture notebook · Try It 2]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. This is a house from the Ames data, the data the agent's question uses.
+
+Watch for two slips: writing the price as `"215000"` in quotes, which makes it a string, so adding 5,000 fails; and `house["Price"]` with a capital P.
+
+`house.get("garage", 0)` is there on purpose: there's no garage key, so it should give 0, not an error.
+
+**Transition:** "What did your price come out as?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+house = {
+    "neighborhood": "NAmes",
+    "price": 215000,
+    "year_built": 1960,
 }
-
-# List
-renewals = ["sarah", "mike", "alex"]
-
-# Set
-regions = {"midwest", "south", "midwest"}
+house["price"] = house["price"] + 5000
+print(house)
 ```
 :::
-::::
 
-::: {.callout}
-## The Question
-
-Which Python structure fits each business need?
-:::
-
-
-## The Four Main Data Structures {.smaller}
-
-**Python gives us four powerful (built-in) tools to organize business data:**
-
-<br>
-
-| Structure      | Ordered? | Mutable? | Best For                 | Business Example                      |
-| -------------- | -------- | -------- | ------------------------ | ------------------------------------- |
-| **List**       | ✅        | ✅        | Ordered sequences        | Daily sales figures, customer queue   |
-| **Tuple**      | ✅        | ❌        | Fixed, protected data    | Store coordinates, product dimensions |
-| **Set**        | ❌        | ✅        | Unique values only       | Email subscribers, product categories |
-| **Dictionary** | ❌        | ✅        | Lookups & labeled data   | Customer profiles, product catalog    |
-
-<br>
-
-::: {.callout-tip}
-**The Goal:** Match your data's **behavior** to the right **structure**
-:::
-
-## Which One Matters {.smaller}
-
-<br>
-
-Choosing the right one makes your code:
-
-- Clearer to write
-- Faster to run
-- Simpler to understand
-
-<br>
-
-For example...
-
-## Example 1: List {.smaller}
-
-<br>
-
-**Goal**: You're storing **daily sales figures**, in order.
-
-```python
-daily_sales = [1842, 2105, 1956, 2341, 890]
-```
-
-<br>
-
-* This is a **list**
-* Ordered and **mutable** (can add/remove/change items)
-* Uses `[]` brackets for creation
-
-::: {.callout-important}
-A list lets you **store sequences of items and modify them**.
-
-Use when order matters and you'll be changing the contents.
-:::
-
-## Working with Lists {.smaller}
-
-**A few basic things you can do. The readings and lab will go deeper:**
-
-**Get an item by position:**
+::: {.code-card}
+[Every test value]{.card-head}
 
 ```{python}
-#| code-line-numbers: "2"
-daily_sales = [1842, 2105, 1956, 2341, 890]
-daily_sales[1]   # index starts at 0, so [1] = second item
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+print(chips([('house["price"]', house["price"]),
+             ('house.get("garage", 0)', house.get("garage", 0))]))
 ```
-
-**Append a new item to the end:**
-
-```{python}
-#| code-line-numbers: "2"
-daily_sales = [1842, 2105, 1956, 2341, 890]
-daily_sales.append(3102)
-daily_sales
-```
-
-**Change an existing item:**
-
-```{python}
-#| code-line-numbers: "2"
-daily_sales = [1842, 2105, 1956, 2341, 890]
-daily_sales[1] = 2200   # correct a data entry error
-daily_sales
-```
-
-## Your Turn: Build a List {.smaller}
-
-**In your notebook, start with this exact list:**
-
-```python
-daily_customers = [182, 205, 196, 234, 89]
-```
-
-Then:
-
-1. **Extract:** print the **third** day's count
-2. **Add:** a sixth day had 310 customers; append it
-3. **Change:** day 5 was a typo; correct `89` to `128`
-4. Print the final list
-
-::: {.callout-tip}
-## Check your output
-`196`
-
-`[182, 205, 196, 234, 128, 310]`
+:::
 :::
 
-## Example 2: Tuple {.smaller}
+::: {.notes}
+**Timing: ~2 minutes.** The card runs each lookup on the finished dictionary.
 
-<br>
+`house["price"] = house["price"] + 5000` reads the old value, adds to it, and puts the result back under the same key. Run that cell twice and the price goes up twice: the run-order lesson again.
 
-**Goal**: You're storing a **store location** that should never change.
+The garage lookup gives 0 because `.get()` falls back to the default. `house["garage"]` would have been a `KeyError`.
 
-```python
-store_location = (39.1031, -84.5120)
-```
-
-<br>
-
-* This is a **tuple**
-* Ordered, but **immutable** (cannot be changed)
-* Surrounded by `()` and contains values in sequence
-
-::: {.callout-important}
-A tuple **protects data from being changed accidentally**.
-
-Use when data is **fixed** and position matters.
+**Transition:** "Lists, tuples and dictionaries are built in. For anything bigger, you borrow code."
 :::
 
-## Working with Tuples {.smaller}
+# [Lesson 3 of 3]{.lesson-label} Packages, Libraries, and Modules {#packages-libraries-and-modules .lesson-divider background-color="#0f2740"}
 
-**Tuples support reading but not writing:**
-
-**Get items by position:**
-
-```{python}
-store_location = (39.1031, -84.5120)
-lat, lon = store_location  # tuple unpacking
-print(lat)
-print(lon)
-```
-
-**Try to change a value. Tuples won't allow it:**
-
-```{python}
-#| error: true
-#| code-line-numbers: "2"
-store_location = (39.1031, -84.5120)
-store_location[0] = 40.0
-```
-
-::: {.callout-important}
-**Key Insight:** The error is intentional: tuples *protect* your data from accidental changes.
+::: {.lesson-strip}
+[Getting Started with Jupyter Notebooks]{} [Introduction to Data Structures]{} [Packages, Libraries, and Modules]{.on}
 :::
 
-## Your Turn: Build a Tuple {.smaller}
+::: {.notes}
+**About 15 minutes for this section,** including Try It 3.
 
-**In your notebook, start with this exact tuple:**
-
-```python
-warehouse_gps = (39.2734, -84.4569)
-```
-
-Then:
-
-1. **Extract:** unpack it into `lat` and `lon`, then print both
-2. **Extract:** print only the longitude using an index
-3. **Try to change:** set the latitude to `40.0`. What happens?
-
-::: {.callout-tip}
-## Check your output
-`39.2734 -84.4569` … `-84.4569` … then:
-
-`TypeError: 'tuple' object does not support item assignment`
+**Transition:** "Where does the code you run actually come from?"
 :::
 
-## Example 3: Set {.smaller}
+## Someone Already Wrote It
 
-<br>
+::: {.card-grid .cols-3}
+::: {.card}
+[🧱 Built in]{.card-title}
 
-**Goal**: You're collecting **unique customer email addresses**, no duplicates allowed.
+`print()`, `len()`, `sum()`
 
-```python
-subscribers = {"john@email.com", "sarah@email.com", "mike@email.com"}
-```
-
-<br>
-
-* This is a **set**
-* **Unordered** but **mutable** (can add/remove items)
-* Uses `{}` brackets but NO key-value pairs (only values)
-* **Automatically removes duplicates**
-
-::: {.callout-important}
-A set **ensures all items are unique** and provides fast membership testing.
-
-Use when you need to eliminate duplicates or check "is this item in the collection?"
+Always there
 :::
 
-## Working with Sets {.smaller}
+::: {.card}
+[📚 Standard library]{.card-title}
 
-**Sets don't support indexing, but they excel at membership testing and deduplication:**
+`math`, `random`, `datetime`
 
-**Check if an item exists:**
-
-```{python}
-subscribers = {"john@email.com", "sarah@email.com", "mike@email.com"}
-print("sarah@email.com" in subscribers)
-print("alex@email.com" in subscribers)
-```
-
-**Add a new item:**
-
-```{python}
-#| code-line-numbers: "2"
-subscribers = {"john@email.com", "sarah@email.com", "mike@email.com"}
-subscribers.add("alex@email.com")
-subscribers
-```
-
-## Your Turn: Build a Set {.smaller}
-
-**In your notebook, start with this exact set (note the repeats):**
-
-```python
-categories = {"dairy", "produce", "bakery", "dairy", "produce"}
-```
-
-Then:
-
-1. **Extract:** print `len(categories)`. How many survived?
-2. **Check:** is `"bakery"` in the set? Is `"frozen"`?
-3. **Add:** add `"frozen"` to the set
-4. Print `sorted(categories)`
-
-::: {.callout-tip}
-## Check your output
-`3` … `True False` … `['bakery', 'dairy', 'frozen', 'produce']`
-
-*Use `sorted()`: a set has no order, so printing it raw varies run to run!*
+Comes with Python: **import** it
 :::
 
-## Example 4: Dictionary {.smaller}
+::: {.card}
+[🌐 Third-party]{.card-title}
 
-<br>
+`numpy`, `pandas`, `seaborn`
 
-**Goal**: You need to **look up a product price** by name.
-
-```python
-prices = {"organic milk": 4.99, "whole grain bread": 3.29}
-```
-
-<br>
-
-* This is a **dictionary** (`dict`)
-* It uses **key–value pairs** surrounded by `{}`
-* Keys are product names; values are prices
-
-::: {.callout-important}
-A dictionary allows **fast key-based lookup**.
-
-Use when you need to map one thing (e.g. product name) to another (e.g. price).
+**Install**, then import
 :::
-
-## Working with Dictionaries {.smaller}
-
-**Dictionaries let you look up, add, and update by key:**
-
-**Get a value by key:**
-
-```{python}
-#| code-line-numbers: "2"
-prices = {"organic milk": 4.99, "whole grain bread": 3.29}
-prices["organic milk"]
-```
-
-**Add a new key-value pair:**
-
-```{python}
-#| code-line-numbers: "2"
-prices = {"organic milk": 4.99, "whole grain bread": 3.29}
-prices["eggs"] = 2.89
-prices
-```
-
-**Update an existing value:**
-
-```{python}
-#| code-line-numbers: "2"
-prices = {"organic milk": 4.99, "whole grain bread": 3.29}
-prices["organic milk"] = 5.49
-prices["organic milk"]
-```
-
-## Your Turn: Build a Dictionary {.smaller}
-
-**In your notebook, start with this exact dictionary:**
-
-```python
-prices = {
-    "organic milk": 4.99,
-    "whole grain bread": 3.29,
-    "free-range eggs": 5.49,
-}
-```
-
-Then:
-
-1. **Extract:** print the price of `"whole grain bread"`
-2. **Add:** add `"cold brew coffee"` at `8.99`
-3. **Change:** bread is on sale; update it to `2.79`
-4. Print the whole dictionary
-
-::: {.callout-tip}
-## Check your output
-`3.29`, then all four items with bread at `2.79` and coffee added at the end.
 :::
-
-## Business Decision Framework {.smaller}
-
-**When choosing a data structure, ask yourself:**
-
-1. **Do I need to look things up by name/ID?** → Dictionary
-2. **Is the order of items important?** → List or Tuple
-3. **Will the data change over time?** → List (if yes), Tuple (if no)
-4. **Do I need only unique values?** → Set
-
-
-<br>
-
-::: {.callout-important}
-**Key Insight:** The right structure makes your analysis **faster, clearer, and more maintainable!**
-:::
-
-## Quick Vote: Which Structure? {.smaller}
-
-**Scenario:** Your fraud detection system receives 50,000 transaction IDs per hour. You need to instantly answer: *"Have we seen this transaction ID before?"*
-
-<br>
-
-**Vote: which structure would you use?**
-
-> 🅐 **List**: familiar, and you already know it
->
-> 🅑 **Set**: fast membership testing, no duplicates
->
-> 🅒 **Dictionary**: key-value lookup by ID
-
-<br>
 
 . . .
 
-::: {.callout-important}
-**Answer: Set.** `id in seen_ids` is nearly instant regardless of size. A List checks every element one by one: fast for 10 items, unusably slow for 50,000.
+::: {.takeaway}
+Most code you need already exists. Know where it comes from.
 :::
-
-
-## Mini Challenge: Pick the Structure {.smaller}
-
-**You're a data analyst at different companies. Choose the best data structure:**
-
-:::: {.columns}
-::: {.column width="50%"}
-**Scenario 1: Social Media Startup**
-Track trending hashtags from user posts. Each hashtag should only appear once, regardless of how many times users post it.
-
-**Scenario 2: E-commerce Platform**
-Track daily website traffic for 30 days for trend analysis *and* allow quick lookup of any specific date's traffic by date.
-
-*(Hint: more than one structure could work. Be ready to defend your choice!)*
-:::
-::: {.column width="50%"}
-**Scenario 3: Restaurant Chain**
-Store the GPS coordinates of your flagship restaurant. This data will never change and is critical for delivery mapping software.
-
-**Scenario 4: University System**
-Build a student lookup system where professors can quickly find a student's information (name, major, GPA) using their student ID number.
-:::
-::::
-
-:::: {.columns}
-::: {.column width="70%"}
-**Work with a partner (3 min), then class vote on Scenario 2!**
-:::
-::: {.column width="30%"}
-::: {.timer #miniChallenge seconds=180 starton=slide}
-:::
-:::
-::::
 
 ::: {.notes}
-**Timing: ~6 minutes.** Answers: (1) set, (2) a list works for the trend and a dictionary keyed by date works for the lookup, so either is defensible, (3) tuple, (4) dictionary keyed by student ID.
+**Timing: ~2 minutes.** Why packages: days between two dates, reproducible random numbers, a table summed by store. You could write each one yourself, slowly, with bugs. Someone already did, and tested it.
 
-Debrief: for Scenario 2, ask a "list" voter and a "dictionary" voter to defend their choice.
+Three sizes of shared code. A **module** is one file of reusable code, like `math`. A **package** is a folder of modules, like pandas. **Library** is the everyday word for either. Don't worry about telling package and library apart.
 
-**Transition:** "Let's sum up why the choice matters."
+What matters is where it comes from, because that decides what you do first. Built in: nothing. Standard library: import it. Third-party: install it once, then import it every session.
+
+[your example: a time you wrote something by hand and later found a package that did it]
+
+**Transition:** "Importing has three spellings, and each one gives you a different name."
 :::
 
+## One Import, One Name
 
-## Summary: Data Structures Matter {.smaller}
+![](../images/libraries-import-forms.svg){fig-alt="Three ways to import, and the one name each creates. import statistics creates the name statistics, so statistics.median(...) works and median(...) gives a NameError. import statistics as st creates only st, so st.median(...) works and statistics.median(...) gives a NameError. from statistics import median creates only median, so median(...) works and statistics.median(...) gives a NameError." width="100%" fig-align="center"}
 
-<br>
+::: {.notes}
+**Timing: ~2 minutes.** This is the lesson's picture. After an import, you reach inside the module with a dot: `statistics.median` means "the thing called `median` inside `statistics`".
 
-Choosing the right structure makes your code:
+Walk the three rows. `import statistics` creates the name `statistics`. `import statistics as st` creates only `st`, a short nickname called an **alias**; most data science packages have one everyone uses, like `np` and `pd`. `from statistics import median` creates only `median`, no dot needed.
 
-* Clearer to write and read
-* More efficient
-* Better aligned to the task
+Each form creates exactly one name, and that's the only way in.
 
-You'll explore these structures more in depth in the readings and lab, and you'll get practice:
-
-1. choosing the right one
-2. creating these data structures
-3. accessing and modifying items inside them
-
-
-# Packages, Libraries & Modules {background="#43464B"}
-
-## Python Ecosystem
-
-- Python is great, but not perfect out of the box
-- We use **libraries** to add features
-
-::: {.callout-tip}
-Python's true power comes from its ecosystem of **libraries** that extend its core functionality
+**Transition:** "Let's test that."
 :::
 
-## Build from Scratch or Reuse? {.smaller}
+## [Predict It]{.tag} Does Cell 2 Run? {.scrollable}
 
-If you needed to calculate the **correlation between two variables (x and y)**
+Pick an import and a call. Predict, then run.
 
-```{python}
-x = [2, 4, 7, 8, 10, 11, 14, 13]
-y = [1, 3, 5, 7, 10, 9, 13, 13]
+::: {.slide-widget}
+```{=html}
+<div class="run-order" data-mode="imports"></div>
 ```
-
-would you rather...
-
-::::{.columns}
-::: {.column width="50%"}
-
-**Option 1: Build It Yourself**
-
-```{python}
-#| echo: true
-mean_x = sum(x) / len(x)
-mean_y = sum(y) / len(y)
-
-numerator = sum((a - mean_x)*(b - mean_y) for a, b in zip(x, y))
-denominator = (
-    sum((a - mean_x)**2 for a in x) *
-    sum((b - mean_y)**2 for b in y)
-) ** 0.5
-
-correlation = numerator / denominator
-print(f"correlation = {correlation}")
-```
-
 :::
 
-::: {.column width="50%"}
+::: {.notes}
+**Timing: ~3 minutes.** The widget runs a cell only when you click it, so there's no Run button: set up the two cells, take a vote, then run cell 2.
 
-**Option 2: Use a Library**
+Do the two presets that trip people up. After `import statistics as st`, calling `statistics.median(...)` gives a `NameError`: the alias is the only name. After `from statistics import median`, `statistics.median(...)` fails too. The memory panel shows which names the kernel knows.
+
+The rule: when you get a `NameError` on an import you're sure you ran, check which name it created.
+
+**Transition:** "There's a second error that looks a lot like this one."
+:::
+
+## Not Imported or Not Installed?
+
+![](../images/libraries-errors.svg){fig-alt="Two errors that are easy to mix up. In the middle, two boxes: installed in this environment, which holds statistics from the standard library plus numpy, pandas and seaborn, but not janitor; and imported in this session, which is empty. Left, statistics.mean([2, 4, 9]): statistics is installed but not imported, so Python raises NameError: name 'statistics' is not defined, and the fix is import statistics. Right, import janitor: janitor isn't installed, so Python raises ModuleNotFoundError: No module named 'janitor', and the fix is %pip install pyjanitor." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the lesson's picture. Left: `statistics` is on the computer, but this session never imported it, so `NameError`. Right: `janitor` isn't installed at all, so `ModuleNotFoundError`. Different errors, different fixes.
+
+**Installing and importing are two steps.** Install downloads a package once, into one environment, with `%pip install` in a notebook cell. Import loads it into this session, every session. Like a book: you buy it once, but take it off the shelf every time you read it.
+
+Colab comes with more than 600 packages installed, including numpy, pandas and seaborn, so you usually start at import. Your laptop's plain Python has none of them. And Colab forgets anything you installed when it gives you a fresh session, so keep install cells at the top of the notebook.
+
+One trap: pyjanitor installs as `pyjanitor` but imports as `janitor`.
+
+**Transition:** "Here's why the data science packages are worth installing."
+:::
+
+## A List Can't Do Math
+
+::: {.code-cards}
+::: {.code-card .wrong}
+[A list]{.card-head}
 
 ```{python}
-#| echo: true
+#| label: list-math
+#| error: true
+prices = [12.5, 8, 20, 15]
+prices * 0.9
+```
+:::
+
+::: {.code-card}
+[A NumPy array]{.card-head}
+
+```{python}
+#| label: array-math
 import numpy as np
 
-correlation = np.corrcoef(x, y)[0, 1]
-print(f"correlation = {correlation}")
+prices = np.array(
+    [12.5, 8, 20, 15])
+print(prices * 0.9)
 ```
-
 :::
-::::
-
-::: {.callout-important}
-**Packages** like `numpy` help us reuse reliable, optimized code.
-
-They save time, reduce bugs, and make your code clearer to read.
 :::
 
-## The Python Ecosystem
+::: {.takeaway}
+An array does math on every value at once.
+:::
 
-![](../../../slides/images/pkg-ecosystem.jpeg){fig-align="center"}
+::: {.notes}
+**Timing: ~2 minutes.** Ten percent off four prices. The list refuses: a list holds numbers, but it doesn't do math on them. NumPy's **array** does, on every element at once, with no loop. That's called **vectorization**.
 
-## Standard vs. Third-Party {.smaller}
+That's most of why NumPy exists, and pandas is built on it, which is how it works on a whole column at once. Next stage is all pandas.
 
-- **Standard Library**
+The pattern is the same for every third-party package: install once, import with its alias, then alias, dot, the thing you want.
 
-    - comes with Python (`math`, `datetime`)
-    - [https://docs.python.org/3/library/index.html](https://docs.python.org/3/library/index.html)
-- **Third-Party Libraries**
+**Transition:** "Your turn: make three broken lines run."
+:::
 
-     - must install (`numpy`, `pandas`, `seaborn`)
-     - [https://pypi.org/](https://pypi.org/)
+## [Try It]{.tag} Write the Imports {.try-it}
 
-. . .
+::: {.try-grid}
+::: {.try-task}
+**Write the imports** so these three lines run, unchanged:
 
-Small difference in accessing these libraries
+::: {.vals}
+`m.ceil(9.2)` `median([3, 1, 4, 1, 5])` `np.mean([68, 75, 81, 59])`
+:::
 
-:::: {.columns}
-::: {.column}
-**Standard Library**
+One import per line: an alias, a `from`, an alias.
 
+[Lecture notebook · Try It 3]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. Each line needs a different import form: an alias for `math`, a `from` import for `median` (it's in `statistics`), and NumPy's usual alias.
+
+The usual slip: `import math` for the first line. That creates `math`, not `m`, so it's still a `NameError`. Point them back at the picture.
+
+**Transition:** "Which import form did each line need?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
 ```{python}
-#| echo: true
-#| code-line-numbers: "1"
-import random
-random.randint(1, 10)
-```
-
-
-:::
-::: {.column}
-**Third-Party Library**
-
-```python
-# must first install (typically from PyPI)
-pip install numpy   # command line
-!pip install numpy  # jupyter notebook
-```
-<br>
-
-```{python}
-#| code-line-numbers: "1"
-#| echo: true
+#| label: try-it-3
+import math as m
+from statistics import median
 import numpy as np
-np.mean([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+
+print(m.ceil(9.2))
+print(median([3, 1, 4, 1, 5]))
+print(np.mean([68, 75, 81, 59]))
 ```
-
 :::
-::::
 
-
-## Standard vs. Third-Party {.smaller}
-
-- **Standard Library**: comes with Python (`math`, `datetime`)
-- **Third-Party Libraries**: must install (`numpy`, `pandas`, `seaborn`)
-
-:::: {.columns}
-::: {.column}
-**Standard Library**
-
-* Already installed with Python
-* [Lots of functionality](https://docs.python.org/3/library/index.html)
-  * `os`
-  * `math`
-  * `itertools`
-  * `functools`
-  * `random`
-  * `pickle`
-  * `datetime`
-  * etc.
-
-:::
-::: {.column}
-**Third-Party Library**
-
-* Must be installed
-* Python Package Index (PyPI - https://pypi.org/)
-  * `numpy`
-  * `pandas`
-  * `matplotlib`
-  * `seaborn`
-  * `scikit-learn`
-  * 650,000+ pkgs on PyPI!!!
-
-
-:::
-::::
-
-## Your Turn: Use a Standard Library {.smaller}
-
-**Nothing to install:** `random` ships with Python.
-
-**Scenario:** simulate 10 daily sales figures between \$3,000 and \$8,500.
+::: {.code-card}
+[Every test value]{.card-head}
 
 ```{python}
-import random
-
-random.seed(13)      # so everyone gets the same "random" numbers
-
-daily_sales = random.sample(range(3000, 8501), 10)
-print(daily_sales)
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+print(chips([('m.ceil(9.2)', m.ceil(9.2)),
+             ('median([3, 1, 4, 1, 5])', median([3, 1, 4, 1, 5])),
+             ('np.mean([68, 75, 81, 59])', np.mean([68, 75, 81, 59]))]))
 ```
-
-Now use your **list** skills on the result:
-
-1. **Extract:** print **day 1** and **day 3** sales
-2. **Summarize:** print the **total** across all 10 days using `sum()`
-
-::: {.callout-tip}
-## Check your output
-Day 1 → `5121`  ·  Day 3 → `4521`  ·  Total → `58542`
+:::
 :::
 
+::: {.notes}
+**Timing: ~1 minute.** `ceil` rounds 9.2 up to 10. The median of five numbers is the middle one once they're sorted: 3. The mean of the four temperatures is 70.75.
 
-## Your Turn: Now Bring in numpy {.smaller .scrollable}
+Nothing was installed for any of this: `math` and `statistics` come with Python, and Colab already has NumPy. On a plain laptop install, the third import would be a `ModuleNotFoundError` until you `pip install numpy`.
 
-**Two stores this time,** and a question `random` alone can't answer.
+**Transition:** "Now all three ideas, on the agent's question."
+:::
+
+# [All three lessons]{.lesson-label} Putting It Together {#putting-it-together .pit-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Getting Started with Jupyter Notebooks]{.on} [Introduction to Data Structures]{.on} [Packages, Libraries, and Modules]{.on}
+:::
+
+::: {.notes}
+**About 11 minutes for this section.** Back to today's question: what price range should the agent quote for a three-bedroom house in North Ames? This is a demo; students can follow along in the notebook.
+
+**Transition:** "Here's the plan."
+:::
+
+## The Plan
+
+::: {.big-question}
+What price range should I quote for a three-bedroom house in North Ames?
+:::
+
+![](../../../slides/images/data-science-ecosystem-plan.svg){fig-alt="The plan for today's question. One notebook, run from the top after a restart (Lesson 1), with five cells in order. In [1] import statistics (Lesson 3). In [2] search = ('NAmes', 3), a tuple. In [3] sales = {526351010: 172000, ...}, a dictionary of seven sales keyed by PID. In [4] prices = sorted(sales.values()), a list (all three Lesson 2). In [5] statistics.median(prices). On the right, the answer: lowest, highest and middle price, each still a question mark." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Walk the picture top to bottom. It's one notebook, and we'll trust it only once it runs from the top after a restart: Lesson 1. The cells use every structure from Lesson 2: a tuple for what we're searching for, a dictionary of sales keyed by each house's ID, and a sorted list of prices. Lesson 3 brings in `statistics` for the middle price.
+
+The answer is three question marks for now. Ask the room for a guess: what does a three-bedroom house in North Ames sell for?
+
+**Transition:** "Step one: store the sales."
+:::
+
+## Seven Sales, Keyed by PID
 
 ```{python}
-import random
+#| label: together-sales
+search = ("NAmes", 3)
+neighborhood, bedrooms = search
 
-random.seed(13)
+sales = {526351010: 172000, 535152250: 145000,
+         535179020: 159500, 535302200: 122500,
+         535457090: 148000}
+sales[527403020] = 142000   # two July sales
+sales[535125010] = 180000
 
-store_a = random.sample(range(3000, 8501), 10)
-store_b = random.sample(range(3000, 8501), 10)
-
-print("Store A:", store_a)
-print("Store B:", store_b)
+print(neighborhood, bedrooms, "| sales stored:", len(sales))
 ```
 
-Now bring in a **third-party library**:
+::: {.notes}
+**Timing: ~3 minutes.** The search terms shouldn't change halfway through, so they go in a tuple, unpacked into two names.
 
-1. `import numpy as np` (note `np` is called an ***alias***)
-2. Compute the **mean** daily sales for each store (hint: `np.mean()`)
-3. Are the two stores related? Compute `np.corrcoef(store_a, store_b)[0, 1]`
+The sales come from the Ames Housing data: North Ames, three bedrooms, sold in June 2010, then two more in July, the last month in the data. Loading files with code is next stage; the lesson filters the spreadsheet by hand and types them in.
 
-::: {.callout-tip}
-## Check your output
-Store A mean → `5854.2`  ·  Store B mean → `5007.9`  ·  correlation → `0.026`
+Why a dictionary keyed by `PID`, the house's ID? So every price stays traceable to its house. Assigning to a new key adds a sale.
 
-Essentially zero: we generated the two stores independently, so there's no relationship to find. **numpy gave us the number; you supplied the interpretation.**
+Then check before going further: the spreadsheet shows seven rows, and `len(sales)` says 7. Hold on to that check for two slides.
+
+**Transition:** "Step two: the range."
 :::
 
+## The Range
 
-## Your Turn: Install a Third-Party Package {.smaller .scrollable}
+```{python}
+#| label: together-answer
+import statistics
 
-**This one you have to install first:** `completejourney_py` holds the grocery retail data we'll use throughout this path.
+prices = sorted(sales.values())
+print(prices)
+print("Lowest:", prices[0], " Highest:", prices[-1])
+print("Middle:", statistics.median(prices))
+print("Average:", round(statistics.mean(prices)))
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** `sales.values()` gives just the prices, and `sorted()` turns them into a new list, lowest first. Index 0 is the lowest and -1 the highest: Python counts from 0.
+
+The middle price, the **median**, comes from the standard library: `import statistics`, then a dot. Nothing to install.
+
+The average sits above the middle, about \$152,700 against \$148,000, because the two dearest sales pull it up. That's why the agent should quote the median as "typical".
+
+Before we trust it: restart and run all. Do it live if you can.
+
+**Transition:** "One more check. What if a PID was typed twice?"
+:::
+
+## [Predict It]{.tag} A PID Typed Twice?
 
 ```python
-# Run this once. In Colab keep the `!`; in a terminal, drop it.
-!pip install completejourney-py
+sales[535302200] = 130000   # this PID is already in sales
+len(sales)
 ```
+
+**How many sales now? What happened to \$122,500?**
 
 . . .
 
-Then load the data:
-
 ```{python}
-from completejourney_py import get_data
-
-cj = get_data()          # returns a dictionary of DataFrames
-print(sorted(cj.keys()))
+#| label: together-typo
+#| echo: false
+typo = dict(sales)
+typo[535302200] = 130000
+print('Sales:', len(typo))
+print('$122,500 still there?', 122500 in typo.values())
 ```
 
-```{python}
-transactions = cj["transactions"]
-
-print(f"{transactions.shape[0]:,} rows × {transactions.shape[1]} columns")
-transactions[["household_id", "product_id", "quantity", "sales_value"]].head(3)
-```
-
-::: {.callout-tip}
-## Want to explore?
-Dataset descriptions and examples: [cunningjames.github.io/completejourney_py](https://cunningjames.github.io/completejourney_py/user-guide/datasets/)
+::: {.takeaway}
+Same key, new value: the old sale is gone, silently.
 :::
 
+::: {.notes}
+**Timing: ~2 minutes.** Take guesses: 8 or 7?
 
-# Looking Forward {background="#43464B"}
+Reveal: still 7, and \$122,500 is no longer there. A dictionary keeps each key once, so assigning to a key that exists replaces its value. No error.
+
+That's why we checked `len(sales)` against the seven rows in the spreadsheet. Seven, so nothing was overwritten. Run on the real `sales` above, this would change the lowest price in the answer.
+
+**Transition:** "So here's what the agent can quote."
+:::
+
+## The Answer
+
+::: {.big-question}
+Recent sales ran \$122,500 to \$180,000. Typical: \$148,000.
+:::
+
+::: {.rule-card}
+**One caveat:** seven sales is a thin basis, and the houses differ: 972 to 2,207 square feet. And they're 2010 prices.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** This is how the lesson ends too: the answer in the asker's terms, plus the one caveat they need to hear.
+
+Where a seller's house falls in that range depends on its size and condition. The \$180,000 house is the largest. And 2010 prices are a guide to how houses compare, not to what one sells for today.
+
+Ask the room: what would you want next? (More sales, the square footage, a way to load the whole file instead of typing it in. That last one is next stage.)
+
+**Transition:** "Let's wrap up."
+:::
 
 ## Key Takeaways
 
-- Jupyter helps us explore + explain
-- Data structures help us organize
-- Libraries help us do *more* with Python
+- **Run it from the top:** restart and run all before you trust it
+- **Only the last line shows;** `print()` the rest
+- **Label or position?** dict, or list or tuple
+- **Install once, import every session**
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
 
 ## More in Your Readings {.smaller}
 
 ::: {.card-grid .cols-3}
 ::: {.card}
-[📝 Writing Markdown]{.card-title}
-Headers, lists and emphasis that turn code into a report. [Jupyter notebooks](../jupyter-notebooks.qmd)
-:::
-::: {.card}
-[🧠 The kernel and run order]{.card-title}
-Why `In [ ]` numbers matter, and how restart and run all fixes them. [Jupyter notebooks](../jupyter-notebooks.qmd)
-:::
-::: {.card}
 [📄 Notebooks and `.py` files]{.card-title}
-What a script is, and when it's the better tool. [Jupyter notebooks](../jupyter-notebooks.qmd)
+
+What a script is, and when it's the better tool
 :::
+
 ::: {.card}
-[🧭 Choosing a structure]{.card-title}
-Lists, tuples and dictionaries side by side. [Data structures](../data-structures.qmd)
+[📦 Unpacking and nesting]{.card-title}
+
+Tuples into names; a list of dicts as a table
 :::
+
 ::: {.card}
-[💻 Colab versus your own computer]{.card-title}
-What's already installed, and what you install yourself. [Libraries](../libraries.qmd)
+[🎲 The standard library]{.card-title}
+
+`datetime`, and `random` with a seed
 :::
+
 ::: {.card}
-[📦 The data science stack]{.card-title}
-The libraries the rest of this path runs on. [Libraries](../libraries.qmd)
+[💻 Colab or your laptop]{.card-title}
+
+What's installed where, and what lasts
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+A notebook that broke overnight; a missing package
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
 :::
 :::
 
-## Thursday's Lab
+Read [Getting Started with Jupyter Notebooks](../jupyter-notebooks.qmd), [Introduction to Data Structures](../data-structures.qmd) and [Packages, Libraries, and Modules](../libraries.qmd).
+
+::: {.rule-card}
+**Want more? Two optional extensions:** [Sets](../sets.qmd) (unique values and comparing lists) and [NumPy Arrays](../numpy-arrays.qmd) (math on whole arrays, and boolean masks).
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. The three lessons are required reading, each with a companion notebook. The two extensions are optional; NumPy Arrays is a good one before the pandas stage.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Here's where you'll put today to work."
+:::
+
+## This Week's Lab
 
 ::: {.callout-tip}
-## This Week's Lab Preview
-Hands-on practice with...
+## Python Data Science Ecosystem lab
 
-- Jupyter notebooks
-- Data structures
-- Practice using packages
+- **Notebooks:** the three-cell pattern: question, code, what it means
+- **Structures:** pick a list, tuple or dict for each store record
+- **Packages:** `datetime`, `random` and NumPy on business questions
+- **First look** at the Complete Journey grocery data
 :::
 
-::: {.callout-important}
-Read the lessons ([Jupyter notebooks](../jupyter-notebooks.qmd), [Data structures](../data-structures.qmd), [Libraries](../libraries.qmd)) **before** Thursday's lab, and bring your questions!
+::: {.notes}
+**Timing: ~1 minute.** Part A is guided, Part B is independent challenges. Every answer in the lab follows the three-cell pattern: a Markdown cell with the question, the code, then a Markdown cell saying what the result means. That's the Writing Markdown slide, for real.
 
-See your course page for this week's homework.
+The last challenge installs `completejourney_py`, which Colab doesn't have. It's the not-installed error from today, on purpose.
+
+**Transition:** "Questions before we stop?"
 :::
 
 ## Any Final Questions?
 
-Open floor for any questions regarding...
+- Why restart and run all before you submit?
+- When would you pick a tuple over a list?
+- `NameError` or `ModuleNotFoundError`: what's the fix for each?
 
-- Last time's content
-- Today's content
-- Data wrangling in general
-- Career questions
-- Etc
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Notebooks and Data Structures cheat sheet](../../../resources/cheatsheets/notebooks-data-structures.qmd) has today's syntax on one page.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open while they do the lesson exercises. Then use these questions if the room is quiet. Good answers: so it runs the way the next person will run it; when the values shouldn't change, like a location; import it, or install it.
+:::
