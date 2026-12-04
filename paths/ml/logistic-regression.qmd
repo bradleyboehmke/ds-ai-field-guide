@@ -57,7 +57,7 @@ curve = LogisticRegression().fit(cards[['balance']], cards['defaulted'])
 curve.predict_proba(cards[['balance']])[:, 1].round(2)
 ```
 
-Every value now sits between 0 and 1. Notice the middle: the chance climbs from 12% to 88% between \$1,300 and \$1,900, the balances where defaulters and payers mix.
+Every value now sits between 0 and 1. The chance climbs fastest in the middle, from 12% to 88% between \$1,300 and \$1,900, the balances where defaulters and payers mix.
 
 ::: {.notebook-only}
 **Try it:** change the cardholder at `1700` to `defaulted` 1 and rerun both cells. Predict first: does the curve get steeper or flatter?
@@ -65,7 +65,7 @@ Every value now sits between 0 and 1. Notice the middle: the chance climbs from 
 
 ## Fitting it to real data
 
-The [credit card default data](../../resources/datasets.qmd#default) has 10,000 customers. For each one it records whether they defaulted, whether they're a student, their balance and their yearly income. It's simulated, built for the textbook *An Introduction to Statistical Learning*, but it behaves like the real thing in the way that matters most: defaults are rare.
+The [credit card default data](../../resources/datasets.qmd#default) has 10,000 customers. For each one it records whether they defaulted, whether they're a student, their balance and their yearly income. It's simulated, built for the textbook *An Introduction to Statistical Learning*, but like real credit card data, it has very few defaults.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/Default.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -267,7 +267,7 @@ print('Average predicted chance:', risk_model.predict_proba(test[features])[:, 1
 print('Actual default rate:     ', test['defaulted'].mean().round(3))
 ```
 
-3.2% against 3.4%. Close, so the probabilities aren't wildly off.
+The model's average is 3.2% and the actual share is 3.4%, so its probabilities aren't wildly off.
 
 **The answer:** being a student isn't a warning sign. Students default more often as a group, 4.3% against 2.9%, because they carry bigger balances. At the same \$1,500 balance, the model gives a student a 5.5% chance of default and a non-student 9.9%. If the team wants to limit risk, the balance is what to watch, for everyone. The caveat: this data is simulated, and even with real data a model like this shows which customers default, not why.
 
@@ -317,9 +317,9 @@ print("Baseline (always predict 'No'):", 1 - y_test.mean())
 print("Model accuracy:", accuracy_score(y_test, y_pred))
 ```
 
-97.3% accuracy. That looks like a great model, until you set it beside the baseline.
+That's 97.3% accuracy, which looks great until you set it beside the baseline: always predicting No scores 96.7%.
 
-**The check.** The model beats "always No" by 0.6 percentage points. The question the bank cares about is how many defaulters it finds, and a count answers that:
+**The check.** So the model beats "always No" by 0.6 percentage points. The question the bank cares about is how many defaulters it finds, and a count answers that:
 
 ```{python}
 #| label: ai-check
@@ -364,7 +364,7 @@ print("Odds multiplier per unit:\n", np.exp(coefs).round(2))
 
 Each extra \$100 multiplies the odds of default by 1.79, close to the 1.76 from this lesson's balance-only model. It also warned against a common misreading: "Don't say '\$100 adds X percentage points'. In logistic regression the effect on the probability itself depends on where the customer starts."
 
-Notice what neither answer settles: how many defaulters is "enough", and at what cost in false alarms. That takes the confusion matrix, precision and recall the reply named, and [Evaluating Classification Models](classification-evaluation.qmd) teaches them.
+Neither answer settles how many defaulters is "enough", or at what cost in false alarms. That takes the confusion matrix, precision and recall the reply named, and [Evaluating Classification Models](classification-evaluation.qmd) teaches them.
 
 ::: {.callout-note title="My take"}
 For a rare event, accuracy is the number I check last, not first. The first thing I look at is how many of the events the model actually catches, because that's the job it was built for, and accuracy can hide a model that catches none.

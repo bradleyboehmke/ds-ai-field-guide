@@ -178,7 +178,7 @@ print('Share with disease:', round(share, 3))
 print('Gini impurity:', round(1 - share**2 - (1 - share)**2, 3))
 ```
 
-Almost 0.5. The tree picked the cut, `max-hr` at 147.5, that left its two sides purer than any other: the same search as before, with a different scorecard.
+That's almost 0.5, about as mixed as a yes-or-no group gets. The tree picked the cut, `max-hr` at 147.5, that left its two sides purer than any other: the same search as before, with a different scorecard.
 
 ::: {.notebook-only}
 **Your turn:** score the depth 2 tree on the test patients with `accuracy_score`, from `sklearn.metrics`.
@@ -305,7 +305,7 @@ print(export_text(rules, feature_names=ames_features))
 
 The rules read like an appraiser's notes: quality first, then size. At this depth, no question about the year built or the basement beat them.
 
-Now the cost. Score the rules, the office's linear regression, and a deeper tree on the same test homes:
+Now see what the rules cost in accuracy. Score the rules, the office's linear regression, and a deeper tree on the same test homes:
 
 ```{python}
 #| label: pit-compare
@@ -330,7 +330,7 @@ print('Homes in the top leaf:', len(top))
 print('Their average price:', round(y_train[top.index].mean()))
 ```
 
-The same number the rules print for that leaf.
+It matches the number the rules print for that leaf.
 
 **The answer:** eight rules, based on quality and living area, price homes about as well as the current linear model: an RMSE of about \$44,000 against \$42,000. A deeper tree does better, but nobody follows several hundred rules by hand. The caveat for the office: rules jump at their cut points. A quality 8 home of 1,920 square feet is priced about \$65,000 below one of 1,921 square feet. Appraisers should treat a home near a cut point as between two leaves, not in one.
 

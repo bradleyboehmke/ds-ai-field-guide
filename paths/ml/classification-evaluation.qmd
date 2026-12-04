@@ -54,7 +54,7 @@ Data where one outcome is much rarer than the other is called **imbalanced**. De
 
 ## The confusion matrix
 
-Start small. Here are twenty customers a default model has scored: whether each one defaulted, and the model's chance of default. Four defaulted:
+Start with a small example: twenty customers a default model has scored, with whether each one defaulted and the model's chance of default. Four defaulted:
 
 ```{python}
 #| label: scores-data
@@ -101,7 +101,7 @@ Now the real test set, 2,000 customers:
 confusion_matrix(test['defaulted'], predicted)
 ```
 
-Of the 69 customers who defaulted, the model caught 19 and missed 50. It raised 11 false alarms. Accuracy hid all of that.
+Of the 69 customers who defaulted, the model caught 19 and missed 50. It raised 11 false alarms. A single accuracy score showed none of that.
 
 ::: {.notebook-only}
 **Your turn:** flag the twenty `scores` customers at 30% instead of 50%, and print the confusion matrix. Which count went down, and which went up?
@@ -202,7 +202,7 @@ from sklearn.metrics import roc_auc_score
 print('AUC:', roc_auc_score(scores['defaulted'], scores['chance']))
 ```
 
-55 / 64 = 0.86. Notice it takes the chances, not the 0/1 predictions, since it's about the order.
+That's 55 / 64 = 0.86. The function takes the chances, not the 0/1 predictions, because AUC is about order.
 
 The ROC curve draws the same count. Walk down the twenty customers from riskiest to safest, and step up for each defaulter and right for each customer who paid. Each step is one more threshold, so every point on the curve is a recall and a false alarm rate: the share of customers who paid that got flagged. The grid has one square for each defaulter-and-payer pair, and the squares under the curve are the pairs the model put in the right order:
 
@@ -215,7 +215,7 @@ A perfect ranking puts all four defaulters first, so the curve climbs straight u
 print('AUC:', round(roc_auc_score(test['defaulted'], chance), 3))
 ```
 
-0.94 is a strong ranking. It doesn't contradict the 28% recall at 50%: AUC says the defaulters sit near the top of the list, and recall says how many sit above one particular cutoff. A high AUC tells you a better threshold exists. It doesn't tell you which one.
+0.94 is a strong ranking. It doesn't contradict the 28% recall at 50%: AUC says the defaulters sit near the top of the list, and recall says how many sit above one particular cutoff. A high AUC says the list is in a good order. Where to cut it is the cost question from Choosing a threshold.
 
 ## Putting it together
 

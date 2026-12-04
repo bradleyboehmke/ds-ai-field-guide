@@ -34,7 +34,7 @@ weeks = pd.DataFrame({
 weeks
 ```
 
-Plot before you calculate anything. A scatter plot puts one column on each axis and one dot per row:
+Start with a plot, because a single number can hide a curve or one odd week, and a picture shows both. A scatter plot puts one column on each axis and one dot per row:
 
 ```{python}
 #| label: weeks-scatter
@@ -103,7 +103,7 @@ A wide cloud with only a slight upward tilt: weak, as 0.23 says.
 :::
 :::
 
-A correlation says two columns move together. It doesn't say why. Ice cream sales and sunburns rise together, and neither causes the other: summer drives both. Statisticians call the hidden driver a **confounder**, and the business version is everywhere. Stores with more staff sell more, partly because busy stores hire more staff. Treat a correlation as a lead worth checking, not as proof that changing one column will move the other.
+A correlation says two columns move together. It doesn't say why. Ice cream sales and sunburns rise together, and neither causes the other: summer drives both. Statisticians call the hidden driver a **confounder**. Business data has them too: stores with more staff sell more, partly because busy stores hire more staff. Treat a correlation as a lead worth checking, not as proof that changing one column will move the other.
 
 ## Fitting a line
 
@@ -133,7 +133,7 @@ print('Slope:', round(model.coef_[0], 2))
 
 `.fit()` finds the line. Afterward, the model stores the intercept in `.intercept_` and the slopes in `.coef_`, short for coefficients, one per feature. The trailing underscore is scikit-learn's mark for something the model learned from the data.
 
-Put the numbers back into the formula: weekly sales = 3,605 + 1.65 × ad spend. The slope is the useful part. Each extra dollar of ad spend goes with about \$1.65 more in weekly sales, across the weeks you have. The intercept is the line's value at \$0 of ad spend, and no week came close to that: the lowest was \$500. Treat it as where the line starts, not as a forecast for a week with no ads.
+Put the numbers back into the formula: weekly sales = 3,605 + 1.65 × ad spend. The slope is the number the marketing director wants. Each extra dollar of ad spend goes with about \$1.65 more in weekly sales, across the weeks you have. The intercept is the line's value at \$0 of ad spend, and no week came close to that: the lowest was \$500. Treat it as where the line starts, not as a forecast for a week with no ads.
 
 To predict, hand `.predict()` a table with the same column name:
 
@@ -179,7 +179,7 @@ You can't beat it. Any other line has a bigger total of squared misses, and that
 
 Sales rarely depend on one thing. **Multiple regression** fits one coefficient per feature, and each one answers a sharper question: how much does the target change with this feature, *holding the other features constant*?
 
-That phrase matters more than it looks. Let's use the [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path, 2,930 home sales in Ames, Iowa. Fit sale price on living area alone first:
+That phrase can change a coefficient a lot. To see how, use the [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path, 2,930 home sales in Ames, Iowa. Fit sale price on living area alone first:
 
 ```{python}
 #| label: ames-area
@@ -303,7 +303,7 @@ all_model.fit(advertising[channels], advertising['sales'])
 (pd.Series(all_model.coef_, index=channels) * 1000).round()
 ```
 
-Holding TV and radio fixed, newspaper's coefficient is about −1 unit per \$1,000: nothing. Where did the 55 units go? Check the correlation between the budgets themselves:
+Holding TV and radio fixed, newspaper's coefficient is about −1 unit per \$1,000, which is effectively zero. Where did the 55 units go? Check the correlation between the budgets themselves:
 
 ```{python}
 #| label: pit-check
@@ -366,7 +366,7 @@ The code runs, and its reading of the coefficients is right. Its first line of o
 ames['Neighborhood'].value_counts()[['StoneBr', 'GrnHill', 'NridgHt', 'Blmngtn']]
 ```
 
-Two homes. The \$84,000 is how two townhouses happened to sell, compared with what their size predicted. The baseline has the same problem in a milder form: Blmngtn has 28 sales, and was picked only because it comes first in the alphabet. Every coefficient on the list is "compared with Blmngtn", a neighborhood the reader likely knows nothing about. The assistant warned about small neighborhoods in general, and then ranked one second.
+Only two homes sold in GrnHill. The \$84,000 is how those two townhouses happened to sell, compared with what their size predicted. The baseline has the same problem in a milder form: Blmngtn has 28 sales, and was picked only because it comes first in the alphabet. Every coefficient on the list is "compared with Blmngtn", a neighborhood the reader likely knows nothing about. The assistant warned about small neighborhoods in general, and then ranked one second.
 
 ::: {.callout-note title="Try it: find GrnHill"}
 Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and filter `Neighborhood` to `GrnHill`. Look at the two homes: their size, type and price.
