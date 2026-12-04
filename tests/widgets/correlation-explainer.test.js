@@ -77,6 +77,23 @@ test("printed() matches Python's print(round(r, 3))", () => {
   assert.equal(cx.printed(0.70749), "0.707");
   assert.equal(cx.printed(-0.0001), "-0.0");
   assert.equal(cx.printed(null), "nan");
+  // Exact ties go to the even digit, as Python's round() does.
+  assert.equal(cx.printed(0.0625), "0.062");
+  assert.equal(cx.printed(-0.0625), "-0.062");
+  assert.equal(cx.printed(0.1875), "0.188");
+});
+
+test("fixed() matches Python's f'{v:.{d}f}', ties included", () => {
+  // Expected values from Python: f"{0.125:.2f}" is '0.12', f"{0.375:.2f}" is '0.38'.
+  assert.equal(cx.fixed(0.125, 2), "0.12");
+  assert.equal(cx.fixed(0.375, 2), "0.38");
+  assert.equal(cx.fixed(-0.125, 2), "-0.12");
+  assert.equal(cx.fixed(2.5, 1), "2.5");
+  assert.equal(cx.fixed(0.25, 1), "0.2");
+  assert.equal(cx.fixed(0.75, 1), "0.8");
+  // Not a tie in binary (0.145 is stored a hair below), so the plain rounding stands.
+  assert.equal(cx.fixed(0.145, 2), "0.14");
+  assert.equal(cx.fixed(0.70749, 2), "0.71");
 });
 
 test("every point with the same x leaves r undefined, as pandas gives NaN", () => {

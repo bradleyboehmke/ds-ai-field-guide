@@ -92,11 +92,24 @@
     return ["print(round(ames['Gr Liv Area'].corr(ames['SalePrice']), 3))"];
   }
 
+  // v to d decimals as Python rounds it. toFixed and Python agree except on an
+  // exact tie, where toFixed rounds away from zero and Python (round() and
+  // format's .2f alike) rounds to the even digit: 0.0625 is 0.063 against 0.062.
+  // A tie at d decimals has an exact expansion of d + 1 digits, so toFixed(100),
+  // which is exact that far, shows whether v is one.
+  function fixed(v, d) {
+    const s = v.toFixed(d);
+    const e = Math.abs(v).toFixed(100), cut = e.indexOf(".") + 1 + d;
+    if (!/^50*$/.test(e.slice(cut))) return s;
+    const down = e.slice(0, cut);
+    return Number(down[down.length - 1]) % 2 === 0 ? (v < 0 ? "-" : "") + down : s;
+  }
+
   // What print(round(r, 3)) shows: Python's shortest repr, so 0.5 not 0.500,
   // and 0.0 for a whole number.
   function printed(r) {
     if (r === null) return "nan";
-    let v = Number(r.toFixed(3));
+    let v = Number(fixed(r, 3));
     if (Object.is(v, -0)) return "-0.0";
     const s = String(v);
     return /[.e]/.test(s) ? s : s + ".0";
@@ -107,12 +120,16 @@
   function live(s, unit) {
     const tail = ", " + commas(s.n) + " " + unit;
     if (s.r === null) return "r is undefined: every point has the same x or the same y" + tail;
-    return "r = " + s.r.toFixed(2) + ": positive area " + s.pos.toFixed(1) + ", negative area " + s.neg.toFixed(1) + tail;
+    return "r = " + fixed(s.r, 2) + ": positive area " + fixed(s.pos, 1) + ", negative area " + fixed(s.neg, 1) + tail;
   }
 
+  // Past this many points the chart is drawn faint and can't be edited, and
+  // readers can't add points beyond it.
+  const MAX_EDIT = 200;
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { DATA: DATA, SHAPES: SHAPES, PRESETS: PRESETS, SEED: SEED,
-                       preset: preset, stats: stats, edit: edit, code: code, printed: printed, live: live };
+    module.exports = { DATA: DATA, SHAPES: SHAPES, PRESETS: PRESETS, SEED: SEED, MAX_EDIT: MAX_EDIT,
+                       preset: preset, stats: stats, edit: edit, code: code, fixed: fixed, printed: printed, live: live };
     return;
   }
 
@@ -163,6 +180,7 @@
     };
   }
 
+  let mounted = 0;
   function mount(root) {
     const start = PRESETS.indexOf(root.dataset.preset) >= 0 ? root.dataset.preset : "none";
     const state = { key: start, pts: preset(start), edited: false };
@@ -232,6 +250,7 @@
     const codeBox = el("pre", "cx-code");
     root.appendChild(codeBox);
     const hint = el("p", "cx-hint");
+    hint.id = "cx-hint-" + (++mounted);
     root.appendChild(hint);
     const status = el("p", "cx-live");
     status.setAttribute("aria-live", "polite");
@@ -256,16 +275,23 @@
         pointLayer.appendChild(g);
       }
       pointLayer.classList.toggle("cx-dense", !interactive);
+      // Not role="button": Enter and Space do nothing to a point. It's a
+      // labelled, movable graphic, and the hint says which keys move it.
       Array.prototype.forEach.call(pointLayer.childNodes, function (g, i) {
-        if (interactive) { g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.dataset.i = i; }
-        else { g.removeAttribute("tabindex"); g.removeAttribute("role"); }
+        if (interactive) {
+          g.setAttribute("tabindex", "0"); g.setAttribute("role", "img");
+          g.setAttribute("aria-roledescription", "movable point"); g.setAttribute("aria-describedby", hint.id);
+          g.dataset.i = i;
+        } else {
+          ["tabindex", "role", "aria-roledescription", "aria-describedby", "aria-label"].forEach(function (a) { g.removeAttribute(a); });
+        }
       });
     }
 
     // Draw a geometry: crosshair, rectangles and points, plus how much of each
     // rectangle to show (0 to 1) for points that are new.
     function paint(g, grow) {
-      const dense = g.n > 200;
+      const dense = g.n > MAX_EDIT;
       hLine.setAttribute("x1", 0); hLine.setAttribute("x2", W); hLine.setAttribute("y1", g.cy); hLine.setAttribute("y2", g.cy);
       vLine.setAttribute("y1", 0); vLine.setAttribute("y2", H); vLine.setAttribute("x1", g.cx); vLine.setAttribute("x2", g.cx);
       for (let i = 0; i < g.n; i++) {
@@ -294,7 +320,7 @@
       yName.setAttribute("x", Math.min(W - 90, cx + 6)); yName.setAttribute("y", 16);
       unitRect.setAttribute("width", fr.k); unitRect.setAttribute("height", fr.k);
       unitText.setAttribute("x", PAD + fr.k + 5); unitText.setAttribute("y", PAD + Math.min(fr.k, 30) / 2 + 4);
-      if (state.pts.x.length > 200) return;
+      if (state.pts.x.length > MAX_EDIT) return;
       const names = ames ? ["living area", "price"] : ["x", "y"];
       Array.prototype.forEach.call(pointLayer.childNodes, function (g, i) {
         g.setAttribute("aria-label", "Point " + (i + 1) + ": " + names[0] + " " + state.pts.x[i] + ", " + names[1] + " " + state.pts.y[i]);
@@ -307,7 +333,7 @@
       needle.setAttribute("transform", "translate(" + gx(r) + ",0)");
       needleText.setAttribute("x", Math.max(130, Math.min(W - 130, gx(r))));
       needleText.textContent = s.r === null ? "r is undefined"
-        : "(" + s.pos.toFixed(1) + " − " + s.neg.toFixed(1) + ") ÷ " + commas(s.n - 1) + " = " + s.r.toFixed(2);
+        : "(" + fixed(s.pos, 1) + " − " + fixed(s.neg, 1) + ") ÷ " + commas(s.n - 1) + " = " + fixed(s.r, 2);
       const lines = code(state.key, state.edited);
       if (state.edited) lines[0] += ames ? "   # your edited homes" : "   # your edited points";
       codeBox.textContent = lines.join("\n") + "\n" + printed(s.r);
@@ -335,7 +361,7 @@
       reset.disabled = !state.edited;
       hint.textContent = all
         ? "With every home, the rectangles are faint and the three partial sales are three of 2,930. Switch to 60 homes to drag points."
-        : "Drag a point, or Tab to one and use the arrow keys. Click empty space to add a point; Shift-click a point, or press Delete, to remove it.";
+        : "Drag a point, or Tab to one and use the arrow keys (Shift for bigger steps). Click empty space to add a point; Shift-click a point, or press Delete or Backspace, to remove it.";
     }
 
     // Load a preset, easing every point from where it was drawn to its new
@@ -344,7 +370,9 @@
       cancelAnimationFrame(anim);
       state.key = key; state.pts = preset(key); state.edited = false;
       fr = frame(state.pts);
-      const to = target(), interactive = to.n <= 200;
+      const to = target(), interactive = to.n <= MAX_EDIT;
+      // drawn is what's on screen now, mid-transition included, so a second
+      // click during an animation carries on from there instead of jumping.
       const from = drawn;
       ensure(to.n, interactive);
       controls();
@@ -355,14 +383,16 @@
       function step(now) {
         const t = ease(Math.min(1, (now - t0) / dur));
         const lerp = function (a, b) { return a + (b - a) * t; };
-        const g = { cx: lerp(from.cx, to.cx), cy: lerp(from.cy, to.cy), n: to.n, x: [], y: [] }, grow = [];
+        const g = { cx: lerp(from.cx, to.cx), cy: lerp(from.cy, to.cy), n: to.n, x: [], y: [], grow: [] };
         for (let i = 0; i < to.n; i++) {
-          if (i < from.n) { g.x.push(lerp(from.x[i], to.x[i])); g.y.push(lerp(from.y[i], to.y[i])); grow.push(1); }
-          else { g.x.push(to.x[i]); g.y.push(to.y[i]); grow.push(t); }
+          if (i < from.n) {
+            g.x.push(lerp(from.x[i], to.x[i])); g.y.push(lerp(from.y[i], to.y[i]));
+            g.grow.push(lerp(from.grow ? from.grow[i] : 1, 1));
+          } else { g.x.push(to.x[i]); g.y.push(to.y[i]); g.grow.push(t); }
         }
-        paint(g, grow);
+        paint(g, g.grow);
+        drawn = t < 1 ? g : to;
         if (t < 1) anim = requestAnimationFrame(step);
-        else drawn = to;
       }
       anim = requestAnimationFrame(step);
     }
@@ -396,8 +426,14 @@
       return g && g.dataset.i !== undefined && g.hasAttribute("tabindex") ? Number(g.dataset.i) : -1;
     }
 
+    // A press on empty space adds a point only when it's let go close to where
+    // it started. A finger that starts on the chart and scrolls the page moves
+    // away (or the browser cancels the press), so it adds nothing.
+    let pending = null;
+    const TAP = 8;
     chart.addEventListener("pointerdown", function (evt) {
       if (state.key.indexOf("all") >= 0) return;
+      if (!evt.isPrimary || evt.button !== 0) return;
       const i = pointOf(evt.target);
       if (i >= 0) {
         evt.preventDefault();
@@ -406,11 +442,12 @@
         chart.setPointerCapture(evt.pointerId);
         pointLayer.childNodes[i].focus({ preventScroll: true });
       } else {
-        const d = toData(evt);
-        change(["add", d[0], d[1]], true);
+        pending = { id: evt.pointerId, x: evt.clientX, y: evt.clientY };
       }
     });
     chart.addEventListener("pointermove", function (evt) {
+      if (pending && evt.pointerId === pending.id &&
+          Math.hypot(evt.clientX - pending.x, evt.clientY - pending.y) > TAP) pending = null;
       if (dragging < 0) return;
       const d = toData(evt);
       change(["move", dragging, d[0], d[1]], false);
@@ -420,8 +457,19 @@
       dragging = -1;
       readout(true);
     }
-    chart.addEventListener("pointerup", drop);
-    chart.addEventListener("pointercancel", drop);
+    chart.addEventListener("pointerup", function (evt) {
+      const p = pending;
+      pending = null;
+      drop();
+      if (!p || evt.pointerId !== p.id || Math.hypot(evt.clientX - p.x, evt.clientY - p.y) > TAP) return;
+      if (state.pts.x.length >= MAX_EDIT) {
+        status.textContent = commas(MAX_EDIT) + " points is the most this chart takes. Remove one to add another.";
+        return;
+      }
+      const d = toData(evt);
+      change(["add", d[0], d[1]], true);
+    });
+    chart.addEventListener("pointercancel", function () { pending = null; drop(); });
 
     chart.addEventListener("keydown", function (evt) {
       const i = pointOf(evt.target);
