@@ -27,13 +27,15 @@ site:
 notebook:
 	python3 scripts/build_notebook.py $(LESSON)
 
-# Run every companion notebook, lecture notebook and lab top to bottom, as the weekly
-# GitHub Actions check does.
+# Run every companion notebook, lecture notebook, lab and course project checkpoint top
+# to bottom, as the weekly GitHub Actions check does. Checkpoints use the wrangling data,
+# so they run in the wrangling environment.
 test-notebooks:
 	@for p in $$(ls -d $(addprefix paths/*/,$(NOTEBOOK_DIRS)) 2>/dev/null | cut -d/ -f2 | sort -u); do \
 	  uv run --locked --project paths/$$p --group test pytest --nbmake \
 	    $$(ls -d $(addprefix paths/$$p/,$(NOTEBOOK_DIRS)) 2>/dev/null) || exit 1; \
 	done
+	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
 # test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
