@@ -2,6 +2,14 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: Style guide gains an Explainers section (#90)
+
+The review gate in #87, written now that both pilots (#88, #89) are merged.
+
+- **`STYLE_GUIDE.md`:** a new **Explainers** sub-section under Visuals and interactives, after Widgets. It covers when to choose an Explainer, the canvas and code strip, placement (after the illustration, predict-first prompt, notebook-only line), exactness, randomness, look and motion with the colour exception, the accessibility baseline, naming and modules, and testing. Everything in it is taken from what the two pilots shipped, including their review fixes.
+- **Where widgets are listed:** the page-structure outline, the topic-section order and the lesson template now name Explainers beside widgets.
+- **Decision 22** records the Explainer conventions and the points where the pilots departed from #87: `print(round(..., k))` in the code strip, which names the table it really runs on; RdBu_r colours one step in from the ends; "Resample once" stopping at the 20 recorded resamples; and the "Empty the pile" button with a pile per group.
+
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
 The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization.

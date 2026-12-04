@@ -30,7 +30,7 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 [Companion notebook banner]   added automatically from `notebook:`; never written by hand
 [Objective callout]           what the reader can do by the end, in 1–2 sentences
 
-## <Topic>                    one section per idea: explanation, visual, code, widget, AI tip
+## <Topic>                    one section per idea: explanation, visual, code, widget or Explainer, AI tip
 ## <Topic>                    usually two to four topic sections
 ## Putting it together        optional: a business question answered with the lesson's skills
 ## AI in practice             one worked example with an AI assistant, end to end
@@ -121,7 +121,7 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 1. **The idea in a few sentences.** Define each new term in the same sentence it first appears.
 2. **A visual** in place of a table or a paragraph of description: cards, tiles or an illustration (see [Visuals and interactives](#visuals-and-interactives)).
 3. **Code and its real output.** One sentence before it says what it does. Lessons execute, so output is always real. After it, point at the line or number that matters ("Notice the middle line…").
-4. **A widget**, when the idea is easier to see than to describe.
+4. **A widget**, when the idea is easier to see than to describe, or an [Explainer](#explainers) when the hard part is a statistical or geometric idea rather than the code.
 5. **An AI tip** (`callout-ai`), when there's a specific way AI goes wrong on this idea.
 
 **Teach the core, and point to the rest.** A beginner lesson covers the few ideas everything after it relies on. Deeper Dive on DataFrames teaches four: what a DataFrame is, a column as a Series, a row by its index label, and summarizing a column. Something later lessons use but this one doesn't need (`.reset_index()`) gets a sentence. Something that's only interesting (repeated index labels) is cut, or left to a video "to learn more".
@@ -385,6 +385,48 @@ A widget is a small interactive calculator or explorer. Every topic section befo
 - **Keep its tests.** Export the logic (`module.exports`) and test it in `tests/widgets/` with Node's built-in test runner (`make test-widgets`). Expected values come from real Python or pandas, re-recorded with `make widget-fixtures`. Test what the page marks as well as what it prints: the subsetting explorer's ✓ marks must match the rows pandas keeps for that condition alone.
 - Files go in `paths/<path>/widgets/<name>.js` and `.css`, are listed under `resources:` in the lesson's front matter, and are embedded with a raw HTML block (see the template). Start each file with a comment giving its markup and what it does.
 
+### Explainers
+
+An **Explainer** is a widget whose main canvas draws the idea itself, rather than the data and the code: r drawn as a sum of signed rectangles, or seaborn's whisker built from a pile of resampled means. Every widget rule above applies unless this section says otherwise. The two pilots are the reference: the correlation Explainer in [Exploring Many Variables at Once](paths/wrangling/many-variables.qmd) (deterministic, draggable) and the resampling Explainer's bootstrap mode in [Advanced Data Visualization](paths/wrangling/advanced-data-viz.qmd) (random, button-driven).
+
+**When to choose one.** Reach for an Explainer when the hard idea is statistical or geometric rather than a line of code: an area, a spread, a pile of repeats, an equation that has a picture. Good signs are a parameter worth turning, a dynamic process (resample, add a point, grow a window), or a common wrong belief the picture can break (a perfect U-curve with r near 0). When the idea is what a line of pandas does to a table, a widget is the right tool. When one static picture carries it, an illustration is enough.
+
+- **The canvas draws the idea; a code strip shows the Python.** Below the canvas, always show one line of real Python and what it prints, written with the lesson's own names (`homes`, `group`, `households`). When a bare call would echo `np.float64(...)` at full precision, wrap it in `print(round(..., k))` so the strip shows what a reader sees in a notebook, and round ties to even as Python does. The strip names the table it really is: a 60-home sample is `homes = rest.sample(60, random_state=0)`, not `ames`.
+- **After the illustration, never instead of it.** The Explainer goes in the topic section that teaches the idea, after its illustration, which stays unchanged: the notebook and a quick read still need it. Before the embed, one or two sentences give the idea the canvas will draw (standard units and signed areas; what resampling is), then a predict-first prompt as its own line ("Before you load the U-curve: what will r be?", "Which group's pile will be wider?"). After it, a `notebook-only` line names the Explainer and what it shows, ending "Open it in the lesson to try it."
+- **A second embed opens where the next point is.** The correlation Explainer's second embed, under "A few odd rows.", opens on the Ames preset with the partial sales in (`data-preset="ames-60-odd"`), and the prose says what to toggle next. Choose the opening state with a `data-*` attribute, not a separate script.
+- **Presets come from the lesson.** The shape presets are the illustration's own dots, read from its SVG by the reference script, so the canvas and the picture above it agree. Real-data presets use the lesson's tables and seeds.
+
+**Exactness.** Every number an Explainer prints on a preset matches a fixture recorded from real pandas, NumPy or seaborn. States the reader makes by dragging or adding points are computed by the same exported function the tests check against edited point clouds, so they're exact by construction. When a fixture explains a number, the prose explains it the same way: the three partial sales lower r mainly by nearly doubling living area's standard deviation, not because their own rectangles cancel the rest, so that's what the lesson says.
+
+**Randomness.** The browser never makes random numbers. A random step is a real pandas call with a `random_state`, recorded as a fixture: the bootstrap stores `group.sample(n, replace=True, random_state=k)`'s rows for the first 20 resamples (for the stacking animation) and only the means up to k = 999. Record no more than the canvas uses, and let the control stop where the recording does ("Resample once" stops after 20, and the hint points to "Resample 1,000×"). Show the code strip with the `random_state` of the step on screen, so any state can be reproduced in the notebook. When the library has its own random step, draw its result beside the Explainer's and label it as the library's run ("seaborn's run"): two bootstrap runs differ a little, and seeing both teaches that.
+
+**Look and motion.**
+
+- **On the site theme.** Bootstrap variables, checked in light and dark mode, as for any widget. Don't use `--bs-secondary-bg` for a fill: the site's dark theme leaves it light.
+- **Motion carries the idea.** Shapes ease into place (grow from the crosshair, slide into the pile, lift onto the bar) rather than jump, with a cubic ease-in-out. A new preset eases from what's on screen, so a second click mid-animation doesn't make things jump. The quality comes from the motion, not a dark canvas.
+- **The colour exception.** An Explainer that previews a chart uses that chart's colours, not the illustration palette. The correlation rectangles are RdBu_r's red and blue (`#b2182b` positive, `#2166ac` negative) to match the lesson's heatmap, even though the illustration palette uses red for errors. Take colours one step in from a palette's darkest ends, which almost vanish at low opacity in dark mode. The resampling Explainer's bar is Matplotlib's default blue (`#1f77b4`), as `sns.barplot` draws it, and what the Explainer adds (the pile and its whisker) uses the site's primary colour.
+- **Fade what's too dense to read.** At 2,930 homes the rectangles drop to low opacity and dragging turns off. Adding points stops at 200, where the chart switches to that faint look.
+
+**Accessibility baseline,** for every Explainer:
+
+- every control is a real `<button>`, with `aria-pressed` on toggles;
+- a draggable point can be focused with Tab and moved with the arrow keys (a small step, Shift for a bigger one), and dragged by touch. Give points `role="img"` with `aria-roledescription="movable point"` and point them at the hint with `aria-describedby`, not `role="button"`. The hint names every key it uses;
+- pointer input is forgiving: only the primary button or a finger acts, and a tap adds a point on release, and only if it moved less than 8 px, so a finger that scrolls the page from the chart adds nothing;
+- a polite live text line (`aria-live="polite"`) restates the state after each change ("Pile of 1,000 means; middle 95%: $1,734 to $4,444. seaborn's run: $1,734 to $4,414."). The resampling Explainer's chart points to it with `aria-describedby`;
+- `prefers-reduced-motion` skips every animation to its end state.
+
+**Naming and modules.**
+
+- Scripts and stylesheets use the `-explainer` suffix (`correlation-explainer.js`, `resampling-explainer.css`), with the `cx-` / `rx-` style of short class prefix. Tests are `tests/widgets/<name>-explainer.test.js` with a `<topic>_reference.py` beside them, like any widget's.
+- **An idea shared across lessons gets its own Explainer script, with one mode per lesson** (`data-mode="bootstrap"`, with `funnel` and `balance` planned for Summarizing Data). Key its data, exported logic and mount function by mode, so a new mode is added beside the others.
+- **An idea tied to one lesson becomes a new mode on that lesson's existing widget,** such as a window-composition mode on the rolling explorer, rather than a new script.
+- Explainers live in the path's `widgets/` folder. They move to a shared location only when a second path embeds one. Data comes from the recorded fixture and presets from `data-*` attributes, never from text hard-coded in the script, so a later move is a file move.
+
+**Testing.** Use the widget test seam: export the logic, and test it with Node's built-in test runner against fixtures that a reference script records from real Python. The reference script joins `make widget-fixtures`, which also writes the Explainer's data line through `scripts/build_widget_data.py`, and the test joins `make test-widgets`. Re-recording must reproduce the fixture byte for byte.
+
+- **Test what the page shows:** the preset data, every printed number (r against `Series.corr`, the whisker against `numpy.percentile`, seaborn's whisker against its `seed=0` run), the identity the picture claims (the signed areas sum to r × (n − 1)), the code strip's lines and what they print when run against the lesson's own tables, and the live text. Test a sample of states the reader can make as well as the presets.
+- **Not tested by code:** drawing, animation timing, keyboard, touch, screen readers and reduced motion. The repo has no browser-test seam. The author reviews each Explainer on a local preview, in light and dark mode, before merging. A Playwright pass on a static page (each preset, each control, 375 px wide with reduced motion, no console errors, no horizontal scroll) is a useful check before that review, not a replacement for it.
+
 ## Figures, tables, and code
 
 - **Tables:** a table that holds facts which change gets a caption naming its source and date.
@@ -452,3 +494,7 @@ Recorded 2026-12-04 from the review of ML stage 1:
 
 20. **Shortening must not cut the reasoning.** Trimmed lessons had picked up verdict lines in place of explanations ("The catch is in the label column"). A voice pass may now add up to 10% when the words go to reasoning, and the [tells that come from cutting](#sounding-like-a-person) are checked after every trim.
 21. **Videos are embedded,** with the `{{< video >}}` shortcode, not linked. The ML stage 1 lessons had linked theirs.
+
+Recorded 2026-12-04 from the two Explainer pilots (#88, #89):
+
+22. **Explainers follow written conventions** (see [Explainers](#explainers)), drawn from what the two pilots did. Where the pilots departed from the #87 spec: the code strip wraps its line in `print(round(..., k))`, and names the table it really runs on rather than `ames` for every Ames preset; the correlation rectangles use RdBu_r one step in from its ends; "Resample once" stops where the recording does (20 resamples); and the resampling Explainer adds an "Empty the pile" button, with each group keeping its own pile.
