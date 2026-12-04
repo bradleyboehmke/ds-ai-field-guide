@@ -1,6 +1,6 @@
 ---
 title: "Evaluating Classification Models"
-description: "Go beyond accuracy with the confusion matrix, precision, recall, F1 and ROC/AUC, and pick a threshold that fits the business cost."
+description: "Lay out a classifier's hits and misses in a confusion matrix, measure them with precision and recall, choose a threshold from what each mistake costs, and read AUC as a ranking score."
 tier: core
 stage: 3
 order: 2
@@ -9,1127 +9,501 @@ prerequisites:
     href: logistic-regression.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/classification-evaluation.ipynb"
+resources:
+  - widgets/threshold-explorer.js
+  - widgets/threshold-explorer.css
 ---
 
-In the previous chapter, you learned to build logistic regression models using the Default dataset from ISLP, successfully creating both simple (balance-only) and multiple regression models that achieved 97.3% accuracy in predicting customer default. But building a model is only the beginning. The critical question that follows is: *How good is your classification model?*
-
-While 97.3% accuracy sounds impressive, you discovered that the Default dataset has a severe class imbalance problem—only 3% of customers actually default. This means your logistic regression model could achieve high accuracy simply by predicting "no default" for almost everyone, without actually learning to identify customers who are at risk of defaulting.
-
-Consider these high-stakes scenarios:
-
-- *A bank's fraud detection system flags legitimate transactions as fraudulent, blocking customers from making purchases*
-- *A medical screening test misses early-stage diseases, delaying critical treatment*  
-- *An email spam filter sends important business emails to the junk folder*
-- *A hiring algorithm systematically rejects qualified candidates from certain demographics*
-
-::: {.callout-note}
-## Experiential Learning
-
-Think about a time when an automated system made the wrong classification decision about you—maybe your bank blocked a legitimate purchase, spam filter caught an important email, or a website incorrectly classified your account status.
-
-How did this incorrect classification affect you? What were the costs or frustrations? Would you have preferred the system to err in the other direction instead?
-
-By the end of this chapter, you'll understand how to measure and optimize classification systems to minimize these real-world business costs.
+::: {.callout-tip title="Objective"}
+By the end you can lay out a classifier's hits and misses in a confusion matrix, measure them with precision and recall in terms of the decision the model supports, and move the threshold to trade one kind of mistake for the other. You'll also know why accuracy misleads when the outcome is rare, and what AUC says about how well a model ranks customers.
 :::
 
-**Classification evaluation** goes far beyond simple accuracy. In business contexts, different types of errors often have vastly different costs, and understanding these trade-offs is crucial for building models that truly serve business objectives. Using the Default dataset context from the previous chapter, this chapter teaches you to evaluate classification models using metrics that align with business reality.
+## When accuracy misleads
 
-By the end of this chapter, you will be able to:
+The last lesson ended with a default model that scored 97.3% accuracy and caught 27 of 83 defaulters. Let's see the same thing with the risk team's model from Putting it together, fit on balance and student status:
 
-- Identify the "accuracy trap" and explain why 97.3% accuracy can be misleading with the Default dataset's 3% default rate
-- Construct and interpret confusion matrices to understand exactly how your model makes errors
-- Calculate precision, recall, and F1-score and explain their business implications for different scenarios
-- Use ROC curves and AUC to evaluate model ranking quality for risk-based pricing strategies
-- Design business-aligned evaluation frameworks that select appropriate metrics based on specific costs and connect model performance to real-world outcomes
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/classification-evaluation.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
-
-👉 Open the [Classification Evaluation Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/classification-evaluation.ipynb).
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/Default.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
 :::
 
 ```{python}
-#| echo: false
-import warnings
-# Suppress numerical warnings for cleaner output
-warnings.filterwarnings('ignore', category=RuntimeWarning)
-```
-
-## Beyond Accuracy: Why We Need Better Metrics
-
-When most people think about evaluating a classification model, they naturally gravitate toward **accuracy**—the percentage of predictions that are correct. While accuracy seems intuitive and straightforward, it can be deeply misleading in real business scenarios.
-
-### The Accuracy Trap: When 95% Accuracy is Actually Terrible
-
-Let's explore this with a concrete business example. Imagine you work for a credit card company building a fraud detection system. You have 100,000 transactions, and historically, only 1% are fraudulent:
-
-- **Fraudulent transactions**: 1,000 (1%)
-- **Legitimate transactions**: 99,000 (99%)
-
-Now consider two possible fraud detection models:
-
-- **Model A (Lazy)**: Always predicts "legitimate" for every transaction
-- **Model B (Smart)**: Uses sophisticated algorithms to identify 80% of fraud while incorrectly flagging 2% of legitimate transactions
-
-We've trained both models on our dataset, and at first glance, they appear to perform quite similarly:
-
-- **Model A (Lazy)**: 99.0% accuracy
-- **Model B (Smart)**: 97.8% accuracy
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for model comparison simulation"
+#| label: default-fit
 import pandas as pd
-import numpy as np
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
-from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score, roc_curve
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-# Simulate fraud detection scenario
-np.random.seed(42)
-n_transactions = 100000
-fraud_rate = 0.01
-
-# True labels: 1% fraud, 99% legitimate
-y_true = np.random.binomial(1, fraud_rate, n_transactions)
-
-# Model A: "Lazy" model that always predicts "legitimate" 
-y_pred_lazy = np.zeros(n_transactions)  # Always predicts 0 (legitimate)
-
-# Model B: "Smart" model that catches some fraud but makes some mistakes
-# Let's say it correctly identifies 80% of fraud and incorrectly flags 2% of legitimate transactions
-y_pred_smart = y_true.copy()
-# Miss 20% of fraud (false negatives)
-fraud_indices = np.where(y_true == 1)[0]
-missed_fraud = np.random.choice(fraud_indices, int(0.2 * len(fraud_indices)), replace=False)
-y_pred_smart[missed_fraud] = 0
-
-# Flag 2% of legitimate transactions as fraud (false positives)  
-legit_indices = np.where(y_true == 0)[0]
-false_flags = np.random.choice(legit_indices, int(0.02 * len(legit_indices)), replace=False)
-y_pred_smart[false_flags] = 1
-
-# Calculate accuracies
-accuracy_lazy = accuracy_score(y_true, y_pred_lazy)
-accuracy_smart = accuracy_score(y_true, y_pred_smart)
-
-print("Fraud Detection Model Comparison:")
-print(f"Dataset: {n_transactions:,} transactions, {fraud_rate:.1%} fraud rate")
-print(f"\nModel A (Lazy): {accuracy_lazy:.1%} accuracy")
-print(f"Model B (Smart): {accuracy_smart:.1%} accuracy")
-print(f"\nWhich model would you choose for your business?")
-```
-
-**The Shocking Reality Behind These Numbers:**
-
-The results reveal a counterintuitive and deeply problematic outcome: the "lazy" model achieves 99.0% accuracy by never detecting fraud, while the "smart" model only achieves 97.8% accuracy despite actually catching 80% of fraudulent transactions!
-
-This demonstrates the fundamental problem with accuracy in imbalanced datasets—it can make completely useless models appear excellent. The lazy model provides zero business value (catches 0% of fraud) yet appears superior by accuracy metrics. Meanwhile, the smart model that actually protects the business from financial losses appears inferior by the same metric.
-
-This is exactly the trap that the 97.3% accuracy from chapter 23's Default dataset model could represent—high accuracy that masks the model's inability to identify the minority class (defaults) that the business actually cares about detecting.
-
-### Class Imbalance: When the Obvious Choice is Wrong
-
-Class imbalance occurs when one category significantly outnumbers the others. This is extremely common in business:
-
-- **Fraud detection**: <1% of transactions are fraudulent
-- **Medical screening**: <5% of patients have rare diseases  
-- **Customer churn**: <10% of customers leave per month
-- **Email spam**: ~15% of emails are spam
-- **Quality control**: <2% of products are defective
-
-In these scenarios, a model can achieve high accuracy by simply predicting the majority class, but this provides zero business value.
-
-**The Accuracy Paradox Gets Worse with Extreme Imbalance:**
-
-To understand just how misleading accuracy becomes, let's examine what happens when a "lazy model" (that always predicts the majority class) encounters different levels of class imbalance. The results are striking and counterintuitive:
-
-| **Fraud Rate** | **Lazy Model Accuracy** | **Business Value** |
-|----------------|-------------------------|-------------------|
-| 50.0% | 50.0% | None - catches 0% of fraud |
-| 10.0% | 90.0% | None - catches 0% of fraud |
-| 5.0% | 95.0% | None - catches 0% of fraud |
-| 1.0% | 99.0% | None - catches 0% of fraud |
-| 0.1% | 99.9% | None - catches 0% of fraud |
-
-**The paradox is clear**: The lazy model gets better accuracy as fraud becomes rarer, but provides ZERO business value by never catching fraud! This is exactly what happened with our Default dataset from chapter 23—the rarer the default events (3% rate), the easier it becomes for a useless model to achieve impressive accuracy scores.
-
-### Real Business Costs Matter More Than Accuracy
-
-In business, different prediction errors have different costs. While accuracy treats all errors equally, understanding the specific types of errors—**False Positives** and **False Negatives**—in relation to your business problem is crucial for making informed decisions about model performance and thresholds.
-
-**Understanding the Two Types of Classification Errors:**
-
-- **False Positive (FP)**: Your model predicts the positive class (fraud, disease, spam) when it's actually negative (legitimate, healthy, normal email)
-- **False Negative (FN)**: Your model predicts the negative class when it's actually positive (missing the thing you're trying to detect)
-
-The key insight is that these errors rarely have equal business impact. Understanding which type of error is more costly for your specific business context helps guide model evaluation, threshold selection, and deployment decisions.
-
-| **Business Example** | **False Positive (FP)** | **False Negative (FN)** |
-|----------------------|--------------------------|--------------------------|
-| **Credit Card Fraud Detection** | **Flagging legitimate transaction as fraud**: Customer tries to make a purchase but card is declined. Creates customer frustration, potential embarrassment at checkout, and may lead to customers switching to competitors. Bank loses transaction fees and risks customer churn (~$50 cost per incident) | **Missing actual fraud**: Fraudulent transactions go undetected, resulting in direct financial losses to the bank, potential legal liability, and costs associated with identity theft resolution for customers. Often involves multiple fraudulent transactions before detection (~$500-5,000 cost per incident) |
-| **Medical Cancer Screening** | **Incorrectly diagnosing healthy patient with cancer**: Patient experiences severe psychological distress, undergoes unnecessary and potentially harmful treatments, faces insurance complications, and incurs substantial medical costs for follow-up tests and procedures (~$1,000-10,000 cost) | **Missing actual cancer**: Early-stage cancer goes undetected, leading to delayed treatment when disease has progressed to advanced stages. Dramatically reduces treatment success rates, increases treatment complexity and costs, and can be life-threatening (~$100,000+ cost, plus immeasurable human cost) |
-| **Email Spam Filter** | **Important business email sent to spam folder**: Critical business communications are missed, potentially leading to lost deals, missed meetings, delayed responses to urgent matters, and damaged professional relationships (~$500 cost per important missed email) | **Spam reaching inbox**: Users experience minor inconvenience from deleting unwanted emails, potential exposure to phishing attempts, and slight productivity loss from processing irrelevant content (~$1 cost per spam email) |
-
-These cost differences mean that accuracy—which treats all errors equally—provides little guidance for business decision-making.
-
-### Knowledge Check
-
-::: {.callout}
-## Understanding Business Costs
-
-Consider these business scenarios and identify which type of error would be more costly:
-
-1. **Airport Security Screening**: Flagging safe passengers vs. missing dangerous items
-   - Which error is more costly? Why?
-   - How might this influence the screening threshold?
-
-2. **Job Application Screening**: Rejecting qualified candidates vs. interviewing unqualified candidates  
-   - What are the business costs of each error type?
-   - How might company hiring needs affect this trade-off?
-
-3. **Product Quality Control**: Rejecting good products vs. shipping defective products
-   - Consider both immediate costs and long-term reputation effects
-   - How would the costs differ for luxury vs. budget products?
-:::
-
-## The Confusion Matrix: Foundation for Classification Evaluation
-
-The **confusion matrix** provides the foundation for understanding classification model performance by breaking down predictions into four categories. Rather than just telling you the percentage of correct predictions, it shows you exactly *how* your model is making mistakes.
-
-### Understanding What a Confusion Matrix Shows
-
-Before diving into real examples, let's understand the conceptual framework of a confusion matrix. Think of it as a 2×2 table that organizes all possible prediction outcomes:
-
-```{python}
-#| echo: false
-#| fig-align: 'center'
-# Create a conceptual confusion matrix diagram
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-from matplotlib.patches import Rectangle
-
-fig, ax = plt.subplots(figsize=(8, 6))
-
-# Create the 2x2 grid
-quadrants = [
-    {'xy': (0, 1), 'width': 1, 'height': 1, 'color': 'lightgreen', 'label': 'True Negative (TN)', 'desc': 'Correctly predicted\nNEGATIVE class'},
-    {'xy': (1, 1), 'width': 1, 'height': 1, 'color': 'lightcoral', 'label': 'False Positive (FP)', 'desc': 'Incorrectly predicted\nPOSITIVE class\n(Type I Error)'},
-    {'xy': (0, 0), 'width': 1, 'height': 1, 'color': 'lightcoral', 'label': 'False Negative (FN)', 'desc': 'Incorrectly predicted\nNEGATIVE class\n(Type II Error)'},
-    {'xy': (1, 0), 'width': 1, 'height': 1, 'color': 'lightgreen', 'label': 'True Positive (TP)', 'desc': 'Correctly predicted\nPOSITIVE class'}
-]
-
-# Draw quadrants
-for quad in quadrants:
-    rect = Rectangle(quad['xy'], quad['width'], quad['height'], 
-                    linewidth=2, edgecolor='black', facecolor=quad['color'], alpha=0.7)
-    ax.add_patch(rect)
-    
-    # Add labels
-    ax.text(quad['xy'][0] + 0.5, quad['xy'][1] + 0.7, quad['label'], 
-           ha='center', va='center', fontsize=12, fontweight='bold')
-    ax.text(quad['xy'][0] + 0.5, quad['xy'][1] + 0.3, quad['desc'], 
-           ha='center', va='center', fontsize=10)
-
-# Add axis labels
-ax.text(0.5, -0.15, 'Predicted:\nNEGATIVE', ha='center', va='center', fontsize=14, fontweight='bold')
-ax.text(1.5, -0.15, 'Predicted:\nPOSITIVE', ha='center', va='center', fontsize=14, fontweight='bold')
-
-ax.text(-0.3, 1.5, 'Actual:\nNEGATIVE', ha='center', va='center', fontsize=14, fontweight='bold', rotation=90)
-ax.text(-0.3, 0.5, 'Actual:\nPOSITIVE', ha='center', va='center', fontsize=14, fontweight='bold', rotation=90)
-
-# Title and formatting
-ax.set_xlim(-0.4, 2.0)
-ax.set_ylim(-0.25, 2.1)
-ax.set_title('Confusion Matrix: The Four Possible Outcomes', fontsize=16, fontweight='bold', pad=15)
-ax.set_aspect('equal')
-ax.axis('off')
-
-plt.tight_layout()
-plt.show()
-```
-
-**Understanding the Four Quadrants:**
-
-- **True Positives (TP)**: Model correctly identifies positive cases (e.g., correctly flagged default risk)
-- **True Negatives (TN)**: Model correctly identifies negative cases (e.g., correctly identified safe customers)
-- **False Positives (FP)**: Model incorrectly predicts positive (e.g., safe customer flagged as high risk) - *Type I Error*
-- **False Negatives (FN)**: Model incorrectly predicts negative (e.g., risky customer marked as safe) - *Type II Error*
-
-The key insight is that **correct predictions** (TP and TN) lie on the diagonal, while **errors** (FP and FN) lie off the diagonal.
-
-::: {.callout-note}
-
-## 🎥 Video Spotlight: The Confusion Matrix
-
-A great introduction to the confusion matrix.
-
-{{< video https://youtu.be/Kdsp6soqA7o?si=TE-v8RFBQ9kDNsVD >}}
-:::
-
-### Applying the Confusion Matrix to Our Default Prediction Model
-
-Now let's see how this framework applies to the same logistic regression model from chapter 23. We'll use the exact same dataset preparation and model to ensure consistency:
-
-```{python}
-# Use the Default dataset from chapter 23 with identical preparation
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
-from ISLP import load_data
+from sklearn.metrics import accuracy_score
 
-# Load and prepare data exactly as in chapter 23
-Default = load_data('Default')
-Default_encoded = pd.get_dummies(Default, columns=['student'], drop_first=True)
-Default_encoded['default_binary'] = (Default_encoded['default'] == 'Yes').astype(int)
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
 
-# Use the same feature matrix and target as chapter 23
-X = Default_encoded[['balance', 'income', 'student_Yes']]
-y = Default_encoded['default_binary']
+train, test = train_test_split(default_data, test_size=0.2, random_state=42)
+features = ['balance', 'student_yes']
+model = LogisticRegression().fit(train[features], train['defaulted'])
 
-# Split the data using the same approach as chapter 23 for consistency
-X_simple = Default_encoded[['balance']]
-X_simple_train, X_simple_test, X_train, X_test, y_train, y_test = train_test_split(
-    X_simple, X, y, test_size=0.3, random_state=42
-)
-
-# Fit the same logistic regression model from chapter 23
-model = LogisticRegression(random_state=42)
-model.fit(X_train, y_train)
-
-# Make predictions on test set
-y_pred = model.predict(X_test)
-y_pred_proba = model.predict_proba(X_test)[:, 1]
-
-# Create confusion matrix
-cm = confusion_matrix(y_test, y_pred)
-print("Confusion Matrix for Default Prediction Model:")
-print(cm)
-
-print(f"\nDataset context (matching chapter 23 results):")
-print(f"Total test examples: {len(y_test):,}")
-print(f"Actual default cases: {y_test.sum():,} ({y_test.mean():.1%})")
-print(f"Actual non-default cases: {len(y_test) - y_test.sum():,} ({1-y_test.mean():.1%})")
+predicted = model.predict(test[features])
+print('Model accuracy:         ', accuracy_score(test['defaulted'], predicted))
+print("Always 'No' accuracy:   ", 1 - test['defaulted'].mean())
 ```
 
-### Interpreting the Confusion Matrix Results
+A model that never flags anyone scores 96.6%. The real one adds 0.4 percentage points. Accuracy counts every right answer the same, and when 97 customers in 100 pay their bills, almost all the right answers are customers who paid.
 
-The matrix `[[2895, 11], [69, 25]]` represents our model's performance in a 2×2 format where:
+![](images/classification-evaluation-rare.svg){fig-alt="A grid of 100 customers, 97 gray dots who paid and 3 red dots who defaulted. A model that answers No for everyone is right about the 97 and wrong about the 3: 97 percent accuracy, and zero defaulters caught."}
 
-- **Position [0,0]: 2,895** = True Negatives (correctly identified non-default customers)
-- **Position [0,1]: 11** = False Positives (safe customers incorrectly flagged as default risk)  
-- **Position [1,0]: 69** = False Negatives (risky customers that were missed)
-- **Position [1,1]: 25** = True Positives (correctly identified default customers)
+Data where one outcome is much rarer than the other is called **imbalanced**. Defaults, fraud, rare diseases and customers who cancel are all imbalanced, and they're the cases businesses build classifiers for. To judge a model on them, you need to count the kinds of mistakes separately.
 
-**Model Strengths:**
+## The confusion matrix
 
-- Successfully identifies the vast majority of non-default customers  
-- Achieves the same 97.3% accuracy we saw in chapter 23
-- Shows very few false alarms (only 11 safe customers incorrectly flagged)
-- Demonstrates consistency with the logistic regression results from the previous chapter
-
-**Model Limitations:**
-
-- Catches only 25 out of 94 actual default cases
-- Misses 69 customers who will actually default (73.4% of defaults missed)
-- The severe class imbalance (3.1% default rate) makes detecting the minority class challenging
-
-::: {.callout-important}
-## Business Impact Analysis
-
-For a credit card company, the confusion matrix components translate directly to business costs:
-
-- **False Positives (11 customers)**: Good customers denied credit or charged higher rates → Lost revenue, customer churn
-- **False Negatives (69 customers)**: Bad customers approved for credit → Direct financial losses from defaults
-
-This analysis demonstrates why accuracy alone can be misleading—while our model achieves high overall accuracy, it fails to identify most actual default cases, which represents the primary business value we're seeking. Understanding these trade-offs helps determine whether the model's performance aligns with business objectives and risk tolerance.
-:::
-
-### Knowledge Check
-
-::: {.callout}
-## Reading Confusion Matrices
-
-Given this confusion matrix for a customer churn prediction model:
-
-```
-                 Predicted
-                Stay  Churn
-Actual  Stay   1850    150
-        Churn   200    100
-```
-
-Calculate and interpret:
-
-1. **Basic metrics**: What's the accuracy of this model?
-2. **Business interpretation**: 
-   - How many customers who churned were correctly identified?
-   - How many "churn risk" alerts were false alarms?
-   - What's the cost if each missed churn loses $500 and each false alarm costs $50 in intervention efforts?
-3. **Model assessment**: To improve business value with this model, would you rather focus on reducing the number of false positives or false negatives?
-:::
-
-## Essential Classification Metrics: Precision, Recall, and F1-Score
-
-While accuracy treats all errors equally, business decisions require understanding the specific types of errors your model makes. This section builds on our confusion matrix foundation to introduce precision, recall, and F1-score—metrics that help align model evaluation with business priorities.
-
-### Step 1: Quick Refresh - Extracting Key Values from the Confusion Matrix
-
-Before diving into advanced metrics, let's quickly review how we extract the fundamental building blocks from our confusion matrix:
+Start small. Here are twenty customers a default model has scored: whether each one defaulted, and the model's chance of default. Four defaulted:
 
 ```{python}
-# Extract the four core values from our confusion matrix
-tn, fp, fn, tp = cm.ravel()
-total = tn + fp + fn + tp
-
-# Manually calculate basic accuracy
-accuracy = (tp + tn) / total
-```
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for printing results"
-print("Confusion Matrix Components for Default Prediction:")
-print("=" * 60)
-print(f"True Negatives (TN):  {tn:,} - Correctly identified non-default customers")
-print(f"False Positives (FP): {fp:,} - Safe customers incorrectly flagged as high risk")
-print(f"False Negatives (FN): {fn:,} - Risky customers that were missed")
-print(f"True Positives (TP):  {tp:,} - Correctly identified default customers")
-print(f"Total customers:      {total:,}")
-
-print(f"\nAccuracy = (TP + TN) / Total = ({tp} + {tn}) / {total} = {accuracy:.3f} or {accuracy:.1%}")
-```
-
-These four values (TP, TN, FP, FN) are the foundation for **all** classification metrics. Think of them as the raw ingredients that we'll use to cook up more sophisticated measures.
-
-### Step 2: Precision and Recall - The Core Business Metrics
-
-Now let's use these building blocks to calculate precision and recall, two metrics that directly address business concerns about model performance. But before you read on, watch this short video as a simple primer on precision and recall with a clear example:
-
-{{< video https://youtu.be/qWfzIYCvBqo?si=e9Wb2iaQwvbWt413 >}}
-
-#### Understanding Precision: "When I Act on a Prediction, How Often Am I Right?"
-
-**Precision** answers the question: "Of all the times my model predicts the positive class (default, fraud, spam), what percentage are actually correct?"
-
-$$\text{Precision} = \frac{\text{True Positives}}{\text{True Positives + False Positives}} = \frac{TP}{TP + FP}$$
-
-::: {.callout-tip}
-## Business Translation: When Precision Matters Most
-
-Precision is critical when **acting on a prediction is expensive or disruptive**. In business contexts, this means:
-
-- **High precision** = Few false alarms = Lower operational costs and better customer experience
-- **Low precision** = Many false alarms = Wasted resources, frustrated customers, and damaged trust
-
-Think of precision as answering: *"When I decide to take action based on my model's prediction, how confident can I be that I'm making the right decision?"*
-
-**Real-world impact:** A credit approval model with low precision might deny loans to many qualified applicants, leading to lost revenue and competitor advantage.
-
-**Business Examples Where Precision is Critical:**
-
-- **Credit Card Fraud Detection**: False positives block legitimate purchases → customer frustration
-- **Email Spam Filtering**: False positives send important emails to spam → missed opportunities
-- **Medical Diagnosis**: False positives cause unnecessary anxiety and expensive follow-up tests
-:::
-
-Now let's calculate precision for our Default prediction model and see what it tells us about our model's performance:
-
-```{python}
-# Calculate precision manually and verify with sklearn
-precision = tp / (tp + fp)
-
-# Verify with sklearn's precision_score function
-from sklearn.metrics import precision_score
-sklearn_precision = precision_score(y_test, y_pred)
-```
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for detailed precision analysis"
-print("PRECISION ANALYSIS")
-print("=" * 30)
-print(f"Precision = TP / (TP + FP) = {tp} / ({tp} + {fp}) = {precision:.3f} or {precision:.1%}")
-print(f"\nBusiness Interpretation:")
-print(f"• When our model flags a customer as 'high default risk', it's correct {precision:.1%} of the time")
-print(f"• Out of {tp + fp} customers flagged as high risk, {tp} actually defaulted")
-print(f"• {fp} customers were incorrectly flagged (false alarms)")
-
-print(f"\nSklearn verification:")
-print(f"• Manual calculation: {precision:.3f}")
-print(f"• sklearn precision_score: {sklearn_precision:.3f}")
-print(f"• Results match: {'✓' if abs(precision - sklearn_precision) < 0.001 else '✗'}")
-```
-
-
-#### Understanding Recall: "Of All the Cases I Should Catch, How Many Do I Actually Find?"
-
-**Recall** (also called sensitivity) answers: "Of all the actual positive cases that exist, what percentage does my model successfully identify?"
-
-$$\text{Recall} = \frac{\text{True Positives}}{\text{True Positives + False Negatives}} = \frac{TP}{TP + FN}$$
-
-::: {.callout-tip}
-## Business Translation: When Recall Matters Most
-
-Recall is critical when **missing a positive case is costly or dangerous**. In business contexts, this means:
-
-- **High recall** = Catch most/all important cases = Minimize catastrophic misses
-- **Low recall** = Miss many important cases = Risk serious consequences and liability
-
-Think of recall as answering: *"Of all the critical situations that actually exist, am I catching enough of them to protect my business and stakeholders?"*
-
-**Real-world impact:** A medical screening test with low recall might miss cancer cases, leading to delayed treatment when early detection could be life-saving. The cost of missing these cases far outweighs the inconvenience of false alarms.
-
-**Business Examples Where Recall is Critical:**
-
-- **Disease Screening**: Missing cancer cases delays treatment → life-threatening
-- **Security Systems**: Missing threats allows dangerous situations → safety risks  
-- **Quality Control**: Missing defective products damages brand reputation → long-term losses
-:::
-
-Now let's calculate recall for our Default prediction model and see what it tells us about our model's performance:
-
-```{python}
-# Calculate recall manually and verify with sklearn
-recall = tp / (tp + fn)
-
-# Verify with sklearn's recall_score function
-from sklearn.metrics import recall_score
-sklearn_recall = recall_score(y_test, y_pred)
-```
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for detailed recall analysis"
-print("RECALL ANALYSIS")
-print("=" * 30)
-print(f"Recall = TP / (TP + FN) = {tp} / ({tp} + {fn}) = {recall:.3f} or {recall:.1%}")
-print(f"\nBusiness Interpretation:")
-print(f"• Our model catches {recall:.1%} of all customers who actually default")
-print(f"• Out of {tp + fn} customers who actually defaulted, we caught {tp}")
-print(f"• We missed {fn} customers who defaulted (this could be costly!)")
-
-print(f"\nSklearn verification:")
-print(f"• Manual calculation: {recall:.3f}")
-print(f"• sklearn recall_score: {sklearn_recall:.3f}")
-print(f"• Results match: {'✓' if abs(recall - sklearn_recall) < 0.001 else '✗'}")
-```
-
-
-#### Putting this Together for Our Default Prediction Model
-
-Now that we've calculated both precision and recall, let's understand what they tell us about our Default prediction model's performance and how they address different business concerns:
-
-**Key Difference Reminder:**
-
-- **Precision** focuses on the accuracy of our positive predictions: "When we flag a customer as high-risk, how often are we correct?"
-- **Recall** focuses on completeness of detection: "Of all customers who will actually default, what percentage do we catch?"
-
-For credit risk management, this creates a classic business trade-off:
-
-- **High precision** keeps customers happy (fewer false alarms) but may miss some defaults
-- **High recall** catches more defaults but may frustrate good customers with false flags
-
-Let's see how our model performs on both dimensions:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for comprehensive Default model evaluation"
-print("DEFAULT PREDICTION MODEL EVALUATION")
-print("=" * 40)
-print(f"Precision: {precision:.1%} - When we flag someone as high risk, we're right {precision:.1%} of the time")
-print(f"Recall: {recall:.1%} - We catch {recall:.1%} of all customers who actually default")
-
-# Business cost implications
-print(f"\nBusiness Impact:")
-print(f"• High precision ({precision:.1%}) = Few false alarms = Happy customers")
-print(f"• Low recall ({recall:.1%}) = Miss many defaults = Financial losses")
-print(f"\nThis suggests our model is conservative - it makes fewer false accusations,")
-print(f"but it misses many customers who will actually default.")
-```
-
-### Step 3: The Precision-Recall Trade-off and F1-Score
-
-In most real-world scenarios, there's a **fundamental tension** between precision and recall. Improving one often hurts the other. Understanding this trade-off leads us to a metric know as the **F1-score**.
-
-#### Why the Trade-off Exists
-
-The precision-recall trade-off stems from how classification models make decisions. Most models (including logistic regression) output **probabilities** rather than direct classifications. To make final predictions, we apply a **decision threshold** (typically 0.5) where:
-
-- Probabilities ≥ 0.5 → Predict "Default" 
-- Probabilities < 0.5 → Predict "No Default"
-
-**The Business Reality:** Adjusting this threshold changes how many customers we flag as risky, creating the trade-off:
-
-- **Lower threshold** (e.g., 0.3): Flag more customers as risky
-  - **Effect**: Catch more actual defaults (higher recall) but also flag more safe customers (lower precision)
-  - **Business impact**: Better default detection but more customer complaints
-
-- **Higher threshold** (e.g., 0.7): Flag fewer customers as risky  
-  - **Effect**: When we do flag someone, we're usually right (higher precision) but miss more defaults (lower recall)
-  - **Business impact**: Happier customers but more financial losses
-
-**Think of it like airport security:** Stricter screening catches more threats but inconveniences more innocent travelers. Looser screening is faster but might miss dangerous items.
-
-Let's demonstrate this trade-off with our Default dataset:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for precision-recall trade-off demonstration"
-# Demonstrate the precision-recall trade-off
-print("PRECISION-RECALL TRADE-OFF DEMONSTRATION")
-print("=" * 45)
-
-# Test different thresholds
-thresholds = [0.1, 0.3, 0.5, 0.7, 0.9]
-print(f"{'Threshold':<12} {'Precision':<12} {'Recall':<12} {'Business Impact'}")
-print("-" * 70)
-
-for threshold in thresholds:
-    # Make predictions at this threshold
-    y_pred_thresh = (y_pred_proba > threshold).astype(int)
-    
-    if y_pred_thresh.sum() > 0:  # Avoid division by zero
-        prec = precision_score(y_test, y_pred_thresh)
-        rec = recall_score(y_test, y_pred_thresh)
-        
-        # Interpret the business impact
-        if threshold <= 0.3:
-            impact = "Flag many as risky - catch more defaults but annoy customers"
-        elif threshold >= 0.7:
-            impact = "Flag few as risky - happy customers but miss defaults"
-        else:
-            impact = "Balanced approach"
-            
-        print(f"{threshold:<12.1f} {prec:<12.3f} {rec:<12.3f} {impact}")
-    else:
-        print(f"{threshold:<12.1f} {'N/A':<12} {'0.000':<12} No customers flagged as risky")
-```
-
-#### F1-Score: Balancing Precision and Recall
-
-In many business scenarios, you can't simply choose to optimize only precision or only recall. You need a single metric that captures both dimensions of model performance. Not only is it easier to explain one number than two separate metrics to business leaders, but often its because the business problem requires us to balance the performance of both precision and reall.
-
-::: {.callout-tip}
-## Examples when a single metric is helpful
-- **Marketing campaigns**: You need both precise targeting (don't waste budget) AND good coverage (reach enough prospects)
-- **Quality control**: You need to catch defects (recall) while avoiding shutdowns for false alarms (precision)
-- **Model comparison**: When comparing multiple models, you need a single metric rather than separate precision and recall scores
-:::
-
-The F1-score provides a single metric that combines precision and recall using the harmonic mean:
-
-$$\text{F1-Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$$
-
-::: {.callout-note}
-## Why harmonic mean instead of simple average?
-
-The harmonic mean is much more sensitive to low values than arithmetic mean. This means:
-
-- If either precision OR recall is poor, F1-score will be low
-- You can't "game" the system by making one metric extremely high while ignoring the other
-- F1-score only rewards models that perform reasonably well on BOTH dimensions
-:::
-
-
-In practice, we often use F1-score when:
-
-- **Balanced priorities**: Both precision and recall are important to your business objectives
-- **Model selection**: You need a single metric to compare multiple models fairly
-- **Imbalanced datasets**: F1-score handles class imbalance better than accuracy
-- **Equal error costs**: The business impact of false positives and false negatives is roughly equivalent
-- **Comprehensive evaluation**: You want to avoid models that excel at one metric while failing at the other
-
-Let's calculate the F1-score for our Default prediction model:
-
-```{python}
-# Calculate F1-score manually and verify with sklearn
-f1 = 2 * (precision * recall) / (precision + recall)
-
-# Compare with sklearn
-from sklearn.metrics import f1_score
-sklearn_f1 = f1_score(y_test, y_pred)
-```
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for F1-score calculation and verification"
-print("F1-SCORE CALCULATION")
-print("=" * 25)
-print(f"F1-Score = 2 × (Precision × Recall) / (Precision + Recall)")
-print(f"F1-Score = 2 × ({precision:.3f} × {recall:.3f}) / ({precision:.3f} + {recall:.3f})")
-print(f"F1-Score = {f1:.3f} or {f1:.1%}")
-
-print(f"\nSklearn verification: F1-Score = {sklearn_f1:.3f}")
-print(f"Results match: {'✓' if abs(f1 - sklearn_f1) < 0.001 else '✗'}")
-```
-
-**Interpreting Our F1-Score Results:**
-
-Our Default prediction model achieves an F1-score of 0.385 (38.5%), which reveals important insights about its performance and business implications. This relatively low F1-score reflects the fundamental challenge of predicting rare events in highly imbalanced datasets—while our model demonstrates good precision (69.4%), meaning that when it flags a customer as high-risk it's usually correct, it suffers from poor recall (26.6%), missing nearly three-quarters of customers who will actually default.
-
-For a credit card company, this represents a critical business trade-off. The model's conservative approach minimizes customer complaints from false alarms (maintaining good customer relationships), but it comes at the cost of substantial financial losses from the 69 defaults that go undetected. The low F1-score suggests that if the business objective requires balanced performance—catching more defaults while maintaining reasonable precision—the current 0.5 probability threshold may be too conservative. Lowering the threshold to capture more defaults would improve recall but reduce precision, highlighting the fundamental tension between these metrics that F1-score helps quantify in a single measure.
-
-
-### Knowledge Check
-
-::: {.callout}
-## Precision vs. Recall Business Decisions
-
-For each scenario, determine whether you would prioritize **precision**, **recall**, or **balanced F1-score**:
-
-1. **Airport Security**: TSA screening for dangerous items
-   - Which metric should be prioritized? Why?
-   - What are the consequences of optimizing for the wrong metric?
-
-2. **Job Resume Screening**: Initial filter for qualified candidates
-   - How do you balance missing good candidates vs. interviewing unqualified ones?
-   - How might this change if you're hiring for a critical, hard-to-fill position?
-
-3. **Product Recommendation System**: Suggesting items customers might buy
-   - What happens if precision is too low? If recall is too low?
-   - How does the business model (advertising revenue vs. direct sales) affect this?
-
-4. **Quality Control**: Detecting defective products before shipping
-   - Consider both immediate costs and long-term brand reputation
-   - How might this differ for safety-critical vs. cosmetic defects?
-:::
-
-## ROC Curves and AUC: When You Need to Rank Customers
-
-So far we've focused on making binary decisions—default or no default. But many business scenarios need something different: **ranking customers from lowest risk to highest risk**. This is where ROC curves and AUC become essential.
-
-::: {.callout-note}
-## When Rankings Matter More Than Binary Decisions:
-
-- **Insurance pricing**: You need to charge different rates based on risk levels, not just approve/deny
-- **Loan approval workflows**: Create different approval tiers with varying terms and rates  
-- **Marketing prioritization**: Rank prospects from most likely to least likely to respond
-- **Investment analysis**: Score opportunities from highest to lowest potential return
-:::
-
-### What is AUC? The Simple Explanation
-
-**AUC (Area Under the Curve)** answers this question: *"If I randomly pick one high-risk customer and one low-risk customer, what's the chance my model will correctly rank the high-risk customer as more risky?"*
-
-```{python}
-# Calculate ROC curve and AUC score
-fpr, tpr, roc_thresholds = roc_curve(y_test, y_pred_proba)
-auc_score = roc_auc_score(y_test, y_pred_proba)
-```
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for AUC explanation"
-print(f"Our model's AUC: {auc_score:.3f}")
-print(f"\nSimple interpretation: {auc_score:.1%} chance our model correctly ranks")
-print(f"a defaulting customer as higher risk than a non-defaulting customer.")
-```
-
-**Interpreting AUC Scores for Business Decisions:**
-
-Now that we know our model's AUC score, how do we interpret whether this is good enough for business use? AUC scores range from 0.5 (random guessing) to 1.0 (perfect ranking), but what constitutes "good enough" depends on your business context and risk tolerance. Here's a practical guide for interpreting AUC scores and making deployment decisions:
-
-| **AUC Range** | **Quality Rating** | **Business Recommendation** |
-|---------------|-------------------|------------------------------|
-| 0.9 - 1.0 | Outstanding | Deploy with confidence |
-| 0.8 - 0.9 | Excellent | Strong business value |
-| 0.7 - 0.8 | Good | Useful with monitoring |
-| 0.6 - 0.7 | Fair | Limited value |
-| 0.5 - 0.6 | Poor | Barely better than random |
-| Below 0.5 | Problematic | Model has serious issues |
-
-### ROC Curves: Visualizing Ranking Performance
-
-While the AUC gives us a single number to evaluate ranking quality, the **ROC (Receiver Operating Characteristic) curve** provides a visual representation of how our model performs across all possible decision thresholds. Think of it as a graph that shows the trade-off between catching defaults (True Positive Rate) and incorrectly flagging good customers (False Positive Rate).
-
-The ROC curve plots:
-
-- **Y-axis (True Positive Rate)**: How well we catch actual defaults = Recall
-- **X-axis (False Positive Rate)**: How often we incorrectly flag good customers
-
-The closer the curve is to the top-left corner, the better the ranking ability—this represents high recall with low false positive rates.
-
-```{python}
-#| echo: false
-#| fig-align: 'center'
-# Create ROC curve visualization
-plt.figure(figsize=(8, 6))
-plt.plot(fpr, tpr, linewidth=3, label=f'Our Model (AUC = {auc_score:.3f})', color='blue')
-plt.plot([0, 1], [0, 1], 'k--', linewidth=2, label='Random Guessing (AUC = 0.5)', alpha=0.7)
-plt.xlabel('False Positive Rate')
-plt.ylabel('True Positive Rate (Recall)')
-plt.title('ROC Curve: How Well Our Model Ranks Customers by Risk')
-plt.legend()
-plt.grid(True, alpha=0.3)
-
-# Highlight the ideal points
-plt.annotate('Perfect Model\n(0, 1)', xy=(0, 1), xytext=(0.02, 0.9),
-            arrowprops=dict(arrowstyle='->', color='green'), fontsize=10)
-plt.annotate('Our Model\nPerformance', xy=(0.18, 0.9), xytext=(0.25, 0.7),
-            arrowprops=dict(arrowstyle='->', color='blue'), fontsize=10)
-
-plt.tight_layout()
-plt.show()
-```
-
-### Using Our Default Model for Risk-Based Pricing
-
-Instead of just approving or denying credit applications, what if our bank could offer different interest rates based on each customer's predicted risk? This is where our model's ranking ability (AUC) becomes valuable for business strategy.
-
-**Why Risk-Based Pricing Makes Business Sense:**
-
-Rather than using a single "yes/no" decision threshold, banks can use the probability scores to create pricing tiers. Low-risk customers get better rates (attracting good business), while high-risk customers pay premiums that reflect their actual default risk. This approach maximizes both profitability and market coverage.
-
-```{python}
-# Create risk tiers using our model's probability predictions
-risk_buckets = pd.qcut(y_pred_proba, q=5, labels=['Very Low', 'Low', 'Medium', 'High', 'Very High'])
-risk_analysis = pd.DataFrame({
-    'Risk_Bucket': risk_buckets,
-    'Actual_Default': y_test
-}).groupby('Risk_Bucket', observed=True)['Actual_Default'].mean()
-
-print("Default Rates by Risk Tier:")
-for bucket, default_rate in risk_analysis.items():
-    print(f"{bucket:>10}: {default_rate:.4%} default rate")
-```
-
-Our model creates an excellent risk gradient from 0.0% (Very Low/Low/Medium tiers) to 14.3% (Very High) default rates. This demonstrates that our AUC of 0.947 translates into exceptional business value—the model creates such clear separation that the three lowest risk tiers have zero defaults, while the highest tier shows substantial risk. This enables confident risk-based pricing decisions.
-
-::: {.callout-important}
-## The Bottom Line
-
-ROC/AUC is excellent for ranking and risk assessment, but be cautious with highly imbalanced datasets like ours. The curves can make performance look better than it actually is for the minority class you care about most.
-:::
-
-
-### Knowledge Check
-
-::: {.callout}
-## ROC vs. Precision-Recall: Choosing the Right Evaluation
-
-For each business scenario, determine whether **ROC/AUC** or **Precision-Recall curves** would be more appropriate:
-
-1. **Credit Scoring**: Bank needs to rank loan applicants by default risk for pricing decisions
-   - Dataset: 100,000 applications, 5% default rate
-   - Business goal: Risk-based pricing across risk spectrum
-
-2. **Rare Disease Detection**: Medical test for disease affecting 0.1% of population  
-   - Dataset: 1,000,000 patients, 0.1% disease rate
-   - Business goal: Minimize missed cases while controlling false alarms
-
-3. **Customer Churn Prediction**: Identify customers likely to cancel subscriptions
-   - Dataset: 50,000 customers, 15% churn rate  
-   - Business goal: Target retention campaigns effectively
-
-4. **Quality Control**: Detect defective products in manufacturing
-   - Dataset: 100,000 products, 2% defect rate
-   - Business goal: Prevent defective products from shipping
-
-5. **Insurance Premium Pricing**: Auto insurance company setting rates based on accident risk
-   - Dataset: 500,000 drivers, 8% accident rate
-   - Business goal: Create tiered pricing structure from low-risk to high-risk drivers
-
-For each scenario, explain your reasoning and what the chosen metric tells you about model performance.
-:::
-
-## Choosing the Right Metric for Your Business Context
-
-Throughout this chapter, we've explored multiple classification metrics—each serving different business purposes. The most sophisticated aspect of classification evaluation is aligning your choice of metrics with your specific business context and cost structure. Rather than asking "What's the best metric?" the right question is "What business outcomes am I trying to optimize?"
-
-### A Framework for Metric Selection
-
-The decision process starts with understanding your primary business concern:
-
-```{python}
-#| echo: false
-#| fig-align: 'center'
-# Create a simplified decision framework visualization
-import matplotlib.patches as patches
-
-fig, ax = plt.subplots(1, 1, figsize=(12, 8))
-
-# Create decision tree structure
-boxes = [
-    # Level 1: Root question
-    {"xy": (0.5, 0.9), "width": 0.4, "height": 0.08, "text": "What's your primary\nbusiness concern?", "color": "lightblue"},
-    
-    # Level 2: Main branches
-    {"xy": (0.2, 0.75), "width": 0.25, "height": 0.06, "text": "Cost of\nFalse Positives", "color": "lightcoral"},
-    {"xy": (0.55, 0.75), "width": 0.25, "height": 0.06, "text": "Cost of\nFalse Negatives", "color": "lightgreen"},
-    {"xy": (0.8, 0.75), "width": 0.15, "height": 0.06, "text": "Ranking\nQuality", "color": "lightyellow"},
-    
-    # Level 3: Specific scenarios
-    {"xy": (0.1, 0.6), "width": 0.15, "height": 0.05, "text": "Customer\nExperience", "color": "mistyrose"},
-    {"xy": (0.3, 0.6), "width": 0.15, "height": 0.05, "text": "Resource\nWaste", "color": "mistyrose"},
-    
-    {"xy": (0.45, 0.6), "width": 0.15, "height": 0.05, "text": "Safety\nCritical", "color": "lightcyan"},
-    {"xy": (0.65, 0.6), "width": 0.15, "height": 0.05, "text": "Revenue\nLoss", "color": "lightcyan"},
-    
-    {"xy": (0.8, 0.6), "width": 0.15, "height": 0.05, "text": "Risk\nAssessment", "color": "lightyellow"},
-    
-    # Level 4: Recommended metrics
-    {"xy": (0.1, 0.45), "width": 0.15, "height": 0.04, "text": "Focus on\nPRECISION", "color": "orange"},
-    {"xy": (0.3, 0.45), "width": 0.15, "height": 0.04, "text": "Focus on\nPRECISION", "color": "orange"},
-    
-    {"xy": (0.45, 0.45), "width": 0.15, "height": 0.04, "text": "Focus on\nRECALL", "color": "lightgreen"},
-    {"xy": (0.65, 0.45), "width": 0.15, "height": 0.04, "text": "Focus on\nRECALL", "color": "lightgreen"},
-    
-    {"xy": (0.8, 0.45), "width": 0.15, "height": 0.04, "text": "Focus on\nROC/AUC", "color": "gold"},
-]
-
-# Draw boxes and text
-for box in boxes:
-    rect = patches.Rectangle((box["xy"][0] - box["width"]/2, box["xy"][1] - box["height"]/2), 
-                           box["width"], box["height"], 
-                           linewidth=1, edgecolor='black', facecolor=box["color"])
-    ax.add_patch(rect)
-    ax.text(box["xy"][0], box["xy"][1], box["text"], 
-           ha='center', va='center', fontsize=9, fontweight='bold')
-
-# Draw connecting lines
-lines = [
-    # Root to branches
-    [(0.5, 0.86), (0.2, 0.78)],
-    [(0.5, 0.86), (0.55, 0.78)],
-    [(0.5, 0.86), (0.8, 0.78)],
-    
-    # Branches to scenarios
-    [(0.2, 0.72), (0.1, 0.63)],
-    [(0.2, 0.72), (0.3, 0.63)],
-    [(0.55, 0.72), (0.45, 0.63)],
-    [(0.55, 0.72), (0.65, 0.63)],
-    [(0.8, 0.72), (0.8, 0.63)],
-    
-    # Scenarios to metrics
-    [(0.1, 0.57), (0.1, 0.47)],
-    [(0.3, 0.57), (0.3, 0.47)],
-    [(0.45, 0.57), (0.45, 0.47)],
-    [(0.65, 0.57), (0.65, 0.47)],
-    [(0.8, 0.57), (0.8, 0.47)],
-]
-
-for start, end in lines:
-    ax.plot([start[0], end[0]], [start[1], end[1]], 'k-', linewidth=1)
-
-ax.set_xlim(0, 1)
-ax.set_ylim(0.3, 1)
-ax.set_title('Business-Aligned Metric Selection Framework', fontsize=14, fontweight='bold')
-ax.axis('off')
-
-plt.tight_layout()
-plt.show()
-```
-
-This framework guides you from your primary business concern to the most appropriate metric. Let's translate this into practical guidance:
-
-### Complete Metric Selection Reference
-
-| **Business Priority** | **Recommended Metric** | **When to Use** | **Example Scenarios** |
-|----------------------|----------------------|----------------|----------------------|
-| **Minimize False Alarms** | **Precision** | False positives are expensive or damaging | • Credit card fraud detection<br>• Email spam filtering<br>• Medical diagnosis confirmation |
-| **Catch All Important Cases** | **Recall** | Missing positives is dangerous or costly | • Disease screening<br>• Safety system alerts<br>• Security threat detection |
-| **Balance Both Concerns** | **F1-Score** | Both error types matter equally | • Marketing campaign targeting<br>• Quality control systems<br>• Model comparison studies |
-| **Rank by Risk Level** | **ROC-AUC** | Need to stratify customers/cases | • Insurance pricing<br>• Loan approval workflows<br>• Investment risk assessment |
-| **Simple Communication** | **Accuracy** | Balanced classes, equal error costs | • Simple classification with balanced data<br>• Initial model exploration |
-
-### Quick Decision Rules
-
-For rapid metric selection in common scenarios:
-
-- **Use PRECISION when:** False positives cost more than false negatives (customer experience focus)
-- **Use RECALL when:** False negatives cost more than false positives (safety/compliance focus)  
-- **Use F1-SCORE when:** You need balanced performance or want to compare models with a single metric
-- **Use ROC-AUC when:** You need ranking quality across all thresholds (pricing/stratification focus)
-- **Avoid ACCURACY when:** You have imbalanced classes (like our 3% default rate)
-
-::: {.callout-important}
-## Remember:
-
-The "best" metric is the one that aligns with your business objectives and cost structure. Our Default dataset example showed how different metrics (precision = 69%, recall = 27%, F1 = 39%, AUC = 95%) tell different stories about the same model's performance.
-:::
-
-## Summary
-
-This chapter transformed your understanding of classification model evaluation from the simple but misleading concept of "accuracy" to a comprehensive toolkit that aligns with real business needs. You discovered that effective classification evaluation requires understanding not just whether your model is correct, but *how* it makes mistakes and what those mistakes cost your business.
-
-**Key evaluation concepts** you mastered include:
-
-* **The accuracy trap**: Why 97.3% accuracy can be misleading when only 3% of customers default—high accuracy doesn't guarantee business value
-* **Confusion matrices**: The 2×2 foundation showing exactly where your model succeeds and fails, enabling business impact analysis
-* **Precision and recall**: Understanding when to prioritize accuracy of positive predictions vs. completeness of detection
-* **F1-score**: Combining precision and recall into a single metric when both matter equally to your business
-* **ROC curves and AUC**: Evaluating ranking quality for risk-based pricing and customer stratification
-* **Business-aligned frameworks**: A systematic approach to selecting metrics based on error costs and business priorities
-* **Proper evaluation methodology**: Using train/test splits to ensure reliable model assessment
-
-**The critical business insight** is that the "best" metric depends entirely on your business objectives and cost structure. Our Default dataset example demonstrated how the same model can appear excellent (95% AUC) or concerning (27% recall) depending on which business lens you apply. This chapter equipped you with the framework to make these trade-offs intelligently.
-
-**Real-world impact** of this knowledge includes correctly evaluating credit risk models, fraud detection systems, medical screening tools, and marketing campaign algorithms. You learned to create risk-based pricing tiers, understand precision-recall trade-offs in customer experience vs. loss prevention, and design evaluation strategies that align with specific business costs.
-
-**Foundation for future learning**: These evaluation principles apply to every classification algorithm you'll encounter—decision trees, random forests, neural networks, and beyond. The framework for connecting model performance to business outcomes remains constant, regardless of algorithmic complexity. You now have the foundation to evaluate any classification model through the lens of business value rather than just technical metrics.
-
-### Quick Reference: Classification Evaluation Metrics
-
-| **Metric** | **Formula** | **Business Use Case** | **When to Prioritize** |
-|------------|-------------|----------------------|-------------------------|
-| **Accuracy** | (TP + TN) / Total | Overall correctness | Balanced classes, equal error costs |
-| **Precision** | TP / (TP + FP) | Quality of positive predictions | High cost of false positives |
-| **Recall (Sensitivity)** | TP / (TP + FN) | Completeness of positive detection | High cost of false negatives |
-| **F1-Score** | 2 × (Precision × Recall) / (Precision + Recall) | Balanced precision-recall | Need single metric, balanced priorities |
-| **Specificity** | TN / (TN + FP) | Quality of negative predictions | Important to correctly identify negatives |
-| **ROC-AUC** | Area under ROC curve | Ranking/probability quality | Risk stratification, pricing models |
-| **Confusion Matrix** | 2×2 table of predictions | Error pattern analysis | Understanding specific mistake types |
-
-
-
-## End of Chapter Exercises
-
-These exercises build directly on the logistic regression exercises from the [Logistic Regression](logistic-regression.qmd) lesson, extending them to include the classification evaluation metrics and business-aligned thinking you've learned in this chapter. You'll apply the same datasets and scenarios but now evaluate model performance using precision, recall, F1-score, ROC/AUC, and business cost analysis.
-
-::: {.callout collapse="true"}
-## Exercise 1: Stock Market Direction Prediction with Trading Strategy Evaluation
-
-**Company:** Investment management firm  
-**Goal:** Build on the [Logistic Regression](logistic-regression.qmd) lesson's market direction prediction but now evaluate trading strategy performance using classification metrics  
-**Dataset:** Weekly dataset from ISLP package  
-**Business Context:** The firm wants to implement an automated trading strategy. False positives (predicting "Up" when market goes down) lead to losses from bad trades (~$10,000 cost per mistake). False negatives (predicting "Down" when market goes up) represent missed profitable opportunities (~$5,000 opportunity cost per mistake).
-
-```{python}
-from ISLP import load_data
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score, roc_auc_score, roc_curve
-import matplotlib.pyplot as plt
-
-Weekly = load_data('Weekly')
-print("Weekly dataset loaded for trading strategy evaluation")
-```
-
-**Your Tasks:**  
-
-1. **Reproduce the [Logistic Regression](logistic-regression.qmd) model**: Build the logistic regression model predicting market direction using lag variables, but now split data properly into train/test sets
-2. **Business cost analysis**: 
-   - Given the trading costs above, which type of error is more expensive?
-   - Should the trading firm prioritize precision or recall? Why?
-   - Calculate the total business cost of false positives vs. false negatives
-3. **Classification metrics evaluation**:
-   - Create and interpret the confusion matrix for trading decisions
-   - Calculate precision, recall, and F1-score
-   - Compute ROC-AUC for the model's ranking ability
-4. **Trading strategy optimization**:
-   - Test different probability thresholds (0.3, 0.5, 0.7) for making "buy" decisions
-   - For each threshold, calculate precision, recall, and total business cost
-   - Which threshold minimizes total expected losses?
-5. **Business insights**:
-   - Using ROC-AUC, assess whether the model can effectively rank weeks by "up" probability
-   - How would you recommend the portfolio manager use this model?
-   - What are the limitations of this approach for real trading decisions?
-6. **Advanced analysis**: Create a precision-recall curve and identify the threshold that maximizes profit given the business costs
-:::
-
-::: {.callout collapse="true"}
-## Exercise 2: Consumer Purchase Behavior with Marketing Campaign Optimization
-
-**Company:** Orange juice manufacturer  
-**Goal:** Extend the [Logistic Regression](logistic-regression.qmd) lesson's brand choice prediction to optimize targeted marketing campaigns using classification evaluation  
-**Dataset:** OJ dataset from ISLP package  
-**Business Context:** The company wants to send targeted coupons to customers likely to purchase their brand (Citrus Hill). Each coupon costs $2 to send and process. Customers who receive coupons and purchase generate $8 profit. Customers who receive coupons but don't purchase result in $2 loss. Missing customers who would have purchased (no coupon sent) represents $5 opportunity cost.
-
-```{python}
-OJ = load_data('OJ')
-print("OJ dataset loaded for marketing campaign optimization")
-```
-
-**Your Tasks:**  
-
-1. **Reproduce the [Logistic Regression](logistic-regression.qmd) model**: Build the logistic regression model predicting brand choice (focusing on Citrus Hill as positive class), including proper train/test evaluation
-2. **Marketing cost framework**:
-   - Which error type is more costly: sending coupons to non-buyers or missing potential buyers?
-   - Should the marketing team prioritize precision (coupon efficiency) or recall (market coverage)?
-   - Calculate expected ROI for different precision/recall combinations
-3. **Campaign targeting evaluation**:
-   - Create confusion matrix for coupon targeting decisions
-   - Calculate precision (% of coupon recipients who buy), recall (% of buyers who received coupons)
-   - Compute F1-score as a balanced campaign effectiveness measure
-4. **Threshold optimization for profitability**:
-   - Test probability thresholds from 0.1 to 0.9 in 0.1 increments
-   - For each threshold, calculate: customers targeted, expected profit, campaign ROI
-   - Identify the threshold that maximizes total profit
-5. **Segment analysis**:
-   - Compare model performance (precision, recall, AUC) for different customer segments
-   - Use the demographic variables in the dataset to identify high-value targeting opportunities
-6. **Strategic recommendations**:
-   - Based on your analysis, what targeting strategy would you recommend?
-   - How does the optimal strategy change if coupon costs increase to $3?
-   - What additional data would improve targeting effectiveness?
-:::
-
-::: {.callout collapse="true"}
-## Exercise 3: Medical Risk Assessment with Clinical Decision Support
-
-**Company:** Healthcare analytics firm  
-**Goal:** Extend the [Logistic Regression](logistic-regression.qmd) lesson's heart disease prediction to support clinical decision-making using appropriate evaluation metrics  
-**Dataset:** Heart dataset from ISLP package (or simulated medical data)  
-**Business Context:** Doctors use the model to decide whether to order additional cardiac tests for patients. False positives lead to unnecessary tests (~$1,500 cost per patient) and patient anxiety. False negatives result in missed diagnoses, leading to delayed treatment and potentially serious health consequences (~$25,000 cost including treatment and liability).
-
-```{python}
-# Use simulated data as in the Logistic Regression lesson's exercise
-import numpy as np
-import pandas as pd
-
-print("Creating simulated medical data for clinical evaluation")
-np.random.seed(42)
-
-# Simulate realistic medical data
-n = 1000
-age = np.random.normal(55, 15, n)
-age = np.clip(age, 20, 85)
-
-cholesterol = np.random.normal(220, 40, n)
-cholesterol = np.clip(cholesterol, 150, 350)
-
-blood_pressure = np.random.normal(130, 20, n)
-blood_pressure = np.clip(blood_pressure, 90, 200)
-
-# Heart disease probability increases with age, cholesterol, BP
-risk_score = -8 + 0.05*age + 0.01*cholesterol + 0.02*blood_pressure
-heart_disease = np.random.binomial(1, 1/(1 + np.exp(-risk_score)))
-
-Heart = pd.DataFrame({
-    'Age': age,
-    'Cholesterol': cholesterol,
-    'Blood_Pressure': blood_pressure,
-    'Heart_Disease': heart_disease
+#| label: scores-data
+scores = pd.DataFrame({
+    'defaulted': [1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    'chance': [0.91, 0.74, 0.62, 0.55, 0.41, 0.33, 0.27, 0.21, 0.18, 0.15,
+               0.12, 0.10, 0.08, 0.07, 0.05, 0.04, 0.03, 0.02, 0.02, 0.01],
 })
-
-print(f"Heart disease rate: {Heart['Heart_Disease'].mean():.1%}")
+scores['predicted'] = (scores['chance'] >= 0.5).astype(int)
 ```
 
-**Your Tasks:**  
+The last line does what `.predict()` does: flag every customer at 50% or above. Each customer now lands in one of four groups, named for whether the prediction was right (true or false) and what it predicted (positive for a default, negative for none):
 
-1. **Reproduce the [Logistic Regression](logistic-regression.qmd) model**: Build the logistic regression model for heart disease prediction with proper train/test methodology
-2. **Clinical cost analysis**:
-   - Given the costs above, which error type has higher consequences?
-   - For patient safety, should the model prioritize precision or recall?
-   - Calculate expected cost per patient for false positives vs. false negatives
-3. **Medical decision support evaluation**:
-   - Create confusion matrix for test ordering decisions
-   - Calculate precision (% of positive predictions that are true cases)
-   - Calculate recall (% of actual cases detected) - critical for patient safety
-   - Assess ROC-AUC for the model's ability to rank patients by risk
-4. **Clinical threshold analysis**:
-   - Test different probability thresholds for ordering additional tests
-   - For each threshold, calculate: sensitivity (recall), specificity, total expected cost
-   - Identify threshold that minimizes total healthcare costs while maintaining patient safety
-5. **Risk stratification**:
-   - Use probability scores to create risk tiers (low, medium, high, very high)
-   - Analyze heart disease rates in each tier
-   - Recommend different clinical actions for each risk level
-6. **Ethical considerations**:
-   - How do you balance healthcare costs with patient safety?
-   - What are the implications of false negatives in medical AI?
-   - How would you communicate model limitations to doctors?
-   - What additional validation would be needed before clinical deployment?
+![](images/classification-evaluation-matrix.svg){fig-alt="A two-by-two grid. Rows are what happened: paid, then defaulted. Columns are what the model predicted: No, then Yes. Paid and predicted No is a true negative, 14 customers. Paid and predicted Yes is a false positive, a false alarm, 2 customers. Defaulted and predicted No is a false negative, a miss, 2 customers. Defaulted and predicted Yes is a true positive, a catch, 2 customers."}
+
+- **True positive:** a defaulter the model flagged. A catch.
+- **False positive:** a customer who paid but was flagged. A false alarm.
+- **False negative:** a defaulter the model missed.
+- **True negative:** a customer who paid and wasn't flagged.
+
+The table of the four counts is a **confusion matrix**. scikit-learn's `confusion_matrix()` takes the actual values first, then the predictions:
+
+```{python}
+#| label: scores-matrix
+from sklearn.metrics import confusion_matrix
+
+confusion_matrix(scores['defaulted'], scores['predicted'])
+```
+
+Rows are what happened, 0 then 1. Columns are what the model said, 0 then 1. So the bottom-right 2 is the catches, and the bottom-left 2 is the misses. The diagonal holds the right answers: 14 + 2 = 16 of 20, 80% accuracy. "Always No" also gets 16 right, the 16 who paid. The two have the same accuracy, but only one finds any defaulters.
+
+The widget below has the same twenty customers. Each is marked with their group. Before you click "Always No", predict what happens to each of the four counts.
+
+```{=html}
+<link rel="stylesheet" href="widgets/threshold-explorer.css">
+<div class="threshold-explorer" data-mode="matrix"></div>
+<script src="widgets/threshold-explorer.js"></script>
+```
+
+Now the real test set, 2,000 customers:
+
+```{python}
+#| label: default-matrix
+confusion_matrix(test['defaulted'], predicted)
+```
+
+Of the 69 customers who defaulted, the model caught 19 and missed 50. It raised 11 false alarms. Accuracy hid all of that.
+
+::: {.notebook-only}
+**Your turn:** flag the twenty `scores` customers at 30% instead of 50%, and print the confusion matrix. Which count went down, and which went up?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+flag_30 = (scores['chance'] >= 0.3).astype(int)
+confusion_matrix(scores['defaulted'], flag_30)    # [[13, 3], [1, 3]]
+```
+
+Misses went from 2 to 1, and false alarms from 2 to 3.
 :::
+:::
+
+## Precision and recall
+
+Two ratios summarize the matrix, each from the point of view of a different person:
+
+- **Precision** is the share of flagged customers who really defaulted: catches divided by everyone flagged. It answers the person acting on the flags: "when the model points at someone, how often is it right?"
+- **Recall** is the share of defaulters the model flagged: catches divided by all defaulters. It answers the person who owns the losses: "of the defaults that happened, how many did we see coming?"
+
+![](images/classification-evaluation-precision-recall.svg){fig-alt="The same four flagged customers and four defaulters shown two ways. Precision looks at the 4 customers the model flagged: 2 defaulted, so precision is 2 of 4, 50 percent. Recall looks at the 4 customers who defaulted: the model flagged 2, so recall is 2 of 4, 50 percent."}
+
+Both have the catches on top. They differ in what they divide by. For the twenty customers at 50%:
+
+```{python}
+#| label: scores-pr
+from sklearn.metrics import precision_score, recall_score
+
+print('Precision:', precision_score(scores['defaulted'], scores['predicted']))
+print('Recall:   ', recall_score(scores['defaulted'], scores['predicted']))
+```
+
+And for the real model on the test set:
+
+```{python}
+#| label: default-pr
+print('Precision:', round(precision_score(test['defaulted'], predicted), 2))
+print('Recall:   ', round(recall_score(test['defaulted'], predicted), 2))
+```
+
+When this model flags someone, it's right 63% of the time. But it sees only 28% of the defaults coming. Which number matters more depends on what a mistake costs:
+
+- **Precision, when acting on a flag is costly or harmful.** Freezing a card for suspected fraud annoys a good customer each time it's wrong. A spam filter that hides real email does damage with every false alarm.
+- **Recall, when a miss is what hurts.** A missed default is a written-off balance. A missed tumor on a cancer screen is far worse than a second scan.
+
+You'll also meet the **F1 score**, `f1_score()`, which combines the two into one number between 0 and 1. It's a kind of average that stays low when either one is low, so a model can't score well on recall alone by flagging everyone. It's handy for comparing models when both kinds of mistake matter about equally. When they don't, as here, F1 hides the trade-off you need to see.
+
+::: {.notebook-only}
+**Try it:** compute `precision_score` and `recall_score` for the twenty customers flagged at 30% (`flag_30` from the last task). Predict first: which one goes up?
+:::
+
+## Choosing a threshold
+
+The 50% threshold is a choice, and usually not the right one for imbalanced data. Lower it, and the model flags more customers: recall goes up, because more defaulters get caught, and precision usually goes down, because more of the flags are false alarms. Raise it, and the reverse happens.
+
+![](images/classification-evaluation-ranking.svg){fig-alt="The twenty customers sorted from the highest chance of default, 0.91, to the lowest, 0.01, with the four defaulters in red at 0.91, 0.62, 0.33 and 0.18. A cutoff at 0.5 flags the first four customers and catches two defaulters. A cutoff at 0.18 flags the first nine and catches all four, along with five false alarms."}
+
+Slide the threshold below and watch the four counts trade places. Before you start, predict the highest threshold that catches all four defaulters.
+
+```{=html}
+<div class="threshold-explorer" data-mode="threshold"></div>
+```
+
+On the test set, `.predict_proba()` gives each customer's chance, and comparing it with a threshold gives the flags:
+
+```{python}
+#| label: default-thresholds
+chance = model.predict_proba(test[features])[:, 1]
+
+for threshold in [0.5, 0.3, 0.2, 0.1]:
+    flagged = (chance >= threshold).astype(int)
+    print(threshold,
+          ' Precision:', round(precision_score(test['defaulted'], flagged), 2),
+          ' Recall:', round(recall_score(test['defaulted'], flagged), 2))
+```
+
+At 10%, the model sees two thirds of the defaults coming, and three in every ten flags are right.
+
+So which threshold? There's no free lunch: every gain in recall is paid for in false alarms. The way to choose is to put a cost on each kind of mistake, count both at each threshold, and pick the cheapest. Pick it on the training rows and confirm it on the test rows, for the same reason you score a model on rows it hasn't seen. AI in practice below does exactly that.
+
+## Ranking customers by risk
+
+Sometimes nobody needs a threshold. A collections team with time for 100 calls this month will call the 100 riskiest customers, whatever their chances are. What matters then is whether the model puts defaulters near the top of its list.
+
+**AUC** measures that. Pick one defaulter and one customer who paid, at random. AUC is the chance that the model gave the defaulter the higher score. A model that ranks perfectly scores 1; one that ranks at random scores 0.5. The name stands for "area under the ROC curve", a plot of recall against the false alarm rate at every threshold, and it's often written ROC AUC.
+
+The twenty customers make 4 × 16 = 64 defaulter-and-payer pairs. In 55 of them, the defaulter has the higher chance:
+
+```{python}
+#| label: scores-auc
+from sklearn.metrics import roc_auc_score
+
+print('AUC:', roc_auc_score(scores['defaulted'], scores['chance']))
+```
+
+55 / 64 = 0.86. Notice it takes the chances, not the 0/1 predictions, since it's about the order. The real model:
+
+```{python}
+#| label: default-auc
+print('AUC:', round(roc_auc_score(test['defaulted'], chance), 3))
+```
+
+0.94 is a strong ranking. It doesn't contradict the 28% recall at 50%: AUC says the defaulters sit near the top of the list, and recall says how many sit above one particular cutoff. A high AUC tells you a better threshold exists. It doesn't tell you which one.
+
+## Putting it together
+
+**The collections team asks: if we call the 100 customers the model ranks riskiest out of every 2,000, how many defaulters will we reach?** Their staff can make about that many calls a month, and they want to know whether the list beats calling cardholders at random.
+
+Start from the raw file, split, and fit:
+
+```{python}
+#| label: pit-fit
+cardholders = pd.read_csv('data/Default.csv')
+cardholders['defaulted'] = (cardholders['default'] == 'Yes').astype(int)
+cardholders['student_yes'] = (cardholders['student'] == 'Yes').astype(int)
+
+train, test = train_test_split(cardholders, test_size=0.2, random_state=42)
+risk_model = LogisticRegression().fit(train[features], train['defaulted'])
+```
+
+The test set is 2,000 customers, one month's list. Ranking is what the call list depends on, so check AUC first:
+
+```{python}
+#| label: pit-auc
+test_chance = risk_model.predict_proba(test[features])[:, 1]
+print('AUC:', round(roc_auc_score(test['defaulted'], test_chance), 3))
+```
+
+To call the top 100, set the threshold at the 100th highest chance. `sorted()` puts the chances in order, and `[-100]` takes the 100th from the end:
+
+```{python}
+#| label: pit-call
+cutoff = sorted(test_chance)[-100]
+called = (test_chance >= cutoff).astype(int)
+confusion_matrix(test['defaulted'], called)
+```
+
+Check before answering. The four counts should add to 2,000, and the flagged column to the 100 calls:
+
+```{python}
+#| label: pit-check
+print('Customers:', confusion_matrix(test['defaulted'], called).sum())
+print('Calls:    ', called.sum())
+print('Precision:', precision_score(test['defaulted'], called))
+print('Recall:   ', round(recall_score(test['defaulted'], called), 2))
+```
+
+**The answer:** calling the model's top 100 reaches about 37 of the month's 69 defaulters. Calling 100 customers at random would reach about 3 or 4, since 3.5% default. The caveat: the list still misses 32 defaulters. If a missed default costs a lot more than a call, more calls may pay for themselves, and that's a question about costs, not about the model.
+
+## AI in practice
+
+Let's ask an AI assistant to choose a threshold, then check its choice against what the business loses. This data is simulated and public, so it's fine to paste details of it into an AI tool. Don't paste real customer data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning to evaluate classifiers in Python. I fit a scikit-learn LogisticRegression to predict credit card default (1 = defaulted, about 3% of customers) from balance and student status. I have `X_train, X_test, y_train, y_test` from train_test_split, and the fitted model is `model`. At the default 0.5 cutoff it only catches about a quarter of the defaulters in the test set. Write code that finds the best threshold for this model and tells me how many defaulters it catches at that threshold.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-04. The code picked the threshold that gave the highest F1 score, using cross-validated predictions on the training set, then reported the test set at 0.5 and at that threshold. It explained why it didn't pick on the test set: "Choosing the threshold on the test set would make the test result optimistic, because you'd be tuning to the same data you score on." It also said that "best" depends on what you value, and offered a cost-based version if given the costs.
+
+::: {.callout-note title="What's cross_val_predict()?"}
+It scores every training row with a model fit on the other training rows, so the training predictions are as honest as test ones. It's a stage 5 tool, covered in [Cross-validation](cross-validation.qmd). For this check, all you need is the threshold it picks.
+:::
+
+Here's its code, run on the lesson's split, with its printing function shortened to a loop:
+
+```{python}
+#| label: ai-run
+import numpy as np
+from sklearn.model_selection import cross_val_predict, StratifiedKFold
+from sklearn.metrics import precision_recall_curve
+
+X_train, X_test = train[features], test[features]
+y_train, y_test = train['defaulted'], test['defaulted']
+model = LogisticRegression().fit(X_train, y_train)
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+oof_proba = cross_val_predict(model, X_train, y_train, cv=cv, method="predict_proba")[:, 1]
+
+precision, recall, thresholds = precision_recall_curve(y_train, oof_proba)
+f1 = 2 * precision[:-1] * recall[:-1] / (precision[:-1] + recall[:-1] + 1e-12)
+best_threshold = thresholds[np.argmax(f1)]
+
+test_proba = model.predict_proba(X_test)[:, 1]
+for threshold in [0.5, best_threshold]:
+    tn, fp, fn, tp = confusion_matrix(y_test, (test_proba >= threshold).astype(int)).ravel()
+    print(f"threshold={threshold:.4f}: caught {tp} of {tp + fn} defaulters, false alarms={fp}")
+```
+
+The F1 threshold, about 0.33, catches 27 of the 69 defaulters, up from 19. It's a sound method, and the code ran cleanly.
+
+**The check.** "Best" for F1 isn't "best" for the bank. Say the bank's numbers are \$1,000 lost for each defaulter it misses, and \$50 for each call to a flagged customer. At the F1 threshold, the model misses 69 − 27 = 42 defaulters and makes 27 + 25 = 52 calls:
+
+```{python}
+#| label: ai-check
+print('Cost at the F1 threshold ($):', 42 * 1000 + 52 * 50)
+```
+
+\$44,600, almost all of it from misses. A miss costs 20 times a call, and F1 treats the two kinds of mistake as if they cost about the same. Calling more customers looks worth it.
+
+**The fix.** The follow-up gave the costs and kept to tools you know:
+
+> I haven't learned cross-validation yet. I ran your code: the F1 threshold came out at 0.3282, and on the test set it caught 27 of 69 defaulters, with 25 false alarms. My manager says a defaulter we miss costs us about \$1,000, and every customer we flag gets a phone call that costs \$50. Can you pick the threshold by cost instead, using only the model's predicted probabilities on the training set, and then tell me the cost and how many defaulters it catches on the test set?
+
+The reply tried 999 thresholds on the training set, kept the cheapest, and checked it on the test set. It counted a call for every flagged customer, catches included, and added a sanity check you can do in your head: a call is worth making when the chance of default times \$1,000 is more than \$50, so above about 0.05. Here's its code, with the report shortened the same way:
+
+```{python}
+#| label: ai-fix
+MISS_COST = 1000
+CALL_COST = 50
+
+def total_cost(y_true, proba, threshold):
+    pred = (proba >= threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, pred, labels=[0, 1]).ravel()
+    return MISS_COST * fn + CALL_COST * (tp + fp), tp, fp, fn
+
+train_proba = model.predict_proba(X_train)[:, 1]
+candidates = np.linspace(0.001, 0.999, 999)
+train_costs = [total_cost(y_train, train_proba, t)[0] for t in candidates]
+best_threshold = candidates[np.argmin(train_costs)]
+
+for label, threshold in [('default 0.5', 0.5), ('F1', 0.3282), ('cost-based', best_threshold)]:
+    cost, tp, fp, fn = total_cost(y_test, test_proba, threshold)
+    print(f"{label:>11} (t={threshold:.3f}): caught {tp} of {tp + fn}, {fp} false alarms, cost ${cost:,}")
+```
+
+The cheapest threshold is 0.036, close to the 0.05 sanity check. It catches 59 of the 69 defaulters at the price of 235 false alarms, and costs \$24,700 on the test set, against \$44,600 for F1 and \$51,500 at 50%. The code is new, but the idea is this lesson's: count each kind of mistake, and put the business's price on it.
+
+::: {.callout-note title="My take"}
+Ask what each mistake costs before you pick a metric. People are often reluctant to put a number on it, but a rough guess ("a miss costs about twenty calls") already decides most threshold questions. F1, accuracy and a 50% cutoff are what you get when nobody asks.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. 3% of customers default, and a model scores 97% accuracy. What do you know about it?
+
+   - [x] Not much: "always No" scores 97% too
+   - [ ] It catches about 97% of defaulters
+   - [ ] It's wrong about 3% of the defaulters
+   - [ ] It needs more features to reach 100%
+
+   On imbalanced data, accuracy is mostly the easy answers. The risk team's model beat "always No" by 0.4 points.
+
+2. In scikit-learn's confusion matrix, where are the defaulters the model missed?
+
+   - [x] Bottom left: actual 1, predicted 0
+   - [ ] Top right: actual 0, predicted 1
+   - [ ] Bottom right: actual 1, predicted 1
+   - [ ] Top left: actual 0, predicted 0
+
+   Rows are what happened and columns are what the model said, 0 then 1. A miss is a defaulter (bottom row) predicted 0 (left column).
+
+3. A fraud model's flags freeze customers' cards. Which number tells you how often a freeze is a mistake?
+
+   - [x] Precision: the share of flags that are real
+   - [ ] Recall: the share of fraud that gets flagged
+   - [ ] Accuracy: the share of all answers that are right
+   - [ ] AUC: how well the model ranks the cases
+
+   Precision divides the catches by everything flagged, so 1 minus precision is the share of freezes on honest customers.
+
+4. You lower the threshold from 0.5 to 0.2. What usually happens?
+
+   - [x] Recall goes up and precision goes down
+   - [ ] Precision goes up and recall goes down
+   - [ ] Both go up, since more customers are scored
+   - [ ] Neither changes, since the model is the same
+
+   A lower threshold flags more customers: more defaulters caught, and more false alarms among the flags.
+
+5. A model has an AUC of 0.94 but a recall of 28%. How can both be true?
+
+   - [x] It ranks well, but the 50% cutoff is too high
+   - [ ] AUC was measured on the training rows
+   - [ ] AUC ignores the defaulters entirely
+   - [ ] The model is overfit, so one number is wrong
+
+   AUC is about the order of the chances. Recall depends on where you cut that order. A lower threshold raised recall to 67%.
+
+6. An assistant picks the threshold with the best F1 score. When is that the wrong choice?
+
+   - [x] When a miss costs far more than a false alarm
+   - [ ] When the threshold is picked on training rows
+   - [ ] When the model is a logistic regression
+   - [ ] When the test set has fewer than 100 defaulters
+
+   F1 weighs the two mistakes about equally. At \$1,000 a miss and \$50 a call, the cost-based threshold saved \$19,900 on the test set.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Count by hand.** Build the twenty `scores` customers from this lesson, and flag them at 0.2. Count the four groups by hand from the list, then check with `confusion_matrix()`.
+2. **Precision or recall.** For each case, say which matters more, and why: (a) a model that picks which customers get a free \$200 retention offer, from a small budget; (b) a model that flags machines for an inspection that costs \$40, when a breakdown costs \$20,000.
+3. **Heart disease.** Load `data/heart.csv`, split with `test_size=0.2, random_state=42`, and fit a logistic regression of `disease` on `max-hr` and `Age`. Print the test set's confusion matrix, precision and recall at 0.5, and its AUC.
+4. **A lower threshold.** For the heart model, a missed case is much worse than an extra test. Flag patients at 0.3 instead of 0.5. How many more patients with heart disease does it catch, and how many more false alarms does it raise?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+scores = pd.DataFrame({
+    'defaulted': [1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    'chance': [0.91, 0.74, 0.62, 0.55, 0.41, 0.33, 0.27, 0.21, 0.18, 0.15,
+               0.12, 0.10, 0.08, 0.07, 0.05, 0.04, 0.03, 0.02, 0.02, 0.01],
+})
+flag_20 = (scores['chance'] >= 0.2).astype(int)
+confusion_matrix(scores['defaulted'], flag_20)    # [[11, 5], [1, 3]]
+```
+
+At 0.2 the first eight customers are flagged: three defaulters (0.91, 0.62, 0.33) and five who paid. The defaulter at 0.18 is missed.
+:::
+
+::: {.answer .no-code}
+(a) Precision: the budget covers few offers, so each one should go to a customer who'd really leave. (b) Recall: a missed breakdown costs 500 inspections, so catch as many failing machines as you can, even with false alarms.
+:::
+
+::: {.answer}
+```python
+heart = pd.read_csv('data/heart.csv')
+train, test = train_test_split(heart, test_size=0.2, random_state=42)
+heart_features = ['max-hr', 'Age']
+heart_model = LogisticRegression().fit(train[heart_features], train['disease'])
+
+heart_pred = heart_model.predict(test[heart_features])
+heart_chance = heart_model.predict_proba(test[heart_features])[:, 1]
+print(confusion_matrix(test['disease'], heart_pred))
+print('Precision:', round(precision_score(test['disease'], heart_pred), 2))
+print('Recall:   ', round(recall_score(test['disease'], heart_pred), 2))
+print('AUC:      ', round(roc_auc_score(test['disease'], heart_chance), 2))
+```
+
+At 0.5 the model catches 17 of the 32 patients with heart disease (recall 0.53), and 77% of its flags are right. AUC is about 0.82.
+:::
+
+::: {.answer}
+```python
+flag_30 = (heart_chance >= 0.3).astype(int)
+print(confusion_matrix(test['disease'], heart_pred))
+print(confusion_matrix(test['disease'], flag_30))
+```
+
+At 0.3 the model catches 29 of the 32 patients with heart disease, 12 more than at 0.5, and raises 15 false alarms instead of 5.
+:::
+:::
+
+Once your matrices print, ask your assistant to help the collections team size its call list.
+
+::: {.callout-ai-challenge title="AI challenge: how many calls?"}
+Ask your AI assistant to take the Putting it together model (`balance` and `student_yes`, split with `test_size=0.2, random_state=42`) and make a table for call lists of 50, 100, 200, 400 and 2,000 customers from the test set: for each, how many defaulters the list reaches, its precision and its recall. Run it, then check:
+
+- [ ] At 100 calls, the list reaches 37 defaulters, as in the lesson.
+- [ ] At 2,000 calls, it reaches all 69, and recall is 1.0.
+- [ ] Defaulters reached never go down as the list gets longer.
+- [ ] For one row, precision times the number of calls gives the defaulters reached.
+
+Watch for ties and for direction. A list built by sorting the chances from low to high calls the safest customers first, and a threshold that lands on tied chances can call a few more customers than asked.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+rows = []
+for calls in [50, 100, 200, 400, 2000]:
+    cutoff = sorted(test_chance)[-calls]
+    called = (test_chance >= cutoff).astype(int)
+    rows.append({'calls': calls,
+                 'reached': int(((called == 1) & (test['defaulted'] == 1)).sum()),
+                 'precision': round(precision_score(test['defaulted'], called), 3),
+                 'recall': round(recall_score(test['defaulted'], called), 3)})
+pd.DataFrame(rows)
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"High accuracy means the model finds the cases we care about."* The risk team's model beat "always No" by 0.4 points and missed 50 of 69 defaulters.
+- *"50% is the right threshold."* It's scikit-learn's default, not the business's. With a miss costing 20 calls, the cheapest threshold was 0.036.
+- *"A high AUC means a high recall."* AUC is about ranking. The same model had an AUC of 0.94 and a recall of 28% at 50%.
+- *"Pick the threshold that looks best on the test set."* That tunes the model to the rows you score it on. Pick on the training rows, then report the test set.
+- *"The best threshold maximizes F1."* Only when the two mistakes cost about the same. Here the F1 threshold cost \$44,600, against \$24,700 for the cost-based one.
+
+## Going deeper
+
+- **[Cross-validation](cross-validation.qmd)**: scores a model on several splits, and gives honest training-set predictions like the assistant's.
+- **Multiclass Classification**: confusion matrices, precision and recall when there are three or more categories.
+- **[Decision Trees](decision-trees.qmd)**: stage 4's classifier, evaluated with the same confusion matrix and metrics.
+- **[Responsible ML](responsible-ml.qmd)**: comparing false alarm and miss rates across groups of people, to check a model is fair.
+- **[Classification cheat sheet](../../resources/cheatsheets/classification.qmd)**: the matrix, the metrics, when to use each, and the threshold code on one page.
+
+## Sources
+
+- [scikit-learn classification metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#classification-metrics): the confusion matrix layout (rows actual, columns predicted), precision, recall, F1 and ROC AUC, read 2026-12-04.
+- [scikit-learn `roc_auc_score`](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html): scores, not predicted labels, as its second argument, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.
