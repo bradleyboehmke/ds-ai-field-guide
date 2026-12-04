@@ -7,116 +7,118 @@ A quick-reference summary of the essential ideas from the [Tree-based models](..
 
 ---
 
-## [Decision Trees](../../paths/ml/decision-trees.qmd) {.unnumbered}
+## [Rules Instead of a Line](../../paths/ml/decision-trees.qmd#rules-instead-of-a-line) {.unnumbered}
 
-> A **decision tree** predicts by asking a sequence of yes/no questions about the features, splitting the data at each step until it reaches a leaf. It captures non-linear relationships and interactions automatically, and it is readable by non-technical stakeholders.
+> A **decision tree** asks a row a series of yes-or-no questions and predicts the average (or the most common class) of the training rows that answered the same way. It can only predict one of its leaf values.
 
 ```python
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor, plot_tree
-import matplotlib.pyplot as plt
+from sklearn.tree import DecisionTreeRegressor, export_text
 
-model = DecisionTreeClassifier(max_depth=3, random_state=123)
-model.fit(X_train, y_train)
-
-fig, ax = plt.subplots(figsize=(16, 8))
-plot_tree(model, feature_names=X.columns, class_names=['No', 'Yes'],
-          filled=True, rounded=True, ax=ax)
+tree = DecisionTreeRegressor(max_depth=2, random_state=0)
+tree.fit(X, y)
+print(export_text(tree, feature_names=list(X.columns)))   # the tree as if-then rules
+tree.predict(new_rows)                                     # same columns as X
 ```
 
-**How splits are chosen (CART):** the algorithm tries every feature and cut point and keeps the split that most reduces impurity — **Gini impurity** for classification, **SSE** for regression.
-
-**Controlling complexity.** An unconstrained tree grows until every leaf is pure, which memorizes the training data:
-
-| Parameter | Effect | Typical use |
-|-----------|--------|-------------|
-| `max_depth` | Caps how many questions deep the tree goes | The first knob to reach for; 3–10 |
-| `min_samples_split` | Minimum rows required to split a node | Raise to prevent tiny splits |
-| `min_samples_leaf` | Minimum rows required in a leaf | Raise to smooth predictions |
-| `max_leaf_nodes` | Hard cap on total leaves | Alternative to `max_depth` |
-
-::: {.callout-warning}
-A single deep tree is **high variance** — change a few rows and the structure can change completely. That instability is exactly what random forests fix.
-:::
+| Term | Meaning |
+|------|---------|
+| **Split** | One yes-or-no question: a feature and a cut point |
+| **Root** | The first split, at the top |
+| **Leaf** | An end point, holding a prediction |
+| **Depth** | The number of questions on the longest path |
 
 ---
 
-## [Random Forests](../../paths/ml/random-forests.qmd) {.unnumbered}
+## [How a Tree Picks a Split](../../paths/ml/decision-trees.qmd#how-a-tree-picks-a-split) {.unnumbered}
 
-> A **random forest** trains many trees on bootstrap samples of the data, each considering only a random subset of features at each split, then aggregates their predictions — majority vote for classification, average for regression.
-
-Two sources of diversity make the ensemble work:
-
-1. **Bagging** — each tree sees a different bootstrap resample of the rows
-2. **Feature randomness** — each split considers only `max_features` of the columns, which decorrelates the trees
+> For every feature, the tree tries a cut point halfway between each pair of neighboring values, and keeps the one whose two groups miss by the least. Then it repeats inside each group. This is **CART**, and it's **greedy**: it never looks ahead.
 
 ```python
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+def squared_error(group):
+    return ((group['sale_price'] - group['sale_price'].mean()) ** 2).sum()
 
-model = RandomForestClassifier(
-    n_estimators=500,
-    max_features='sqrt',
-    max_depth=None,
-    min_samples_leaf=1,
-    random_state=123,
-    n_jobs=-1,          # use all cores
-)
-model.fit(X_train, y_train)
+left = homes[homes['living_area'] <= 1537.5]
+right = homes[homes['living_area'] > 1537.5]
+squared_error(left) + squared_error(right)    # the smallest total wins
 ```
 
-| Parameter | Meaning | Guidance |
-|-----------|---------|----------|
-| `n_estimators` | Number of trees | More is never worse for accuracy, only slower; 100–500 |
-| `max_features` | Columns considered per split | `'sqrt'` for classification, ~1/3 for regression |
-| `max_depth` | Depth of each tree | Often left unlimited in a forest |
-| `min_samples_leaf` | Rows per leaf | Raise slightly on noisy data |
-| `n_jobs` | Parallel cores | `-1` uses all of them |
-
-| | Single tree | Random forest |
-|--|-------------|---------------|
-| Accuracy | Lower | Higher |
-| Stability | Fragile | Robust |
-| Interpretability | Fully readable | Needs importance tooling |
+| Target | The tree measures | A perfect group |
+|--------|-------------------|-----------------|
+| A number | Squared error around each group's average | Every price the same |
+| A category | **Gini impurity**: 1 − the squared share of each class | One class only (0); 50-50 is 0.5 |
 
 ---
 
-## [Feature Importance](../../paths/ml/feature-importance.qmd) {.unnumbered}
-
-> **Feature importance** quantifies how much each feature contributes to a model's predictions. It is how you regain interpretability after moving from one tree to hundreds.
-
-**Impurity-based (model-specific, free):**
+## [Trees for Yes-or-No Questions](../../paths/ml/decision-trees.qmd#trees-for-yes-or-no-questions) {.unnumbered}
 
 ```python
-import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
 
-importances = pd.Series(model.feature_importances_, index=X.columns)
-importances.sort_values(ascending=False).head(10).plot(kind='barh')
+clf = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)
+print(export_text(clf, feature_names=list(X_train.columns), show_weights=True))
+clf.predict_proba(new_rows)    # the share of each class in the row's leaf
 ```
 
-**Permutation importance (model-agnostic, more trustworthy):**
+**Report the share, not only the class.** A leaf of 23 without disease and 24 with predicts yes, at 51%.
+
+---
+
+## [How Deep to Grow](../../paths/ml/decision-trees.qmd#how-deep-to-grow) {.unnumbered}
+
+> With no limit, a tree splits until every leaf is pure, and memorizes its training rows: **overfitting**. On Ames, the full tree missed by \$3,000 on training homes and \$38,000 on test homes.
+
+| Hyperparameter | Effect |
+|----------------|--------|
+| `max_depth` | Caps the number of questions on any path |
+| `min_samples_leaf` | Refuses splits that leave fewer rows than this in a leaf |
+| `get_n_leaves()` | How many different predictions the tree can make |
+
+**Compare on more than one split.** A depth 5 tree beat linear regression with `random_state=42` and lost with `random_state=2`. [Cross-validation](../../paths/ml/cross-validation.qmd) is the fix.
+
+---
+
+## [Bagging](../../paths/ml/random-forests.qmd#bagging-many-samples-one-average) {.unnumbered}
+
+> One deep tree has **high variance**: three trees on different halves of Ames priced one home \$72,500 apart. **Bagging** grows a tree on each of many **bootstrap samples** (rows drawn with replacement, about 63% of them distinct) and averages the trees.
 
 ```python
-from sklearn.inspection import permutation_importance
-
-result = permutation_importance(
-    model, X_test, y_test, n_repeats=10, random_state=123
-)
-perm = pd.Series(result.importances_mean, index=X.columns)
+boot = X_train.sample(frac=1, replace=True, random_state=0)   # one bootstrap sample
 ```
 
-| Method | How it works | Watch out for |
-|--------|--------------|---------------|
-| **Impurity** | Total impurity reduction from splits on that feature | Inflates high-cardinality and continuous features; computed on training data |
-| **Permutation** | Shuffle one column, measure the performance drop | Slower; splits credit arbitrarily between correlated features |
+On Ames, 100 bagged trees cut test RMSE from about \$41,900 (the average single tree) to \$28,700.
 
-**Partial dependence — importance says *which*, PDP says *how*:**
+---
+
+## [Random Features at Each Split](../../paths/ml/random-forests.qmd#random-features-at-each-split) {.unnumbered}
+
+> A **random forest** is bagging plus a random subset of features at each split (`max_features`), so the trees differ and their errors cancel.
 
 ```python
-from sklearn.inspection import PartialDependenceDisplay
+from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
 
-PartialDependenceDisplay.from_estimator(
-    model, X_train, features=['feature_1', 'feature_2']
-)
+forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+forest.fit(X_train, y_train)
+forest.estimators_            # the fitted trees
 ```
+
+| Setting | Meaning |
+|---------|---------|
+| `n_estimators` | Number of trees. More steadies the average and never overfits; gains stopped after about 25 on Ames |
+| `max_features` | Features on offer per split. **Regressor default `1.0` is bagging**; the classifier's default is `'sqrt'` |
+| `min_samples_leaf`, `max_depth` | As for one tree |
+| `n_jobs=-1` | Grow trees on every core |
+
+`RandomForestClassifier.predict_proba` averages each tree's leaf share.
+
+---
+
+## [Where Forests Fall Short](../../paths/ml/random-forests.qmd#ai-in-practice) {.unnumbered}
+
+| Limit | Example |
+|-------|---------|
+| Only averages prices it has seen | A 5,000 sq ft Ames home was priced \$105,000 below a 4,000 sq ft one, because the biggest training homes were cheap partial sales |
+| No rules to read | Use [Feature Importance](../../paths/ml/feature-importance.qmd) to see what drives it |
+| Small data | On 227 heart patients with three features, a forest tied a depth 3 tree |
 
 ---
 
@@ -124,9 +126,9 @@ PartialDependenceDisplay.from_estimator(
 
 | Mistake | Fix |
 |---------|-----|
-| Reading importance as causation | It measures predictive contribution, not cause and effect |
-| Trusting impurity importance alone | Cross-check with permutation importance on the test set |
-| Correlated features look unimportant | Their credit is split; group them or drop duplicates before ranking |
-| Unbounded tree that scores 100% on training | Set `max_depth` and compare train vs. test |
-| Forgetting `random_state` | Trees and bootstraps are random; results will not reproduce |
-| Assuming more trees can overfit | `n_estimators` does not overfit — tree depth does |
+| Trusting zero training error | Score on test rows; the full tree memorized its training homes |
+| Reporting a class without its share | Give the leaf's or forest's probability with it |
+| Settling a comparison on one split | Rerun with another `random_state`, or cross-validate |
+| Calling `RandomForestRegressor()` a random forest | Set `max_features` yourself; the default is bagging |
+| Quoting a forest's price for an unusual row | Count the training rows near it first |
+| Forgetting `random_state` | Trees, bootstraps and feature draws are random; results won't reproduce |
