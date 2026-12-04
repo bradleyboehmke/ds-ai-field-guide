@@ -2,6 +2,10 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: pandas stays on 2.x until Colab moves (#25)
+
+Students run lesson code in Colab, which still runs pandas 2.2.3. Moving the site to pandas 3 would make lessons show `str` dtypes and `ChainedAssignmentError` where students see `object` and `SettingWithCopyWarning`. The wrangling and ml paths stay on pandas 2.3.0, and the pandas 3 upgrade (closed PR #84) waits until Colab's default runtime ships pandas 3. MIGRATION_PLAN.md decision 1 and the comments in both `pyproject.toml` files say so.
+
 ## 2026-12-04: LLM record-and-replay for CI (#26)
 
 AI Engineering experiments call Claude, so they couldn't run in CI. They now call it through a small wrapper that records each reply once and replays it after.
