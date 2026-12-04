@@ -19,13 +19,13 @@ By the end you can turn a vague request into a question a model can answer, with
 
 ## Framing the question
 
-Most ML projects that fail don't fail on the algorithm. They fail because nobody pinned down what the model was for. "Use AI to improve retention" can't be built. "Which current subscribers will cancel in the next 30 days, so we can send them an offer on the 1st?" can.
+When an ML project fails, the algorithm is rarely the reason. More often nobody pinned down what the model was for, so the team built something accurate that nobody could use. "Use AI to improve retention" is a goal, but you can't build a model from it, because it doesn't say who to score or what to predict. "Which current subscribers will cancel in the next 30 days, so we can send them an offer on the 1st?" says both.
 
 A question a model can answer has four parts: who gets scored, what's predicted, over what time window, and what decision the prediction feeds.
 
 ![](images/before-you-build-question.svg){fig-alt="A vague request, use ML to reduce churn, becomes a question a model can answer. It names who is scored (current subscribers), what is predicted (will they cancel), the time window (the next 30 days), and the action (send a discount offer on the 1st)."}
 
-The last part matters most. A prediction nobody acts on is trivia. Knowing the decision tells you how fast the prediction has to arrive, how many customers the team can contact, and what a wrong prediction costs.
+Settle the decision first, because it shapes the other three. It tells you how fast the prediction has to arrive, how many customers the team can contact, and what a wrong prediction costs. A prediction that feeds no decision changes nothing, however accurate it is.
 
 Every model feeds a decision, made by a person or automatically. Ask these before you build:
 
@@ -35,9 +35,9 @@ Every model feeds a decision, made by a person or automatically. Ask these befor
 - **What happens when it's wrong?** A wasted coupon is cheap. A missed medical diagnosis or a wrongly denied loan isn't.
 - **Who's affected who never sees the model?** Customers, applicants and patients live with its decisions without knowing it exists.
 
-A model that suggests movies and one that approves loans can use the same algorithm, and need very different care.
+A model that suggests movies and one that approves loans can use the same algorithm. But a bad movie pick costs someone an evening, and a wrongly denied loan can change their life, so the loan model needs far more care.
 
-A question also needs data that can answer it, and the data's meaning isn't always in the data. What counts as an "active customer"? Why is a column blank for every customer before 2021? No amount of modeling recovers an answer to those.
+A question also needs data that can answer it, and you can't always tell from the table what a column means. What counts as an "active customer"? Why is a column blank for every customer before 2021? The table can't tell you, and a model trained on it won't either. Only the people who collect the data know.
 
 ::: {.callout-tip title="Ask the people who own the data"}
 Find the team that owns each table and ask what each column means, how it's collected, when it's updated, and what changed over time. Ten minutes with them can save a week of modeling the wrong thing.
@@ -50,17 +50,17 @@ Before building anything, agree on how you'll know it worked. There are two answ
 - **A model metric** says how often the predictions are right, measured on data held back from training so the model hasn't seen it (stage 2 shows how). "85% of the customers it flags really do cancel." Later lessons cover the common ones: error measures for regression, and accuracy, precision and recall for classification.
 - **A business metric** says whether using the predictions changed anything. "Cancellations fell 15% this quarter." This is the number that justifies the project: revenue, cost, time saved, customers kept.
 
-The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are. It catches no fraud. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
+The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are, and still catch no fraud at all. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
 
 Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture thousands of legitimate transactions a day flagged for review, and their team has to plan for that.
 
 ## Data leakage
 
-**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model is peeking at the answer, so it looks remarkable when you test it on past data and fails when it's used. Leakage is dangerous because nothing errors. The code runs, and the score is excellent.
+**Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. The model is peeking at the answer, so it looks remarkable when you test it on past data and fails when it's used. Leakage is dangerous because nothing warns you. The code runs and the score looks excellent, so the problem shows up only once the model is in use.
 
 ![](images/before-you-build-leakage.svg){fig-alt="A timeline for a hospital readmission model that predicts on the day a patient is discharged. Known by then, and safe to use: the diagnosis, the length of the first stay, and past admissions. Known only later, and leaks: total days in hospital counting any readmission, and follow-up visit notes."}
 
-Take a hospital that wants to predict, on the day a patient goes home, whether they'll be back within 30 days. A column for days in hospital sounds harmless. But if it counts every day for the patient, it includes the readmission itself, so patients who came back have longer stays. The model learns "long stay means readmitted", and it's right, because the readmission is inside the feature. Counted only up to the first discharge, the same column is safe. One definition, two different models.
+Take a hospital that wants to predict, on the day a patient goes home, whether they'll be back within 30 days. A column for days in hospital sounds harmless. But if it counts every day for the patient, it includes the readmission itself, so patients who came back have longer stays. The model learns "long stay means readmitted", and it's right, because the readmission is inside the feature. Counted only up to the first discharge, the same column is safe. The name doesn't change, only the definition, and the definition decides whether the model works.
 
 Leakage comes in three forms:
 
@@ -88,7 +88,9 @@ Here's a loan model that decides on the day someone applies. Mark each column ke
 
 The leaks here would sound reasonable in a meeting. Today's credit score is a real fact about the applicant, and the income check really was done. Neither existed on the day the model had to decide.
 
-Prefer video? This [explanation of data leakage](https://www.youtube.com/watch?v=UYHCwBUjxeQ) walks through more examples.
+Prefer video? This explanation of data leakage walks through more examples.
+
+{{< video https://www.youtube.com/watch?v=UYHCwBUjxeQ >}}
 
 ::: {.callout-note title="Models that decide about people"}
 Leakage isn't the only way a model that tests well goes wrong. A model can be accurate and still treat groups unfairly, expose private details, or make decisions nobody can explain. If yours will decide about people, read the optional lesson [Responsible ML](responsible-ml.qmd) before you build.
@@ -100,7 +102,7 @@ Leakage isn't the only way a model that tests well goes wrong. A model can be ac
 
 **Frame the question.** "Help manage our workload" can't be built, so start from the ticket mix. Password resets are 25% of tickets and quick to automate without ML. Account cancellations are only 10%, but reaching them fast saves about 30% of those customers. That's the decision worth feeding: *for each new ticket, is it a cancellation, so it can go to the front of the queue?* It's a classification problem with a yes-or-no label.
 
-**Define success.** The business metric is customers kept: of the roughly 200 cancellation tickets a day, how many get a fast response and stay. The model metric has to match. A model that misses cancellation tickets costs customers, while one that wrongly flags a billing question costs a rep a few minutes. So measure how many real cancellation tickets it catches, not overall accuracy.
+**Define success.** The business metric is customers kept: of the roughly 200 cancellation tickets a day, how many get a fast response and stay. The model metric should reward the same thing, so start from what each mistake costs. A model that misses cancellation tickets costs customers, while one that wrongly flags a billing question costs a rep a few minutes. So measure how many real cancellation tickets it catches, not overall accuracy.
 
 **Check the data.** TechFlow's past tickets already carry a category, so the labels exist. Ask the support team who sets the category and when. If reps fix it after reading the ticket, it's accurate; if it's chosen by the customer from a menu, it may not be.
 
@@ -128,7 +130,7 @@ Follow along with any chat assistant, such as [Claude](https://claude.ai), [Chat
 
 It then added a section headed "Watch for timing problems", which said: "Check when the table was snapshotted. If it was pulled after customers canceled, columns like `last_login_date`, `skipped_weeks_last_90_days`, and `support_tickets_last_90_days` may include behavior from just before or after cancellation, and that would also be leakage."
 
-That's a good answer. It caught the two clear leaks and explained them. But notice the order: the columns it warns about in the last section are still in its "use" list at the top. The answer depends on something only the data can tell you.
+That's a good answer. It caught the two clear leaks and explained them. But notice the order: the three columns it warns about at the end are still in its "use" list at the top. Whether they belong there depends on when the table was pulled, which the prompt didn't say and the assistant couldn't know.
 
 **The check.** Here's what the company's data documentation says:
 

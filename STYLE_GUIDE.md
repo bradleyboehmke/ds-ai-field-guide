@@ -134,7 +134,7 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 
 **Label what prints.** When a cell prints several values, split it into short cells, or label each value: `print('Average sale price:', round(sale_prices.mean(), 2))`. A row of bare numbers makes the reader count to find the one they want.
 
-**Videos are optional extras,** introduced with "Prefer video?" and the part to watch. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
+**Videos are optional extras,** introduced with "Prefer video?" and the part to watch, then embedded on the next line with the `{{< video URL >}}` shortcode, never left as a bare link. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
 
 **Keep each code block short enough to explain in a sentence or two.** Every code block runs and shows its output, including errors (`#| error: true`).
 
@@ -280,6 +280,16 @@ Some habits mark text as machine-written, whoever wrote it. This list is adapted
 - **A bolted-on "-ing" clause.** "…, highlighting the importance of checking your joins." Cut it, or make it its own sentence with a real claim.
 - **A first sentence that repeats the heading.**
 
+**Tells that come from cutting.** Shortening a lesson tends to swap a sentence's reasoning for a verdict. Watch for these after a trim:
+
+- **A setup line in place of the point.** "The catch is in the label column." Say the catch: "A model can only learn a label someone recorded."
+- **A sweeping clause that closes a definition.** "That's exploratory data analysis, and most business questions start there." Give the reason instead: it comes first because you can't predict or group anything well until you've seen what the data says.
+- **A maxim as a topic sentence.** "Plot before you calculate anything." Keep the advice, and give the why in the same sentence or the next.
+- **A verdict that ends a paragraph.** "A prediction nobody acts on is trivia." "One definition, two different models." If the paragraph already made the point, cut it; if not, write out the reasoning.
+- **Mirrored phrasing.** "The question decides the label, and the label decides the problem." Say it once, plainly.
+
+The fix usually adds a few words: a "because" or a "so" that was cut. That's a good use of length.
+
 **The cure is a specific, true detail, not a cleverer phrase.** A real number from the data, the author's experience, a named saying with its meaning. When no true detail is at hand, write a plainer sentence.
 
 Our conventions win over the list: bold lead-ins on bullets and in AI in practice stay, because readers scan them.
@@ -290,7 +300,8 @@ Most lessons are already over the 3,000-word target, so voice has to come at no 
 
 - **Rewrite, don't add.** Most of the voice comes from saying the same sentence differently. A joke replaces a flat sentence; it doesn't sit next to it.
 - **Elaborate only where readers struggle:** the two or three hardest ideas in a lesson, usually the risks its Objective names. Everything else stays tight.
-- **Pay for additions with cuts.** A voice pass may make a lesson at most 5% longer, and should aim for no change. Repeated boilerplate is the first place to cut.
+- **Pay for flourishes with cuts.** A joke or an aside costs words a voice pass has to find elsewhere. Repeated boilerplate is the first place to cut.
+- **Reasoning is worth a little length.** Putting back the "because" a trim removed is allowed. A voice pass may make a lesson up to 10% longer for this, and a lesson may sit a little over 3,000 words because of it. Cut a whole idea before you cut the reasoning in one.
 - **Measure it.** `make word-count` lists every lesson's prose words, and `python3 scripts/word_count.py --base main <lesson>` compares a lesson with main.
 
 ## Length and splitting
@@ -435,4 +446,9 @@ Recorded 2026-12-01 from the voice review:
 
 17. **Lessons are written in the author's voice** (see [Voice](#voice)): plain words with every term explained, field sayings translated, humor aimed at the situation, and never "easy" or "simple".
 18. **"I" is for the author's real experience,** anywhere it helps. Opinions stay in "My take". Drafts never invent experience; they leave a placeholder.
-19. **Voice doesn't make lessons longer.** A voice pass may add at most 5%, checked with `make word-count`, and a draft is checked for the [tells of machine-written text](#sounding-like-a-person).
+19. **Voice doesn't make lessons longer.** A voice pass may add at most 5%, checked with `make word-count`, and a draft is checked for the [tells of machine-written text](#sounding-like-a-person). *Revised by 20.*
+
+Recorded 2026-12-04 from the review of ML stage 1:
+
+20. **Shortening must not cut the reasoning.** Trimmed lessons had picked up verdict lines in place of explanations ("The catch is in the label column"). A voice pass may now add up to 10% when the words go to reasoning, and the [tells that come from cutting](#sounding-like-a-person) are checked after every trim.
+21. **Videos are embedded,** with the `{{< video >}}` shortcode, not linked. The ML stage 1 lessons had linked theirs.
