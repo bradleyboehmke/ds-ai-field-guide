@@ -199,27 +199,29 @@ plt.show()
 
 Most of the gain comes in the first 25 trees. After that, the line wobbles by a few hundred dollars, which is noise from which trees happened to be drawn. A few hundred trees is a common, safe choice. The other settings, such as `max_depth` and `min_samples_leaf`, work the way they did for one tree, and [Hyperparameter Tuning](hyperparameter-tuning.qmd) searches over them properly.
 
-A forest answers yes-or-no questions too. `RandomForestClassifier` grows classification trees, and its probability is the average of each tree's leaf share. Here it is on the heart disease patients from the Decision Trees lesson, with `min_samples_leaf=5` so no leaf rests on one or two patients:
+A forest answers yes-or-no questions too. `RandomForestClassifier` grows classification trees, and its probability is the average of each tree's leaf share. Here it is on the credit card customers from the Decision Trees lesson, scored with [AUC](classification-evaluation.qmd#ranking-customers-by-risk) since defaults are rare, and `min_samples_leaf=5` so no leaf rests on one or two customers:
 
 ```{python}
-#| label: heart-forest
+#| label: default-forest
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import roc_auc_score
 
-heart = pd.read_csv('data/heart.csv')
-heart_features = ['Age', 'max-hr', 'old_peak']
-Xh_train, Xh_test, yh_train, yh_test = train_test_split(
-    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
+default_features = ['balance', 'income', 'student_yes']
+Xd_train, Xd_test, yd_train, yd_test = train_test_split(
+    default_data[default_features], default_data['defaulted'], test_size=0.2, random_state=42
 )
-heart_forest = RandomForestClassifier(n_estimators=500, min_samples_leaf=5, random_state=42, n_jobs=-1)
-heart_forest.fit(Xh_train, yh_train)
-print('Test accuracy:', round(accuracy_score(yh_test, heart_forest.predict(Xh_test)), 3))
+default_forest = RandomForestClassifier(n_estimators=500, min_samples_leaf=5, random_state=42, n_jobs=-1)
+default_forest.fit(Xd_train, yd_train)
+print('Test AUC:', round(roc_auc_score(yd_test, default_forest.predict_proba(Xd_test)[:, 1]), 3))
 
-patient = pd.DataFrame({'Age': [60], 'max-hr': [130], 'old_peak': [1.5]})
-heart_forest.predict_proba(patient)
+customer = pd.DataFrame({'balance': [2100], 'income': [40000], 'student_yes': [0]})
+default_forest.predict_proba(customer)
 ```
 
-The single depth 3 tree in the Decision Trees lesson scored the same 0.763. With 227 training patients and three features, there isn't much a forest can add. Forests pull ahead with more rows and more features. The probability is steadier, though: 0.76 is an average over 500 trees, where the single tree's 0.81 came from one leaf of 69 patients.
+A depth 3 tree scores 0.897, so the forest adds little, and logistic regression scored 0.94 in [Evaluating Classification Models](classification-evaluation.qmd). The chance of default climbs smoothly with balance, and an S-curve fits that better than steps. The probability is finer, though: 0.90 averages 500 trees, where the depth 2 tree gave 0.78 to everyone above \$1,971.
 
 ## Putting it together
 
@@ -416,7 +418,7 @@ Work these in the companion notebook. Each one says what to load, so you can sta
 1. **Draw bootstrap samples.** Build the ten-home `homes` table from the lesson. Draw bootstrap samples with `homes.sample(frac=1, replace=True, random_state=seed)` for seeds 0 to 999, and count the different homes in each with `.index.nunique()`. What's the average share of homes included?
 2. **Bag by hand.** Load `data/ames_raw.csv`, keep the five features from the lesson, drop missing rows, and split with `test_size=0.2, random_state=42`. Using the bagging loop from the lesson, compare the test RMSE of the average of the first 5, 25 and 100 trees.
 3. **Count the root splits.** Fit `RandomForestRegressor(n_estimators=100, max_features=1, random_state=42)` on the same split. With one random feature per split, which feature opens the most trees, and what's the test RMSE? Is it better or worse than `'sqrt'`?
-4. **A forest for a yes or no.** Load `data/heart.csv` and split `Age`, `max-hr`, `old_peak` and `disease` with `test_size=0.25, random_state=42`. Fit a `RandomForestClassifier(n_estimators=500, random_state=42)` with `min_samples_leaf` of 1, then 5. Print both test accuracies. Why might the leaf limit help here?
+4. **A forest for a yes or no.** Load `data/Default.csv`, make the `defaulted` and `student_yes` columns, and split `balance`, `income`, `student_yes` and `defaulted` with `test_size=0.2, random_state=42`. Fit a `RandomForestClassifier(n_estimators=500, random_state=42)` with `min_samples_leaf` of 1, then 5. Print both test AUCs. Why might the leaf limit help here?
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -472,20 +474,22 @@ With one random feature per split, each feature opens about a fifth of the trees
 ::: {.answer}
 ```python
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import roc_auc_score
 
-heart = pd.read_csv('data/heart.csv')
-heart_features = ['Age', 'max-hr', 'old_peak']
-Xh_train, Xh_test, yh_train, yh_test = train_test_split(
-    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
+default_features = ['balance', 'income', 'student_yes']
+Xd_train, Xd_test, yd_train, yd_test = train_test_split(
+    default_data[default_features], default_data['defaulted'], test_size=0.2, random_state=42
 )
 for leaf in [1, 5]:
     clf = RandomForestClassifier(n_estimators=500, min_samples_leaf=leaf, random_state=42, n_jobs=-1)
-    clf.fit(Xh_train, yh_train)
-    print(leaf, round(accuracy_score(yh_test, clf.predict(Xh_test)), 3))
+    clf.fit(Xd_train, yd_train)
+    print(leaf, round(roc_auc_score(yd_test, clf.predict_proba(Xd_test)[:, 1]), 3))
 ```
 
-About 0.671 with leaves of one patient, and 0.763 with at least five. With 227 noisy training patients, full-depth trees memorize individual patients, and even averaging 500 of them can't fully undo it.
+About 0.894 with leaves of one customer, and 0.910 with at least five. A leaf of one customer has a share of 0 or 1, so full-depth trees rank customers coarsely, even averaged.
 :::
 :::
 
@@ -520,7 +524,7 @@ pd.DataFrame(rows)
 - *"More trees will eventually fix a forest's mistakes."* Test RMSE stopped improving after about 25 trees. More trees steady the average, but they can't add information the data doesn't have.
 - *"`RandomForestRegressor()` with defaults is a random forest."* Its default, `max_features=1.0`, considers every feature, which is bagging. All 100 Ames trees opened with the same question.
 - *"A good test score means I can trust any prediction."* The forest's \$18,900 MAE said nothing about a 5,000 square foot home, priced below a 4,000 square foot one.
-- *"A forest always beats a single tree."* On 227 heart patients with three features, it tied the depth 3 tree. Forests gain most with plenty of rows and features.
+- *"A forest always beats a single tree."* On the default customers, it barely beat a depth 3 tree, and logistic regression beat both. Forests gain most with many features and interactions.
 
 ## Going deeper
 

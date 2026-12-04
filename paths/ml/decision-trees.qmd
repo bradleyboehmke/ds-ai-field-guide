@@ -133,55 +133,57 @@ The search is **greedy**: it takes the best split right now, without looking ahe
 
 A **classification tree** asks the same kind of questions about a category. Each leaf predicts the most common class among its training rows, and the share of each class in the leaf is the tree's probability.
 
-The [heart disease data](../../resources/datasets.qmd#heart-disease) has 303 patients from a cardiology study, with exercise test results and a diagnosis (`disease`, 1 for yes). Let's use three columns: `Age`, `max-hr` (the highest heart rate reached in the test) and `old_peak` (how far the heart trace dropped during exercise, where bigger drops are a warning sign).
+Back to the [credit card default data](../../resources/datasets.qmd#default) from [Logistic Regression](logistic-regression.qmd): 10,000 customers, 3.3% of whom defaulted. Let's use balance, income and student status, split as before.
 
 ::: {.callout-note title="Following along in the companion notebook"}
-This lesson's code reads files from a `data` folder, such as `'data/heart.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+This lesson's code reads files from a `data` folder, such as `'data/Default.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
 :::
 
 ```{python}
-#| label: heart-fit
+#| label: default-fit
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
-heart = pd.read_csv('data/heart.csv')
-heart_features = ['Age', 'max-hr', 'old_peak']
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
+default_features = ['balance', 'income', 'student_yes']
 
 X_train, X_test, y_train, y_test = train_test_split(
-    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+    default_data[default_features], default_data['defaulted'], test_size=0.2, random_state=42
 )
 clf = DecisionTreeClassifier(max_depth=2, random_state=42)
 clf.fit(X_train, y_train)
-print(export_text(clf, feature_names=heart_features, show_weights=True))
+print(export_text(clf, feature_names=default_features, show_weights=True))
 ```
 
-`show_weights=True` prints each leaf's training patients as `[no disease, disease]`. Read the second leaf: a peak heart rate of 147 or below, and an `old_peak` above 0.5. Of its 69 patients, 56 had heart disease, so the tree predicts yes, with a probability of 56 / 69 = 0.81. `.predict_proba()` returns that share:
+`show_weights=True` prints each leaf's training customers as `[paid, defaulted]`. Read the last leaf: balances above \$1,970.79. Of its 97 customers, 76 defaulted, so the tree predicts yes, with a probability of 76 / 97 = 0.78. `.predict_proba()` returns that share:
 
 ```{python}
-#| label: heart-proba
-patient = pd.DataFrame({'Age': [60], 'max-hr': [130], 'old_peak': [1.5]})
-clf.predict_proba(patient)
+#| label: default-proba
+customer = pd.DataFrame({'balance': [2100], 'income': [40000], 'student_yes': [0]})
+clf.predict_proba(customer)
 ```
 
-The second number is the chance of disease. Now look at the last leaf: 23 without disease and 24 with. The tree predicts yes there too, by one patient. "Yes, at 51%" is a coin flip, and the class label alone hides that, so report the leaf's share with it.
+The second number is the chance of default. Now look at the third leaf: 77 who paid and 60 who defaulted. The tree predicts no, but 60 / 137 is a 44% chance, thirteen times the 3.3% average. The class label hides that, so report the leaf's share with it.
 
-For a split, a regression tree measured squared error. A classification tree measures **Gini impurity**: the chance that two patients drawn at random from a group, with replacement, have different diagnoses. A group of one class has impurity 0. A 50-50 group has 0.5, the most a yes-or-no target can have.
+For a split, a regression tree measured squared error. A classification tree measures **Gini impurity**: the chance that two customers drawn at random from a group, with replacement, have different outcomes. A group of one class has impurity 0. A 50-50 group has 0.5, the most a yes-or-no target can have.
 
-![](images/decision-trees-gini.svg){fig-alt="Three groups of ten patients with their Gini impurity. All ten without disease: impurity 0, pure. Seven without and three with: impurity 0.42. Five and five: impurity 0.5, the most mixed a yes-or-no group can be."}
+![](images/decision-trees-gini.svg){fig-alt="Three groups of ten customers with their Gini impurity. All ten paid: impurity 0, pure. Seven paid and three defaulted: impurity 0.42. Five and five: impurity 0.5, the most mixed a yes-or-no group can be."}
 
-The formula is one minus the squared share of each class. Here it is for the training patients before any split:
+The formula is one minus the squared share of each class. Here it is for the training customers before any split:
 
 ```{python}
-#| label: heart-gini
+#| label: default-gini
 share = y_train.mean()
-print('Share with disease:', round(share, 3))
+print('Share who defaulted:', round(share, 3))
 print('Gini impurity:', round(1 - share**2 - (1 - share)**2, 3))
 ```
 
-Almost 0.5. The tree picked the cut, `max-hr` at 147.5, that left its two sides purer than any other: the same search as before, with a different scorecard.
+Close to 0, because defaults are rare. The tree picked the cut, `balance` at \$1,797.02, that left its two sides purer than any other: the same search as before, with a different scorecard.
 
 ::: {.notebook-only}
-**Your turn:** score the depth 2 tree on the test patients with `accuracy_score`, from `sklearn.metrics`.
+**Your turn:** score the depth 2 tree's [recall](classification-evaluation.qmd#precision-and-recall) on the test customers with `recall_score`, from `sklearn.metrics`.
 
 ```python
 # Your code here
@@ -189,8 +191,8 @@ Almost 0.5. The tree picked the cut, `max-hr` at 147.5, that left its two sides 
 
 ::: {.answer}
 ```python
-from sklearn.metrics import accuracy_score
-print(round(accuracy_score(y_test, clf.predict(X_test)), 3))   # 0.711
+from sklearn.metrics import recall_score
+print(round(recall_score(y_test, clf.predict(X_test)), 3))   # 0.203
 ```
 :::
 :::
@@ -426,14 +428,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    It tries a cut point between every pair of neighboring values, for every feature, and keeps the one whose two group averages miss by the least. Living area at 1,537.5 won on the ten homes.
 
-3. A classification tree's leaf holds 23 patients without disease and 24 with. What should you report?
+3. A classification tree's leaf holds 77 customers who paid and 60 who defaulted. What should you report?
 
-   - [x] Yes, with a probability of about 51%
-   - [ ] Yes, since the leaf's class is disease
-   - [ ] No, since the leaf is mostly mixed
-   - [ ] Nothing, since the leaf is too small
+   - [x] No, with a 44% chance of default
+   - [ ] No, since the leaf's class is paid
+   - [ ] Yes, since 60 defaulters is a lot
+   - [ ] Nothing, since the leaf is too mixed
 
-   The leaf predicts the most common class, by one patient here. Its share, 24 out of 47, says the prediction is close to a coin flip.
+   The leaf predicts the most common class, paid. Its share, 60 out of 137, says this customer is far riskier than the 3.3% average.
 
 4. A tree with no `max_depth` has a training RMSE near \$0. What does that tell you?
 
@@ -460,7 +462,7 @@ Work these in the companion notebook. Each one says what to load, so you can sta
 
 1. **Read a tree by hand.** Build the ten-home `homes` table from the lesson. Fit a `DecisionTreeRegressor(max_depth=1, random_state=0)` on `living_area` alone, print it with `export_text`, and write down its two predictions. Then check them with `homes.groupby(homes['living_area'] <= 1537.5)['sale_price'].mean()`.
 2. **Score a split.** Using the `squared_error` function from the lesson, compute the total squared error for splitting `homes` on `overall_qual` at 5.5. Is it better or worse than living area at 1,537.5 (13,580 million)?
-3. **A tree for a yes or no.** Load `data/heart.csv`. Split `Age`, `max-hr`, `old_peak` and `disease` with `test_size=0.25, random_state=42`. Fit a `DecisionTreeClassifier(max_depth=3, random_state=42)` and print its test accuracy. Then predict the chance of disease for a 45-year-old with a peak heart rate of 170 and an `old_peak` of 0.
+3. **A tree for a yes or no.** Load `data/Default.csv` and make the lesson's `defaulted` and `student_yes` columns. Split `balance`, `income`, `student_yes` and `defaulted` with `test_size=0.2, random_state=42`. Fit a `DecisionTreeClassifier(max_depth=3, random_state=42)` and print its test recall and AUC. Then predict the chance of default for a non-student with a \$1,900 balance and a \$40,000 income.
 4. **Find the overfitting.** Load `data/ames_raw.csv` and use the five features from the lesson, dropping missing rows. Split with `test_size=0.2, random_state=42`. For `min_samples_leaf` of 1, 5, 20 and 50 (no `max_depth`), print each tree's leaves, training RMSE and test RMSE. Where does the gap between training and test RMSE shrink the most?
 
 ::: {.notebook-only}
@@ -496,21 +498,24 @@ Worse: about 18,112 million, against 13,580 million for the living area split. T
 
 ::: {.answer}
 ```python
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import recall_score, roc_auc_score
 
-heart = pd.read_csv('data/heart.csv')
-heart_features = ['Age', 'max-hr', 'old_peak']
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
+default_features = ['balance', 'income', 'student_yes']
 X_train, X_test, y_train, y_test = train_test_split(
-    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+    default_data[default_features], default_data['defaulted'], test_size=0.2, random_state=42
 )
 clf3 = DecisionTreeClassifier(max_depth=3, random_state=42).fit(X_train, y_train)
-print('Test accuracy:', round(accuracy_score(y_test, clf3.predict(X_test)), 3))
+print('Test recall:', round(recall_score(y_test, clf3.predict(X_test)), 3))
+print('Test AUC:', round(roc_auc_score(y_test, clf3.predict_proba(X_test)[:, 1]), 3))
 
-patient = pd.DataFrame({'Age': [45], 'max-hr': [170], 'old_peak': [0]})
-clf3.predict_proba(patient)
+customer = pd.DataFrame({'balance': [1900], 'income': [40000], 'student_yes': [0]})
+clf3.predict_proba(customer)
 ```
 
-Test accuracy is about 0.763. The patient lands in a leaf where few training patients had disease: the chance of disease is about 0.15.
+Recall is about 0.304 and AUC about 0.897. A third question, on income, puts this customer in a leaf of 56, where 34 defaulted: a chance of default of about 0.61.
 :::
 
 ::: {.answer}
@@ -574,7 +579,7 @@ print(results[['tree', 'linear']].mean().round())
 ## What to avoid
 
 - *"A tree with zero training error is a great model."* It memorized the training rows. The full Ames tree was off by \$3,000 on homes it had seen and \$38,000 on homes it hadn't.
-- *"The class a tree predicts is all I need to report."* A leaf of 24 with disease and 23 without predicts yes. Report its share, 51%, with it.
+- *"The class a tree predicts is all I need to report."* A leaf of 77 who paid and 60 who defaulted predicts no. Report its share, 44%, with it.
 - *"A tree's rules are the true rules of the market."* They're the greedy best splits for this sample. Living area at 1,537.5 is where ten homes happened to split best, and a few different homes would move it.
 - *"One train/test split settled which model is better."* The depth 5 tree won with `random_state=42` and lost with `random_state=2`. Rerun the comparison before you believe it.
 

@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: ML stage 4's classification examples move to Default
+
+Decision Trees and Random Forests now fit their classifiers on `data/Default.csv` instead of `data/heart.csv` (#108), continuing stage 3's credit card default story. Features are `balance`, `income` and `student_yes`, split with `test_size=0.2, random_state=42` as stage 3 does. The regression examples stay on Ames, and `heart.csv` stays for stage 3's Practice.
+
+- **Metrics:** defaults are 3.3% of customers, so no stage 4 classifier reports accuracy. The Your turn and Practice answers use recall and AUC, linked to Evaluating Classification Models.
+- **Decision Trees:** the depth 2 tree splits on balance alone. The leaf read is balances above \$1,970.79 (76 of 97 defaulted, 0.78), and the "report the share" leaf is now 77 paid and 60 defaulted, which predicts no at 44%. Gini impurity before any split is 0.064, close to 0 rather than 0.5, because defaults are rare. The Gini illustration says paid and defaulted. Practice 3's depth 3 tree scores recall 0.304 and AUC 0.897.
+- **Random Forests:** the forest (`min_samples_leaf=5`) scores AUC 0.91, barely above the depth 3 tree, and below logistic regression's 0.94 in Evaluating Classification Models, so What to avoid and the `tree-models` cheat sheet now say a forest needn't beat a smooth pattern. Practice 4 compares leaves of 1 and 5 by AUC (0.894 and 0.910).
+- **Length:** Decision Trees goes from 3,145 to 3,124 words of prose, and Random Forests from 2,986 to 2,996.
+
 ## 2026-12-04: ML stage 6 rewritten (Phase 2b)
 
 Unsupervised Learning and Clustering and Dimension Reduction with PCA are rewritten to the style guide (#16), with companion notebooks rebuilt by `make notebook`.
