@@ -37,7 +37,7 @@ Every model feeds a decision, made by a person or automatically. Ask these befor
 
 A model that suggests movies and one that approves loans can use the same algorithm. But a bad movie pick costs someone an evening, and a wrongly denied loan can change their life, so the loan model needs far more care.
 
-A question also needs data that can answer it, and the data's meaning isn't always in the data. What counts as an "active customer"? Why is a column blank for every customer before 2021? The table can't tell you, and a model trained on it won't either. Only the people who collect the data know.
+A question also needs data that can answer it, and you can't always tell from the table what a column means. What counts as an "active customer"? Why is a column blank for every customer before 2021? The table can't tell you, and a model trained on it won't either. Only the people who collect the data know.
 
 ::: {.callout-tip title="Ask the people who own the data"}
 Find the team that owns each table and ask what each column means, how it's collected, when it's updated, and what changed over time. Ten minutes with them can save a week of modeling the wrong thing.
@@ -102,7 +102,7 @@ Leakage isn't the only way a model that tests well goes wrong. A model can be ac
 
 **Frame the question.** "Help manage our workload" can't be built, so start from the ticket mix. Password resets are 25% of tickets and quick to automate without ML. Account cancellations are only 10%, but reaching them fast saves about 30% of those customers. That's the decision worth feeding: *for each new ticket, is it a cancellation, so it can go to the front of the queue?* It's a classification problem with a yes-or-no label.
 
-**Define success.** The business metric is customers kept: of the roughly 200 cancellation tickets a day, how many get a fast response and stay. The model metric has to match. A model that misses cancellation tickets costs customers, while one that wrongly flags a billing question costs a rep a few minutes. So measure how many real cancellation tickets it catches, not overall accuracy.
+**Define success.** The business metric is customers kept: of the roughly 200 cancellation tickets a day, how many get a fast response and stay. The model metric should reward the same thing, so start from what each mistake costs. A model that misses cancellation tickets costs customers, while one that wrongly flags a billing question costs a rep a few minutes. So measure how many real cancellation tickets it catches, not overall accuracy.
 
 **Check the data.** TechFlow's past tickets already carry a category, so the labels exist. Ask the support team who sets the category and when. If reps fix it after reading the ticket, it's accurate; if it's chosen by the customer from a menu, it may not be.
 
