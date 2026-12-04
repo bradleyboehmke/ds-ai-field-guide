@@ -57,6 +57,7 @@ WIDGET_NAMES = {
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
     "plot-explorer": "plot explorer",
+    "image-explorer": "image explorer",
     "figure-explorer": "figure explorer",
     "segment-explorer": "segment explorer",
     "loop-stepper": "loop stepper",
@@ -93,7 +94,8 @@ def site_only(opts):
 def front_matter(text):
     fm, body = text.split("\n---", 1)[0], text.split("\n---", 1)[1]
     get = lambda k: (re.search(rf'^{k}:\s*"?(.*?)"?\s*$', fm, re.M) or [None, ""])[1]
-    return {"title": get("title"), "description": get("description"), "notebook": get("notebook")}, body
+    return {"title": get("title"), "description": get("description"), "notebook": get("notebook"),
+            "slow": get("slow") == "true"}, body
 
 
 def parse(lines):
@@ -372,6 +374,10 @@ def main(path):
         "nbformat": 4,
         "nbformat_minor": 5,
     }
+    # A lesson marked slow: true trains for minutes; the weekly notebook test skips it
+    # (paths/ml/notebooks/conftest.py) and `make test-slow-notebooks` runs it.
+    if meta.get("slow"):
+        nb["metadata"]["field_guide"] = {"slow": True}
     out.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {out.relative_to(ROOT)} ({len(builder.cells)} cells)")
 
