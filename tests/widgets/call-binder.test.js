@@ -66,3 +66,25 @@ test("presets all run, and the swapped one is the quiet False", () => {
   assert.equal(W.run(swapped).output, "False");
   assert.equal(W.run(swapped).error, null);
 });
+
+test("the numbers presets (slides) give what Python gives", () => {
+  // Checked against Python 3.12: is_flagged(decline_pct, threshold=12).
+  const expected = {
+    "is_flagged(15, 12)": "True",
+    "is_flagged(12, 15)": "False",
+    "is_flagged(threshold=12, decline_pct=15)": "True",
+    "is_flagged(9)": "False",
+    "is_flagged(9, threshold=8)": "True",
+    "is_flagged('15')": "TypeError",
+    "is_flagged()": "TypeError",
+    "is_flagged(15, decline_pct=12)": "TypeError",
+    "is_flagged(15, treshold=12)": "TypeError",
+    "is_flagged(threshold=12, 15)": "SyntaxError",
+  };
+  assert.equal(W.NUMBER_PRESETS.length, W.PRESETS.length);
+  for (const [, call] of W.NUMBER_PRESETS) {
+    const got = W.run(call);
+    const shown = got.error ? got.error.split(":")[0] : got.output;
+    assert.equal(shown, expected[call], call);
+  }
+});

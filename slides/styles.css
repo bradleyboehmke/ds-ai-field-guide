@@ -1,3 +1,6 @@
+/* Fonts for the deck look (#70). @import has to come before every other rule. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Source+Code+Pro:wght@400;600&display=swap");
+
 
 
 .border {
@@ -288,3 +291,340 @@
   background: #ecf0f1;
   color: #2c3e50;
 }
+
+/* ==========================================================================
+   Deck look (#70, look D): navy title and lesson dividers, code cards,
+   Predict It and Try It slides. SLIDE_STYLE_GUIDE.md shows the markup for each.
+   ========================================================================== */
+
+.reveal {
+  --deck-navy: #0f2740;
+  --deck-blue: #2780e3;
+  --deck-sky: #6fb1f5;
+  --deck-ink: #1f2328;
+  --deck-mute: #5d6670;
+  --deck-line: #d5dde6;
+  --deck-good-bg: #e3f4ea;
+  --deck-good: #11643a;
+  --deck-bad-bg: #fde8e6;
+  --deck-bad: #a1271b;
+  --r-main-font: "Source Sans 3", "Source Sans Pro", Helvetica, sans-serif;
+  --r-heading-font: "Source Sans 3", "Source Sans Pro", Helvetica, sans-serif;
+  --r-code-font: "Source Code Pro", monospace;
+  /* The lesson widgets read the site's Bootstrap colors, which slides don't load. */
+  --bs-border-color: #d0d7de;
+  --bs-secondary-color: #6b7280;
+  --bs-primary: #2780e3;
+  --bs-danger: #c0392b;
+  --bs-body-bg: #fff;
+  --bs-body-color: #222;
+  --bs-font-monospace: "Source Code Pro", monospace;
+  font-family: var(--r-main-font);
+}
+.reveal h1, .reveal h2, .reveal h3 { font-family: var(--r-heading-font); letter-spacing: -0.01em; }
+.reveal h2 { color: var(--deck-navy); font-size: 1.3em; }
+.reveal code, .reveal pre code { font-family: var(--r-code-font); }
+.reveal .slide-number { right: auto; left: 48px; bottom: 10px; }
+
+/* Title slide on navy (title-slide-attributes: data-background-color: "#0f2740") */
+.reveal #title-slide[data-background-color="#0f2740"] .title { color: #fff; font-weight: 800; }
+/* The title slide partial (slides/title-slide.html): text left, the stage's picture right */
+.reveal #title-slide .deck-title {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 36px;
+  align-items: center;
+  text-align: left;
+}
+.reveal #title-slide .deck-title .title { font-size: 1.75em; line-height: 1.03; letter-spacing: -0.02em; margin: 0.1em 0 0.3em; }
+.reveal #title-slide .deck-title .kicker { color: #9fc6f2; font-weight: 700; font-size: 0.6em; margin: 0; }
+.reveal #title-slide .deck-title .subtitle { font-size: 0.7em; line-height: 1.35; margin: 0; }
+.reveal #title-slide .deck-title-figure img { width: 100%; height: auto; margin: 0; box-shadow: none; border: 0; background: none; }
+.reveal #title-slide[data-background-color="#0f2740"] .subtitle { color: #9fc6f2; }
+.reveal #title-slide[data-background-color="#0f2740"] .quarto-title-author-name,
+.reveal #title-slide[data-background-color="#0f2740"] .date { color: #cfe0f2; }
+
+/* Navy section dividers: # Lesson title {.lesson-divider background-color="#0f2740"} */
+.reveal section[data-background-color="#0f2740"] h1 { color: #fff; font-weight: 800; }
+.reveal section.lesson-divider { text-align: left; }
+.reveal .slides section.lesson-divider h1 { font-size: 1.5em; margin-top: 0.2em; }
+.reveal section.lesson-divider .lesson-label {
+  display: block;
+  color: var(--deck-sky);
+  font-weight: 700;
+  font-size: 0.44em;
+  letter-spacing: 0;
+  margin-bottom: 0.4em;
+}
+.reveal .lesson-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 1.2em;
+  font-size: 0.58em;
+  border-top: 3px solid #2a4a6b;
+}
+.reveal .lesson-strip p { display: contents; }
+.reveal .lesson-strip span {
+  padding: 0.6em 0.4em 0;
+  color: #8aa3bd;
+  border-top: 6px solid transparent;
+  margin-top: -4px;
+}
+.reveal .lesson-strip span.on { color: #fff; border-top-color: var(--deck-blue); font-weight: 700; }
+
+/* Labels in slide titles: ## [Predict It]{.tag} Which purchases change label? */
+.reveal .tag {
+  display: inline-block;
+  background: var(--deck-blue);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.05em 0.55em;
+  font-size: 0.55em;
+  font-weight: 700;
+  vertical-align: middle;
+  margin-right: 0.4em;
+  letter-spacing: 0;
+}
+
+/* Code cards: two runnable examples side by side, each output shown as a result chip */
+.reveal .code-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.reveal .code-card {
+  border: 1.5px solid var(--deck-line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: #fbfcfd;
+  font-size: 0.7em;
+}
+.reveal .code-card > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.6em;
+  align-items: baseline;
+  border-bottom: 1px solid #e1e7ee;
+  padding-bottom: 0.35em;
+  margin: 0 0 0.4em;
+}
+.reveal .code-card .card-head { font-weight: 700; color: var(--deck-navy); }
+.reveal .code-card .v code { color: #1b64b5; font-weight: 600; }
+.reveal .code-card div.sourceCode { margin: 0.2em 0; }
+.reveal .code-card pre { font-size: 0.78em; }
+.reveal .code-card pre code { font-size: 1em; }
+.reveal .code-card .cell-output-stdout pre,
+.reveal .code-card .cell-output-display pre,
+.reveal .solution-code .cell-output-stdout pre,
+.reveal .res {
+  display: inline-block;
+  margin: 0.2em 0;
+  padding: 0.1em 0.6em;
+  border-radius: 6px;
+  background: var(--deck-good-bg);
+  color: var(--deck-good);
+  font-family: var(--r-code-font);
+  font-weight: 600;
+  box-shadow: none;
+  width: auto;
+}
+.reveal .code-card .cell-output-stdout pre code,
+.reveal .code-card .cell-output-display pre code,
+.reveal .solution-code .cell-output-stdout pre code { color: inherit; background: none; }
+.reveal .code-card.wrong .cell-output-stdout pre,
+.reveal .code-card.wrong .cell-output-display pre,
+.reveal .code-card .cell-output-error pre { background: var(--deck-bad-bg); color: var(--deck-bad); }
+.reveal .code-card .cell-output pre { white-space: pre-wrap; }
+
+/* The one-line point a slide lands on */
+.reveal .takeaway {
+  margin-top: 0.7em;
+  background: var(--deck-blue);
+  color: #fff;
+  border-radius: 10px;
+  padding: 0.45em 0.9em;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+.reveal .takeaway p { margin: 0; }
+.reveal .takeaway code { color: #fff; background: rgba(255, 255, 255, 0.18); padding: 0 0.2em; border-radius: 4px; }
+
+/* The stage rule, or any single rule a slide keeps in view */
+.reveal .rule-card {
+  border-left: 6px solid var(--deck-blue);
+  background: #f0f6fd;
+  border-radius: 8px;
+  padding: 0.5em 0.9em;
+  font-size: 0.75em;
+}
+
+/* Lesson widgets on a slide. They may scroll inside the slide ({.scrollable}). */
+.reveal .slide-widget { margin-top: 0.2em; zoom: 1.35; text-align: left; }
+.reveal .slide-widget > div { margin: 0; }
+.reveal .slide-widget pre { box-shadow: none; width: auto; font-size: inherit; }
+.reveal .slide-widget button,
+.reveal .slide-widget input,
+.reveal .slide-widget select { font-size: inherit; }
+
+/* Try It: the task on the left, a ring timer on the right */
+.reveal section.try-it .try-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  min-height: 70%;
+}
+.reveal section.try-it .try-task { font-size: 0.85em; }
+.reveal .vals p { display: flex; flex-wrap: wrap; gap: 12px; margin: 0.3em 0; }
+.reveal .vals code { background: #eef4fc; border-radius: 6px; padding: 0.1em 0.5em; color: #1b64b5; }
+.reveal .nb {
+  display: inline-block;
+  background: #f0f6fd;
+  color: #1b64b5;
+  border-radius: 8px;
+  padding: 0.2em 0.7em;
+  font-size: 0.7em;
+  font-weight: 600;
+  margin-top: 0.7em;
+}
+.reveal .try-clock { display: flex; flex-direction: column; align-items: center; }
+.reveal .try-clock .base-timer { width: 300px; height: 300px; margin: 0 auto; }
+.reveal .try-clock .base-timer__path-elapsed { stroke: #e4ecf5; stroke-width: 8px; }
+.reveal .try-clock .base-timer__path-remaining { color: var(--deck-blue); stroke-width: 8px; }
+.reveal .try-clock .base-timer__path-remaining.lvl0 { color: #e8a33d; }
+.reveal .try-clock .base-timer__path-remaining.lvl1 { color: #c0392b; }
+.reveal .try-clock .base-timer svg text {
+  fill: var(--deck-navy);
+  font-family: var(--r-code-font);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+/* Solution: the code on the left, a card on the edge cases on the right */
+.reveal section.solution .solution-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.reveal section.solution .solution-code pre code { font-size: 0.95em; }
+.reveal .base-timer__controls { display: flex; gap: 0.4em; justify-content: center; margin-top: 0.4em; }
+.reveal .base-timer__controls button {
+  font: inherit;
+  font-size: 0.5em;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--deck-navy, #2c3e50);
+  border-radius: 999px;
+  padding: 0.15em 0.8em;
+  cursor: pointer;
+}
+
+/* Bullets inside a code card, for a "without / with" comparison */
+.reveal .code-card ul { margin: 0.2em 0 0.2em 1em; font-size: 1.15em; }
+.reveal .code-card li { margin: 0.25em 0; }
+/* Result chips one per line, in a solution's card */
+.reveal .code-card > p { margin: 0.35em 0; font-size: 1.15em; }
+.reveal .code-card > p:first-child { font-size: 1em; }
+
+/* Today's plan on the Welcome slide */
+.reveal .plan ol { font-size: 0.95em; }
+.reveal .plan li { margin: 0.5em 0; }
+
+/* The one question a deck builds toward */
+.reveal .big-question p { font-size: 1.15em; font-weight: 700; color: var(--deck-navy); margin: 0.3em 0 0.8em; }
+
+/* Run to reveal (slides/slide-widgets.js): a widget's answers stay hidden until Run */
+.reveal .sw-run {
+  display: block;
+  font: inherit;
+  font-size: 0.55em;
+  font-weight: 700;
+  margin: -1.6em 0 0.3em auto;
+  padding: 0.2em 1.2em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--deck-blue);
+  color: #fff;
+  cursor: pointer;
+}
+.reveal .sw-run:disabled { background: #c9d6e3; cursor: default; }
+/* if-runner: hide the True/False mark, what prints and the explanation; don't shade the lines that ran */
+.reveal .run-to-reveal.pending .ir-mark,
+.reveal .run-to-reveal.pending .ir-caption,
+.reveal .run-to-reveal.pending .ir-output,
+.reveal .run-to-reveal.pending .ir-verdict { visibility: hidden; }
+.reveal .run-to-reveal.pending .ir-ran,
+.reveal .run-to-reveal.pending .ir-skip { background: none; opacity: 1; text-decoration: none; }
+/* branch-tracer: keep the values and the code, hide each test's result, the label, what prints and the explanation */
+.reveal .run-to-reveal.pending .bt-mark,
+.reveal .run-to-reveal.pending .bt-label,
+.reveal .run-to-reveal.pending .bt-output,
+.reveal .run-to-reveal.pending .bt-verdict { visibility: hidden; }
+/* ...but keep the code showing, without the highlight on the line that runs */
+.reveal .run-to-reveal.pending .bt-run { background: none; }
+/* call-binder: hide which argument each parameter got, and what came back */
+.reveal .run-to-reveal.pending .cb-table,
+.reveal .run-to-reveal.pending .cb-out { visibility: hidden; }
+
+/* The lessons' companion notebook banner (styles/field-guide.css .colab-launch), sized for slides */
+.reveal .colab-launch {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin: 0.6em 0 0;
+  padding: 0.5em 0.8em;
+  border: 1px solid rgba(249, 171, 0, 0.55);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(249, 171, 0, 0.12), rgba(232, 113, 10, 0.05));
+  font-size: 0.7em;
+}
+.reveal .colab-launch .colab-text { flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.reveal .colab-launch .colab-text span { color: var(--deck-mute); font-size: 0.85em; }
+.reveal .colab-launch .colab-btn {
+  white-space: nowrap;
+  padding: 0.35em 0.9em;
+  border-radius: 8px;
+  background: #e8710a;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.reveal .colab-launch .colab-btn:hover { background: #c95f05; color: #fff; }
+
+/* The Putting It Together divider: styled like a lesson divider, with every lesson marked */
+.reveal section.pit-divider { text-align: left; }
+.reveal .slides section.pit-divider h1 { font-size: 1.5em; margin-top: 0.2em; }
+.reveal section.pit-divider .lesson-label {
+  display: block; color: var(--deck-sky); font-weight: 700; font-size: 0.44em; letter-spacing: 0; margin-bottom: 0.4em;
+}
+.reveal .rule-card { margin-top: 0.8em; }
+
+/* One value vs. a column (stage 6 "One Test, Every Row" and np.where slides) */
+.reveal .col-viz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 0.3em; }
+.reveal .cv-panel { background: #f5f8fc; border: 1px solid #dbe6f3; border-radius: 12px; padding: 0.5em 0.8em; font-size: 0.8em; }
+.reveal .cv-head { font-weight: 600; color: var(--deck-navy); margin-bottom: 0.4em; }
+.reveal .cv-one { display: flex; align-items: center; gap: 0.4em; font-size: 1.2em; margin: 0.9em 0; }
+.reveal .cv-to { color: #8aa0b8; padding: 0 0.3em; }
+.reveal .cv-note { font-size: 0.85em; color: #4a5a6b; margin: 0.4em 0 0; }
+.reveal .cv-b { display: inline-block; border-radius: 6px; padding: 0.05em 0.5em; font-family: var(--r-code-font); font-size: 0.9em; }
+.reveal .cv-b.yes { background: #e3f3ea; color: #1d7a46; }
+.reveal .cv-b.no { background: #fbe9e7; color: #b23b2e; }
+.reveal table.cv-table { margin: 0; border-collapse: collapse; font-size: 0.95em; }
+.reveal table.cv-table td, .reveal table.cv-table th { border: none; padding: 0.15em 0.5em; }
+.reveal table.cv-table th { color: #4a5a6b; font-weight: 600; font-size: 0.85em; text-align: left; }
+.reveal table.cv-table .cv-more { color: #8aa0b8; font-size: 0.8em; }
+.reveal .code-card table.cv-labels { font-size: 0.75em; }
+.reveal .wrap-cheat { margin-top: 1em; }
+.reveal .cell + .code-cards { margin-top: 0.6em; }
+
+/* Branch tracer on a slide: the values on the left, the code and what it prints on the right, so both fit */
+.reveal .slide-widget .branch-tracer { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: start; }
+.reveal .slide-widget .branch-tracer > .bt-presets { grid-column: 1 / -1; grid-row: 1; }
+.reveal .slide-widget .branch-tracer > .bt-editor { grid-column: 1 / -1; grid-row: 2; }
+.reveal .slide-widget .branch-tracer > .bt-controls { grid-column: 1 / -1; grid-row: 3; }
+.reveal .slide-widget .branch-tracer > .bt-table { grid-column: 1; grid-row: 4 / span 3; }
+.reveal .slide-widget .branch-tracer > .bt-caption { grid-column: 2; grid-row: 4; margin-top: 0; }
+.reveal .slide-widget .branch-tracer > .bt-code { grid-column: 2; grid-row: 5; }
+.reveal .slide-widget .branch-tracer > .bt-output { grid-column: 2; grid-row: 6; }
+.reveal .slide-widget .branch-tracer > .bt-verdict { grid-column: 1 / -1; grid-row: 7; }
+
+/* Every Month: One Loop: the summary table beside its code */
+.reveal .pit-table table { margin: 0 0 0 auto; font-size: 0.5em; width: auto; }
+.reveal .pit-table table td, .reveal .pit-table table th { padding: 0.12em 0.6em; }
