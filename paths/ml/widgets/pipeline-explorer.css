@@ -1,0 +1,38 @@
+/* Pipeline explorer (widgets/pipeline-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Changed cells are
+   orange and the new homes are pink, the non-type colors from the style guide. */
+.pipeline-explorer {
+  --pe-change: rgba(232, 89, 12, .18);
+  --pe-new: #d6336c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .92rem;
+}
+.pipeline-explorer .pe-controls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .5rem; }
+.pipeline-explorer .pe-label { color: var(--bs-secondary-color); min-width: 3.5rem; }
+.pipeline-explorer .pe-chip {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.pipeline-explorer .pe-chip.on { border-color: #e8590c; background: rgba(232, 89, 12, .14); font-weight: 600; }
+.pipeline-explorer .pe-chip:hover, .pipeline-explorer .pe-chip:focus-visible { border-color: var(--bs-primary); outline: none; }
+.pipeline-explorer .pe-table-wrap { overflow-x: auto; margin: .6rem 0 0; }
+.pipeline-explorer .pe-table { border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.pipeline-explorer .pe-table th, .pipeline-explorer .pe-table td { padding: .25rem .6rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--bs-border-color); }
+.pipeline-explorer .pe-table tr:first-child th { color: var(--bs-secondary-color); font-weight: 600; font-family: var(--bs-font-monospace); font-size: .78rem; }
+.pipeline-explorer .pe-table tr > th:first-child { text-align: left; color: var(--bs-secondary-color); font-weight: 400; }
+.pipeline-explorer .pe-table tr.pe-first-new > * { border-top: 2px solid var(--pe-new); }
+.pipeline-explorer .pe-table tr.pe-new > th:first-child { color: var(--pe-new); font-weight: 600; }
+.pipeline-explorer .pe-table td.pe-changed { background: var(--pe-change); }
+.pipeline-explorer .pe-table td.pe-missing { color: #e03131; font-weight: 600; }
+.pipeline-explorer .pe-table td.pe-unknown { outline: 2px dashed var(--pe-new); outline-offset: -3px; }
+.pipeline-explorer .pe-learned { margin: .6rem 0 0; font-size: .88rem; }
+.pipeline-explorer .pe-learned div { color: var(--bs-secondary-color); }
+.pipeline-explorer .pe-code {
+  margin: .6rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap;
+  background: var(--bs-tertiary-bg, rgba(127, 127, 127, .08)); font-size: .82rem;
+}
+.pipeline-explorer .pe-out { color: var(--bs-secondary-color); }
+.pipeline-explorer .pe-note { margin: .6rem 0 0; color: var(--bs-secondary-color); font-size: .88rem; }
