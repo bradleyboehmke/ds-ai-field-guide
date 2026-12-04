@@ -19,12 +19,20 @@ A page that sits on a path, within a stage. Every lesson is either core or exten
 _Avoid_: Chapter, write-up, path page, page (too broad)
 
 **Core lesson**:
-A lesson that is required by at least one course and stays stable during a semester.
+A lesson a reader needs to meet its stage's intent. Whether a course assigns it is a separate choice: courses assign core and extension lessons alike.
 _Avoid_: Required, main
 
 **Extension lesson**:
 An optional lesson, linked from the core lesson it extends.
 _Avoid_: Optional, bonus, appendix
+
+**Math extension**:
+An extension lesson that derives the method its core lesson teaches, building it from scratch and checking it against the library. It may assume calculus and linear algebra, which core lessons don't.
+_Avoid_: Theory lesson, appendix, deep dive
+
+**Spine**:
+The run of a path's early stages that every later stage assumes. Stages after the spine are branches: each depends on the spine and on the branches it names, not necessarily on every stage before it.
+_Avoid_: Foundation, prerequisites (for the stages themselves)
 
 **Leader lens**:
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.

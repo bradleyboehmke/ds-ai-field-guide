@@ -50,6 +50,8 @@ Each 4080 module becomes one stage. The module number is still the week number i
 | 6 | Unsupervised learning | 13 |
 | 7 | Modern ML and where to go next | 14 |
 
+> **Superseded for ml:** the ML path's stages are now topics, not 4080 weeks: nine stages, with 1–5 as a spine and 6–9 as branches. See [ADR 0003](docs/adr/0003-ml-stages-are-topics.md) and issue #2. The table above records the Phase 2 migration.
+
 The prototype's placeholder stages ("Working with DataFrames", "Transforming data", "Tree-based models") get replaced by these.
 
 ### Book chapters → lessons
@@ -416,7 +418,7 @@ Your answers from the review page, 2026-11-28. "Accepted" means my recommendatio
 | 3 | Unused 4080 files | **Accepted.** `lab-05-visualization`, `masters_extra_credit`, `wk03_data_detective` and `wk04_data_detective` stay behind. |
 | 4 | Quizzes and discussion prompts | **Changed.** Migrate them, kept private or local, organized so they can be updated with Claude Code later. They go in `instructor/<course>/` (quizzes, discussions), which is gitignored. |
 | 5 | AI Tutor | **Changed.** Don't migrate it. It was never implemented. |
-| 6 | Stages = modules | **Accepted.** 6 wrangling stages, 7 ml stages, with the module titles. |
+| 6 | Stages = modules | **Accepted** for wrangling (6 stages). **Superseded** for ml by [ADR 0003](docs/adr/0003-ml-stages-are-topics.md): 9 topic stages. |
 | 7 | Lesson slugs | **Accepted**, as in the chapter table. |
 | 8 | BANA 7075 | **Changed.** Revise and migrate 7075 this spring, into the ml-systems path. See [BANA 7075](#bana-7075). |
 | 9 | Deep learning tutorial | **Accepted.** Extension lesson in ml stage 7, marked `slow`. |
