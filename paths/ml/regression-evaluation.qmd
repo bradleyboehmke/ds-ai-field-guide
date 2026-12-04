@@ -534,7 +534,7 @@ When we encounter non-linear patterns, we can use more complex models to try to 
 #| code-summary: "Show code for underfitting, good fit, and overfitting examples"
 
 # Import necessary libraries
-from sklearn.preprocessing import PolynomialFeatures
+from sklearn.preprocessing import PolynomialFeatures, MinMaxScaler
 from sklearn.pipeline import Pipeline
 import warnings
 
@@ -597,8 +597,10 @@ axes[1].legend()
 axes[1].grid(True, alpha=0.3)
 
 # Model 3: Overfitting (high-degree polynomial)
+# Scaling X to 0-1 first keeps X**20 from growing so large that the fit breaks down
 poly_overfit = Pipeline([
-    ('poly', PolynomialFeatures(degree=15)),
+    ('scale', MinMaxScaler()),
+    ('poly', PolynomialFeatures(degree=20)),
     ('linear', LinearRegression())
 ])
 poly_overfit.fit(X_demo_train, y_demo_train)
@@ -610,7 +612,7 @@ test_rmse_overfit = root_mean_squared_error(y_demo_test, poly_overfit.predict(X_
 
 axes[2].scatter(X_demo_train, y_demo_train, alpha=0.6, color='blue', label='Training', s=30)
 axes[2].scatter(X_demo_test, y_demo_test, alpha=0.6, color='green', label='Test', s=30)
-axes[2].plot(X_smooth, y_poly_overfit, color='red', linewidth=2, label='Polynomial (degree 15)')
+axes[2].plot(X_smooth, y_poly_overfit, color='red', linewidth=2, label='Polynomial (degree 20)')
 axes[2].set_title(f'Overfitting\nTrain RMSE: {train_rmse_overfit:.1f}, Test RMSE: {test_rmse_overfit:.1f}')
 axes[2].set_xlabel('X')
 axes[2].set_ylabel('Y')
@@ -632,7 +634,7 @@ print(f"{'Model':<25} {'Train RMSE':<12} {'Test RMSE':<12} {'Interpretation'}")
 print(f"{'-'*70}")
 print(f"{'Linear (Underfit)':<25} {train_rmse_linear:<12.1f} {test_rmse_linear:<12.1f} {'Poor on both'}")
 print(f"{'Polynomial-2 (Good)':<25} {train_rmse_good:<12.1f} {test_rmse_good:<12.1f} {'Good on both'}")
-print(f"{'Polynomial-15 (Overfit)':<25} {train_rmse_overfit:<12.1f} {test_rmse_overfit:<12.1f} {'Great on train, poor on test'}")
+print(f"{'Polynomial-20 (Overfit)':<25} {train_rmse_overfit:<12.1f} {test_rmse_overfit:<12.1f} {'Great on train, poor on test'}")
 ```
 
 ::: {.callout-important}
