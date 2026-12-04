@@ -19,6 +19,57 @@ Correlation and Linear Regression and Evaluating Regression Models are rewritten
 - **Cheat sheet:** `regression` matches the lessons: plotting before *r*, coefficients that hold the others constant, baselines and row counts for dummies, MAE/RMSE/R²/MAPE and when to report each, and the split code, including `shuffle=False` for time-ordered data.
 - **Length:** Correlation and Linear Regression goes from 4,116 to 3,192 words of prose, and Evaluating Regression Models from 4,956 to 3,088, both a little over the 3,000 target.
 
+## 2026-12-04: ML path restructured into nine topic stages (#2, wave 1 path tasks)
+
+The ML path's stages are topics, not BANA 4080 weeks ([ADR 0003](docs/adr/0003-ml-stages-are-topics.md)). This lands the path-level tasks of wave 1 and puts every existing lesson in its new stage, so the outline is right before the lessons are rewritten; rewrites and new lessons stay with the stage sub-issues.
+
+- **Stages:** `paths/ml/_metadata.yml` has nine stages: the spine (Introduction to machine learning, Regression foundations, Classification foundations, Tree-based models, A mature modeling workflow) and four branches (Unsupervised learning, Advanced models for tabular data, Model interpretation, Deep learning).
+- **Sidebar:** every stage that has lessons, with titles matching the stages, checked by `tests/test_path_structure.py` (stage titles, each lesson under its own stage, no lesson left out).
+- **Lessons moved (front matter only; text unchanged):**
+  - Feature Importance goes from stage 4 to stage 8 (#74), as its first lesson.
+  - Deep Learning Basics is unpublished until its stage 9 rewrite (#75), so stage 7 drops it and stage 9 shows "Coming soon". Moving it would mean re-rendering it, and the render downloads its video demo from `github.com/lexfridman/mit-deep-learning`, which cloud sessions can't reach. Its companion notebook stays, and Modern ML Algorithms still links it in Colab.
+- **Drafts:** a lesson with `draft: true` is unpublished. It's left out of `project.render` with a `!` entry (Quarto would otherwise still run its code), out of the sidebar and the path index (`filters/views.lua`), and out of `scripts/check_freeze.py`, since it doesn't publish. `tests/test_path_structure.py` checks the render exclusion, the sidebar and the freeze check.
+  - Stage 5 puts pipelines before tuning (#15): Feature Engineering is lesson 2 and depends on Cross-validation; Hyperparameter Tuning is lesson 3 and depends on Feature Engineering.
+  - Cross-validation depends on Random Forests instead of Feature Importance, which now comes later. Modern ML Algorithms depends on Hyperparameter Tuning (the end of the spine) instead of PCA, since stage 7 doesn't need stage 6.
+  - The five moved lessons were re-rendered. Cross-validation's unseeded decision tree and Hyperparameter Tuning's unseeded Optuna study give slightly different numbers; neither lesson's text quotes them.
+- **Path index:** the description no longer says supervised only, a list says what each branch depends on, and a new stage 10, **What's next**, links Designing ML Systems and AI Engineering. It isn't a topic stage: `_metadata.yml` gives it a `paths` list, which `filters/views.lua` shows in place of lessons, and it has no sidebar section. The Data Wrangling path gets the same stage (7), pointing to Machine Learning with Python.
+- **`ml-roadmap` retired (#17, wave 1):** deleted, with an alias from `ml-roadmap.html` to the path index. Its book and course lists became a dated **Further reading: Machine Learning** group on the Resources page. Its career, portfolio and community sections are dropped. BANA 4080 week 14 no longer lists it, and its two roadmap objectives are removed until a week 14 "what's next" lesson is written (TBD). The `modern-ml` cheat sheet links What's next.
+
+## 2026-12-04: pandas stays on 2.x until Colab moves (#25)
+
+Students run lesson code in Colab, which still runs pandas 2.2.3. Moving the site to pandas 3 would make lessons show `str` dtypes and `ChainedAssignmentError` where students see `object` and `SettingWithCopyWarning`. The wrangling and ml paths stay on pandas 2.3.0, and the pandas 3 upgrade (closed PR #84) waits until Colab's default runtime ships pandas 3. MIGRATION_PLAN.md decision 1 and the comments in both `pyproject.toml` files say so.
+
+## 2026-12-04: LLM record-and-replay for CI (#26)
+
+AI Engineering experiments call Claude, so they couldn't run in CI. They now call it through a small wrapper that records each reply once and replays it after.
+
+- **`paths/ai-engineering/`** gets its own uv environment (`pyproject.toml`, `uv.lock`) with `anthropic` 2.17.0, like the wrangling and ml paths. It installs `field_guide_llm` from `src/`.
+- **`field_guide_llm.client()`** has the same `messages.create(...)` call as `anthropic.Anthropic()`, and returns the same `Message`. Each request is saved as one JSON file (the request and the reply), named by a hash of the request, in a `recordings/` folder beside the notebook. Three modes, set with `FIELD_GUIDE_LLM_MODE` or `client(mode=...)`:
+  - **auto** (default): replay a recorded request, call the API for anything else and save nothing. A reader with no key still sees the recorded replies, and a reader who changes a prompt gets a live one.
+  - **record**: call the API and save the reply, replacing an old recording. The author runs an experiment this way once, with an `ANTHROPIC_API_KEY`, and commits its `recordings/`.
+  - **replay**: never call the API; a request with no recording fails and says how to record it.
+- **CI:** the notebook workflow and `make test-notebooks` set `FIELD_GUIDE_LLM_MODE=replay` and have no API key, so an experiment notebook passes only if every call it makes is recorded. A new `llm-replay` job and `make test-llm-replay` run the wrapper's tests (`paths/ai-engineering/tests/`).
+- **Not yet:** no experiment has migrated, so nothing is recorded yet, and the path has no `notebooks/` folder for the workflow to pick up. Running an experiment in Colab will need `field_guide_llm` installed there; that's settled when the first experiment moves.
+
+## 2026-12-04: The Regork project, shared by BANA 7025 and BANA 4080 (#22)
+
+BANA 7025's semester project and BANA 4080's midterm project are the same project: find a growth opportunity for Regork, a grocery chain, in the Complete Journey data, and report it twice: a technical report (an HTML notebook) that their data science manager reviews for sound logic, code and findings, and a 3-minute recorded presentation for the CEO. It now has one brief and one set of checkpoints in `courses/regork-project/`, which both course pages link from weeks 2 to 7. As with shared decks (ADR 0003), the shared files never name a week or call the project "midterm" or "semester"; the course pages do.
+
+- **The brief** (`courses/regork-project/index.qmd`): the project's intent and outline, with every step tied to the lessons that teach it. It covers the scenario and two audiences, how the checkpoints run, six families of business questions drawn from the Complete Journey cookbooks (linked), the eight tables with the documentation's caveats, a "Where each lesson fits" section mapping each kind of project work to its path lessons (core and extension) and checkpoint, and an outline of the two deliverables. Submission details, the grading rubric and past examples stay in the Canvas project write-up, and the page points there. It's drawn from the 4080 midterm description and the 7025 Regork page, rewritten to `STYLE_GUIDE.md`, and replaces the 7025 `project.qmd` that #21 planned.
+- **Six checkpoints**, each a short Colab notebook that follows the brief's worked example (frozen pizza and beer) on the real data, while students work on their own question:
+  1. **Find growth ideas in the data:** look the `completejourney_py` package up on PyPI, then its documentation site; install it, load three tables from the dictionary `get_data()` returns, a line on each table, and three growth ideas from the brief's four groups.
+  2. **Get to know your data:** sizes, types and missing values, then narrowing to what an idea needs. The worked example finds burritos in the `FROZEN PIZZA` category.
+  3. **Join the tables and find a first answer:** joins checked by row count, a basket table, and a first number (8% of frozen pizza baskets have beer, against 5.5% of all baskets).
+  4. **Pick your team's question and explore it:** plots with titles that state the finding, and a summary table made readable with tools the lessons teach (rounded percentages, ordered rows). Shading a table with the pandas Styler, which the path doesn't teach, is offered as the checkpoint's AI-assistant step.
+  5. **Dig deeper from several angles:** a function with an `if` for small groups, looped over weekday, month, household type and income. The weekday effect holds; households with kids don't stand out; income's big spread rests on 23 to 32 households per band, so students learn to count households before trusting a group.
+  6. **Assemble the report and the presentation:** a clean-run checklist, the rubric's report sections, exporting HTML from a Colab notebook, and a 3-minute presentation plan.
+- **Only code students have seen:** each checkpoint uses only what its week's lessons and earlier ones teach. Every install cell is the plain `%pip install completejourney_py` from Packages, Libraries, and Modules (no `try`/`except`), checkpoint 1 has no loop, and checkpoint 5's function avoids `~`, `list()` and `DataFrame.join`. The two new pieces, the `"first"` and `"any"` aggregations, are explained where they appear, and checkpoint 6 explains the `warnings` lines the rubric needs.
+- **An AI-assistant step in every checkpoint:** each asks one focused question that extends the analysis (one more data check, one more measure, a polished table or plot, another angle), with the same reminder to read the code, run it and check one number before keeping it.
+- **Optional and ungraded:** checkpoints help students build up to the project and keep it moving; they aren't required or graded, and carry no time estimate, so students spend as long as is useful. The course pages tag each one "optional", like an extension lesson, and each notebook ends with "Before you move on" rather than "Before you submit".
+- **Who works on what:** checkpoints 1 to 3 come before teams form, so students do them alone; 4 to 6 are team work in one project notebook.
+- **Course pages:** both list the checkpoints in weeks 2 to 7 and link the brief from week 7 and their intros. A checkpoint names its notebook by repo path (`notebook:`), like a lab, and `filters/views.lua` builds the Colab link; `href:` still works. A project week shows its checkpoint under the project text, and a project `href:` to a `.qmd` page now links to the rendered `.html`.
+- **Tests:** `make test-notebooks` and the weekly notebook workflow run `courses/*/checkpoints` in the wrangling environment. `tests/test_course_pages.py` checks each week links its checkpoint in Colab, that week 7 links the brief, that the brief links every checkpoint, and that the filter handles checkpoints and `.qmd` briefs in project weeks. `tests/test_notebook_text.py` checks the checkpoints for em dashes.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.

@@ -356,7 +356,7 @@ For weeks 1–6, 7025 and 4080 differ only in the places listed below.
 - **Recommendation:**
   - Start the wrangling and ml environments on 4080's working versions (pandas 2.3.x and friends), with Python 3.12.
   - Get every lesson green.
-  - Then make the pandas 3 upgrade one tested Dependabot PR in Phase 4, not part of the migration (decision 1, accepted).
+  - Then make the pandas 3 upgrade one tested PR, not part of the migration (decision 1). Revised 2026-12-04: that PR waits until Colab's default runtime ships pandas 3 (#25).
 
 ## Redirect plan
 
@@ -413,7 +413,7 @@ Your answers from the review page, 2026-11-28. "Accepted" means my recommendatio
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | pandas version | **Accepted.** Start on 4080's pins (pandas 2.3.x, Python 3.12). Upgrade to pandas 3 later as one tested PR. |
+| 1 | pandas version | **Accepted.** Start on 4080's pins (pandas 2.3.x, Python 3.12). Upgrade to pandas 3 later as one tested PR. **Revised 2026-12-04:** stay on pandas 2.3.0 until Colab's default runtime moves to pandas 3. Colab runs pandas 2.2.3, and lessons should show what students see there (#25). |
 | 2 | Project checkpoints | **Changed.** Checkpoints were meant for *both* 7025 and 4080 and were never built. Add them to both courses, separate from the weekly labs, as their own slot on each course page. |
 | 3 | Unused 4080 files | **Accepted.** `lab-05-visualization`, `masters_extra_credit`, `wk03_data_detective` and `wk04_data_detective` stay behind. |
 | 4 | Quizzes and discussion prompts | **Changed.** Migrate them, kept private or local, organized so they can be updated with Claude Code later. They go in `instructor/<course>/` (quizzes, discussions), which is gitignored. |

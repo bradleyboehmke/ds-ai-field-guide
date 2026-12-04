@@ -82,7 +82,8 @@ local function path_stages()
   for _, file in ipairs(pandoc.system.list_directory(docdir)) do
     if file:match("%.qmd$") and file ~= "index.qmd" then
       local m = read_front_matter(pandoc.path.join({ docdir, file }))
-      if m and m.tier then
+      -- Drafts aren't rendered (project.render excludes them), so they'd be dead links.
+      if m and m.tier and m.draft ~= true then
         local s = tonumber(str(m.stage))
         groups[s] = groups[s] or {}
         table.insert(groups[s], {
@@ -98,8 +99,13 @@ local function path_stages()
   for i, st in ipairs(doc_meta.stages or {}) do
     local lessons = groups[i] or {}
     table.sort(lessons, function(a, b) return a.order < b.order end)
+    -- A stage can list other paths (such as a "What's next" stage) in place of lessons.
+    for _, p in ipairs(st.paths or {}) do
+      table.insert(lessons, { title = str(p.title), desc = str(p.description) or "", href = to_html(str(p.href)) })
+    end
     local n = #lessons
-    local count = n == 0 and "Coming soon" or (n .. (n == 1 and " lesson" or " lessons"))
+    local noun = st.paths and "path" or "lesson"
+    local count = n == 0 and "Coming soon" or (n .. " " .. noun .. (n == 1 and "" or "s"))
     table.insert(out, '<details class="fg-row' .. (n == 0 and " fg-empty" or "") .. '" id="stage-' .. i .. '">')
     table.insert(out, '<summary><span class="fg-num">' .. i .. '</span><span class="fg-head">' ..
       '<span class="fg-title">' .. esc(str(st.title)) .. '</span>' ..
@@ -139,12 +145,16 @@ local function course_weeks()
     local slides = lecture.slides and to_html(str(lecture.slides))
     local notebook = lecture.notebook and colab(str(lecture.notebook))
     local lab_href = lab and colab(str(lab.notebook))
+    -- A checkpoint names its notebook by repo path, like a lab, and opens in Colab.
+    local checkpoint_href = checkpoint and (checkpoint.notebook and colab(str(checkpoint.notebook)) or str(checkpoint.href))
+    -- A project brief can be a page in the site (a .qmd path), like a cheat sheet.
+    local project_href = w.project and w.project.href and to_html(str(w.project.href))
     local quick = {}
     if slides then table.insert(quick, link(slides, "Slides")) end
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
-    if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
-    if w.project and w.project.href then table.insert(quick, link(str(w.project.href), "Project brief")) end
+    if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
+    if project_href then table.insert(quick, link(project_href, "Project brief")) end
 
     local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
     local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
@@ -159,8 +169,13 @@ local function course_weeks()
       table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
     elseif w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
-      if w.project.href then
-        table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+      if project_href then
+        table.insert(out, '<p>' .. link(project_href, "Open the project brief", "fg-button") .. '</p>')
+      end
+      if checkpoint then
+        table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '</ul></section>')
       end
     else
       if w.objectives then
@@ -193,10 +208,10 @@ local function course_weeks()
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end
-      -- Project checkpoint (course-specific, separate from the lab)
+      -- Project checkpoint (optional and ungraded, separate from the lab)
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(str(checkpoint.href), str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
         table.insert(out, '</ul></section>')
       end
       table.insert(out, '</div>')
