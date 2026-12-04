@@ -3,7 +3,7 @@ title: "Manipulating data"
 subtitle: "Fix the columns, boil the rows down to answers, then bring two tables together."
 kicker: "Data Wrangling with Python · Stage 4"
 title-figure: ../../../slides/images/manipulating-data-title.svg
-title-figure-alt: "Two tables, transactions and demographics, are joined with .merge() on household_id, then grouped by income into one bar per income band, showing each band's spending per household. The bands from 125K up, apart from 200K, stand out in orange."
+title-figure-alt: "Two tables, transactions (household_id and sales_value: 1598 with 5.99, 1719 with 1.0, 1326 with 4.0) and demographics (household_id and income: 110 with 35-49K, 1197 with 150-174K, 1326 with Under 15K), are joined with .merge() on household_id, then grouped with .groupby() by income into one bar per income band, from under 15K to 250K and up, showing each band's spending per household. The bands from 125K up, apart from 200K, stand out in orange."
 format: revealjs
 footer: "Data Wrangling with Python · Stage 4"
 # The look D title slide: the text on the left, the stage's picture on the right.
@@ -75,6 +75,12 @@ homes = pd.DataFrame({
 def chips(pairs):
     """Markdown for 'value → result' chips, one per test value."""
     return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+
+
+def highlight(df, keep):
+    """A Styler that highlights the rows where keep(row) is True."""
+    style = f'background-color: #fde8d7; color: {NAVY}; font-weight: 600'
+    return df.style.apply(lambda row: [style if keep(row) else '' for _ in row], axis=1)
 ```
 
 ## Welcome
@@ -526,10 +532,8 @@ by_hood.sort_values('median_price',
 #| label: by-hood-table
 #| echo: false
 # The same table, with GrnHill's two sales highlighted.
-(by_hood.sort_values('median_price', ascending=False).head(4)
-    .style
-    .apply(lambda row: [f'background-color: #fde8d7; color: {NAVY}; font-weight: 600'
-                        if row['sales'] < 10 else '' for _ in row], axis=1)
+(highlight(by_hood.sort_values('median_price', ascending=False).head(4),
+           lambda row: row['sales'] < 10)
     .format({'median_price': '{:,.0f}'}))
 ```
 :::
@@ -904,12 +908,11 @@ by_income['per_household'] = (
 #| label: together-bands-table
 #| echo: false
 # The same table, sorted, with the four big-spending bands from 125K up highlighted.
-top = ['250K+', '150-174K', '175-199K', '125-149K']
-(by_income[['households', 'per_household']]
-    .sort_values('per_household', ascending=False)
-    .style
-    .apply(lambda row: [f'background-color: #fde8d7; color: {NAVY}; font-weight: 600'
-                        if row.name in top else '' for _ in row], axis=1)
+# The four bands that spend the most per household.
+top = by_income['per_household'].nlargest(4).index
+(highlight(by_income[['households', 'per_household']]
+               .sort_values('per_household', ascending=False),
+           lambda row: row.name in top)
     .format({'per_household': '{:.2f}'}))
 ```
 :::

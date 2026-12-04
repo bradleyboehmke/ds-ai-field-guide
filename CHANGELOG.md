@@ -10,7 +10,14 @@ The decks for wrangling stages 2, 3, 4 and 5 are rewritten in look D, following 
 - **Stage 3, DataFrames and importing data** (41 slides): aligned with Importing Data, Deeper Dive on DataFrames and Subsetting Data, using the planes and Ames data. Today's Question is Subsetting's Embraer question: 128 of 299 planes, with six planes missing a year as the caveat. The old spreadsheet download challenge is gone. `slides/styles.css` gains Run to reveal rules for the import explorer (paths mode) and the subset explorer.
 - **Stage 4, Manipulating data** (42 slides): aligned with Manipulating Data, Summarizing Data and Relational Data. The lessons' Ames, `transactions.csv` and `demographics.csv` replace the old full Complete Journey tables. Predict Its use the column, missing, summary, groupby and join explorers. Today's Question: which income bands spend the most per household?
 - **Stage 5, Visualization and EDA** (40 slides): Intro to Data Visualization with Pandas, Advanced Data Visualization and Exploratory Data Analysis. The EDA section teaches the lesson's own framework, using its loop picture, in place of the old deck's five-step framework. The day-by-hour heatmap shows the times as recorded and as US Eastern, with the lesson's time-zone warning, and the deck makes no claims about the hour. **The sharp-question slides are dropped** rather than moved to #21: they were built on a coupon example from no lesson, and "Start With a Question" keeps the idea in the lesson's terms. Stage 5 has no lab, so the wrap-up points to each lesson's Practice.
-- **Labs are unchanged.** The stage 4 lab says `kid_count` where the column is `kids_count` (Q6 and Q10), and its Q5 measures spending per transaction where the lesson measures it per household; both are left for review.
+- **Labs:** the stage 4 lab's `kid_count` is corrected to `kids_count` (Q6 and Q10). Its Q5 measures spending per transaction where the lesson measures it per household; that's left for review. The other labs are unchanged.
+- **Review round** (two-axis code review against the style guides and #70):
+  - each title picture's `aria-label` now describes everything it shows, and the deck's `title-figure-alt` repeats it word for word;
+  - stage 5's "Longest Whisker?" Predict It hides the figure explorer's whiskers until **Run** (a new `.fe-whisker` rule in `slides/styles.css`, and the deck now loads `slides/slide-widgets.js`), and its Welcome notes name the right slide as the second cut;
+  - each lecture notebook ends with an **After class** cell linking the stage's lessons, as stage 6's does;
+  - stage 3 drops "easy" (a card title and a note), and its count check prints `len(result) + older.sum()` instead of a typed-in 128;
+  - stage 4 takes the highlighted income bands from the data (`nlargest(4)`) and shares one `highlight()` helper between its two highlighted tables;
+  - stage 5 gives the row count as about 1.47 million, as stage 4 does.
 - **Tests:** stages 2–5 join `REDESIGNED` in `tests/wrangling_stages.py`, so the template checks in `tests/test_slides.py` cover them.
 
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)

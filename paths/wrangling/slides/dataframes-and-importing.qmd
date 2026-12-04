@@ -3,7 +3,7 @@ title: "DataFrames and importing data"
 subtitle: "Get a file into pandas, see what you've got, then keep only the part you need."
 kicker: "Data Wrangling with Python · Stage 3"
 title-figure: ../../../slides/images/dataframes-and-importing-title.svg
-title-figure-alt: "The file planes.csv goes through pd.read_csv() into a DataFrame of 3,322 rows and 9 columns, where the rows and columns a question needs are picked out."
+title-figure-alt: "The file planes.csv, with the header tailnum,year and rows N10156,2004, N102UW,1998, N103US,1999 and N104UW,1999, goes through pd.read_csv(path) into a DataFrame of 3,322 rows and 9 columns, where the rows and columns a question needs are picked out."
 format: revealjs
 footer: "Data Wrangling with Python · Stage 3"
 # The look D title slide: the text on the left, the stage's picture on the right.
@@ -193,7 +193,7 @@ Next year's file, same steps
 :::
 
 ::: {.card}
-[🔍 Easy to check]{.card-title}
+[🔍 Checkable]{.card-title}
 
 The code says exactly what was read
 :::
@@ -761,7 +761,7 @@ Put the mask inside the brackets and pandas keeps the True rows. Point at the la
 
 Two habits: `mask.sum()` counts the matches, because True counts as 1. And a mask that's True nowhere gives an empty table, with no error. `planes['manufacturer'] == 'Embraer'` matches nothing, because the file says `'EMBRAER'`.
 
-**Transition:** "One question is easy. Today's question has two."
+**Transition:** "That's one test. Today's question needs two."
 :::
 
 ## Wrap Each Test in Parentheses
@@ -994,7 +994,7 @@ result.head(3)
 #| output: false
 older = ((planes['manufacturer'] == 'EMBRAER')
          & (planes['year'] < 2004))
-print(128 + older.sum())
+print(len(result) + older.sum())
 ```
 
 **There are 299 Embraer planes. Does this print 299?**
@@ -1004,7 +1004,7 @@ print(128 + older.sum())
 ```{python}
 #| label: together-check-output
 #| echo: false
-print(128 + older.sum())
+print(len(result) + older.sum())
 ```
 
 ```{python}
