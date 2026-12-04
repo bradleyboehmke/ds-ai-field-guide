@@ -2,6 +2,17 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: Stages 2–5 decks rebuilt on the shared-deck template (#70)
+
+The decks for wrangling stages 2, 3, 4 and 5 are rewritten in look D, following [SLIDE_STYLE_GUIDE.md](SLIDE_STYLE_GUIDE.md) and the stage 6 pilot. Each has one section per core lesson behind a navy divider, a why it matters slide per section, Predict Its using the lessons' own widgets, three timed Try Its with their solutions, a Putting It Together section that opens with The Plan and ends on The Answer, and speaker notes on every slide with a 75-minute timing plan and named cuts. Each lecture notebook is rebuilt as its deck's Try It workbook, with no solutions. Each deck has a new title picture and Plan picture in `slides/images/`. Stage 1 (Getting Started) and the week 1 course-intro wrappers are still to come.
+
+- **Stage 2, The Python data science ecosystem** (42 slides): Jupyter Notebooks, Data Structures, and Packages, Libraries, and Modules, with the run-order and python-playground widgets. Today's Question is the Data Structures lesson's North Ames price range. **The Sets section is dropped**, and Sets and NumPy Arrays are named as optional extensions.
+- **Stage 3, DataFrames and importing data** (41 slides): aligned with Importing Data, Deeper Dive on DataFrames and Subsetting Data, using the planes and Ames data. Today's Question is Subsetting's Embraer question: 128 of 299 planes, with six planes missing a year as the caveat. The old spreadsheet download challenge is gone. `slides/styles.css` gains Run to reveal rules for the import explorer (paths mode) and the subset explorer.
+- **Stage 4, Manipulating data** (42 slides): aligned with Manipulating Data, Summarizing Data and Relational Data. The lessons' Ames, `transactions.csv` and `demographics.csv` replace the old full Complete Journey tables. Predict Its use the column, missing, summary, groupby and join explorers. Today's Question: which income bands spend the most per household?
+- **Stage 5, Visualization and EDA** (40 slides): Intro to Data Visualization with Pandas, Advanced Data Visualization and Exploratory Data Analysis. The EDA section teaches the lesson's own framework, using its loop picture, in place of the old deck's five-step framework. The day-by-hour heatmap shows the times as recorded and as US Eastern, with the lesson's time-zone warning, and the deck makes no claims about the hour. **The sharp-question slides are dropped** rather than moved to #21: they were built on a coupon example from no lesson, and "Start With a Question" keeps the idea in the lesson's terms. Stage 5 has no lab, so the wrap-up points to each lesson's Practice.
+- **Labs are unchanged.** The stage 4 lab says `kid_count` where the column is `kids_count` (Q6 and Q10), and its Q5 measures spending per transaction where the lesson measures it per household; both are left for review.
+- **Tests:** stages 2–5 join `REDESIGNED` in `tests/wrangling_stages.py`, so the template checks in `tests/test_slides.py` cover them.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.
