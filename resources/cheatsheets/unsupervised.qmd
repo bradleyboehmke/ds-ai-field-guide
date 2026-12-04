@@ -7,128 +7,145 @@ A quick-reference summary of the essential ideas from the [Unsupervised learning
 
 ---
 
-## Supervised vs. Unsupervised {.unnumbered}
+## [Clustering and PCA](../../paths/ml/k-means-clustering.qmd#finding-groups-with-no-answer-column) {.unnumbered}
 
-> **Unsupervised learning** has no target variable. Nobody tells the algorithm what the right answer is, so there is no accuracy score — evaluation depends on whether the result is useful and interpretable.
+> **Unsupervised learning** has no recorded answer to learn from. **Clustering** groups rows that are alike; **dimension reduction** replaces many related columns with a few new ones. Neither has a test score to check against, so you judge the result by whether it's distinct and usable.
 
 | | Clustering | Dimension reduction |
 |--|-----------|---------------------|
-| Question | Which observations belong together? | Which features can be combined? |
-| Operates on | Rows | Columns |
-| Output | A cluster label per row | New constructed features |
-| Method here | K-Means | PCA |
+| Works on | Rows | Columns |
+| Gives you | A group number per row | A few new columns (components) |
+| Method in this stage | k-means | PCA |
+| You still decide | How many groups, and what they mean | How many components, and what they measure |
 
 ---
 
-## [K-Means Clustering](../../paths/ml/clustering.qmd) {.unnumbered}
+## [Scale first](../../paths/ml/k-means-clustering.qmd#distance-and-why-scaling-comes-first) {.unnumbered}
 
-> **K-Means** partitions observations into *k* groups by repeatedly assigning each point to its nearest centroid and then recomputing each centroid as the mean of its members, until assignments stop changing.
+> Both methods measure **distance** or **spread** across columns, so a column with big numbers (dollars) drowns out one with small numbers (visits). `StandardScaler` puts every column in standard deviations from its mean.
 
 ```python
-from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 
-X_scaled = StandardScaler().fit_transform(X)     # scaling is mandatory here
-
-km = KMeans(n_clusters=4, n_init=10, random_state=123)
-labels = km.fit_predict(X_scaled)
-
-km.cluster_centers_    # centroid coordinates (in scaled units)
-km.inertia_            # within-cluster sum of squares
-km.labels_             # cluster assignment per row
+X = StandardScaler().fit_transform(df[['visits', 'avg_basket']])
 ```
 
-| Parameter | Meaning |
-|-----------|---------|
-| `n_clusters` | *k*, the number of groups — you must choose it |
-| `n_init` | Random restarts; keeps a bad initialization from winning |
-| `random_state` | Reproducibility |
-
 ::: {.callout-warning}
-K-Means measures **distance**, so unscaled features let large-magnitude columns dominate. Always scale first, or income in dollars will drown out visit counts.
+Unscaled, nothing errors. You get groups or components that mostly reflect the column with the biggest range.
 :::
 
 ---
 
-## Choosing *k* {.unnumbered}
+## [k-means](../../paths/ml/k-means-clustering.qmd#how-k-means-finds-the-groups) {.unnumbered}
+
+> **k-means** splits the rows into *k* groups. From *k* starting **centroids**, it repeats two steps until no row changes group: **assign** each row to its nearest centroid, then **update** each centroid to the average of its rows.
 
 ```python
-import matplotlib.pyplot as plt
-from sklearn.metrics import silhouette_score
+from sklearn.cluster import KMeans
 
-inertias, silhouettes = [], []
-ks = range(2, 11)
+kmeans = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X)
 
-for k in ks:
-    km = KMeans(n_clusters=k, n_init=10, random_state=123).fit(X_scaled)
-    inertias.append(km.inertia_)
-    silhouettes.append(silhouette_score(X_scaled, km.labels_))
-
-plt.plot(ks, inertias, marker='o')   # elbow plot
+kmeans.labels_            # each row's group: 0, 1, 2, 3 (numbers are only names)
+kmeans.cluster_centers_   # centroids, in scaled units
+kmeans.inertia_           # sum of squared distances to each row's centroid
 ```
 
-| Method | Reading it |
-|--------|-----------|
-| **Elbow** | Plot inertia against *k*; look for the bend where gains flatten |
-| **Silhouette** | Ranges −1 to 1; higher means tighter, better-separated clusters |
-
-Both are heuristics. When they disagree or the elbow is smooth, the data may not have natural clusters — say so rather than forcing a number.
-
-**Profiling clusters** is the step that makes the result useful:
-
-```python
-df['cluster'] = labels
-df.groupby('cluster').agg(['mean', 'count'])
-```
+| Setting | Why |
+|---------|-----|
+| `n_clusters` | *k*, which you choose |
+| `n_init=10` | Run from ten starts and keep the lowest inertia; one bad start can get stuck |
+| `random_state` | The same starts, so the same answer, every run |
 
 ---
 
-## [Dimension Reduction with PCA](../../paths/ml/dimension-reduction.qmd) {.unnumbered}
+## [Choosing *k*](../../paths/ml/k-means-clustering.qmd#how-many-groups) {.unnumbered}
 
-> **PCA** finds new axes — principal components — that are linear combinations of the original features, ordered so the first captures the most variance. It is **feature extraction**: the components are constructed, not selected from the originals.
+```python
+from sklearn.metrics import silhouette_score
+
+for k in range(2, 8):
+    model = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X)
+    print(k, round(model.inertia_, 2), round(silhouette_score(X, model.labels_), 3))
+```
+
+| Measure | Reading it |
+|---------|-----------|
+| **Inertia** | Always falls as *k* grows, so it can't pick *k* alone. The elbow method looks for where it stops falling fast |
+| **Silhouette** | −1 to 1. Near 1: tight, well-separated groups. Near 0: groups overlap |
+| **The business** | A *k* the team can act on. Four campaigns means four to five segments, not eleven |
+
+---
+
+## [Profiling and naming segments](../../paths/ml/k-means-clustering.qmd#putting-it-together) {.unnumbered}
+
+```python
+df['segment'] = kmeans.labels_
+profile = df.groupby('segment')[features].mean().round(2)
+profile['count'] = df['segment'].value_counts()
+profile
+```
+
+Name each segment from what sets its row apart from the overall averages, never from its number. Check that the counts add up to the number of rows.
+
+---
+
+## [Principal components](../../paths/ml/dimension-reduction.qmd#principal-components) {.unnumbered}
+
+> **PCA** builds new columns, **principal components**, each a weighted mix of the originals. PC1 is the direction along which the rows spread out most; each later one is at a right angle to those before it and picks up what's left. It's **feature extraction**: new columns, not a subset of old ones.
 
 ```python
 from sklearn.decomposition import PCA
 
-X_scaled = StandardScaler().fit_transform(X)     # required — PCA follows variance
-
-pca = PCA(n_components=0.90)     # keep enough components for 90% of variance
-X_pca = pca.fit_transform(X_scaled)
-
-pca.explained_variance_ratio_            # variance share per component
-pca.explained_variance_ratio_.cumsum()   # running total
-pca.components_                          # loadings: components x original features
+pca = PCA().fit(X)                # X scaled first
+pca.explained_variance_ratio_     # share of the spread per component
+pca.components_                   # weights (loadings): one row per component
+scores = pca.transform(X)         # each row's position on each component
 ```
-
-**Scree plot — how many components to keep:**
-
-```python
-plt.plot(range(1, len(pca.explained_variance_ratio_) + 1),
-         pca.explained_variance_ratio_, marker='o')
-```
-
-**Reading loadings:** each component's loadings show which original features it weights most heavily. That is how you name a component — a first component loading on income, spend, and basket size is a "spending power" axis.
-
-```python
-pd.DataFrame(pca.components_[:3].T, index=X.columns,
-             columns=['PC1', 'PC2', 'PC3'])
-```
-
-| Extraction (PCA) | Selection |
-|------------------|-----------|
-| Builds new combined features | Keeps a subset of original features |
-| Components are hard to explain | Retains original meaning |
-| Uses information from all columns | Discards columns entirely |
 
 ---
 
-## Common Pitfalls {.unnumbered}
+## [How many components](../../paths/ml/dimension-reduction.qmd#how-many-components-to-keep) {.unnumbered}
+
+```python
+print(pca.explained_variance_ratio_.cumsum().round(3))   # running total
+PCA(n_components=0.9)                                    # enough for 90% of the spread
+```
+
+| Way to choose | When |
+|---------------|------|
+| A share set in advance (80%, 90%, 95%) | A default you can state: "five components keep 91%" |
+| The bend in a scree plot | When the shares drop off sharply |
+| What the job needs | Two for a plot; the best test score for a model |
+
+---
+
+## [Reading and using components](../../paths/ml/dimension-reduction.qmd#reading-and-using-the-components) {.unnumbered}
+
+```python
+loadings = pd.DataFrame(pca.components_[:2].T, index=columns, columns=['PC1', 'PC2'])
+```
+
+- **All weights one sign:** an overall measure, like overall size.
+- **Mixed signs:** a contrast, like upstairs versus ground level.
+- **Signs flip between runs or tools.** Only the signs relative to each other matter.
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
+
+model = make_pipeline(StandardScaler(), PCA(n_components=7), LogisticRegression(max_iter=1000))
+model.fit(X_train, y_train)       # scaler and PCA learn from training rows only
+```
+
+---
+
+## Common pitfalls {.unnumbered}
 
 | Mistake | Fix |
 |---------|-----|
-| Running K-Means or PCA on unscaled data | `StandardScaler()` first — both are variance/distance driven |
-| Treating cluster numbers as meaningful | Labels are arbitrary; cluster 0 is not "first" or "best" |
-| Forcing *k* when no elbow appears | Report that the structure is ambiguous |
-| Interpreting components without loadings | A component means nothing until you read what loads on it |
-| Keeping components to hit a variance target blindly | Balance variance retained against interpretability |
-| Expecting an accuracy score | There is no ground truth; judge by usefulness |
+| Clustering or PCA on unscaled columns | `StandardScaler()` first |
+| Trusting one k-means run | `n_init=10` and a fixed `random_state` |
+| Picking *k* by the lowest inertia | Silhouette, plus what the business can use |
+| Naming a segment by its cluster number | Name it from its profile; numbers change between runs |
+| "PCA lets us stop collecting columns" | Every component needs every original column; that's feature selection |
+| Fitting PCA on all rows, then splitting | Put it in a pipeline and fit on training rows |

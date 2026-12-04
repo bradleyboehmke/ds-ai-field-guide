@@ -92,6 +92,8 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/if_reference.py tests/widgets/if-runner.cases.json > tests/widgets/if-runner.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/rolling_reference.py tests/widgets/rolling-explorer.cases.json > tests/widgets/rolling-explorer.expected.json
 	python3 scripts/build_widget_data.py rolling-explorer
+	uv run --project paths/ml python -I tests/widgets/kmeans_reference.py tests/widgets/kmeans-explorer.cases.json > tests/widgets/kmeans-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/pca_reference.py tests/widgets/pca-explorer.cases.json > tests/widgets/pca-explorer.expected.json
 
 preview:
 	quarto preview

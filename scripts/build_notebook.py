@@ -63,6 +63,8 @@ WIDGET_NAMES = {
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
+    "kmeans-explorer": "k-means explorer",
+    "pca-explorer": "PCA explorer",
 }
 
 
