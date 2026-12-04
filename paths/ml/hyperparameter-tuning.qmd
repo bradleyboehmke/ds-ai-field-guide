@@ -29,15 +29,15 @@ warnings.filterwarnings('ignore')
 
 ## Underfitting, overfitting, and one setting
 
-A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns from the data. A tree learns its split points; you choose its `max_depth`. You've been picking hyperparameters since [Decision Trees](decision-trees.qmd). **Tuning** means picking them with evidence instead of a guess.
+A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns from the data. A tree learns its split points; you choose its `max_depth`. **Tuning** means choosing those settings with evidence instead of a guess.
 
-The cleanest example is the *k* in k-nearest neighbors (KNN), which you met in [Preprocessing with Pipelines](preprocessing-pipelines.qmd): it prices a home as the average of the *k* training homes most like it. Here are the ten homes from Decision Trees, priced by KNN on living area alone with three values of *k*:
+The cleanest example is the *k* in k-nearest neighbors (KNN), from [Preprocessing with Pipelines](preprocessing-pipelines.qmd): it prices a home as the average of the *k* training homes most like it. Here are the ten homes from [Decision Trees](decision-trees.qmd), priced on living area alone:
 
 ![](images/hyperparameter-tuning-k.svg){fig-alt="Three plots of the same ten homes, sale price against living area, each with a KNN prediction line. With k = 1 the line jumps to pass through every home. With k = 3 it follows the upward trend in steps. With k = 10 it is a flat line at the average price of all ten homes."}
 
-With *k* = 1, each home is priced by its single nearest neighbor, odd sales included. That model **overfits**: it memorizes the training data, noise and all. Statisticians call this **high variance**, because a slightly different training set would give very different predictions. With *k* = 10, every home gets the same average. That model **underfits**: it's too simple to see the pattern, which statisticians call **high bias**. Making a model more flexible trades bias for variance, and the **bias-variance tradeoff** is the name for hunting the balance between them.
+With *k* = 1, each home is priced by its nearest neighbor, odd sales included. That model **overfits**: it memorizes the training data, noise and all. Statisticians call this **high variance**, because a slightly different training set would give very different predictions. With *k* = 10, every home gets the same average. That model **underfits**: it's too rigid to see the pattern, which statisticians call **high bias**. The **bias-variance tradeoff** is the hunt for the balance between the two.
 
-You can't find that balance on the training data, because training error always rewards memorizing. You need data the model didn't train on, which is what cross-validation gives you. Let's score KNN on four Ames columns. The scaler goes inside the pipeline, as in the last lesson.
+Training error can't find the balance between the two, because it always rewards memorizing. Cross-validation can. Let's score KNN on the four Ames columns from the last lesson, with the scaler inside the pipeline.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -70,13 +70,31 @@ for k in [1, 10, 200]:
           '| CV RMSE:', round(-scores['test_score'].mean()))
 ```
 
-Read each line as a diagnosis. At *k* = 1, training RMSE is about \$1,100 and CV RMSE about \$41,000. A big gap like that is overfitting. (It isn't zero because a few homes share all four values but sold for different prices.) At *k* = 200, both are about \$38,500: no gap, but both high, which is underfitting. At *k* = 10, CV RMSE is the lowest of the three, about \$32,900.
+Read each line as a diagnosis. At *k* = 1, training RMSE is about \$1,100 and CV RMSE about \$41,000: a big gap, which means overfitting. (Training RMSE isn't zero because a few homes share all four values but sold for different prices.) At *k* = 200, both are about \$38,500: no gap, but both high, which means underfitting. *k* = 10 has the lowest CV RMSE, about \$32,900.
 
 ::: {.notebook-only}
 **Try it:** add `3` and `50` to the list of `k` values. Predict where each one's gap between training and CV RMSE will land before you run it.
+
+**Your turn:** score *k* = 5 the same way and print the gap. Overfit, underfit, or near the balance?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=5))])
+scores = cross_validate(knn, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error',
+                        return_train_score=True)
+train, cv = -scores['train_score'].mean(), -scores['test_score'].mean()
+print('Training RMSE:', round(train), '| CV RMSE:', round(cv), '| gap:', round(cv - train))
+```
+
+About \$27,300 and \$33,800, a \$6,500 gap: a little overfit, but within \$900 of *k* = 10's CV RMSE, so near the balance.
+:::
 :::
 
-Slide *k* below and watch the two lines. Before you move it, predict which way the CV line bends at each end. Then switch the scaler off.
+Slide *k* below. First predict which way the CV line bends at each end, then switch the scaler off.
 
 ```{=html}
 <link rel="stylesheet" href="widgets/tuning-explorer.css">
@@ -84,15 +102,15 @@ Slide *k* below and watch the two lines. Before you move it, predict which way t
 <script src="widgets/tuning-explorer.js"></script>
 ```
 
-The CV line is the shape to remember: high on the left from variance, high on the right from bias, lowest somewhere between. Training error only falls as the model gets more flexible, so it can't find that low point for you.
+The CV line is the shape to remember: high on the left from variance, high on the right from bias, lowest somewhere between.
 
 ## Grid search over a whole pipeline
 
-Writing a loop for every setting gets old fast, especially with two settings at once. **Grid search** automates it: you list values for each setting, and `GridSearchCV` scores every combination with cross-validation on the training set. Then it refits the winner on all the training rows.
+A loop per setting gets old fast. **Grid search** automates it: you list values for each setting, and `GridSearchCV` scores every combination with cross-validation on the training set, then refits the winner on all the training rows.
 
 ![](images/hyperparameter-tuning-search.svg){fig-alt="Grid search in four steps. A grid of settings, three values of k by two weightings, gives six candidate pipelines. Each candidate is scored by 5-fold cross-validation on the training set, with the scaler refit inside every fold. The candidate with the lowest CV RMSE wins and is refit on all the training data. The test set stays locked until that one final model is scored on it once."}
 
-You search the whole pipeline, not the model alone. To reach a setting inside a pipeline, write the step's name, two underscores, then the setting: `knn__n_neighbors` is `n_neighbors` in the step named `'knn'`. Here the grid also tries `weights`. `'uniform'` averages the neighbors equally, and `'distance'` gives closer neighbors more say.
+You search the whole pipeline. To reach a setting inside it, write the step's name, two underscores, then the setting: `knn__n_neighbors` is `n_neighbors` in the step named `'knn'`. Here the grid also tries `weights`. `'uniform'` averages the neighbors equally, and `'distance'` gives closer neighbors more say.
 
 ```{python}
 #| label: knn-grid
@@ -107,7 +125,7 @@ print(search.best_params_)
 print('CV RMSE:', round(-search.best_score_))
 ```
 
-That's 18 combinations times 5 folds: 90 fits. `best_params_` is the winner and `best_score_` its mean CV score, negative because scikit-learn always maximizes. `cv_results_` holds every combination's score. Here are the top five:
+That's 18 combinations times 5 folds: 90 fits. `best_params_` is the winner, and `best_score_` its mean CV score, negated as in [Cross-validation](cross-validation.qmd). `cv_results_` holds every combination's score. Here are the top five:
 
 ```{python}
 #| label: knn-results
@@ -116,9 +134,9 @@ results[['param_knn__n_neighbors', 'param_knn__weights', 'mean_test_score']].sor
     'mean_test_score', ascending=False).head()
 ```
 
-Notice how close they are: the top five are within about \$1,000 of each other. Treat that as a plateau, not one magic setting.
+The top five are within about \$700 of each other: a plateau, not one magic setting.
 
-Why does the scaler belong inside? Because the search refits the whole pipeline in every fold, the scaler learns its means and standard deviations from that fold's training rows only. It also lets you check that scaling earns its place. Here's the same grid with the scaler removed:
+The search refits the whole pipeline in every fold, so the scaler learns its means and standard deviations from that fold's training rows only. Keeping it a step also lets you test whether it earns its place. Here's the same grid without it:
 
 ```{python}
 #| label: knn-unscaled
@@ -129,9 +147,9 @@ print(unscaled.best_params_)
 print('CV RMSE:', round(-unscaled.best_score_))
 ```
 
-The best unscaled setting misses by about \$53,500, over \$21,000 worse. Without the scaler, `Lot Area` decides who counts as a neighbor. The **Not scaled** button in the widget above shows the gap at every *k*.
+The best unscaled setting misses by about \$53,500, over \$21,000 worse, because `Lot Area` decides who counts as a neighbor. The widget's **Not scaled** button shows the gap at every *k*.
 
-Last, the test set, once. `search` has already refit the best pipeline on all the training rows, so it predicts directly:
+Last, the test set, once. `search` has already refit the best pipeline on all the training rows:
 
 ```{python}
 #| label: knn-test
@@ -140,7 +158,7 @@ from sklearn.metrics import root_mean_squared_error
 print('Test RMSE:', round(root_mean_squared_error(y_test, search.predict(X_test))))
 ```
 
-About \$32,300, a little worse than the \$31,950 the search reported. Expect that. `best_score_` is the lowest of 18 noisy averages, and picking the lowest also picks whichever got lucky folds. That's why the test set stays out of the search: once you've used it to choose, it flatters you the same way.
+About \$32,300, a little worse than the \$31,950 the search reported. Expect that: `best_score_` is the lowest of 18 noisy averages, and picking the lowest also picks some luck. That's why the test set stays out of the search. Once you've used it to choose, it flatters you the same way.
 
 ::: {.notebook-only}
 **Your turn:** add `'knn__p': [1, 2]` to the grid (1 measures distance along each column in turn, 2 in a straight line), rerun the search, and print `best_params_` and the CV RMSE.
@@ -163,19 +181,19 @@ print('CV RMSE:', round(-search_p.best_score_))
 :::
 
 ::: {.callout-ai title="Using AI to set up a search"}
-Give your assistant the pipeline's step names and ask for the grid with `step__setting` names, so you can read the grid against your own code. Watch for three slips: a scaler fitted on all of `X` before the search, a search fitted on all the rows instead of the training set, and `best_score_` reported as the score you should expect on new data.
+Give your assistant your pipeline's step names, so its grid uses names you can check against your code. Watch for three slips: a scaler fitted on all of `X` before the search, a search fitted on all the rows instead of the training set, and `best_score_` reported as the score you should expect on new data.
 :::
 
 ## Bigger searches: forests and random search
 
-Trees and forests have more settings than KNN. Each one moves the model between simple and flexible:
+Trees and forests have more settings than KNN. Each one moves the model between rigid and flexible:
 
-- **`max_depth`.** Deeper trees ask more questions, so they're more flexible and more prone to overfitting.
+- **`max_depth`.** Deeper trees ask more questions, so they overfit more readily.
 - **`min_samples_leaf` and `min_samples_split`.** Larger values make every leaf or split rest on more homes, which makes the tree simpler.
 - **`max_features`.** Fewer features per split make the forest's trees differ more, as you saw in [Random Forests](random-forests.qmd).
-- **`n_estimators`.** Not a flexibility setting. More trees don't overfit; they cost time. Random Forests found the gains stop after about 25 trees, so pick enough and leave it out of the search.
+- **`n_estimators`.** Not a flexibility setting: more trees don't overfit, they cost time. Random Forests found the gains stop after about 25 trees, so pick enough and leave it out of the search.
 
-Let's grid search a forest's depth and leaf size on the same four columns. A forest doesn't need scaling, so it goes in alone, and the setting names need no prefix. `return_train_score=True` keeps the training scores too:
+Let's grid search a forest's depth and leaf size on the same four columns. A forest doesn't need scaling, so it goes in alone, and its setting names need no prefix:
 
 ```{python}
 #| label: forest-grid
@@ -189,7 +207,7 @@ print(search.best_params_)
 print('CV RMSE:', round(-search.best_score_))
 ```
 
-`n_jobs=-1` grows the trees on every processor core at once. The 16 cells are easier to compare as a table, one row per `max_depth`:
+The 16 cells are easier to compare as a table, one row per `max_depth`. `None`, no limit, shows as `NaN`:
 
 ```{python}
 #| label: forest-table
@@ -198,19 +216,36 @@ results = pd.DataFrame(search.cv_results_)
                values='mean_test_score').round()
 ```
 
-Depth 3 underfits everywhere, at about \$37,000. Leaves of 50 homes underfit too. The winner, depth 10 with leaves of one home, beats unlimited depth by under \$400. Unlimited depth has a training RMSE of about \$11,700 against a CV RMSE of about \$30,500: a big gap, and still nearly the best. A gap alone doesn't rule a model out. The CV score decides.
+::: {.notebook-only}
+**Your turn:** make the same table from `mean_train_score`. Which cell has the lowest training RMSE, and how far below its CV RMSE is it?
 
-Try picking the winning cell yourself before you reveal the scores:
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+-results.pivot(index='param_max_depth', columns='param_min_samples_leaf',
+               values='mean_train_score').round()
+```
+
+Unlimited depth with leaves of one home: about \$11,700, almost \$19,000 below its CV RMSE.
+:::
+:::
+
+Depth 3 underfits everywhere, at about \$37,000 or worse, and so do leaves of 50 homes. The winner, depth 10 with leaves of one home, beats unlimited depth by under \$400. Unlimited depth has a training RMSE of about \$11,700 against a CV RMSE of about \$30,500: a big gap, and still nearly the best. A gap alone doesn't rule a model out; the CV score decides.
+
+Pick the winning cell yourself before you reveal the scores:
 
 ```{=html}
 <div class="tuning-explorer" data-mode="grid"></div>
 ```
 
-Grids grow fast. Add four values of `max_features` and six of `min_samples_leaf`, and it's 96 combinations, 480 fits. **Random search** fits a fixed number of random combinations instead. `RandomizedSearchCV` takes the same grid plus `n_iter`, the number of draws.
+Grids grow fast. Add four values of `max_features` and six of `min_samples_leaf`, and it's 96 combinations, 480 fits. **Random search** tries a fixed number of random combinations instead: `RandomizedSearchCV` takes the grid plus `n_iter`, the number of draws.
 
 ![](images/hyperparameter-tuning-random.svg){fig-alt="Two squares with nine tries each. In the grid search square, the nine tries sit on a 3 by 3 grid, so they test only three different values of the setting that matters, along the bottom. In the random search square, the nine tries are scattered, so they test nine different values of the setting that matters."}
 
-It works because usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of each setting. Nine random points try nine values of each, so the setting that matters gets covered better, as Bergstra and Bengio showed in 2012.
+Usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of each setting; nine random points try nine, so the one that matters gets covered better. Bergstra and Bengio showed this in 2012.
 
 ```{python}
 #| label: forest-random
@@ -227,7 +262,7 @@ print(random_search.best_params_)
 print('CV RMSE:', round(-random_search.best_score_))
 ```
 
-Ten draws, 50 fits, about a tenth of the work. Its best lands within a few hundred dollars of the 16-cell grid's. The draws are random, so set `random_state` to get the same ones every run.
+Ten draws is 50 fits, about a tenth of the full grid's work, and the best lands within about \$330 of the 16-cell grid's. Set `random_state` to get the same draws every run.
 
 ::: {.notebook-only}
 **Try it:** change `n_iter=10` to `n_iter=30`. Predict whether the best CV RMSE improves by more or less than \$500, then run it.
@@ -235,9 +270,9 @@ Ten draws, 50 fits, about a tenth of the work. Its best lands within a few hundr
 
 ## Putting it together
 
-**A city assessor's office asks: which model should draft next year's home values, and how far off should staff expect a draft to be?** Staff review every draft by hand. Knowing the typical miss tells them how many drafts need a second look.
+**A city assessor's office asks: which model should draft next year's home values, and how far off should staff expect a draft to be?** Staff review every draft by hand, and the typical miss tells them how many need a second look.
 
-Start from the raw file. The model gets more columns this time, including three text columns, so it needs the preprocessing from the last lesson. Count the gaps first:
+Start from the raw file, with more columns this time, three of them text. Count the gaps the preprocessing will fill:
 
 ```{python}
 #| label: pit-load
@@ -254,7 +289,7 @@ gaps = ames[numeric_cols + category_cols].isna().sum()
 gaps[gaps > 0]
 ```
 
-Split off the test set, and build one preprocessing step to share between two candidates, KNN and a forest:
+Split off the test set, and build one preprocessing step for two candidates, KNN and a forest:
 
 ```{python}
 #| label: pit-prep
@@ -268,7 +303,7 @@ preprocess = ColumnTransformer([
 ])
 ```
 
-Tune each one on the training rows only. KNN's grid is small, so it gets a grid search. The forest's is bigger, so it gets ten random draws:
+Tune each on the training rows only: KNN's small grid gets a grid search, and the forest's bigger one gets ten random draws:
 
 ```{python}
 #| label: pit-search
@@ -288,7 +323,7 @@ for name, s in [('KNN', knn_search), ('Forest', forest_search)]:
     print(name, s.best_params_, '| CV RMSE:', round(-s.best_score_))
 ```
 
-The tuned forest wins on CV RMSE. Was tuning worth it? Score an untuned forest on the same folds:
+The tuned forest wins. Was tuning worth it? Score an untuned forest on the same folds:
 
 ```{python}
 #| label: pit-default
@@ -300,7 +335,7 @@ print('Untuned forest CV RMSE:', round(-cross_val_score(default, X_train, y_trai
                                                          scoring='neg_root_mean_squared_error').mean()))
 ```
 
-Now the test set, once, for the winner only. The check: the test RMSE should land near the CV RMSE, a little above it. Far below would hint at a lucky split, and far above at a leak or a problem in the data. The share of homes within 10% of the sale price answers the staff's question directly:
+Now the test set, once, for the winner only. The check: test RMSE should land a little above the CV RMSE. Far below hints at a lucky split; far above, at a leak. The share of homes within 10% of the sale price answers the staff's question directly:
 
 ```{python}
 #| label: pit-test
@@ -309,11 +344,11 @@ print('Test RMSE:', round(root_mean_squared_error(y_test, pred)))
 print('Within 10%:', round((abs(pred - y_test) / y_test <= 0.10).mean(), 2))
 ```
 
-**The answer:** use the tuned forest. Its drafts miss by about \$29,200 (RMSE) on homes it never saw, and about 7 in 10 land within 10% of the sale price, so plan a second look for roughly 3 in 10. Tuning bought about \$1,150 over an untuned forest, a 4% gain. The caveat: the search itself promised \$26,700. Staff should hear the test number, because the search's own number is the best of many tries and always a little rosy.
+**The answer:** use the tuned forest. Its drafts miss by about \$29,500 (RMSE) on homes it never saw, and 68% land within 10% of the sale price, so plan a second look for about a third of them. Tuning bought about \$1,250 over an untuned forest, a 4% gain. The caveat: the search itself promised \$26,800. Quote the test number: the search's own is the best of many tries, so it's a little rosy.
 
 ## AI in practice
 
-Let's ask an AI assistant to tune a KNN classifier, then check what its numbers mean. The heart disease data is public, so it's fine to paste details of it into an AI tool. Don't paste patient or company data into a public tool.
+Let's ask an AI assistant to tune a KNN classifier, then check what its numbers mean. The [heart disease data](../../resources/datasets.qmd#heart-disease) is public, so it's fine to paste details of it into an AI tool. Don't paste patient or company data into a public tool.
 
 Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
@@ -357,7 +392,7 @@ print("CV accuracy:", grid.best_score_)
 print("Test accuracy:", grid.score(X_test, y_test))
 ```
 
-The first three lines are added so the cell runs on its own. The reply put the scaler inside the pipeline, said why, and called the test accuracy "the number to trust, since the test set was never used during tuning." It predicted KNN "may top out around 0.70 to 0.75" with these five columns.
+The first three lines are added so the cell runs on its own. The reply put the scaler inside the pipeline, called the test accuracy "the number to trust, since the test set was never used during tuning," and predicted KNN "may top out around 0.70 to 0.75" with these columns.
 
 The code runs, and the test accuracy is 0.85. Tuning seems to have lifted the model from 0.62 to 0.85.
 
@@ -370,7 +405,7 @@ print('Untuned test accuracy:', round(untuned.score(X_test, y_test), 3))
 print('Test patients:', len(y_test))
 ```
 
-The untuned model scores 0.705 on these patients, well above 0.62. Most of the jump belongs to the test set, not the tuning. With 61 patients, one patient is worth 1.6 points of accuracy, so a few easy patients landing in the test set moves the score a lot. The tuned model's own CV accuracy, 0.707, sits right where the reply predicted.
+The untuned model scores 0.705 on these patients, well above 0.62. Most of the jump belongs to the test set, not the tuning. With 61 patients, each one is worth 1.6 points of accuracy, so a few clear-cut cases landing in the test set move the score a lot. The tuned model's CV accuracy, 0.707, sits where the reply predicted.
 
 ::: {.callout-note title="Try it: count the patients"}
 Download [`heart.csv`](../../data/heart.csv) and open it in Excel or Google Sheets. Count the rows: 303 patients. A 20% test set is about 61 of them.
@@ -391,7 +426,7 @@ scores = cross_val_score(grid, X, y, cv=outer)   # grid = your GridSearchCV
 print(f"{scores.mean():.3f} ± {scores.std():.3f}")
 ```
 
-To compare like with like, score the untuned KNN on the same five folds the search used:
+This runs the whole search 15 times, each time scoring the winner on 20% of patients it never saw: 0.712, give or take 0.034. The reply's last point answers the student's real question: "the 0.62 and 0.85 came from different setups and splits. The fair comparison is the untuned model against the tuned one using the same cross-validation." So score the untuned KNN on the same five folds the search used:
 
 ```{python}
 #| label: ai-fix-compare
@@ -399,7 +434,7 @@ print('Untuned CV accuracy:', round(cross_val_score(KNeighborsClassifier(), X_tr
 print('Tuned CV accuracy:', round(grid.best_score_, 3))
 ```
 
-This runs the grid search 15 times, each on a different 80% of the patients, and scores each winner on the 20% it never saw. It lands at 0.712, give or take 0.034. Its last point answers the student's real question: "the 0.62 and 0.85 came from different setups and splits. The fair comparison is the untuned model against the tuned one using the same cross-validation." On the same folds, that's 0.636 against 0.707. Tuning was worth about 7 points, not 23. Wrapping a search inside cross-validation like this is called **nested cross-validation**; it isn't needed for this path, but it's the honest way to score a search on small data.
+0.636 against 0.707: tuning was worth about 7 points, not 23. Wrapping a search inside cross-validation, as the reply's code did, is called **nested cross-validation**. This path doesn't need it, but it's the honest way to score a search on small data.
 
 ::: {.callout-note title="What's an f-string?"}
 `f"{scores.mean():.3f}"` puts a value inside text, and `:.3f` rounds it to three decimals. [Working with Text](../wrangling/working-with-text.qmd) covers f-strings.
@@ -471,9 +506,9 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Practice
 
-Work these in the companion notebook. Each one says what to load, so you can start from an empty cell. For the first three, load `data/ames_raw.csv`, keep `features = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']`, and split `ames[features]` and `ames['SalePrice']` with `test_size=0.2, random_state=42`.
+Work these in the companion notebook. For all four, load `data/ames_raw.csv`, keep `features = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']`, and split `ames[features]` and `ames['SalePrice']` with `test_size=0.2, random_state=42`.
 
-1. **Find where KNN overfits.** For `k` in `[1, 2, 5, 10, 20, 50, 100]`, build `Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])`. Print its mean training and CV RMSE from `cross_validate(..., cv=5, scoring='neg_root_mean_squared_error', return_train_score=True)`, and the gap between them. Which *k* has the lowest CV RMSE, and how does the gap change as *k* grows?
+1. **Find where KNN overfits.** For `k` in `[1, 2, 5, 10, 20, 50, 100]`, build `Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])`. Print its mean training and CV RMSE from `cross_validate(..., cv=5, scoring='neg_root_mean_squared_error', return_train_score=True)`, and the gap. Which *k* has the lowest CV RMSE, and how does the gap change as *k* grows?
 2. **Search the distance too.** Grid search the same pipeline over `knn__n_neighbors` `[5, 10, 15, 20, 30]` and `knn__p` `[1, 2]`, with `cv=5` and RMSE scoring. Print `best_params_` and the CV RMSE, then the test RMSE, once.
 3. **Tune a forest's features.** Grid search `RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)` over `max_features` `[0.25, 0.5, 1.0]` and `min_samples_split` `[2, 10, 40]`. Print the best settings and show the CV RMSE as a table with one row per `max_features`. Which setting changes the score more?
 4. **Random search's luck.** Run `RandomizedSearchCV` on the forest from exercise 3 over the lesson's `space` (`max_depth`, `min_samples_leaf` and `max_features`), with `n_iter=5`, for `random_state` 0, 1 and 2. Print each run's best settings and CV RMSE. How much do they differ?
@@ -534,7 +569,7 @@ results = pd.DataFrame(search.cv_results_)
                values='mean_test_score').round()
 ```
 
-FILL_EX3
+`max_features=0.25` with `min_samples_split=2` wins, at about \$30,300. Both settings matter about equally here: every feature at each split (`1.0`) costs about \$1,200 to \$1,600, and splits of 40 cost about \$1,000 to \$2,600.
 :::
 
 ::: {.answer}
@@ -551,7 +586,7 @@ for seed in [0, 1, 2]:
     print(seed, rs.best_params_, '| CV RMSE:', round(-rs.best_score_))
 ```
 
-FILL_EX4
+The three runs land at about \$30,700, \$30,500 and \$30,100: \$600 apart, from five draws each. Seed 2 happened to draw the 16-cell grid's winner. Fewer draws means more luck.
 :::
 :::
 
@@ -562,7 +597,7 @@ Ask your AI assistant for code that takes `X_train` and `y_train` from the pract
 
 - [ ] There are 15 rows, depths 1 to 15.
 - [ ] Every RMSE is positive. A column of negative numbers means the code forgot that scikit-learn negates error scores.
-- [ ] Depth 3 gives a CV RMSE of about FILL_D3 and depth 10 about FILL_D10, matching the lesson's grid with leaves of one home.
+- [ ] Depth 3 gives a CV RMSE of about \$37,032 and depth 10 about \$30,128, matching the lesson's grid with leaves of one home.
 - [ ] Training RMSE is below CV RMSE at every depth, and the gap widens as depth grows.
 - [ ] `X_test` and `y_test` appear nowhere in the code.
 
@@ -592,17 +627,16 @@ plt.show()
 
 ## What to avoid
 
-- *"The setting with the lowest training error is the best one."* Training error always rewards memorizing. *k* = 1 had a training RMSE of about \$1,100 and the worst CV RMSE in the lesson.
-- *"`best_score_` is what the model will score on new data."* It's the best of many tries, so it's a little lucky. The Ames search said \$26,700, and the test homes said \$29,200.
-- *"Scale once before the search, to save time."* A scaler fitted before the search has seen the validation rows of every fold. Put it in the pipeline, and the search refits it fold by fold.
+- *"The setting with the lowest training error is the best one."* Training error rewards memorizing: *k* = 1 had the lowest training RMSE and the worst CV RMSE.
+- *"`best_score_` is what the model will score on new data."* It's the best of many tries, so it's a little lucky. The Ames search said \$26,800, and the test homes said \$29,500.
+- *"Scale once before the search, to save time."* That scaler has seen every fold's validation rows. In the pipeline, the search refits it fold by fold.
 - *"Tuning took my model from 0.62 to 0.85."* Only if both numbers came from the same rows. On the heart data, the untuned model scored 0.705 on that same test set.
-- *"More trees is a setting to tune."* More trees don't overfit; they only cost time. Set `n_estimators` high enough and spend the search on depth, leaf size and features.
+- *"`n_estimators` is a setting to tune."* More trees don't overfit; they only cost time. Set it high enough and spend the search on the other settings.
 
 ## Going deeper
 
 - **Smarter Search with Optuna**: Bayesian search, which uses the scores so far to choose the next combination to try, with the Optuna library.
 - **[Cross-validation](cross-validation.qmd)**: the k-fold scores every search in this lesson is built on.
-- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: the pipelines this lesson searches, and why their steps must be fitted fold by fold.
 - **[Random Forests](random-forests.qmd)**: where `n_estimators` and `max_features` come from, and why more trees can't overfit.
 - **[Modeling workflow cheat sheet](../../resources/cheatsheets/modeling-workflow.qmd)**: cross-validation, pipelines and tuning on one page.
 

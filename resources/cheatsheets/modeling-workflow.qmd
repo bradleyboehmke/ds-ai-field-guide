@@ -1,186 +1,108 @@
 ---
-title: "Model Optimization and Validation Cheat Sheet"
-subtitle: "Key concepts, definitions, and code from the Model optimization and validation stage"
+title: "Modeling Workflow Cheat Sheet"
+subtitle: "Key ideas and code from the A mature modeling workflow stage"
+aliases:
+  - model-tuning.html
 ---
 
-A quick-reference summary of the essential ideas from the [Model optimization and validation](../../paths/ml/index.qmd#stage-5) stage. Click any section heading to jump to the full coverage in its lesson.
+A quick-reference summary of the essential ideas from the [modeling workflow](../../paths/ml/index.qmd#stage-5) stage: score models honestly with cross-validation, prepare features in pipelines, and tune the whole pipeline. Click any section heading to jump to the full coverage in its lesson.
+
+**The workflow:** split once → cross-validate on the training set → pick → refit on all of the training set → score the test set once.
 
 ---
 
-## [Cross-Validation](../../paths/ml/cross-validation.qmd) {.unnumbered}
+## [Cross-validation](../../paths/ml/cross-validation.qmd) {.unnumbered}
 
-> Every time you check the test set and adjust something, a little information leaks and the test set becomes less honest. **Cross-validation** solves this by rotating through subsets of the *training* data, leaving the test set untouched until the very end.
-
-**k-fold:** split the training data into *k* folds; train on *k*−1 and validate on the held-out fold; repeat *k* times and average.
+- **The test set answers once.** Picking the best of 40 trees by test score gave 77.6% on the test set and 69.7% on new patients.
+- **k-fold:** each fold is the validation set once. The CV score is the mean of the k fold scores, and their standard deviation is the spread.
+- **Compare models on the same folds,** fold by fold. A gap smaller than the fold spread is a tie.
+- **A small test set is noisy** (61 patients: 78.7% on one split, 70.5% on another), so report the CV mean alongside it.
 
 ```python
 from sklearn.model_selection import cross_val_score, cross_validate, KFold
 
-scores = cross_val_score(model, X_train, y_train, cv=5, scoring='r2')
+# The minus flips neg_ scores back to errors
+scores = -cross_val_score(model, X_train, y_train, cv=5,
+                          scoring='neg_root_mean_squared_error')
 scores.mean(), scores.std()
 
-# Multiple metrics at once
-results = cross_validate(
-    model, X_train, y_train, cv=5,
-    scoring=['r2', 'neg_root_mean_squared_error'],
-    return_train_score=True,
-)
+# Shuffle rows that are stored in order
+folds = KFold(5, shuffle=True, random_state=42)
+
+# Training and validation scores together; test_score means the validation folds, not X_test
+results = cross_validate(model, X_train, y_train, cv=folds,
+                         scoring='neg_root_mean_squared_error',
+                         return_train_score=True)
 ```
 
-| Argument | Notes |
-|----------|-------|
-| `cv=5` or `cv=10` | 5 is the common default; 10 for smaller datasets |
-| `scoring` | `'r2'`, `'neg_root_mean_squared_error'`, `'accuracy'`, `'roc_auc'`, `'f1'` |
-| `StratifiedKFold` | Use for classification — preserves class balance per fold |
-
-::: {.callout-tip}
-Report the **standard deviation** alongside the mean. A model averaging 0.82 ± 0.02 is far more trustworthy than one averaging 0.84 ± 0.15.
-:::
-
-Metrics prefixed `neg_` are negated so that higher is always better. Flip the sign to report them.
+`cv=5` means `KFold(5)` for regressors and `StratifiedKFold(5)` for classifiers, with no shuffling.
 
 ---
 
-## [Bias, Variance, and Hyperparameters](../../paths/ml/hyperparameter-tuning.qmd) {.unnumbered}
+## [Preprocessing with Pipelines](../../paths/ml/preprocessing-pipelines.qmd) {.unnumbered}
 
-> **Parameters** are learned from data. **Hyperparameters** are set by you before training and control model complexity.
+- **Fit on training rows, transform any rows.** Every step that learns something (a median, the list of categories, a mean) goes inside the pipeline.
+- **Fill gaps by what they mean:** `SimpleImputer(strategy='median')` for values nobody recorded; `SimpleImputer(strategy='constant', fill_value='None')` when a gap means "doesn't have one".
+- **Encode categories:** `OneHotEncoder(handle_unknown='ignore', sparse_output=False)`, or `OrdinalEncoder(categories=[['Po', 'Fa', 'TA', 'Gd', 'Ex']])` for ordered codes. `'ignore'` turns an unseen value into silent zeros.
+- **Scale** with `StandardScaler()` for distance-based models (KNN, clustering). Trees and plain linear regression don't change.
+- **Missing values in new rows must be `np.nan`,** not `None`.
 
-| | Underfitting (high bias) | Overfitting (high variance) |
-|--|--------------------------|-----------------------------|
-| Training score | Low | High |
-| Validation score | Low | Much lower than training |
-| Fix | More complexity, better features | Less complexity, more data, regularization |
+```python
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+preprocess = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()),
+     numeric_cols),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore')),
+     category_cols),
+])
+model = Pipeline([('preprocess', preprocess), ('model', KNeighborsRegressor())])
+
+# Never preprocess X_train first: the pipeline refits its steps in every fold
+cross_val_score(model, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+```
 
 ---
 
-## Grid and Random Search {.unnumbered}
+## [Hyperparameter Tuning](../../paths/ml/hyperparameter-tuning.qmd) {.unnumbered}
+
+- **Diagnose first** with `cross_validate(..., return_train_score=True)`: a big gap between training and CV error means overfitting; both high means underfitting.
+- **Tune the whole pipeline.** Grid names are the step name, `__`, then the setting: `'knn__n_neighbors'`.
+- **Forest settings worth searching:** `max_depth`, `min_samples_leaf` or `min_samples_split`, and `max_features`. Set `n_estimators` high enough; don't tune it.
+- **`best_score_` is optimistic,** because it picked the best of many. Score the test set once to report.
 
 ```python
 from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
-from scipy.stats import randint
 
-param_grid = {
-    'max_depth': [3, 5, 10, None],
-    'min_samples_leaf': [1, 5, 10],
-}
+pipe = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor())])
+grid = {'knn__n_neighbors': [5, 10, 20], 'knn__weights': ['uniform', 'distance']}
 
-grid = GridSearchCV(
-    estimator=model,
-    param_grid=param_grid,
-    cv=5,
-    scoring='roc_auc',
-    n_jobs=-1,
-)
-grid.fit(X_train, y_train)
+search = GridSearchCV(pipe, grid, cv=5, scoring='neg_root_mean_squared_error')
+search.fit(X_train, y_train)
 
-grid.best_params_       # winning combination
-grid.best_score_        # its cross-validated score
-grid.best_estimator_    # refit on all training data, ready to predict
-```
+search.best_params_                 # the winning settings
+-search.best_score_                 # their CV error
+pd.DataFrame(search.cv_results_)    # every combination
+search.predict(X_test)              # refit on all training rows, ready to score once
 
-```python
-# When the grid is large, sample it instead of enumerating it
-search = RandomizedSearchCV(
-    model,
-    param_distributions={'max_depth': randint(3, 20)},
-    n_iter=50, cv=5, random_state=123,
-)
-```
-
-| Approach | Cost | Use when |
-|----------|------|----------|
-| **Grid search** | Every combination | Few hyperparameters, small ranges |
-| **Random search** | `n_iter` samples | Many hyperparameters or wide ranges |
-| **Bayesian** | Adaptive | Expensive models where each fit is slow |
-
-**The full workflow:** split → tune with cross-validation on training data → compare models → refit the winner on all training data → evaluate **once** on the test set.
-
----
-
-## [Feature Engineering](../../paths/ml/feature-engineering.qmd) {.unnumbered}
-
-**Encoding categoricals:**
-
-```python
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
-
-pd.get_dummies(df, columns=['category'], drop_first=True)   # quick, in pandas
-OneHotEncoder(handle_unknown='ignore', sparse_output=False)  # inside a pipeline
-OrdinalEncoder(categories=[['Fa', 'TA', 'Gd', 'Ex']])        # only for truly ordered categories
-```
-
-| Encoding | Use for |
-|----------|---------|
-| **One-hot / dummy** | Nominal categories with no order (color, region) |
-| **Ordinal** | Categories with a meaningful order (small < medium < large) |
-| **Label** | The *target* in classification — not for features |
-
-**Scaling numerics:**
-
-```python
-from sklearn.preprocessing import StandardScaler, MinMaxScaler
-
-StandardScaler()   # mean 0, std 1 — the usual default
-MinMaxScaler()     # squash to [0, 1] — when bounded range matters
-```
-
-Scaling matters for distance- and gradient-based methods (KNN, K-Means, PCA, logistic regression). Trees and forests are unaffected.
-
-**Creating features:**
-
-```python
-from sklearn.preprocessing import PolynomialFeatures
-
-PolynomialFeatures(degree=2, include_bias=False)   # squares and interactions
-df['price_per_sqft'] = df['price'] / df['sqft']     # domain knowledge beats brute force
-```
-
-**Missing data:**
-
-```python
-from sklearn.impute import SimpleImputer
-
-SimpleImputer(strategy='median')                      # numeric
-SimpleImputer(strategy='most_frequent')               # categorical
-df['col_was_missing'] = df['col'].isna().astype(int)  # missingness can itself predict
+# For big grids, sample combinations instead of trying them all
+RandomizedSearchCV(model, space, n_iter=10, cv=5, random_state=42)
 ```
 
 ---
 
-## Pipelines {.unnumbered}
-
-> A **pipeline** chains preprocessing and modeling into one object. This is the reliable way to prevent leakage: every step is fit on training folds only.
-
-```python
-from sklearn.pipeline import Pipeline
-from sklearn.compose import ColumnTransformer
-
-preprocess = ColumnTransformer([
-    ('num', Pipeline([('impute', SimpleImputer(strategy='median')),
-                      ('scale', StandardScaler())]), numeric_cols),
-    ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_cols),
-])
-
-pipe = Pipeline([
-    ('prep', preprocess),
-    ('model', RandomForestClassifier(random_state=123)),
-])
-
-pipe.fit(X_train, y_train)
-cross_val_score(pipe, X_train, y_train, cv=5)   # preprocessing refit per fold
-```
-
-Tune inside a pipeline with double-underscore names: `'model__max_depth': [3, 5, 10]`.
-
----
-
-## Common Pitfalls {.unnumbered}
+## Common pitfalls {.unnumbered}
 
 | Mistake | Fix |
 |---------|-----|
-| Scaling or imputing before splitting | Put every transformer inside a `Pipeline` |
-| Tuning against the test set | Tune with cross-validation; touch the test set once |
-| Reporting `best_score_` as final performance | It is a validation score; report the test score |
-| Forgetting `neg_` metrics are negative | Flip the sign before reporting |
-| One-hot encoding a high-cardinality column | Consider grouping rare levels first |
-| `handle_unknown` left at default | Unseen categories at predict time raise an error |
+| Picking a model by its test score | Pick by CV score; score the test set once |
+| Scaling or imputing before cross-validation | Put every step that learns inside a `Pipeline` |
+| Reporting `best_score_` as expected performance | It's the best of many; report the test score |
+| Forgetting `neg_` scores are negative | Flip the sign before reporting |
+| KNN without scaling | Put `StandardScaler()` in the pipeline before the model |
+| `None` for a missing value in a new row | Use `np.nan` |
