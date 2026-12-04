@@ -21,11 +21,11 @@
   const TABLES = {
     purchases: { columns: ["household_id", "sales_value"], dtypes: ["int64", "float64"],
                  rows: [[1, 5.99], [1, 1.0], [2, 3.49], [4, 2.5]] },
-    households: { columns: ["household_id", "age"], dtypes: ["int64", "object"],
+    households: { columns: ["household_id", "age"], dtypes: ["int64", "str"],
                   rows: [[1, "65+"], [2, "45-54"], [3, "25-34"]] },
-    households_b: { columns: ["hshd_id", "age"], dtypes: ["int64", "object"],
+    households_b: { columns: ["hshd_id", "age"], dtypes: ["int64", "str"],
                     rows: [[1, "65+"], [2, "45-54"], [3, "25-34"]] },
-    households_dup: { columns: ["household_id", "age"], dtypes: ["int64", "object"],
+    households_dup: { columns: ["household_id", "age"], dtypes: ["int64", "str"],
                       rows: [[1, "65+"], [2, "45-54"], [2, "45-54"], [3, "25-34"]] },
   };
   const HOWS = ["inner", "left", "right", "outer"];
@@ -77,8 +77,14 @@
     base.rightMatched = rk.map(function (k) { return lk.includes(k); });
     base.rightDup = rk.map(function (k) { return rk.filter(function (x) { return x === k; }).length > 1; });
     if (opts.validate && base.rightDup.includes(true)) {
+      // pandas lists the repeated keys (each one after its first, up to five) under
+      // the key's name, as a one-column table with no index, then " ...".
+      const repeats = rk.filter(function (k, i) { return rk.indexOf(k) < i; }).slice(0, 5).map(String);
+      const w = Math.max.apply(null, [keys.right.length].concat(repeats.map(function (s) { return s.length; })));
+      const table = [" " + keys.right.padStart(w)].concat(repeats.map(function (s) { return " " + s.padStart(w); }));
       return Object.assign(base, { kind: "error",
-        error: "MergeError: Merge keys are not unique in right dataset; not a many-to-one merge" });
+        error: "MergeError: Merge keys are not unique in right dataset; not a many-to-one merge\n\n" +
+               "Duplicates in right:\n " + table.join("\n") + " ..." });
     }
 
     // Pairs of (left row, right row), null where a row had no match.
@@ -183,7 +189,7 @@
     const t = el("table", "je-table");
     const head = t.appendChild(el("thead")).appendChild(el("tr"));
     head.appendChild(el("th"));
-    columns.forEach(function (c, j) { head.appendChild(el("th", dtypes[j] === "object" || dtypes[j] === "category" ? "" : "je-num", c)); });
+    columns.forEach(function (c, j) { head.appendChild(el("th", dtypes[j] === "str" || dtypes[j] === "object" || dtypes[j] === "category" ? "" : "je-num", c)); });
     if (tag) head.appendChild(el("th"));
     const body = t.appendChild(el("tbody"));
     rows.forEach(function (row, i) {

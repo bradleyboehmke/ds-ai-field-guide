@@ -74,7 +74,7 @@ ames = pd.read_csv('data/ames_raw.csv', dtype={'PID': str})
 ames['PID'].iloc[0]  # '0526301100'
 ```
 
-Common dtypes: `int64`, `float64` (decimals, or numbers with missing values), `object` (text, usually) and `bool`.
+Common dtypes: `int64`, `float64` (decimals, or numbers with missing values), `str` (text) and `bool`.
 
 **Read IDs as text.** Read IDs and ZIP codes with `dtype=str` to keep leading zeros.
 
@@ -234,12 +234,12 @@ One row and one column give a single value. Lists or slices on both sides give a
 
 ```python
 wrong_seats = planes['tailnum'] == 'N10156'
-planes[wrong_seats]['seats'] = 60          # wrong: SettingWithCopyWarning, still 55
+planes[wrong_seats]['seats'] = 60          # wrong: ChainedAssignmentError, still 55
 planes.loc[wrong_seats, 'seats'] = 60      # right: one .loc call changes planes
 planes.loc[wrong_seats, 'seats'].iloc[0]  # 60
 ```
 
-pandas 3.0 warns with `ChainedAssignmentError` instead. The fix is the same.
+pandas 2.x warned with `SettingWithCopyWarning` instead. The fix is the same.
 
 ---
 

@@ -25,7 +25,7 @@
     "7,527127150,41.0,2001,Normal,213500\n12,527165230,,1992,Normal,185000\n" +
     "16,527216070,47.0,2003,Normal,538000\n18,527258010,88.0,2010,Partial,394432\n" +
     "23,527368020,,2000,Normal,216000\n25,527402250,,1971,Normal,149900\n";
-  const DTYPES = ["int64", "int64", "float64", "int64", "object", "int64"];
+  const DTYPES = ["int64", "int64", "float64", "int64", "str", "int64"];
   const DROP_IDS = { op: "drop", columns: ["Order", "PID"] };
   const FLAG = { op: "assign_above", name: "above_median", column: "SalePrice", stat: "median" };
   const NEWER = { op: "loc", column: "Year Built", cmp: ">=", value: 2000 };
@@ -56,7 +56,7 @@
       types[c] = dtypes[j];
       data[c] = rows.map(function (row) {
         const s = row[j];
-        if (types[c] === "object") return s;
+        if (types[c] === "str") return s;
         return s === "" ? NaN : Number(s);
       });
     });

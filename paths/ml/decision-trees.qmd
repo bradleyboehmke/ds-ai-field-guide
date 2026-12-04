@@ -639,8 +639,8 @@ heart_data = pd.read_csv('data/heart.csv')
 # next module on feature engineering and preprocessing.
 heart_data_encoded = heart_data.copy()
 
-# Identify categorical columns (object dtype)
-categorical_cols = heart_data_encoded.select_dtypes(include=['object']).columns
+# Identify categorical columns (the ones that aren't numbers)
+categorical_cols = heart_data_encoded.select_dtypes(exclude='number').columns
 
 # Encode each categorical column
 label_encoders = {}

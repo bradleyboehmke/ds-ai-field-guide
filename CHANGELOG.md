@@ -2,6 +2,17 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: Wrangling and ml paths upgraded to pandas 3 (#25)
+
+Both environments move off BANA 4080's pins (MIGRATION_PLAN.md decision 1) as one tested change.
+
+- **Versions:** pandas 2.3.0 → 3.1.2 and scikit-learn 1.7.1 → 1.9.1 in both paths; numpy 2.0.2 → 2.1.3 in both (TensorFlow 2.19 in the ml `deep-learning` group needs numpy < 2.2, and wrangling matches); in ml, scipy 1.13.1 → 1.16.3 (pygam, pulled in by ISLP, needs scipy < 1.17) and statsmodels 0.14.5 → 0.15.0. lifelines, another ISLP dependency, resolves to 0.30.0, the last release without a `pandas<3` cap; no lesson imports it.
+- **Text is `str`, not `object`.** pandas 3 reads text columns with the new string dtype. Every lesson, cheat sheet, deck, figure and widget that called text `object` now says `str`: Importing Data's dtype cards, DataFrames, Working with Dates and Times, Reading and Writing Messier Files, Many Variables, Working with an AI Assistant, three SVGs, and the dataframe, groupby, chain, import, join, missing-values and subsetting explorers. A row Series that mixes text and numbers is still `object`. Importing Data notes that Colab still runs pandas 2.2.3, which calls text `object`.
+- **Chained assignment:** Subsetting Data, its figure, its cheat sheet and the subsetting explorer now show pandas 3's `ChainedAssignmentError`, which fires on every chained assignment, and mention `SettingWithCopyWarning` as what Colab's pandas 2 shows.
+- **Code fixes:** Clustering's demographics cleanup tested `dtype == 'object'`, which is false for `str` columns, and failed on `'3+'`; it now uses `pd.api.types.is_string_dtype()`. Decision Trees and the Feature Engineering exercise pick text columns with `select_dtypes(exclude='number')`. All three work on pandas 2 and 3, so the notebooks still run in Colab.
+- **Widgets:** fixtures regenerated with pandas 3. The join explorer reproduces pandas 3's longer `MergeError`, which lists the repeated keys. The subsetting explorer gives a row Series the selected columns' common dtype (`float64` or `int64` when no text column is picked). The missing-values explorer makes a `str` column `object` when `fillna(0)` puts numbers in it.
+- **Rendered:** both paths re-rendered with `_freeze/` committed.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.

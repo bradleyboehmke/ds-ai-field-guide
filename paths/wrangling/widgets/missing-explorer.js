@@ -15,7 +15,7 @@
 // tests/widgets/missing-explorer.test.js.
 (function () {
   const COLUMNS = ["neighborhood", "lot_frontage", "garage_type", "pool_qc", "saleprice"];
-  const DTYPES = { neighborhood: "object", lot_frontage: "float64", garage_type: "object", pool_qc: "object", saleprice: "int64" };
+  const DTYPES = { neighborhood: "str", lot_frontage: "float64", garage_type: "str", pool_qc: "str", saleprice: "int64" };
   const INDEX = [0, 1, 11, 27, 213, 1940];
   const DATA = [   // null is a missing value (NaN)
     ["NAmes", 141, "Attchd", null, 215000],
@@ -63,7 +63,14 @@
     return r;
   }
   function fillna(fills) {   // fills: column -> value
-    const r = frameOf(INDEX, function (row, c) { const v = cell(row, c); return v === null && c in fills ? fills[c] : v; });
+    // A str column only holds text: filling its gaps with a number turns it into object.
+    const dtypes = {};
+    COLUMNS.forEach(function (c) {
+      const mixed = DTYPES[c] === "str" && c in fills && typeof fills[c] !== "string" &&
+        INDEX.some(function (row) { return cell(row, c) === null; });
+      dtypes[c] = mixed ? "object" : DTYPES[c];
+    });
+    const r = frameOf(INDEX, function (row, c) { const v = cell(row, c); return v === null && c in fills ? fills[c] : v; }, dtypes);
     r.marks = missingIn(Object.keys(fills));
     return r;
   }
@@ -151,7 +158,7 @@
     const t = el("table", "me-table");
     const head = t.appendChild(el("thead")).appendChild(el("tr"));
     head.appendChild(el("th"));
-    f.columns.forEach(function (c) { head.appendChild(el("th", f.dtypes[f.columns.indexOf(c)] === "object" ? "" : "me-num", c)); });
+    f.columns.forEach(function (c) { head.appendChild(el("th", ["str", "object"].includes(f.dtypes[f.columns.indexOf(c)]) ? "" : "me-num", c)); });
     const body = t.appendChild(el("tbody"));
     f.index.forEach(function (r, i) {
       const tr = body.appendChild(el("tr", dropped && dropped.includes(r) ? "me-drop" : ""));
@@ -160,7 +167,7 @@
         const v = f.values[i][j];
         const dtype = f.dtypes[j];
         const colValues = f.values.map(function (row) { return row[j]; });
-        const cls = [typeof v === "string" || dtype === "object" ? "" : "me-num",
+        const cls = [typeof v === "string" || dtype === "str" || dtype === "object" ? "" : "me-num",
                      v === null ? "me-nan" : "", v === true ? "me-true" : "", v === false ? "me-false" : "",
                      marked.includes(r + " " + c) ? "me-mark" : ""].join(" ").trim();
         tr.appendChild(el("td", cls, cellText(v, dtype, colValues)));

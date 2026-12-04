@@ -42,11 +42,11 @@ This lesson's code reads files from a `data` folder, such as `'data/monthly_data
 `Transaction_Timestamp` looks like a date and a time. pandas doesn't think so:
 
 ```{python}
-#| label: dtype-object
-january['Transaction_Timestamp'].dtype
+#| label: dtype-str
+print(january['Transaction_Timestamp'].dtype)
 ```
 
-`dtype('O')` is `object`, which for a column like this means text. [Importing Data](importing-data.qmd#checking-what-pandas-guessed) warned that `read_csv()` guesses each column's type, and it doesn't guess dates. As text, the timestamps can't do date things. Ask for the time from the first transaction to the last:
+`str` means text. [Importing Data](importing-data.qmd#checking-what-pandas-guessed) warned that `read_csv()` guesses each column's type, and it doesn't guess dates. As text, the timestamps can't do date things. Ask for the time from the first transaction to the last:
 
 ```{python}
 #| label: text-subtract
@@ -73,9 +73,9 @@ us_style.sort_values()
 
 January 10 comes before January 9 because the character `1` comes before `9`, and December 2008 lands last. Nothing here raises an error, and the order is still wrong.
 
-![](images/dates-and-times-text-vs-date.svg){fig-alt="The same timestamp twice. On the left, as text with dtype object: the characters 2009-01-08T00:16:41Z. Subtracting two of these gives a TypeError, .dt gives an AttributeError, and sorting goes character by character. An arrow labeled pd.to_datetime() leads to the right, a datetime with dtype datetime64[ns, UTC]: 2009-01-08 00:16:41+00:00. Here .dt.hour gives 0, subtracting gives a Timedelta, and sorting goes by time. Text that looks like a date is still text until you convert it."}
+![](images/dates-and-times-text-vs-date.svg){fig-alt="The same timestamp twice. On the left, as text with dtype str: the characters 2009-01-08T00:16:41Z. Subtracting two of these gives a TypeError, .dt gives an AttributeError, and sorting goes character by character. An arrow labeled pd.to_datetime() leads to the right, a datetime with dtype datetime64[ns, UTC]: 2009-01-08 00:16:41+00:00. Here .dt.hour gives 0, subtracting gives a Timedelta, and sorting goes by time. Text that looks like a date is still text until you convert it."}
 
-Check the dtype of any column you plan to treat as a date. If it says `object`, convert it first.
+Check the dtype of any column you plan to treat as a date. If it says `str`, convert it first.
 
 ::: {.callout-note title="A datetime is a lot like a date in Excel"}
 Excel stores a date as a number, the days since the start of 1900, and only shows it as a date. That's why you can subtract two dates in a spreadsheet. A pandas datetime works the same way underneath. The difference is who decides: Excel turns anything date-shaped into a date when it opens a CSV, sometimes when you didn't want it to, while `read_csv()` leaves it as text until you ask.
@@ -451,7 +451,7 @@ An AI answer that's right for this file can be wrong for next month's. When a re
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. You read a CSV and a timestamp column's dtype is `object`. What does that mean?
+1. You read a CSV and a timestamp column's dtype is `str`. What does that mean?
 
    - [x] pandas is treating it as text
    - [ ] pandas has read it as dates
@@ -524,7 +524,7 @@ import pandas as pd
 
 plain = pd.read_csv('data/monthly_data/Month-02.csv')
 february = pd.read_csv('data/monthly_data/Month-02.csv', parse_dates=['Transaction_Timestamp'])
-print(plain['Transaction_Timestamp'].dtype)      # object
+print(plain['Transaction_Timestamp'].dtype)      # str
 print(february['Transaction_Timestamp'].dtype)   # datetime64[ns, UTC]
 ```
 :::
@@ -604,7 +604,7 @@ print(daily.idxmax(), round(daily.max(), 3))   # 2009-02-28 0.154
 
 ## What to avoid
 
-- *"If it looks like a date, pandas knows it's a date."* `read_csv()` read January's timestamps as `object`, and subtracting them raised a `TypeError`. Check the dtype, and convert with `parse_dates=` or `pd.to_datetime()`.
+- *"If it looks like a date, pandas knows it's a date."* `read_csv()` read January's timestamps as `str`, and subtracting them raised a `TypeError`. Check the dtype, and convert with `parse_dates=` or `pd.to_datetime()`.
 - *"`.between()` with two dates covers both whole days."* A date with no time means midnight, so the end date's day is left out: 2,139 January 7 transactions, with no error. End with `<` the next day.
 - *"`errors='coerce'` fixes bad dates."* It hides them as `NaT`. Count the `NaT` values before you move on.
 - *"The hour in a timestamp is local time."* The `Z` on these timestamps means UTC. The overnight declines happen between 1 and 7 a.m. UTC, which is evening and night in the US. Say which clock you used.

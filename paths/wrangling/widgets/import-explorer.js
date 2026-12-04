@@ -123,7 +123,7 @@
     const isNA = raw.map(function (v) { return NA.includes(v); });
     const kept = raw.filter(function (v, i) { return !isNA[i]; });
     const shown = function (f) { return raw.map(function (v, i) { return isNA[i] ? "NaN" : f(v); }); };
-    if (asText) return { dtype: "object", texts: shown(String) };
+    if (asText) return { dtype: "str", texts: shown(String) };
     if (kept.some(function (v) { return /^[+-]?[\d.]*[eE]/.test(v) || /^[+-]?(inf|infinity)$/i.test(v); })) unsupported();
     if (!kept.length) return { dtype: "float64", texts: floatTexts(raw.map(function () { return null; })) };
     if (kept.every(function (v) { return INT.test(v); })) {
@@ -137,7 +137,7 @@
       const texts = shown(function (v) { return TRUE.includes(v) ? "True" : "False"; });
       return { dtype: kept.length === raw.length ? "bool" : "object", texts: texts };
     }
-    return { dtype: "object", texts: shown(String) };
+    return { dtype: "str", texts: shown(String) };
   }
 
   // readCSV(text, strColumns) -> { kind: "frame", header, dtypesRepr, shape,
@@ -354,7 +354,7 @@
         const tr = t.appendChild(el("tr"));
         tr.appendChild(el("th", "ie-idx", String(i)));
         r.header.forEach(function (h, j) {
-          const td = tr.appendChild(el("td", r.dtypes[j] === "object" || r.dtypes[j] === "bool" ? null : "ie-num", r.columns[h][i]));
+          const td = tr.appendChild(el("td", r.dtypes[j] === "str" || r.dtypes[j] === "object" || r.dtypes[j] === "bool" ? null : "ie-num", r.columns[h][i]));
           if (r.differs[h][i]) {
             td.classList.add("ie-changed");
             td.title = "The file says " + (r.raw[h][i] === "" ? "nothing (a blank)" : r.raw[h][i]);

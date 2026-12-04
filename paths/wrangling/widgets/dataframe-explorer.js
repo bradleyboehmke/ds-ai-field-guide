@@ -2,7 +2,7 @@
 //
 // Markup (one script serves every embed on the page):
 //   <div class="dataframe-explorer" data-mode="columns" data-name="homes"
-//        data-dtypes="object,object,int64,int64,int64"
+//        data-dtypes="str,str,int64,int64,int64"
 //        data-csv="pid,neighborhood,...&#10;0526301100,NAmes,..."></div>
 //
 // data-mode picks what the reader does with the small DataFrame it shows:
@@ -28,7 +28,7 @@
     const data = {}, types = {};
     columns.forEach(function (c, j) {
       data[c] = rows.map(function (r) { return r[j]; });
-      types[c] = dtypes ? dtypes[j] : "object";
+      types[c] = dtypes ? dtypes[j] : "str";
     });
     return { index: rows.map(function (_, i) { return i; }), indexName: null,
              columns: columns, dtypes: types, data: data };
@@ -53,7 +53,7 @@
     const kept = copyColumns(df, df.columns);
     kept.data[df.indexName] = df.index.slice();
     // The labels came from a column; in this lesson that's always a text column.
-    kept.dtypes[df.indexName] = "object";
+    kept.dtypes[df.indexName] = "str";
     return { index: df.index.map(function (_, i) { return i; }), indexName: null,
              columns: columns, dtypes: kept.dtypes, data: kept.data };
   }

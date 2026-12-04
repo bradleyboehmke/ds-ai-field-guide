@@ -141,7 +141,7 @@ homes.groupby(['neighborhood', 'bedrooms'])['price'].mean()   # one row per pair
 transactions = pd.read_csv('data/transactions.csv')
 demographics = pd.read_csv('data/demographics.csv')
 
-transactions.columns.intersection(demographics.columns)   # Index(['household_id'], dtype='object')
+transactions.columns.intersection(demographics.columns)   # Index(['household_id'], dtype='str')
 demographics['household_id'].is_unique      # True: one row per household
 ```
 
@@ -244,7 +244,7 @@ q1 = pd.concat([jan, feb, mar], ignore_index=True)
 
 ## [Dates and times](../../paths/wrangling/dates-and-times.qmd) (extension) {.unnumbered}
 
-> `read_csv()` reads timestamps as text (`object`). Convert them, then use `.dt` for parts and subtraction for lengths of time.
+> `read_csv()` reads timestamps as text (`str`). Convert them, then use `.dt` for parts and subtraction for lengths of time.
 
 ```python
 january = pd.read_csv('data/monthly_data/Month-01.csv',

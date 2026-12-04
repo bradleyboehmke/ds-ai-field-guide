@@ -1689,7 +1689,7 @@ customer_data['income_encoded'] = customer_data[col_mapping.get('income', 'incom
 
 # Extract household size
 hh_size_col = col_mapping.get('household_size', 'household_size')
-if customer_data[hh_size_col].dtype == 'object':
+if pd.api.types.is_string_dtype(customer_data[hh_size_col]):
     customer_data['household_size_num'] = customer_data[hh_size_col].str.extract(r'(\d+)').astype(float)
 else:
     customer_data['household_size_num'] = customer_data[hh_size_col]
@@ -1697,9 +1697,9 @@ else:
 # Extract number of kids
 if 'kids' in col_mapping:
     kids_col = col_mapping['kids']
-    if customer_data[kids_col].dtype == 'object':
+    if pd.api.types.is_string_dtype(customer_data[kids_col]):
         customer_data['num_kids'] = customer_data[kids_col].replace('None/Unknown', '0')
-        customer_data['num_kids'] = customer_data['num_kids'].str.extract(r'(\d+)').fillna(0).astype(int)
+        customer_data['num_kids'] = customer_data['num_kids'].str.extract(r'(\d+)').astype(float).fillna(0).astype(int)
     else:
         customer_data['num_kids'] = customer_data[kids_col].fillna(0).astype(int)
 else:

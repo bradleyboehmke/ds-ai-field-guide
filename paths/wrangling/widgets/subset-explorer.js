@@ -20,10 +20,10 @@
 // tests/widgets/subset-explorer.test.js. assign() covers the assignments the
 // lesson's last section teaches: .loc[...] = value, .iloc[...] = value, a whole
 // column, and the chained planes8[condition]['column'] = value, with pandas
-// 2.3's SettingWithCopyWarning. It's tested in tests/widgets/subset-assign.test.js.
+// 3's ChainedAssignmentError warning. It's tested in tests/widgets/subset-assign.test.js.
 (function () {
   const COLUMNS = ["tailnum", "year", "manufacturer", "engines", "seats"];
-  const DTYPES = { tailnum: "object", year: "float64", manufacturer: "object", engines: "int64", seats: "int64" };
+  const DTYPES = { tailnum: "str", year: "float64", manufacturer: "str", engines: "int64", seats: "int64" };
   const INDEX = [2931, 2932, 2933, 2934, 2935, 2936, 2937, 2938];
   const DATA = [
     ["N905FJ", 1986, "AVIONS MARCEL DASSAULT", 3, 12],
@@ -225,17 +225,18 @@
              name: col, dtype: DTYPES[col], rows: f.rows.slice(), cols: [col] };
   }
   function rowSeries(f, label, cols) {
-    // A row of planes8 mixes text and numbers, so pandas gives it dtype object
-    // and shows each value as Python would.
-    if (f.cols.every(function (c) { return DTYPES[c] !== "object"; })) unsupported();
+    // A row Series takes one dtype for the columns picked: object if any is text
+    // (each value shown as Python would), float64 if any is a float, else int64.
+    const types = cols.map(function (c) { return DTYPES[c]; });
+    const dtype = types.includes("str") ? "object" : types.includes("float64") ? "float64" : "int64";
     return { t: "series", index: cols.slice(),
-             values: cols.map(function (c) { return cellText(label, c); }),
-             name: label, dtype: "object", rows: [label], cols: cols.slice() };
+             values: cols.map(function (c) { return dtype === "object" ? cellText(label, c) : cell(label, c); }),
+             name: label, dtype: dtype, rows: [label], cols: cols.slice() };
   }
   function scalar(label, col) {
     const v = cell(label, col);
     const d = DTYPES[col];
-    const text = d === "object" ? pyStr(v) : d === "float64" ? "np.float64(" + float64Text(v) + ")" : "np.int64(" + v + ")";
+    const text = d === "str" ? pyStr(v) : d === "float64" ? "np.float64(" + float64Text(v) + ")" : "np.int64(" + v + ")";
     return { t: "scalar", text: text, rows: [label], cols: [col] };
   }
 
@@ -258,7 +259,7 @@
   // Columns asked for by a list of names.
   function columnList(f, names) {
     if (names.some(function (n) { return typeof n !== "string"; })) unsupported();
-    return requireAll(names, f.cols, "object", "columns");
+    return requireAll(names, f.cols, "str", "columns");
   }
 
   // ---------- evaluator ----------
@@ -284,7 +285,7 @@
       }
       case "boolop": {
         const a = evalNode(n.a);
-        if (a.t === "series") raisePandas("ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().");
+        if (a.t === "series") raisePandas("ValueError: The truth value of a Series is ambiguous. Use a.empty, a.item(), a.any() or a.all().");
         return unsupported();
       }
       default: return unsupported();
@@ -298,7 +299,7 @@
 
   function compare(a, op, b) {
     if (a.t !== "series" || a.dtype === "bool" || a.cols.length !== 1 || a.rows.length !== a.index.length) unsupported();
-    const numeric = a.dtype !== "object";
+    const numeric = a.dtype !== "str";
     if (numeric ? b.t !== "int" : b.t !== "str" || (op !== "==" && op !== "!=")) unsupported();
     const fn = { "==": function (x) { return x === b.v; }, "!=": function (x) { return x !== b.v; },
                  ">": function (x) { return x > b.v; }, ">=": function (x) { return x >= b.v; },
@@ -503,7 +504,7 @@
   function buildFilter(column, op, raw) {
     const value = raw.trim();
     let rhs;
-    if (DTYPES[column] === "object") rhs = pyStr(value);
+    if (DTYPES[column] === "str") rhs = pyStr(value);
     else if (/^-?\d+$/.test(value)) rhs = value;
     else return null;
     const mask = "planes8[" + pyStr(column) + "] " + op + " " + rhs;
@@ -528,7 +529,7 @@
     return at < 0 ? null : [line.slice(0, at), line.slice(at + 1)];
   }
   const isPlanes8 = function (n) { return n.k === "name" && n.v === "planes8"; };
-  const SWC = "SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame.";
+  const CAE = "ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series through chained assignment.";
 
   // Which planes8 cells the left side points at, and whether it's chained:
   // { rows, cols, chained }. Throws Unsupported or PandasError.
@@ -561,7 +562,7 @@
 
   // assign(line) -> { kind: "assign", warnings, after, target, changed, conditions }
   //   or { kind: "unsupported" }. Each line runs on a fresh planes8.
-  //   warnings: what pandas 2.3 warns, as "Category: first line".
+  //   warnings: what pandas warns, as "Category: first line".
   //   after: planes8's cells afterwards, row by row.
   //   target: the planes8 rows and columns the left side points at.
   //   changed: [label, column] for each cell whose value changed.
@@ -581,7 +582,7 @@
       if (e instanceof Unsupported || e instanceof PandasError) return { kind: "unsupported" };
       throw e;
     }
-    const fits = t.cols.every(function (c) { return DTYPES[c] === "object" ? typeof value === "string" : typeof value === "number"; });
+    const fits = t.cols.every(function (c) { return DTYPES[c] === "str" ? typeof value === "string" : typeof value === "number"; });
     if (!fits) return { kind: "unsupported" };   // pandas would change the column's dtype
     const after = DATA.map(function (row) { return row.slice(); });
     const changed = [];
@@ -594,10 +595,9 @@
         });
       });
     }
-    // A chained filter that keeps some rows, but not none or all, is a copy
-    // pandas flags, so setting a value on it warns.
-    const warns = t.chained && t.rows.length > 0 && t.rows.length < INDEX.length;
-    return { kind: "assign", warnings: warns ? [SWC] : [], after: after, chained: t.chained,
+    // Under Copy-on-Write a chained assignment never reaches planes8, and pandas
+    // warns every time, whichever rows the filter kept.
+    return { kind: "assign", warnings: t.chained ? [CAE] : [], after: after, chained: t.chained,
              target: { rows: t.rows, columns: t.cols }, changed: changed, conditions: comparisonsMade };
   }
 
@@ -699,7 +699,7 @@
 
     function render() {
       const column = colSel.value;
-      const text = DTYPES[column] === "object";
+      const text = DTYPES[column] === "str";
       hint.textContent = text
         ? "Text matches exactly, capitals and spaces included, and only == and != work on it here."
         : "Numbers: type a whole number.";
@@ -717,7 +717,7 @@
       showResult(out, lines.mask, mask);
       if (mask.kind === "series") showResult(out, lines.filter, filtered);
     }
-    colSel.addEventListener("change", function () { val.value = defaults[colSel.value]; if (DTYPES[colSel.value] === "object" && "<>".includes(opSel.value[0])) opSel.value = "=="; render(); });
+    colSel.addEventListener("change", function () { val.value = defaults[colSel.value]; if (DTYPES[colSel.value] === "str" && "<>".includes(opSel.value[0])) opSel.value = "=="; render(); });
     opSel.addEventListener("change", render);
     form.addEventListener("submit", function (e) { e.preventDefault(); render(); });
     colSel.value = "seats"; opSel.value = ">"; val.value = defaults.seats;
@@ -783,7 +783,7 @@
       }
       if (r.warnings.length) {
         out.appendChild(el("pre", "se-text se-warn",
-          "SettingWithCopyWarning: \nA value is trying to be set on a copy of a slice from a DataFrame.\nTry using .loc[row_indexer,col_indexer] = value instead"));
+          CAE + "\nSuch chained assignment never works to update the original DataFrame or Series, because the intermediate object on which we are setting values always behaves as a copy (due to Copy-on-Write).\n\nTry using '.loc[row_indexer, col_indexer] = value' instead, to perform the assignment in a single step."));
       }
       const n = r.changed.length;
       let note = n ? plural(n, "cell", "cells") + " changed in planes8." : "Nothing in planes8 changed.";

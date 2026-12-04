@@ -309,7 +309,7 @@ planes[wrong_seats]['seats'] = 60
 planes.loc[wrong_seats, 'seats']
 ```
 
-The seat count is still 55. `planes[wrong_seats]` made a new, filtered DataFrame, and the second set of brackets changed that one, which was then thrown away. It's like correcting a photocopy and expecting the original to change. This is called **chained assignment**. pandas shows a `SettingWithCopyWarning` here, and the warning itself suggests the fix: do the whole thing in one `.loc` call:
+The seat count is still 55. `planes[wrong_seats]` made a new, filtered DataFrame, and the second set of brackets changed that one, which was then thrown away. It's like correcting a photocopy and expecting the original to change. This is called **chained assignment**. pandas shows a `ChainedAssignmentError` warning here, and the warning itself suggests the fix: do the whole thing in one `.loc` call:
 
 ```{python}
 #| label: loc-assignment
@@ -317,7 +317,7 @@ planes.loc[wrong_seats, 'seats'] = 60
 planes.loc[wrong_seats, 'seats']
 ```
 
-This lesson ran on pandas 2.3. pandas 3.0, released in January 2026, makes chained assignment never work at all, shows a `ChainedAssignmentError` warning instead, and drops `SettingWithCopyWarning`. Whichever version you have, the fix is the same: to change values in a subset, use `.loc[rows, column] = value`.
+Since pandas 3.0, released in January 2026, chained assignment never works, so pandas warns every time you try it. pandas 2, which Colab still runs, changed the original some of the time and warned with `SettingWithCopyWarning` instead. Whichever version you have, the fix is the same: to change values in a subset, use `.loc[rows, column] = value`.
 
 Here are the two lines side by side:
 
@@ -329,7 +329,7 @@ Try both in the explorer. Each line runs on a fresh copy of `planes8`: the cells
 <div class="subset-explorer" data-set="assign"></div>
 ```
 
-The explorer shows pandas 2.3's warning. It only runs assignments to cells `planes8` already has; give `.loc` a label that isn't there and pandas adds a new row, which you can try in the notebook.
+The explorer shows pandas 3's warning; in Colab you'll see `SettingWithCopyWarning`. It only runs assignments to cells `planes8` already has; give `.loc` a label that isn't there and pandas adds a new row, which you can try in the notebook.
 
 ## Putting it together
 
@@ -630,3 +630,4 @@ print('Spalding University' in result['college'].values)   # False: exactly 100 
 - [pandas migration guide](https://pandas.pydata.org/docs/user_guide/migration.html) and [What's new in 3.0.0](https://pandas.pydata.org/docs/whatsnew/v3.0.0.html): Copy-on-Write as the only mode in pandas 3.0 (January 21, 2026), chained assignment never working and raising `ChainedAssignmentError`, and `SettingWithCopyWarning` removed, read 2026-11-29.
 - [New York Times college COVID-19 data](https://github.com/nytimes/covid-19-data/blob/master/colleges/README.md): what `colleges.csv` holds, read 2026-11-29.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon and the 18+ age requirement, read 2026-11-29.
+- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): Colab's runtime has pandas 2.2.3, read 2026-12-04. This site was built with pandas 3.1.2.

@@ -102,7 +102,7 @@
           out: state.assign ? null : { kind: "frame", ncols: 82, index: [0, 1, 2], columns: returned,
                                        values: RAW_ROWS.map(function (r) { return r.slice(); }) } },
         { code: "ames.columns[-3:]",
-          out: { kind: "text", text: "Index([" + after.map(quote).join(", ") + "], dtype='object')" } },
+          out: { kind: "text", text: "Index([" + after.map(quote).join(", ") + "], dtype='str')" } },
       ],
       renamed: state.columns ? ["SalePrice"] : [],
       kept: Boolean(state.assign && state.columns),

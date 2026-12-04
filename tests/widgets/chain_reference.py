@@ -22,7 +22,7 @@ import pandas as pd
 cases = json.load(open(sys.argv[1]))
 csv, name = cases["csv"], cases["name"]
 header = csv.split("\n", 1)[0].split(",")
-types = {c: (str if t == "object" else t) for c, t in zip(header, cases["dtypes"])}
+types = {c: (str if t == "str" else t) for c, t in zip(header, cases["dtypes"])}
 start = pd.read_csv(io.StringIO(csv), dtype=types)
 
 

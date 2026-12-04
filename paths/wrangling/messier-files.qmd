@@ -111,7 +111,7 @@ Only `Lot Frontage` has any. pandas reads `N/A` as missing on its own, since it'
 sales[['Garage Yr Blt', 'Mas Vnr Area']].dtypes
 ```
 
-Years and areas came back as `object`, text. One `-` makes a whole column text, so you can't do math with any year in it. Row 27 holds one:
+Years and areas came back as `str`, text. One `-` makes a whole column text, so you can't do math with any year in it. Row 27 holds one:
 
 ```{python}
 #| label: dash-rows
@@ -126,7 +126,7 @@ sales = pd.read_csv(export, skiprows=2, sep=';', na_values='-')
 sales[['Lot Frontage', 'Garage Yr Blt', 'Mas Vnr Area']].isna().sum()
 ```
 
-![](images/messier-files-missing.svg){fig-alt="The Garage Yr Blt column read two ways. Left, read with sep=';' only: the values are the text '1960', '1961', '1970', '-' and '1999'. Because '-' is text, the whole column is object, text, and .isna().sum() gives 0. Right, read with na_values='-' as well: the values are 1960.0, 1961.0, 1970.0, NaN and 1999.0. The column is float64, numbers, and .isna().sum() gives 159."}
+![](images/messier-files-missing.svg){fig-alt="The Garage Yr Blt column read two ways. Left, read with sep=';' only: the values are the text '1960', '1961', '1970', '-' and '1999'. Because '-' is text, the whole column is str, text, and .isna().sum() gives 0. Right, read with na_values='-' as well: the values are 1960.0, 1961.0, 1970.0, NaN and 1999.0. The column is float64, numbers, and .isna().sum() gives 159."}
 
 Now 159 garage years and 23 veneer areas are missing, and both columns are numbers again. `N/A` still counts too, because `na_values=` adds to the list rather than replacing it.
 
@@ -143,7 +143,7 @@ Now 159 garage years and 23 veneer areas are missing, and both columns are numbe
 ```python
 sales = pd.read_csv(export, skiprows=2, sep=';', na_values={'Mas Vnr Area': '-'})
 print(sales[['Lot Frontage', 'Garage Yr Blt', 'Mas Vnr Area']].isna().sum())   # 490, 0, 23
-print(sales['Garage Yr Blt'].dtype)   # object: its dashes are still text
+print(sales['Garage Yr Blt'].dtype)   # str: its dashes are still text
 ```
 :::
 :::
@@ -284,7 +284,7 @@ print(back.equals(sales))
 
 The PID keeps its zero, and `.equals()` says the two DataFrames match: same shape, values and types.
 
-![](images/messier-files-roundtrip.svg){fig-alt="Two round trips for the same two values: PID '0526301100', object, and Garage Yr Blt 1960.0, float64. Top, CSV: to_csv writes only text, PID,Garage Yr Blt then 0526301100,1960.0, with no types. read_csv guesses again, and PID comes back as the number 526301100, int64: the zero is gone. Bottom, Parquet: to_parquet stores the values in binary plus each column's type, and read_parquet gives back '0526301100' as object and 1960.0 as float64, the types as they were saved."}
+![](images/messier-files-roundtrip.svg){fig-alt="Two round trips for the same two values: PID '0526301100', str, and Garage Yr Blt 1960.0, float64. Top, CSV: to_csv writes only text, PID,Garage Yr Blt then 0526301100,1960.0, with no types. read_csv guesses again, and PID comes back as the number 526301100, int64: the zero is gone. Bottom, Parquet: to_parquet stores the values in binary plus each column's type, and read_parquet gives back '0526301100' as str and 1960.0 as float64, the types as they were saved."}
 
 pandas reads and writes Parquet with a third-party package called pyarrow. Colab has it installed; on your own computer, run `pip install pyarrow` once if pandas asks for it.
 
@@ -561,7 +561,7 @@ households.to_csv('households.csv', index=False)
 households.to_parquet('households.parquet', index=False)
 
 print(pd.read_csv('households.csv')['household_id'].dtype)          # int64
-print(pd.read_parquet('households.parquet')['household_id'].dtype)  # object
+print(pd.read_parquet('households.parquet')['household_id'].dtype)  # str
 ```
 
 The CSV round trip turns the IDs back into numbers. Parquet keeps them as text.
@@ -614,7 +614,7 @@ print(back.equals(sales))   # True
 
 ## Sources
 
-- [pandas `read_csv` documentation](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html): `skiprows`, `header`, `sep`, `na_values` adding to the default list of missing-value codes, `usecols`, `nrows`, `dtype`, `parse_dates` and `encoding`, read 2026-12-03. This site was built with pandas 2.3.0.
+- [pandas `read_csv` documentation](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html): `skiprows`, `header`, `sep`, `na_values` adding to the default list of missing-value codes, `usecols`, `nrows`, `dtype`, `parse_dates` and `encoding`, read 2026-12-03. This site was built with pandas 3.1.2.
 - [pandas `to_csv`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html), [`to_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_parquet.html) and [`read_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html) documentation: writing the index by default, and pyarrow as the Parquet engine, read 2026-12-03.
 - [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): pyarrow is installed in Colab's runtime, read 2026-12-03.
 - [Ames Housing data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) (Dean De Cock): `Garage Type` is `NA` for "No Garage", read 2026-11-30.

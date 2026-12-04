@@ -18,7 +18,7 @@ import pandas as pd
 cases = json.load(open(sys.argv[1]))
 csv, index_col = cases["csv"], cases["index_col"]
 header = csv.split("\n", 1)[0].split(",")
-types = {c: (str if t == "object" else t) for c, t in zip(header, cases["dtypes"])}
+types = {c: (str if t == "str" else t) for c, t in zip(header, cases["dtypes"])}
 df = pd.read_csv(io.StringIO(csv), dtype=types)
 out = {**cases, "states": [], "method_results": {}}
 for frame in (df, df.set_index(index_col), df.set_index(index_col).reset_index()):

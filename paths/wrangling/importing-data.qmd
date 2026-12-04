@@ -260,13 +260,15 @@ These are the dtypes you'll see most:
 ::: {.type-cards}
 - `int64` Whole numbers, with nothing missing `2` `182`
 - `float64` Numbers with decimals, or with missing values `2004.0` `NaN`
-- `object` Text, usually `'N10156'` `'EMBRAER'`
+- `str` Text `'N10156'` `'EMBRAER'`
 - `bool` True or false `True` `False`
 :::
 
 ::: {.notebook-only}
-The dtypes you'll see most: `int64` for whole numbers with nothing missing, `float64` for decimals or numbers with missing values, `object` for text, and `bool` for `True` and `False`.
+The dtypes you'll see most: `int64` for whole numbers with nothing missing, `float64` for decimals or numbers with missing values, `str` for text, and `bool` for `True` and `False`.
 :::
+
+Colab still runs pandas 2, which calls text columns `object` instead of `str`. It's the same guess under an older name.
 
 Look at `year`. Years are whole numbers, but it's `float64`, and the first rows show `2004.0`. That's because 70 planes have no year, and `NaN` is a float, so the whole column becomes floats. A whole-number column turned `float64` is often a sign of missing values.
 
@@ -364,7 +366,7 @@ Check the read before using it. The Datasets page describes the file as demograp
 households.info()
 ```
 
-Two lines answer the question. `home_ownership` has 568 values that aren't missing, so 801 - 568 = 233 households have it blank. And two columns that sound like counts, `household_size` and `kids_count`, are `object`, text. The first rows show why:
+Two lines answer the question. `home_ownership` has 568 values that aren't missing, so 801 - 568 = 233 households have it blank. And two columns that sound like counts, `household_size` and `kids_count`, are `str`, text. The first rows show why:
 
 ```{python}
 #| label: together-head
@@ -512,7 +514,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 Work these in the companion notebook. Write the code yourself rather than copying it from above. Exercises 1 to 6 read files from this site's GitHub repository, so they work in Colab with no upload. Exercise 7 has you upload one. The files' addresses all start with `https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/`.
 
 1. **Load the Ames data.** Import pandas as `pd`. Read `ames_raw.csv` from the repository's `data` folder into a DataFrame called `ames`. Confirm its type, then show its first five rows and its last three.
-2. **Size it up.** Using `ames`, find how many rows and columns it has. Then use `info()` and read its `dtypes` line: how many columns are `object`, and how many are numbers?
+2. **Size it up.** Using `ames`, find how many rows and columns it has. Then use `info()` and read its `dtypes` line: how many columns are `str`, and how many are numbers?
 3. **Attribute or method?** For each of `ames.columns`, `ames.head()`, `ames.shape`, `ames.tail(10)` and `ames.dtypes`, predict whether it's an attribute or a method. Then run each one.
 4. **Keep the zeros.** Read `ames_raw.csv` again, this time keeping `PID` as text. Show the first three IDs, and check that the first is `'0526301100'`.
 5. **Write the path.** A notebook in `capstone/notebooks/week1/` needs `capstone/data/sales.csv`. Write the relative path. Then write the path for a notebook in `capstone/`.
@@ -540,7 +542,7 @@ print(ames.shape)   # (2930, 82)
 ames.info()
 ```
 
-The last lines of `info()` say `dtypes: float64(11), int64(28), object(43)`: 43 `object` columns and 39 number columns (11 floats and 28 integers).
+The last lines of `info()` say `dtypes: float64(11), int64(28), str(43)`: 43 `str` columns and 39 number columns (11 floats and 28 integers).
 :::
 
 ::: {.answer}
@@ -574,10 +576,10 @@ From `capstone/notebooks/week1/`, go up two folders, then into `data`: `'../../d
 ```python
 january = pd.read_csv('https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/monthly_data/Month-01.csv')
 print(january.shape)                            # (54535, 10)
-print(january['Transaction_Timestamp'].dtype)   # object
+print(january['Transaction_Timestamp'].dtype)   # str
 ```
 
-The timestamps are read as text (`object`). pandas doesn't turn text into dates unless you ask it to; [Working with Dates and Times](dates-and-times.qmd) shows how.
+The timestamps are read as text (`str`). pandas doesn't turn text into dates unless you ask it to; [Working with Dates and Times](dates-and-times.qmd) shows how.
 :::
 
 ::: {.answer}
@@ -645,8 +647,8 @@ print(combined.index.is_unique)           # True
 
 ## Sources
 
-- [pandas `read_csv`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html) and [`read_excel`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html) documentation: reading from paths and URLs, `dtype=`, and `sheet_name=` defaulting to the first sheet, read 2026-11-29. This site was built with pandas 2.3.0.
+- [pandas `read_csv`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html) and [`read_excel`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html) documentation: reading from paths and URLs, `dtype=`, and `sheet_name=` defaulting to the first sheet, read 2026-11-29. This site was built with pandas 3.1.2.
 - [colabtools `files.py`](https://github.com/googlecolab/colabtools/blob/main/google/colab/files.py): `files.upload()` saves into the working directory and renames a file that's already there, read 2026-11-29.
 - [colabtools issue 1598](https://github.com/googlecolab/colabtools/issues/1598): Colab's working directory, `/content`, read 2026-11-29.
-- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): openpyxl is installed in Colab's runtime, read 2026-11-29.
+- [Colab backend info: pip-freeze.txt](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt): openpyxl is installed in Colab's runtime, read 2026-11-29, and its pandas is 2.2.3, read 2026-12-04.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): virtual machines are deleted when idle, opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-11-29.

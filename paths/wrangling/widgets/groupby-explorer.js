@@ -2,7 +2,7 @@
 //
 // Markup (one script serves every embed on the page):
 //   <div class="groupby-explorer" data-name="homes"
-//        data-dtypes="object,int64,int64,int64"
+//        data-dtypes="str,int64,int64,int64"
 //        data-group-cols="neighborhood,bedrooms" data-value-cols="sqft,price"
 //        data-by="neighborhood"
 //        data-csv="neighborhood,bedrooms,sqft,price&#10;NAmes,3,1656,215000&#10;..."></div>
@@ -33,7 +33,7 @@
     const rows = lines.slice(1).map(function (l) { return l.split(","); });
     const data = {}, types = {};
     columns.forEach(function (c, j) {
-      types[c] = dtypes ? dtypes[j] : "object";
+      types[c] = dtypes ? dtypes[j] : "str";
       data[c] = rows.map(function (row) { return types[c] === "int64" ? Number(row[j]) : row[j]; });
     });
     return { index: rows.map(function (_, i) { return i; }), columns: columns, dtypes: types, data: data };
