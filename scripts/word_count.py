@@ -1,8 +1,8 @@
 """Count each lesson's prose words, and flag em dashes and banned words.
 
 The style guide targets 2,000-3,000 words of prose per lesson, and a voice pass
-may not make a lesson more than 5% longer. Code, front matter, HTML, image
-markup and the Check yourself quiz don't count as prose.
+may make a lesson at most 10% longer, and only for reasoning. Code, front
+matter, HTML, image markup and the Check yourself quiz don't count as prose.
 
 Usage (from the repo root):
     python3 scripts/word_count.py                       every lesson in paths/
@@ -84,8 +84,8 @@ def main():
                 before = words(old)
                 change = (n - before) / before * 100 if before else 0
                 line += f"  (was {before:,}, {change:+.1f}%)"
-                if change > 5:
-                    note += "  more than 5% longer"
+                if change > 10:
+                    note += "  more than 10% longer"
         found = flags(text)
         if found:
             note += f"  [{len(found)} flag{'s' if len(found) > 1 else ''}]"

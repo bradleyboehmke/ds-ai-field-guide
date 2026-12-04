@@ -19,7 +19,9 @@ By the end you can name the ways bias gets into a model that decides about peopl
 
 Models make decisions about people: who gets a loan, an interview, or a second look from a fraud team. A model can pass every check in [Before You Build](before-you-build.qmd), with a clear question, honest metrics and no leakage, and still go wrong in three ways that accuracy doesn't measure. It can treat groups unfairly, expose private details, or make decisions nobody can explain. Each needs a question asked at the start, not after launch.
 
-Prefer video? Microsoft Research's [talk on responsible AI](https://youtu.be/nnoAZ2wUta0?si=t-2gNwaF-ArjghXQ) shows how teams handle fairness and interpretability in real systems.
+Prefer video? This talk from Microsoft Research on responsible AI shows how teams handle fairness and interpretability in real systems.
+
+{{< video https://youtu.be/nnoAZ2wUta0?si=t-2gNwaF-ArjghXQ >}}
 
 ## Is it fair?
 
@@ -30,7 +32,7 @@ A model learns whatever patterns its data holds, including unfair ones. It has n
 - **Measurement bias:** the thing measured is itself skewed. Arrest counts stand in for crime, but they also record where police patrol.
 - **Proxies:** a column that looks neutral stands in for one you'd never use.
 
-Proxies are the one most people miss, because leaving a column out feels like a fix. It isn't:
+Proxies are the easiest to miss, because leaving a sensitive column out feels like a fix. The picture shows why it isn't enough:
 
 ![](images/responsible-ml-proxy.svg){fig-alt="A hiring model is never given applicants' race, but it is given their zip code. Because neighborhoods are often segregated, zip code carries much of the same information, so the model can treat groups differently without ever seeing race."}
 
@@ -46,7 +48,7 @@ Before launch, check outcomes by group, and keep a person in the loop for high-s
 
 ## Is personal data protected?
 
-Privacy starts with collecting less. Use only the columns the model needs, and ask whether a column should be used at all, not only whether it's legal to.
+Start by collecting less. Use only the columns the model needs, and ask whether a column should be used at all, not only whether it's legal to.
 
 Removing names doesn't make data anonymous. A few ordinary columns together can point to one person:
 
@@ -75,7 +77,7 @@ These goals sometimes pull against accuracy. A slightly less accurate model that
 
 ## AI in practice
 
-An AI assistant can review a feature list for fairness risks, and a good one knows the proxies well. What it can't do is measure your model. This example shows where the review ends and the check begins. The bank and its data are made up for this lesson.
+An AI assistant can review a feature list for fairness risks, and a good one knows the proxies well. What it can't do is measure your model. This example shows what a review of column names catches, and what only scoring the model can show. The bank and its data are made up for this lesson.
 
 Follow along with any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 

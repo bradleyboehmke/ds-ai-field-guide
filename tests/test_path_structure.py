@@ -116,3 +116,17 @@ def test_stage_path_links_exist(path_id):
         for p in stage.get("paths", []):
             target = (ROOT / "paths" / path_id / p["href"]).resolve()
             assert target.exists(), f"{path_id} stage {stage['title']!r} links {p['href']}, which doesn't exist"
+
+
+LESSONS = sorted((ROOT / "paths").glob("*/*.qmd"))
+VIDEO = re.compile(r"^\{\{< video \S+ >\}\}$")
+
+
+@pytest.mark.parametrize("lesson", LESSONS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_prefer_video_is_followed_by_an_embed(lesson):
+    """A "Prefer video?" line is followed by the video itself, not left as a link."""
+    lines = lesson.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Prefer video?"):
+            after = next((l.strip() for l in lines[i + 1:] if l.strip()), "")
+            assert VIDEO.match(after), f"line {i + 1}: 'Prefer video?' isn't followed by a {{{{< video >}}}} embed"

@@ -17,13 +17,15 @@ resources:
 By the end you can sort a business request with two questions: is the answer already in the data, and was the right answer recorded for past examples? From there you can name the problem as regression, classification or clustering, and catch the request whose label was never recorded.
 :::
 
-Prefer video? This [soft introduction to machine learning](https://www.youtube.com/watch?v=f_uwKZIAeM0) covers the same ground as this lesson.
+Prefer video? This soft introduction to machine learning covers the same ground as this lesson.
+
+{{< video https://www.youtube.com/watch?v=f_uwKZIAeM0 >}}
 
 ## Describe, predict or discover
 
-On the wrangling path you used data to describe what happened: which homes sold, for how much, and where prices bunch up. That's **exploratory data analysis**, and most business questions start there. Machine learning adds two more things you can do with data. It can *predict* an answer nobody knows yet, such as which customers will cancel next month. And it can *discover* groups nobody has named, such as the kinds of shopper hiding in a year of receipts.
+On the wrangling path you used data to describe what happened: which homes sold, for how much, and where prices bunch up. That work is called **exploratory data analysis** (EDA). It comes first on most projects, because you can't sensibly predict or group anything until you've seen what the data already says. Machine learning adds two more things you can do with data. It can *predict* an answer nobody knows yet, such as which customers will cancel next month. And it can *discover* groups nobody has named, such as the kinds of shopper hiding in a year of receipts.
 
-Three terms get used as if they meant the same thing, but each means something different:
+People often use three terms as if they meant the same thing. Each means something different:
 
 - **Artificial intelligence (AI)** is the broad goal of building computer systems that act intelligently: reasoning, solving problems, adapting to new information.
 - **Machine learning (ML)** is the part of AI where a computer learns patterns from examples, instead of following rules someone wrote down. A spam filter written as rules says "flag emails with more than 10 links". One built with ML studies thousands of emails already marked as spam and works out its own rules.
@@ -68,17 +70,17 @@ You'll hear a few more names in the news and at work. None of them is needed on 
 </div>
 ```
 
-Every request you'll get at work falls into one of three: describe, predict or discover. The rest of this lesson is two questions that tell you which, and what to build.
+Most requests at work ask you to do one of those three things: describe, predict or discover. The rest of this lesson gives you two questions to ask of any request. Together they tell you which of the three it is, and what to build.
 
 ## Is the answer already in your data?
 
-"Which regions sold the most last quarter?" sounds like a job for a model. It isn't. Every sale is already recorded, so the answer is a group-by and a sort away. A model would cost weeks, give the same answer, and add a chance of getting it wrong.
+Say a manager asks for a model to find which regions sold the most last quarter. It doesn't need one. Every sale is already recorded, so a group-by and a sort give the answer. A model would take weeks to build, give the same answer, and add a chance of getting it wrong.
 
 So this is the first question to ask of any request. If the answer is already in the data, summarize it or chart it: that's the describing you learned on the wrangling path. Only when the answer isn't there yet do you need ML, and the second question decides which kind.
 
 ![](images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or chart it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups."}
 
-Keep this picture in mind: each of the next three sections is one of its branches.
+The next three sections follow this picture's branches, one at a time.
 
 ::: {.callout-note title="My take"}
 The most useful question at the start of an ML project is "do we need ML for this?" A clear chart that answers the question today beats a model that answers it in three months. Save ML for questions about the future, or about patterns too big to see.
@@ -104,7 +106,7 @@ Here are five past sales a model could learn from. The first two columns are the
 
 From rows like these, a model might learn that each extra square foot adds about \$140. Given a new listing with 1,900 square feet and 3 bedrooms, it would predict about \$250,000.
 
-The catch is in the label column. A model can only learn a label someone recorded. If nobody tracked which customers canceled, you can't train a model to predict cancellations. And a request for the categories you'd like ("sort customers into loyal and at risk") isn't the same as having those categories recorded. Before calling a problem supervised, find the column that holds the answer for past examples.
+Notice what the model needs from that table: a sale price for every past home. A model can only learn a label someone recorded. If nobody tracked which customers canceled, you can't train a model to predict cancellations. And a request for the categories you'd like ("sort customers into loyal and at risk") isn't the same as having those categories recorded. Before calling a problem supervised, find the column that holds the answer for past examples.
 
 When no such column exists, and the goal is to find structure rather than predict an answer, the problem is **unsupervised**. The last section covers it.
 
@@ -121,7 +123,7 @@ The word "regression" trips people up, because it sounds like the linear regress
 
 Classification often hides inside a yes-or-no question. "Will this customer cancel?" "Is this transaction fraud?" "Should we approve this loan?" Each has two possible answers, and the model picks one.
 
-The [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path holds both kinds. Its 2,930 sales record each home's `SalePrice`, a number, so predicting the price of a home that hasn't sold is regression. Living area alone goes a long way: across those sales, each extra square foot of `Gr Liv Area` goes with about \$112 more, and the two have a correlation of 0.71. Ask instead "will this home sell for more than \$200,000?", which 29% of them did, and the same data becomes a classification problem. The question decides the label, and the label decides the kind of problem.
+The [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path holds both kinds. Its 2,930 sales record each home's `SalePrice`, a number, so predicting the price of a home that hasn't sold is regression. Living area alone goes a long way: across those sales, each extra square foot of `Gr Liv Area` goes with about \$112 more, and the two have a correlation of 0.71. Ask instead "will this home sell for more than \$200,000?", which 29% of them did, and the same data becomes a classification problem. So the data alone doesn't make a problem regression or classification. The question you ask picks the label, and the label's type, a number or a category, sets the kind of problem.
 
 Try sorting a few. Each card is a request a business might make. Before you pick, find the words that say what's being predicted, and ask whether that answer is a number or a category.
 
@@ -146,13 +148,15 @@ The most common kind is **clustering**: grouping rows that are similar to each o
 | \$2,800 | 2 | \$140 |
 | \$16,500 | 9 | \$380 |
 
-Even in six rows you can see two kinds of customer: occasional, low spenders and frequent, high spenders. With thousands of customers and dozens of columns, there might be three groups or ten, and you can't see them by eye. That's the job clustering does.
+Even in six rows you can see two kinds of customer: occasional, low spenders and frequent, high spenders. With thousands of customers and dozens of columns, there might be three groups or ten, and you can't see them by eye. Clustering finds those groups for you.
 
 ![](images/intro-ml-ai-clustering.svg){fig-alt="Clustering in two steps. Left: customers plotted by annual spending and visits per month, all the same gray, with no labels. Right: the same points, colored into three groups the algorithm found."}
 
-Notice what the algorithm doesn't do: it doesn't name the groups. It says these 4,000 customers behave alike. Calling them "budget shoppers" and deciding what to send them is your job, and it takes the business sense you already have. Clustering is common for customer segments, for grouping documents by topic, and for finding stores or products that behave alike. Its close cousin, **anomaly detection**, looks for the rows that don't fit any group, such as an unusual login or a faulty sensor reading.
+The algorithm doesn't name the groups, though. It reports that these 4,000 customers behave alike, and stops there. Calling them "budget shoppers" and deciding what to send them is your job, and it takes the business sense you already have. Clustering is common for customer segments, for grouping documents by topic, and for finding stores or products that behave alike. Its close cousin, **anomaly detection**, looks for the rows that don't fit any group, such as an unusual login or a faulty sensor reading.
 
-Prefer video? This [short comparison of supervised and unsupervised learning](https://www.youtube.com/watch?v=W01tIRP_Rqs) shows both with examples.
+Prefer video? This short comparison of supervised and unsupervised learning shows both with examples.
+
+{{< video https://www.youtube.com/watch?v=W01tIRP_Rqs >}}
 
 Now put the two questions together. Each request below goes through them one at a time, then number or category if it gets that far. Answer each question before you look at the next.
 
@@ -212,7 +216,7 @@ From the same conversation: "Yes, it changes the setup, though it's still classi
 
 > The cutoffs are a business or clinical decision, not something the model learns.
 
-The reply also mentions logistic regression, calibration and AUC, which [Logistic Regression](logistic-regression.qmd) and [Evaluating Classification Models](classification-evaluation.qmd) cover in stage 3. The lesson for now: the label is whatever someone recorded, not the categories you'd like to have. Tell the assistant what the data holds, and its first answer gets better.
+The reply also mentions logistic regression, calibration and AUC, which [Logistic Regression](logistic-regression.qmd) and [Evaluating Classification Models](classification-evaluation.qmd) cover in stage 3. For now, the point is the label. It's whatever someone recorded, not the categories you'd like to have, and an assistant can't tell the two apart unless you say what the data holds. Put that in the first prompt, and the first answer gets better.
 
 ## Check yourself
 
