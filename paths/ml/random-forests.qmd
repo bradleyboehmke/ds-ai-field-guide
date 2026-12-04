@@ -71,7 +71,7 @@ for seed in [1, 2, 3]:
     print('Tree', seed, 'predicts:', round(tree.predict(one_home)[0]))
 ```
 
-Three trees, three prices, \$72,500 apart, for the same home. None of them is clearly wrong: each learned real patterns from 1,171 real sales. Statisticians call this **high variance**: the model changes a lot when the training data changes a little. A tree grown to full depth has a lot of it, because each leaf rests on one or two homes.
+The three trees price the same home \$72,500 apart. None of them is clearly wrong: each learned real patterns from 1,171 real sales. Statisticians call this **high variance**: the model changes a lot when the training data changes a little. A tree grown to full depth has a lot of it, because each leaf rests on one or two homes.
 
 But notice that the trees err in different directions. One guesses high, another low. That's the opening a random forest uses: if the errors partly cancel, the average of many trees should land closer than most of them.
 
@@ -96,7 +96,7 @@ sample = homes.sample(frac=1, replace=True, random_state=1)
 sample
 ```
 
-Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2, 3 and 4 not at all. Ten draws, seven different homes. On average, a bootstrap sample includes about 63% of the rows, and leaves out the rest.
+Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2, 3 and 4 not at all. That's ten draws, but only seven different homes. On average, a bootstrap sample includes about 63% of the rows, and leaves out the rest.
 
 ![](images/random-forests-bootstrap.svg){fig-alt="Ten homes on the left, numbered 0 to 9. Three bootstrap samples on the right, each ten draws with replacement. Sample 1 draws homes 0, 5 and 9 twice and leaves out 2, 3 and 4. Each sample trains its own tree, and the forest's prediction is the average of the trees' predictions."}
 
@@ -110,7 +110,7 @@ Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2
 
 One tree jumps to hit every home it drew. With ten or more, the average smooths out: no single odd sale can drag it far, because most trees didn't train on that sale, or saw it next to different neighbors.
 
-Now on Ames, by hand, so nothing is hidden. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:
+Now try it on Ames, by hand, so you can see every step. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:
 
 ```{python}
 #| label: bagging-loop
@@ -352,7 +352,7 @@ big = ames[(ames['Gr Liv Area'] > 3500)][features + ['SalePrice', 'Sale Conditio
 big
 ```
 
-The `Sale Condition` column is added to the reply's code, and it explains the prices. The three largest homes, all over 4,600 square feet, sold for \$160,000 to \$185,000, and each sale is marked `Partial`: the home wasn't finished when it was assessed. Two of them are in the training set. Any tree question that isolates "more than about 4,500 square feet" puts the new home in a leaf with those cheap partial sales, and the forest averages them in. A forest can only average prices it has seen, for homes like the ones it's seen. The reply's advice for a home this unusual was a comparable-sales analysis or an appraiser, which is the honest answer.
+The `Sale Condition` column is added to the reply's code, and it explains the prices. The three largest homes, all over 4,600 square feet, sold for \$160,000 to \$185,000, and each sale is marked `Partial`: the home wasn't finished when it was assessed. Two of them are in the training set. Any tree question that isolates "more than about 4,500 square feet" puts the new home in a leaf with those cheap partial sales, and the forest averages them in. The forest isn't broken. For a home this large, the only prices it has to average are the wrong ones. The reply's advice for a home this unusual was a comparable-sales analysis or an appraiser, which is the honest answer.
 
 ::: {.callout-note title="My take"}
 A test score tells you how a model does on homes like the test homes. It tells you nothing about the one home your manager asks about, if that home is unlike the rest. Before I quote a prediction for an unusual case, I look at the rows nearest to it.
