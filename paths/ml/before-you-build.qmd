@@ -76,7 +76,7 @@ Warning signs that something has leaked:
 - **One column that carries the model,** so removing it makes performance collapse.
 - **A column that matches the label almost perfectly.**
 
-[your story: a model you've seen at 84.51° or in class that looked too good, and the column that turned out to be leaking]
+The leaking column is often one nobody thought to question. In the 2008 KDD Cup, a competition to detect breast cancer from mammogram data, the [winning team](https://usc-melady.github.io/melady_website/publication/perlich-breast-2008) found that the patient ID predicted cancer. The data came from several medical sources, each source's patients had IDs in their own range, and some sources had far more cancer cases than others. So the ID told the model which source a patient came from, and with it a good guess at the answer. Inside the competition, that made a model look better. At a new hospital, with new IDs, it would mean nothing.
 
 Here's a loan model that decides on the day someone applies. Mark each column keep or drop, then check your picks. Before you check, ask of each one: is it known on the day of the application?
 

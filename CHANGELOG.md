@@ -20,8 +20,8 @@ Introduction to ML and AI and Before You Build are rewritten to the style guide 
 - **Responsible ML's AI in practice:** an assistant reviews a hiring model's columns and names every proxy (zip code, commute distance, university, employment gaps) plus the biased label, but keeps `years_experience`. A made-up check of interview rates by gender (41% vs. 28%) shows the gap anyway, and the recorded follow-up explains how features and labels carry gender. The prompts and replies are in `notes/ml/responsible-ml/`.
 - **Course page:** extension lessons in a week's readings are labelled "optional" (`filters/views.lua`, tested in `tests/test_course_pages.py`). Week 8's objectives drop train/test splits, which week 9 already lists.
 - **Cheat sheet:** `ml-framing` drops the train/test split code and pitfalls, and its framing, leakage and ethics sections match the lessons.
-- **Length:** Before You Build goes from 6,109 to 2,896 words of prose, and Responsible ML has 2,020. Introduction to ML and AI goes from 3,239 to 2,933.
-- **For the author:** two `[your story: …]` placeholders, in Before You Build's Data leakage (a model that looked too good) and Responsible ML's Is it fair? (a model whose outcomes differed by group).
+- **Length:** Before You Build goes from 6,109 to 2,973 words of prose, and Responsible ML has 2,103. Introduction to ML and AI goes from 3,239 to 2,933.
+- **Real cases instead of story placeholders:** Before You Build's Data leakage cites the 2008 KDD Cup, where patient IDs predicted breast cancer because each data source had its own ID range. Responsible ML's Is it fair? cites Amazon's resume-screening model, which marked down resumes containing "women's" (Reuters, 2018). Both are sourced inline and aren't written as the author's own experience.
 - **Shared styles:** expandable cards get `expand-orange`, `expand-green` and `expand-pink` classes for categories that aren't Python types, documented in the style guide.
 
 ## 2026-12-03: Stage 6 deck rebuilt as the shared-deck pilot (#70)
