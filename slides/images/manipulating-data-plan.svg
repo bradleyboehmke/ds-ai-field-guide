@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" role="img" aria-label="The plan for today's question. Two tables: transactions, 100,000 rows with household_id and sales_value, and demographics, 801 rows with household_id and income. A left join on household_id (Lesson 3) keeps every transaction and adds its household's income. Then .groupby('income') (Lesson 2) counts each band's households and totals its sales, and a new column, per_household = sales / households (Lesson 1), divides them. The result is one row per income band, from Under 15K to 250K+, where every per_household value is still a question mark.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6fb1f5"/></marker></defs>
+<text x="20" y="30" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="17" fill="#0f2740" font-weight="700">transactions</text>
+<text x="20" y="50" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#6b7c8f">100,000 rows, one per product bought</text>
+<text x="26" y="76" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">household_id</text>
+<text x="144" y="76" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">sales_value</text>
+<line x1="20" y1="84" x2="242" y2="84" stroke="#c9dcf2"/>
+<rect x="20" y="88" width="222" height="24" fill="#f5f8fc"/>
+<text x="26" y="105" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1598</text>
+<text x="144" y="105" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">5.99</text>
+<text x="26" y="129" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1719</text>
+<text x="144" y="129" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1.0</text>
+<rect x="20" y="136" width="222" height="24" fill="#f5f8fc"/>
+<text x="26" y="153" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1326</text>
+<text x="144" y="153" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">4.0</text>
+<text x="26" y="177" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#9fb0c2">…</text>
+<text x="144" y="177" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#9fb0c2">…</text>
+<text x="20" y="230" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="17" fill="#0f2740" font-weight="700">demographics</text>
+<text x="20" y="250" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#6b7c8f">801 rows, one per household</text>
+<text x="26" y="276" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">household_id</text>
+<text x="144" y="276" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">income</text>
+<line x1="20" y1="284" x2="242" y2="284" stroke="#c9dcf2"/>
+<rect x="20" y="288" width="222" height="24" fill="#f5f8fc"/>
+<text x="26" y="305" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1</text>
+<text x="144" y="305" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">35-49K</text>
+<text x="26" y="329" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1001</text>
+<text x="144" y="329" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">50-74K</text>
+<rect x="20" y="336" width="222" height="24" fill="#f5f8fc"/>
+<text x="26" y="353" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">1003</text>
+<text x="144" y="353" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">25-34K</text>
+<text x="26" y="377" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#9fb0c2">…</text>
+<text x="144" y="377" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#9fb0c2">…</text>
+<path d="M250 110 C 270 110, 270 190, 282 196" stroke="#6fb1f5" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+<path d="M250 310 C 270 310, 270 222, 282 216" stroke="#6fb1f5" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+<rect x="290" y="140" width="218" height="130" rx="14" fill="#f5f8fc" stroke="#2780e3" stroke-width="2.5"/>
+<rect x="302" y="127" width="166" height="26" rx="13" fill="#2780e3"/><text x="385.0" y="145" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Lesson 3: join</text>
+<text x="304" y="182" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="17" fill="#0f2740" font-weight="700">.merge(</text>
+<text x="318" y="206" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="15" fill="#0f2740">how='left',</text>
+<text x="318" y="228" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="15" fill="#0f2740">on='household_id')</text>
+<text x="304" y="256" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#6b7c8f">every transaction kept</text>
+<path d="M512 205 L528 205" stroke="#6fb1f5" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+<rect x="534" y="88" width="236" height="236" rx="14" fill="#f5f8fc" stroke="#2780e3" stroke-width="2.5"/>
+<rect x="546" y="75" width="190" height="26" rx="13" fill="#2780e3"/><text x="641.0" y="93" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Lesson 2: summarize</text>
+<text x="550" y="126" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="17" fill="#0f2740" font-weight="700">.groupby('income')</text>
+<rect x="550" y="138" width="204" height="62" rx="8" fill="#fff" stroke="#c9dcf2"/>
+<text x="562" y="162" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">households: nunique</text>
+<text x="562" y="186" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">sales: sum</text>
+<rect x="550" y="214" width="204" height="62" rx="8" fill="#fff4e6" stroke="#e8590c" stroke-width="2"/>
+<text x="562" y="238" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740" font-weight="700">per_household =</text>
+<text x="562" y="262" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">sales / households</text>
+<rect x="550" y="286" width="180" height="26" rx="13" fill="#e8590c"/><text x="640.0" y="304" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Lesson 1: new column</text>
+<path d="M776 205 L806 205" stroke="#6fb1f5" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+<text x="814" y="30" font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#0f2740" font-weight="700">One row per band</text>
+<text x="822" y="60" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">income</text>
+<text x="912" y="60" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="13" fill="#6b7c8f" font-weight="700">per_hh</text>
+<line x1="814" y1="68" x2="992" y2="68" stroke="#c9dcf2"/>
+<rect x="814" y="72" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="90" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">Under 15K</text>
+<text x="930" y="91" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="116" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">15-24K</text>
+<text x="930" y="117" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<rect x="814" y="124" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="142" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">25-34K</text>
+<text x="930" y="143" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="168" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">35-49K</text>
+<text x="930" y="169" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<rect x="814" y="176" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="194" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">50-74K</text>
+<text x="930" y="195" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="220" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">75-99K</text>
+<text x="930" y="221" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<rect x="814" y="228" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="246" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">100-124K</text>
+<text x="930" y="247" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="272" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">125-149K</text>
+<text x="930" y="273" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<rect x="814" y="280" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="298" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">150-174K</text>
+<text x="930" y="299" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="324" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">175-199K</text>
+<text x="930" y="325" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<rect x="814" y="332" width="178" height="26" fill="#f5f8fc"/>
+<text x="822" y="350" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">200-249K</text>
+<text x="930" y="351" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+<text x="822" y="376" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="14" fill="#0f2740">250K+</text>
+<text x="930" y="377" font-family="'Source Code Pro', Menlo, Consolas, monospace" font-size="16" fill="#e8590c" font-weight="700">?</text>
+</svg>
