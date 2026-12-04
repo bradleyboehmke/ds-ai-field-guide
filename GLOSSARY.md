@@ -26,6 +26,14 @@ _Avoid_: Required, main
 An optional lesson, linked from the core lesson it extends.
 _Avoid_: Optional, bonus, appendix
 
+**Math extension**:
+An extension lesson that derives the method its core lesson teaches, building it from scratch and checking it against the library. It may assume calculus and linear algebra, which core lessons don't.
+_Avoid_: Theory lesson, appendix, deep dive
+
+**Spine**:
+The run of a path's early stages that every later stage assumes. Stages after the spine are branches: each depends on the spine and on the branches it names, not necessarily on every stage before it.
+_Avoid_: Foundation, prerequisites (for the stages themselves)
+
 **Leader lens**:
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
 _Avoid_: Leadership track, manager content
