@@ -2,6 +2,19 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
+
+The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization, in "Seaborn: statistical charts in one call".
+
+- **`paths/wrangling/widgets/resampling-explainer.js` and `.css`** (new): where `sns.barplot()`'s whisker comes from. Three rows share one spend axis, $0 to $10,000, the same for both groups so their piles can be compared. The households are a dot plot. "Resample once" draws the group again with replacement: picked households stack a copy per repeat, unpicked ones grey out, and the mean drops as a block into the pile below. "Resample 1,000×" fills the pile, then its middle 95% lifts out as a band and becomes the whisker on the group's bar, with seaborn's own whisker drawn dashed beneath it and labelled "seaborn's run (seed=0)". A toggle switches between the 5-household 200–249K group and the 192-household 50–74K group, and each keeps its own pile. Mean only.
+- **Layout:** the spec put the households on the left and the pile on the right. The rows stack top to bottom instead, so the spend axis runs across: the prompt's "wider" then reads straight off the pile, and the Explainer fits a phone. The bar is horizontal for the same reason.
+- **No random numbers in the browser:** "Resample once" steps through `random_state` 0 to 19, the resamples whose picked rows are recorded, and then hands over to "Resample 1,000×", which fills the rest of the pile from the recorded means.
+- **Code strip:** `group = households[households['income'] == '200-249K']`, then `print(round(group.sample(5, replace=True, random_state=k)['spend'].mean(), 2))` and what it prints. Before any resample it shows `print(round(group['spend'].mean(), 2))`, the bar's height. As in pilot 1, `print(round(..., 2))` keeps the output to what a notebook shows instead of `np.float64(...)` at full precision.
+- **Modes:** `data-mode="bootstrap"` is the only mode. The script picks a mode from `MODES`, so the `funnel` and `balance` modes (Summarizing Data) and an Exploratory Data Analysis embed can join it later. `data-group` sets the group it opens on.
+- **Accessibility:** every control is a button with `aria-pressed` or `disabled`. A polite live line restates the state after each draw, such as "Pile of 1,000 means; middle 95%: $1,734 to $4,444. seaborn's run: $1,734 to $4,414." It doesn't announce anything as the page loads. A button that disables itself (Resample 1,000× once the pile is full) passes focus to the next one that works. `prefers-reduced-motion` skips the animations, and a click mid-animation finishes it at once.
+- **Lesson:** a paragraph after "Look at what seaborn computed…" says what resampling is, then the prompt "Which group's pile will be wider?", the embed with a notebook-only line, and two sentences on why the 5-household pile is nearly five times as wide and why seaborn's whisker differs a little. The figure explorer is unchanged. The companion notebook is rebuilt, and the lesson is re-rendered.
+- **Tests:** `tests/widgets/resampling_reference.py` builds `households` as the lesson does and records, for each group, the households' spend, the picked rows for k < 20, the means for k < 1,000, `np.percentile`'s 2.5th and 97.5th percentiles of those means, seaborn's whisker with `seed=0`, and the code strip, its printed output (run against `households`) and the live text for a set of pile sizes. It's part of `make widget-fixtures`, which also writes the Explainer's data line through `scripts/build_widget_data.py`. `tests/widgets/resampling-explainer.test.js` runs under `make test-widgets`.
+
 ## 2026-12-04: Explainer pilot 1, the correlation Explainer (#88)
 
 The first of the two Explainer pilots in #87. It lands in Exploring Many Variables at Once.
