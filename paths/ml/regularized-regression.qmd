@@ -1,0 +1,592 @@
+---
+title: "Regularized Regression"
+description: "Keep a linear model with many related features from overfitting by shrinking its coefficients with ridge and lasso, and pick how hard to shrink with cross-validation."
+tier: core
+stage: 7
+order: 1
+prerequisites:
+  - text: "Evaluating Regression Models"
+    href: regression-evaluation.qmd
+  - text: "Hyperparameter Tuning"
+    href: hyperparameter-tuning.qmd
+courses: [bana-4080]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/regularized-regression.ipynb"
+resources:
+  - widgets/penalty-explorer.js
+  - widgets/penalty-explorer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can spot a linear model whose coefficients have gone wild, shrink them with ridge or lasso so the model predicts new homes better, and pick the penalty strength with cross-validation. You'll also know why lasso setting a coefficient to zero doesn't mean that column is useless, and why the columns must be on one scale before any penalty.
+:::
+
+## When coefficients go wild
+
+[Correlation and Linear Regression](linear-regression.qmd) fit a line by **least squares**: it picks the coefficients that make the squared misses on the training rows as small as possible, and cares about nothing else. With few rows, or columns that carry the same information twice, it can find coefficients that fit those rows and make no sense anywhere else.
+
+Here's a case small enough to see whole: 12 Ames home sales, five columns about size and quality. The other 2,917 homes are held back to score the model.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: sample
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import root_mean_squared_error
+
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Gr Liv Area', 'TotRms AbvGrd', 'Garage Cars', 'Garage Area', 'Overall Qual']
+homes = ames.dropna(subset=features)
+sample = homes.sample(12, random_state=138)
+rest = homes.drop(sample.index)
+sample[features + ['SalePrice']]
+```
+
+Fit plain least squares to the 12, and look at the coefficients:
+
+```{python}
+#| label: plain-fit
+plain = LinearRegression().fit(sample[features], sample['SalePrice'])
+pd.Series(plain.coef_, index=features).round()
+```
+
+Read `Garage Cars` the way [Correlation and Linear Regression](linear-regression.qmd) taught: holding the other four columns fixed, each extra garage space *lowers* the price by \$122,038. Meanwhile each square foot of garage adds \$354, so a 2-car, 480-square-foot garage adds \$170,000 through one column and takes \$244,000 away through the other.
+
+The two columns carry nearly the same information. In these 12 homes they correlate 0.96:
+
+```{python}
+#| label: garage-corr
+print('Garage Cars vs Garage Area:', round(sample['Garage Cars'].corr(sample['Garage Area']), 2))
+```
+
+Statisticians call columns like these **collinear**. Least squares can raise one coefficient and lower the other and fit the 12 homes almost as well, so it settles on whatever extreme pair shaves a little off the training misses.
+
+![](images/regularized-regression-fighting.svg){fig-alt="Coefficients for the two garage columns, fitted to 12 homes. Plain least squares: minus 122,038 dollars per garage space and plus 354 dollars per square foot of garage, two big coefficients pulling in opposite directions. With a ridge penalty, alpha 3: plus 1,645 dollars per space and plus 49 dollars per square foot, both small and both positive."}
+
+Here's what that costs on the homes the model hasn't seen:
+
+```{python}
+#| label: plain-score
+print('Training RMSE:', round(root_mean_squared_error(sample['SalePrice'], plain.predict(sample[features]))))
+print('Test RMSE:    ', round(root_mean_squared_error(rest['SalePrice'], plain.predict(rest[features]))))
+```
+
+About \$20,000 off on the 12 homes, and \$64,000 off on the rest. That gap is the overfitting [Evaluating Regression Models](regression-evaluation.qmd) warned about, and wild coefficients are what it looks like from the inside. When signs defy common sense and related columns pull hard in opposite directions, expect the model to do badly on new data.
+
+::: {.notebook-only}
+**Try it:** change `random_state=138` to `1` and rerun the three cells. Do the coefficients still make sense? Is the gap between training and test RMSE as big?
+:::
+
+## Ridge: making big coefficients cost something
+
+The fix is to change what the fit makes small. **Regularization** adds a penalty for big coefficients to the squared misses, so a big coefficient has to buy a real drop in the misses. **Ridge regression** adds the sum of the squared coefficients, times a number you choose called **alpha**. At alpha 0, ridge is plain least squares. The bigger alpha is, the more a big coefficient costs, and the more the fit shrinks every coefficient toward zero.
+
+![](images/regularized-regression-penalty.svg){fig-alt="What each model makes as small as it can. Plain least squares: the squared misses on the training rows. Ridge: the squared misses plus alpha times the sum of the squared coefficients. Lasso: the squared misses plus alpha times the sum of the coefficients' sizes. Alpha sets how much a big coefficient costs."}
+
+The penalty adds up coefficients, so their units matter: a coefficient per square foot is small and one per quality point is big, for the same effect on price. So put every column on one scale first, with `StandardScaler` inside a pipeline, as Preprocessing with Pipelines in stage 5 does:
+
+```{python}
+#| label: ridge-fit
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+ridge = make_pipeline(StandardScaler(), Ridge(alpha=3))
+ridge.fit(sample[features], sample['SalePrice'])
+print('Training RMSE:', round(root_mean_squared_error(sample['SalePrice'], ridge.predict(sample[features]))))
+print('Test RMSE:    ', round(root_mean_squared_error(rest['SalePrice'], ridge.predict(rest[features]))))
+```
+
+Worse on the 12 homes, as it should be, but on the other 2,917 the miss falls from \$64,000 to \$39,000.
+
+The model's coefficients are now per standard deviation of each column. To read them in each column's units, divide by the scaler's `scale_`, the standard deviations it used. `ridge[0]` is the pipeline's first step, the scaler, and `ridge[-1]` its last, the model:
+
+```{python}
+#| label: ridge-coef
+pd.Series(ridge[-1].coef_ / ridge[0].scale_, index=features).round()
+```
+
+The garage columns have calmed down: \$1,645 per space and \$49 per square foot. Ridge spread the credit across the two instead of letting them fight.
+
+Alpha is a **hyperparameter**, a setting you choose, like *k* in [Hyperparameter Tuning](hyperparameter-tuning.qmd). Too small and the model overfits; too big and it barely uses the features:
+
+```{python}
+#| label: ridge-alphas
+for alpha in [0.1, 1, 3, 10, 100]:
+    m = make_pipeline(StandardScaler(), Ridge(alpha=alpha)).fit(sample[features], sample['SalePrice'])
+    print('alpha', alpha,
+          '| training RMSE:', round(root_mean_squared_error(sample['SalePrice'], m.predict(sample[features]))),
+          '| test RMSE:', round(root_mean_squared_error(rest['SalePrice'], m.predict(rest[features]))))
+```
+
+Training RMSE only climbs as alpha grows. Test RMSE falls, bottoms out near 3, then climbs again. That's the trade-off from Hyperparameter Tuning, with alpha as the dial.
+
+Try it below. Drag alpha up from 0 and watch the `Garage Cars` bar. Before you move it, predict: does any coefficient reach exactly zero?
+
+```{=html}
+<link rel="stylesheet" href="widgets/penalty-explorer.css">
+<div class="penalty-explorer" data-mode="ridge"></div>
+<script src="widgets/penalty-explorer.js"></script>
+```
+
+None does. Ridge shrinks every coefficient toward zero, but keeps them all.
+
+::: {.notebook-only}
+The penalty explorer only runs on the site. Open it in the lesson's Ridge section to drag alpha and watch the coefficients shrink.
+
+**Your turn:** fit `Ridge(alpha=3)` to the 12 homes *without* the scaler, and print its test RMSE. Is it better or worse than the scaled pipeline's?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+unscaled = Ridge(alpha=3).fit(sample[features], sample['SalePrice'])
+print('Test RMSE:', round(root_mean_squared_error(rest['SalePrice'], unscaled.predict(rest[features]))))
+```
+
+About \$45,500, against \$39,400 with the scaler. Unscaled, the penalty hits each column by its units.
+:::
+:::
+
+## Lasso: shrinking some coefficients to exactly zero
+
+**Lasso** swaps ridge's squared coefficients for their sizes, ignoring the sign. The effect: as alpha grows, lasso sets coefficients to *exactly* zero, one column at a time, so it picks features as it fits.
+
+```{python}
+#| label: lasso-fit
+from sklearn.linear_model import Lasso
+
+lasso = make_pipeline(StandardScaler(), Lasso(alpha=10000))
+lasso.fit(sample[features], sample['SalePrice'])
+print('Training RMSE:', round(root_mean_squared_error(sample['SalePrice'], lasso.predict(sample[features]))))
+print('Test RMSE:    ', round(root_mean_squared_error(rest['SalePrice'], lasso.predict(rest[features]))))
+```
+
+```{python}
+#| label: lasso-coef
+pd.Series(lasso[-1].coef_ / lasso[0].scale_, index=features).round()
+```
+
+Two columns left, living area and quality, and the model still predicts the other homes far better than plain least squares did.
+
+Alpha 10,000 looks huge next to ridge's 3. They don't share a scale: `Lasso` averages the squared misses over the rows (and halves them), while `Ridge` adds them up. Search for each one's alpha separately.
+
+![](images/regularized-regression-shrink.svg){fig-alt="Each coefficient of the 12-home model as alpha grows. Ridge, left: all five shrink smoothly toward zero and none reaches it; Garage Cars swings from a big negative value up past zero. Lasso, right: Garage Cars and Garage Area hit exactly zero first, then rooms, leaving living area and quality."}
+
+Switch the explorer to lasso. Before you drag, predict which column hits zero first.
+
+```{=html}
+<div class="penalty-explorer" data-mode="lasso"></div>
+```
+
+Both garage columns drop out together at 3,000. That doesn't mean garage size has nothing to do with price: in these 12 homes, each garage column correlates above 0.7 with it. It means that once living area and quality are in the model, these 12 homes can't show what the garage adds. When columns overlap, lasso keeps one and drops the others, and its pick can change with the sample. A zero says "redundant here", not "worthless".
+
+**Elastic net** mixes the two penalties: `ElasticNet(alpha=..., l1_ratio=...)`, where `l1_ratio` is the lasso share. It's worth trying when groups of related columns make lasso's picks arbitrary.
+
+::: {.notebook-only}
+Open the penalty explorer's lasso mode in the lesson to watch columns drop out one at a time.
+
+**Your turn:** fit `Lasso(alpha=3000)` in the same pipeline and print the coefficients in each column's units. Which columns are zero?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+lasso_3000 = make_pipeline(StandardScaler(), Lasso(alpha=3000)).fit(sample[features], sample['SalePrice'])
+pd.Series(lasso_3000[-1].coef_ / lasso_3000[0].scale_, index=features).round()
+```
+
+`Garage Cars` and `Garage Area` are zero. Rooms, living area and quality are left.
+:::
+:::
+
+::: {.callout-ai title="Using AI to read lasso's zeros"}
+When you ask an assistant which features "matter", tell it which columns overlap or are built from others (in Ames, `Gr Liv Area` is the sum of the floor areas). Otherwise it may read a zero as "safe to drop" when the column's information is still in the model through a related one. Ask it to rerun on a few different splits and report which zeros hold up.
+:::
+
+## Choosing alpha with cross-validation
+
+Picking alpha by test score, as the sections above did, is the peeking [Cross-validation](cross-validation.qmd) warned about. Choose it the way Hyperparameter Tuning chose *k*: a grid search with cross-validation on the training rows.
+
+Here's a bigger version of the problem: 100 training homes, all 36 numeric columns. `make_pipeline` names each step after its class in lowercase, so the grid key is `'ridge__alpha'`:
+
+```{python}
+#| label: cv-search
+from sklearn.model_selection import train_test_split, GridSearchCV
+
+numeric = ames.select_dtypes('number').drop(columns=['Order', 'PID', 'SalePrice']).columns
+complete = ames.dropna(subset=numeric)
+train, test = train_test_split(complete, train_size=100, random_state=42)
+
+alphas = [0.1, 1, 10, 30, 100, 300, 1000]
+search = GridSearchCV(make_pipeline(StandardScaler(), Ridge()), {'ridge__alpha': alphas},
+                      cv=5, scoring='neg_root_mean_squared_error')
+search.fit(train[numeric], train['SalePrice'])
+print('Best alpha:', search.best_params_['ridge__alpha'])
+print('CV RMSE:   ', round(-search.best_score_))
+```
+
+Plot the cross-validated RMSE for every alpha to see the trade-off:
+
+```{python}
+#| label: cv-curve
+#| fig-alt: "Cross-validated RMSE against alpha on a log scale, for ridge on 100 homes. It falls from about 51,000 dollars at alpha 0.1 to a low of about 44,000 at alpha 30, then rises steeply to about 65,000 at alpha 1,000."
+import matplotlib.pyplot as plt
+
+plt.plot(alphas, -search.cv_results_['mean_test_score'], marker='o')
+plt.xscale('log')
+plt.xlabel('alpha')
+plt.ylabel('CV RMSE ($)')
+plt.show()
+```
+
+Notice the U. Left of 30, the model overfits; right of it, the penalty squeezes out real signal. If the lowest point sits at an end of the grid, widen the grid: the best alpha might be beyond it.
+
+Now the one check on the test set, against plain least squares fitted to the same 100 homes:
+
+```{python}
+#| label: cv-test
+plain_100 = make_pipeline(StandardScaler(), LinearRegression()).fit(train[numeric], train['SalePrice'])
+print('Plain test RMSE:', round(root_mean_squared_error(test['SalePrice'], plain_100.predict(test[numeric]))))
+print('Ridge test RMSE:', round(root_mean_squared_error(test['SalePrice'], search.predict(test[numeric]))))
+```
+
+On 2,174 homes neither model saw, tuned ridge misses by about \$5,000 less. (`GridSearchCV` refits the best pipeline on all 100 training homes, so `search.predict()` uses it.) scikit-learn's `RidgeCV` and `LassoCV` run the same search faster, but `GridSearchCV` works for any model. The penalty explorer already shows this trade-off, so this section has no widget of its own.
+
+::: {.notebook-only}
+**Try it:** change `train_size=100` to `1000` and rerun the three cells. How much does ridge beat plain least squares by now? With plenty of rows, the penalty has less to fix.
+:::
+
+## Putting it together
+
+**A home-pricing startup asks: our listing tool feeds every column of the Ames file to a linear model. Would a penalty make its prices more accurate, and how many columns does it really need?** Every column is data someone collects for each new listing, so a shorter model saves money if it keeps the accuracy.
+
+Start from the raw file, with every column but the ID columns and the price, and hold back a test set:
+
+```{python}
+#| label: pit-split
+X = ames.drop(columns=['Order', 'PID', 'SalePrice'])
+y = ames['SalePrice']
+numeric_cols = list(X.select_dtypes('number').columns)
+category_cols = list(X.select_dtypes('object').columns)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print(len(numeric_cols), 'number columns and', len(category_cols), 'text columns')
+```
+
+Prepare them the way Preprocessing with Pipelines does: fill gaps, scale the numbers for the penalty's sake, and turn text categories into 0/1 columns.
+
+```{python}
+#| label: pit-prep
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
+
+preprocess = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numeric_cols),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore')), category_cols),
+])
+print('Columns after preparing:', preprocess.fit(X_train).transform(X_train).shape[1])
+```
+
+That's 315 columns for the model. Score plain least squares on them with cross-validation, as the baseline for the first half of the question:
+
+```{python}
+#| label: pit-plain
+from sklearn.model_selection import cross_val_score
+
+plain_all = Pipeline([('preprocess', preprocess), ('model', LinearRegression())])
+print('Plain CV RMSE:', round(-cross_val_score(plain_all, X_train, y_train, cv=5,
+                                               scoring='neg_root_mean_squared_error').mean()))
+```
+
+Now lasso, for the second half of the question. Search alpha on the training rows, and count the columns each alpha keeps. Lasso needs many passes over 315 columns to settle, so `max_iter` is raised from its default of 1,000:
+
+```{python}
+#| label: pit-lasso
+lasso_search = GridSearchCV(Pipeline([('preprocess', preprocess), ('model', Lasso(max_iter=50_000))]),
+                            {'model__alpha': [10, 30, 100, 300, 1000]},
+                            cv=5, scoring='neg_root_mean_squared_error')
+lasso_search.fit(X_train, y_train)
+
+for alpha, score in zip([10, 30, 100, 300, 1000], lasso_search.cv_results_['mean_test_score']):
+    kept = (Pipeline([('preprocess', preprocess), ('model', Lasso(alpha=alpha, max_iter=50_000))])
+            .fit(X_train, y_train)[-1].coef_ != 0).sum()
+    print('alpha', alpha, '| CV RMSE:', round(-score), '| columns kept:', kept)
+```
+
+The best alpha, 30, beats plain least squares by about \$3,000 and keeps 166 of the 315 columns. At 300, lasso keeps 68 and is still better than the plain model with all 315.
+
+Before answering, check on the test set, once, for the chosen model and the baseline. Test RMSE should land near the CV RMSE:
+
+```{python}
+#| label: pit-check
+plain_all.fit(X_train, y_train)
+print('Plain test RMSE:', round(root_mean_squared_error(y_test, plain_all.predict(X_test))))
+print('Lasso test RMSE:', round(root_mean_squared_error(y_test, lasso_search.predict(X_test))))
+```
+
+Both land near their CV scores, and lasso is still ahead, though by less: about \$500 on these 586 homes.
+
+**The answer:** a lasso penalty makes prices a little more accurate, off by about \$28,600 instead of \$29,100 on new homes, and a model using 68 of the 315 prepared columns does about as well as one using them all. The caveat: a column lasso drops is redundant given the others in this sample, not proven useless. Before anyone stops collecting it, check that no kept column is built from it, and that other splits drop it too.
+
+## AI in practice
+
+Let's ask an AI assistant to use lasso to decide which columns to stop collecting, then check its answer against the data. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning machine learning in Python. I know pandas, train_test_split, cross_val_score, GridSearchCV, pipelines with StandardScaler, and scikit-learn's LinearRegression, Ridge and Lasso. I have the Ames housing data loaded in pandas as `ames`, with one row per home sold. My manager wants to know which features matter for SalePrice and which ones we can stop collecting. Use lasso on these numeric columns to answer that: 'Gr Liv Area', '1st Flr SF', '2nd Flr SF', 'TotRms AbvGrd', 'Bedroom AbvGr', 'Full Bath', 'Garage Cars', 'Garage Area', 'Overall Qual', 'Year Built', 'Total Bsmt SF', 'Lot Area'. Write the code and tell me what to report.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-04. The code was careful: an imputer, the scaler and `Lasso` in a pipeline, with alpha searched by 10-fold cross-validation on the training rows. It even warned that a "zero coefficient means redundant, not unimportant". Here's the core of it:
+
+```{python}
+#| label: ai-run
+import numpy as np
+
+ai_features = ['Gr Liv Area', '1st Flr SF', '2nd Flr SF', 'TotRms AbvGrd',
+               'Bedroom AbvGr', 'Full Bath', 'Garage Cars', 'Garage Area',
+               'Overall Qual', 'Year Built', 'Total Bsmt SF', 'Lot Area']
+X_train, X_test, y_train, y_test = train_test_split(ames[ai_features], ames['SalePrice'],
+                                                    test_size=0.2, random_state=42)
+pipe = Pipeline([
+    ('impute', SimpleImputer(strategy='median')),
+    ('scale', StandardScaler()),
+    ('lasso', Lasso(max_iter=50_000)),
+])
+grid = GridSearchCV(pipe, param_grid={'lasso__alpha': np.logspace(0, 4, 50)},
+                    cv=10, scoring='neg_root_mean_squared_error')
+grid.fit(X_train, y_train)
+
+coefs = pd.Series(grid.best_estimator_['lasso'].coef_, index=ai_features)
+print('Best alpha:', round(grid.best_params_['lasso__alpha']))
+print('Zeroed out:', list(coefs[coefs == 0].index))
+```
+
+`np.logspace(0, 4, 50)` makes 50 alphas spaced evenly on a log scale, from 10⁰ (1) to 10⁴ (10,000). The reply said to report the zeroed columns as "the candidates to stop collecting", after checking that a model without them scores about the same. It did, about \$35,100 either way. So the answer for the manager: stop collecting `TotRms AbvGrd` and `2nd Flr SF`.
+
+**The check.** Look at how one of those columns relates to a column the model kept. `Gr Liv Area` is a home's living area above ground, so it might be the floors added up. (`Low Qual Fin SF` is finished area of low quality, on any floor.) Check it:
+
+```{python}
+#| label: ai-check
+floors = ames['1st Flr SF'] + ames['2nd Flr SF'] + ames['Low Qual Fin SF']
+print('Rows where the floors add up to Gr Liv Area:', (floors == ames['Gr Liv Area']).sum(), 'of', len(ames))
+```
+
+All 2,930. `Gr Liv Area`, one of the two most important columns, is built from `2nd Flr SF`: stop measuring the second floor, and you can't fill in living area for a new listing. The code ran, the assistant's own check passed, and the advice is still wrong. Rerun it with `random_state` set to 1 through 5, and lasso zeroes out nothing on any of them.
+
+::: {.callout-note title="Try it: open the data yourself"}
+Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and add `1st Flr SF`, `2nd Flr SF` and `Low Qual Fin SF` for a few rows. Compare each total with `Gr Liv Area`.
+:::
+
+**The fix.** The follow-up told the assistant both findings:
+
+> I ran it. Best alpha was about 281, CV RMSE about \$35,100 and test RMSE about \$39,100. Lasso zeroed out 'TotRms AbvGrd' and '2nd Flr SF', so I was going to tell my manager we can stop collecting those two. But I checked, and 'Gr Liv Area' equals '1st Flr SF' + '2nd Flr SF' + 'Low Qual Fin SF' in every row, so we can't measure living area without measuring the second floor. I also reran your code with random_state=1 to 5, and lasso didn't zero out anything on any of those splits (the best alpha was 52, 1, 1, 52 and 4). What should I tell my manager instead? Keep the code to what I already know.
+
+The reply agreed: "Don't tell your manager to stop collecting those two." A best alpha that jumps between 1 and 281 means cross-validation can barely tell the penalized model from the plain one, so "lasso has no preference about which features to remove." It suggested testing each column directly: drop it, and compare the change in CV RMSE with how much the score moves from fold to fold:
+
+```{python}
+#| label: ai-fix
+def cv_rmse(cols):
+    p = Pipeline([('impute', SimpleImputer(strategy='median')),
+                  ('scale', StandardScaler()),
+                  ('ols', LinearRegression())])
+    scores = cross_val_score(p, X_train[cols], y_train, cv=10,
+                             scoring='neg_root_mean_squared_error')
+    return -scores.mean(), scores.std()
+
+base_mean, base_std = cv_rmse(ai_features)
+print(f"all features: {base_mean:,.0f} (+/- {base_std:,.0f})")
+
+for f in ai_features:
+    cols = [c for c in ai_features if c != f]
+    m, _ = cv_rmse(cols)
+    print(f"drop {f:15s}: {m:,.0f}  (change {m - base_mean:+,.0f})")
+```
+
+The `f"..."` strings, covered in [Working with Text](../wrangling/working-with-text.qmd), format the numbers. Dropping `Overall Qual` costs about \$4,400 and `Year Built` about \$850. Every other change is a few hundred dollars or less, against a fold-to-fold spread of about \$6,600. So the honest report: quality and age matter most, the size columns overlap too much for any one to prove itself, and nothing gets dropped on lasso's say-so.
+
+::: {.callout-note title="My take"}
+Lasso is a good way to build a model with fewer columns, and a poor way to decide what a business should stop measuring. That decision needs to know how the columns are built and more than one split, and I'd want both before a column comes off anyone's form.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. A model says each extra garage space lowers a home's price by \$122,000. What's the likely cause?
+
+   - [x] A closely related column is pulling the other way
+   - [ ] Garages really do lower home prices
+   - [ ] The model needs more columns to fix it
+   - [ ] The coefficients weren't rounded correctly
+
+   `Garage Cars` and `Garage Area` correlate 0.96 in the 12 homes, so least squares traded one off against the other. Big opposite-signed coefficients on related columns are a sign of overfitting.
+
+2. What does raising ridge's alpha do?
+
+   - [x] Shrinks every coefficient further toward zero
+   - [ ] Sets the least useful coefficients to zero
+   - [ ] Lowers the error on the training rows
+   - [ ] Makes the model fit the training rows harder
+
+   A bigger alpha makes big coefficients cost more. Training error only goes up; error on new data falls, then rises once the penalty squeezes out real signal.
+
+3. Why does a penalized model need `StandardScaler` first?
+
+   - [x] The penalty adds up coefficients, whose sizes depend on units
+   - [ ] Ridge and Lasso crash on unscaled columns
+   - [ ] Scaling removes the columns that overlap
+   - [ ] Scaling makes the training error smaller
+
+   A coefficient per square foot is small and one per quality point is big for the same effect. Unscaled, the same alpha squeezes columns by their units, and the test RMSE was \$45,500 instead of \$39,400.
+
+4. Lasso sets a column's coefficient to exactly zero. What can you conclude?
+
+   - [x] Given the other columns, this sample can't show what it adds
+   - [ ] The column has no relationship with the target
+   - [ ] The column can be safely dropped from data collection
+   - [ ] The column would also be zero on any other split
+
+   Both garage columns dropped out, though garage size relates strongly to price. With overlapping columns, lasso keeps one and drops the rest, and the pick can change with the split.
+
+5. How should you choose alpha?
+
+   - [x] Grid search with cross-validation on the training rows
+   - [ ] Pick the alpha with the lowest training error
+   - [ ] Pick the alpha with the lowest test error
+   - [ ] Use the same alpha for ridge and lasso
+
+   Training error always prefers alpha 0, and choosing by test error is peeking. Ridge's and lasso's alphas aren't on the same scale either.
+
+6. An assistant's lasso drops `2nd Flr SF`, and the model scores the same without it. Is it safe to stop collecting?
+
+   - [x] No: `Gr Liv Area` is built from it
+   - [ ] Yes: the CV score didn't change
+   - [ ] Yes: lasso found it had no effect
+   - [ ] No: lasso never drops area columns
+
+   `Gr Liv Area` is the floors added up in all 2,930 rows, and on five other splits lasso dropped nothing. Check how columns are built, and rerun on other splits, before cutting any.
+:::
+
+## Practice
+
+Work these in the companion notebook.
+
+1. **Spot the wild coefficients.** Load `data/ames_raw.csv`, drop rows missing any of the five `features` from this lesson, and take `homes.sample(12, random_state=5)`. Fit `LinearRegression()`, and print the coefficients and the RMSE on the 12 and on the other homes. Do any signs defy common sense?
+2. **Ridge on the same homes.** Fit `make_pipeline(StandardScaler(), Ridge(alpha=a))` to the 12 homes from exercise 1 for `a` in `[0.3, 1, 3, 10, 30]`. Which alpha gives the lowest RMSE on the other homes?
+3. **What lasso keeps.** Fit `make_pipeline(StandardScaler(), Lasso(alpha=a))` to the same 12 homes for `a` in `[1000, 5000, 20000]`. For each, print how many coefficients are exactly zero, and which columns are left.
+4. **Choose alpha honestly.** Using `complete`, `numeric` and the 100-home `train` and `test` sets from this lesson, grid-search `Lasso`'s alpha over `[300, 1000, 3000, 10000, 30000]` with 5-fold cross-validation (add `max_iter=50_000`). Print the best alpha, its CV RMSE, the test RMSE of the best model, and how many of the 36 columns it keeps.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Gr Liv Area', 'TotRms AbvGrd', 'Garage Cars', 'Garage Area', 'Overall Qual']
+homes = ames.dropna(subset=features)
+sample_5 = homes.sample(12, random_state=5)
+rest_5 = homes.drop(sample_5.index)
+
+plain_5 = LinearRegression().fit(sample_5[features], sample_5['SalePrice'])
+print(pd.Series(plain_5.coef_, index=features).round())
+print('Training RMSE:', round(root_mean_squared_error(sample_5['SalePrice'], plain_5.predict(sample_5[features]))))
+print('Test RMSE:    ', round(root_mean_squared_error(rest_5['SalePrice'], plain_5.predict(rest_5[features]))))
+```
+
+Each garage space lowers the price by about \$65,800 while each square foot of garage adds \$212: the garage columns are fighting again. Test RMSE, about \$55,800, is nearly three times the training RMSE.
+:::
+
+::: {.answer}
+```python
+for a in [0.3, 1, 3, 10, 30]:
+    m = make_pipeline(StandardScaler(), Ridge(alpha=a)).fit(sample_5[features], sample_5['SalePrice'])
+    print(a, round(root_mean_squared_error(rest_5['SalePrice'], m.predict(rest_5[features]))))
+```
+
+Alpha 3 is lowest, at about \$45,900, against about \$55,800 for plain least squares.
+:::
+
+::: {.answer}
+```python
+for a in [1000, 5000, 20000]:
+    m = make_pipeline(StandardScaler(), Lasso(alpha=a)).fit(sample_5[features], sample_5['SalePrice'])
+    coef = pd.Series(m[-1].coef_, index=features)
+    print(a, '| zeros:', (coef == 0).sum(), '| kept:', list(coef[coef != 0].index))
+```
+
+At 1,000 lasso drops `Garage Cars`. At 5,000 and 20,000 it also drops the rooms, keeping living area, `Garage Area` and quality. On the lesson's 12 homes both garage columns went; here one stays, lasso's pick between overlapping columns.
+:::
+
+::: {.answer}
+```python
+lasso_100 = GridSearchCV(make_pipeline(StandardScaler(), Lasso(max_iter=50_000)),
+                         {'lasso__alpha': [300, 1000, 3000, 10000, 30000]},
+                         cv=5, scoring='neg_root_mean_squared_error')
+lasso_100.fit(train[numeric], train['SalePrice'])
+print('Best alpha:', lasso_100.best_params_['lasso__alpha'])
+print('CV RMSE:   ', round(-lasso_100.best_score_))
+print('Test RMSE: ', round(root_mean_squared_error(test['SalePrice'], lasso_100.predict(test[numeric]))))
+print('Columns kept:', (lasso_100.best_estimator_[-1].coef_ != 0).sum())
+```
+
+Alpha 10,000, with CV RMSE about \$41,100 and test RMSE about \$39,200: as good as tuned ridge, using 9 of the 36 columns. It sits inside the grid, so the grid was wide enough.
+:::
+:::
+
+::: {.callout-ai-challenge title="AI challenge: which zeros hold up?"}
+Ask your AI assistant to run the lasso code from AI in practice on 20 train/test splits, `random_state` 0 to 19, and count for each column how many of the 20 runs set its coefficient to zero. Run it, then check:
+
+- [ ] There are 12 counts, one per column, each between 0 and 20.
+- [ ] For `random_state=42`, run on its own, the zeroed columns are `TotRms AbvGrd` and `2nd Flr SF`, as in the lesson.
+- [ ] For `random_state=1`, no column is zeroed, as in the lesson's check.
+- [ ] `Overall Qual` is never zeroed.
+
+What to watch for: code that searches alpha once and reuses it for every split. Each split needs its own search, on its own training rows.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+zero_counts = pd.Series(0, index=ai_features)
+for seed in range(20):
+    X_tr, X_te, y_tr, y_te = train_test_split(ames[ai_features], ames['SalePrice'],
+                                              test_size=0.2, random_state=seed)
+    g = GridSearchCV(pipe, param_grid={'lasso__alpha': np.logspace(0, 4, 50)},
+                     cv=10, scoring='neg_root_mean_squared_error').fit(X_tr, y_tr)
+    zero_counts += (g.best_estimator_['lasso'].coef_ == 0)
+zero_counts.sort_values(ascending=False)
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"A coefficient that looks wrong means the data is wrong."* More often two columns overlap and the model traded one against the other, as the garage columns did on 12 clean rows.
+- *"A penalty makes the model fit better."* It makes the fit on the training rows worse on purpose. The payoff is on new data: \$64,000 off fell to \$39,000.
+- *"Scaling is optional for ridge and lasso."* Without it, the penalty depends on each column's units. The same alpha gave \$45,500 instead of \$39,400.
+- *"Lasso's zeros are the columns that don't matter."* They're columns this sample can't separate from others. `2nd Flr SF` dropped out though living area is built from it.
+- *"Pick the alpha with the best test score."* That's peeking. Search with cross-validation on the training rows, and use the test set once.
+
+## Going deeper
+
+- **Gradient Boosting**: the next lesson in this stage, many small trees that often beat linear models on tabular data.
+- **Choosing a Model**: an Ames head-to-head under cross-validation, from a baseline through ridge and lasso to boosted trees.
+- **The Math Behind Regularization**: why lasso's penalty lands coefficients on exactly zero and ridge's doesn't.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: grid search, and the trade-off between underfitting and overfitting that alpha controls.
+- **[Logistic Regression](logistic-regression.qmd)**: `LogisticRegression` is penalized by default. Its `C` setting works the other way from alpha: a smaller `C` means a stronger penalty.
+
+## Sources
+
+- [scikit-learn linear models](https://scikit-learn.org/stable/modules/linear_model.html): what `Ridge`, `Lasso` and `ElasticNet` minimize, including lasso's averaged squared misses, and `RidgeCV` and `LassoCV`, read 2026-12-04.
+- [scikit-learn `Lasso`](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Lasso.html): `alpha`, and `max_iter`'s default of 1,000, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.
