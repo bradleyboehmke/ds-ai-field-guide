@@ -2,6 +2,18 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: Stage 5 deck rebuilt on the shared-deck template (#70)
+
+- **`paths/wrangling/slides/visualization-and-eda.qmd`, rewritten** in look D, following the stage 6 pilot and SLIDE_STYLE_GUIDE.md (41 slides, about 74 minutes). Its sections follow the lessons: Intro to Data Visualization with Pandas, Advanced Data Visualization, Exploratory Data Analysis. Each opens with a why it matters slide (Make a Chart to Be Surprised, A Chart for Someone Else, Start with a Question), then uses the lessons' own pictures for how each idea works. The old four-library tour, the made-up department table and the coupon-basket case study are gone.
+- **The EDA section teaches the lesson's steps,** on the lesson's loyalty-offer question and its picture (`exploratory-data-analysis-loop.svg`): ask a question, check the data, build the table at the level of the question, look at one variable, compare groups and count them, ask who's missing, then write the findings. The old five-step framework (question, structure, distributions, segmentation, story) is gone from the deck, the lecture notebook and the week 5 objective on both course pages.
+- **Sharp-question slides:** dropped from the deck. Start with a Question keeps the lesson's version (a question names a unit, a measure and a decision). The coupon worked example, Exercise 2 and Three More Sharp Questions came from the old midterm project ideation, which is course-only material, so they belong with #21's week 5 project-ideation lab.
+- **Putting It Together answers "When should we add staff at the registers?"**, the Advanced Data Visualization lesson's question, with one idea from each lesson: time buckets, counting the days of each kind before comparing them, a seaborn heatmap, and the time-zone check. The day-by-hour heatmap divides by the number of each day and is labelled "as recorded"; a Plotly Predict It switches it to "If UTC, in US Eastern", and The Answer gives both rush hours with the time zone as the caveat, as the lessons do. Day names are shortened to three letters, so the deck names no weekday.
+- **Interactivity:** five Predict Its with the lessons' widgets (`plot-explorer` hist and resample, `figure-explorer` estimator and anatomy, `segment-explorer`) and the Plotly heatmap. Three timed Try Its (trips per week, a seaborn box plot of spend by age, median spend with and without demographics), each followed by its solution and result chips.
+- **New pictures:** `slides/images/visualization-and-eda-title.svg` (a table turning into three charts and a write-up) and `slides/images/visualization-and-eda-plan.svg` (The Plan, with the busiest hours still a question mark).
+- **Lecture notebook `paths/wrangling/lectures/visualization-and-eda.ipynb`, rebuilt** as the Try It workbook: setup, follow-along cells per section, `## Try It 1`–`3` with starter code that runs, and the Putting It Together heatmaps in both clocks. No solutions.
+- **`slides/styles.css`:** adds `--bs-primary-rgb`, which the plot, figure and segment explorers read to shade their selected buttons.
+- **Tests:** stage 5 joins `REDESIGNED` in `tests/wrangling_stages.py`, so the template checks in `tests/test_slides.py` cover it.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.
