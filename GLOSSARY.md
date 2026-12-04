@@ -34,6 +34,18 @@ _Avoid_: Theory lesson, appendix, deep dive
 The run of a path's early stages that every later stage assumes. Stages after the spine are branches: each depends on the spine and on the branches it names, not necessarily on every stage before it.
 _Avoid_: Foundation, prerequisites (for the stages themselves)
 
+**Illustration**:
+A static picture in a lesson of one idea: what an operator does, how a value moves, where a boundary falls. It is the only picture a lesson's notebook carries.
+_Avoid_: Diagram, figure (for the idea picture itself)
+
+**Widget**:
+An interactive explorer in a lesson that starts from the data the code runs on, marks what the code touches, and shows the code and what Python gives back. It runs only on the site.
+_Avoid_: Interactive, demo, app
+
+**Explainer**:
+A widget whose main canvas draws the idea itself (a correlation as a sum of areas, a confidence interval as a pile of resampled averages) rather than marking a table. It still shows one line of real Python and its output, and sits after the illustration of the same idea, which it does not replace.
+_Avoid_: Special visualization, animation, simulation
+
 **Leader lens**:
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
 _Avoid_: Leadership track, manager content
