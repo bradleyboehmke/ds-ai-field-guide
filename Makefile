@@ -57,7 +57,8 @@ test-widgets:
 
 # Check every deck picks up the shared slide setup in slides/, the course pages link
 # each week's deck, lecture notebook and lab, and lecture notebooks and labs have no
-# em dashes, and each path's sidebar matches its stages and lessons. Render the site first.
+# em dashes (render the site first), and each path's sidebar matches its stages and
+# lessons (no render needed).
 test-slides:
 	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py tests/test_path_structure.py
 
