@@ -99,8 +99,13 @@ local function path_stages()
   for i, st in ipairs(doc_meta.stages or {}) do
     local lessons = groups[i] or {}
     table.sort(lessons, function(a, b) return a.order < b.order end)
+    -- A stage can list other paths (such as a "What's next" stage) in place of lessons.
+    for _, p in ipairs(st.paths or {}) do
+      table.insert(lessons, { title = str(p.title), desc = str(p.description) or "", href = to_html(str(p.href)) })
+    end
     local n = #lessons
-    local count = n == 0 and "Coming soon" or (n .. (n == 1 and " lesson" or " lessons"))
+    local noun = st.paths and "path" or "lesson"
+    local count = n == 0 and "Coming soon" or (n .. " " .. noun .. (n == 1 and "" or "s"))
     table.insert(out, '<details class="fg-row' .. (n == 0 and " fg-empty" or "") .. '" id="stage-' .. i .. '">')
     table.insert(out, '<summary><span class="fg-num">' .. i .. '</span><span class="fg-head">' ..
       '<span class="fg-title">' .. esc(str(st.title)) .. '</span>' ..

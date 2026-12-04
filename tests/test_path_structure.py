@@ -106,3 +106,13 @@ def test_freeze_check_skips_drafts():
     assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\nText\n')
     # Only the front matter counts, not a line in the lesson body.
     assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\ndraft: true\n')
+
+
+@pytest.mark.parametrize("path_id", PATHS)
+def test_stage_path_links_exist(path_id):
+    # A stage can list other paths in place of lessons (the ML path's "What's next").
+    meta = yaml.safe_load((ROOT / "paths" / path_id / "_metadata.yml").read_text(encoding="utf-8"))
+    for stage in meta["stages"]:
+        for p in stage.get("paths", []):
+            target = (ROOT / "paths" / path_id / p["href"]).resolve()
+            assert target.exists(), f"{path_id} stage {stage['title']!r} links {p['href']}, which doesn't exist"
