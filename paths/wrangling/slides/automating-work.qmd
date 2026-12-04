@@ -1,950 +1,1123 @@
 ---
-title: "Data Wrangling with Python"
-subtitle: "Stage 6: Automating repeated work"
+title: "Automating repeated work"
+subtitle: "Make a choice, wrap it in a function, then repeat it for every file."
+kicker: "Data Wrangling with Python · Stage 6"
+title-figure: ../../../slides/images/automating-work-title.svg
+title-figure-alt: "Eleven monthly files, Month-01.csv to Month-11.csv, go into check_month(path), which labels each month: Feb, Mar and Nov flagged, the rest ok."
 format: revealjs
 footer: "Data Wrangling with Python · Stage 6"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
 execute:
   echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets used on this deck's slides (see SLIDE_STYLE_GUIDE.md § Widgets).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/if-runner.css">
+      <link rel="stylesheet" href="../widgets/branch-tracer.css">
+      <link rel="stylesheet" href="../widgets/call-binder.css">
+      <link rel="stylesheet" href="../widgets/loop-stepper.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/if-runner.js"></script>
+      <script src="../widgets/branch-tracer.js"></script>
+      <script src="../widgets/call-binder.js"></script>
+      <script src="../widgets/loop-stepper.js"></script>
+      <script src="../../../slides/slide-widgets.js"></script>
+resources:
+  - ../../../slides/slide-widgets.js
+  - ../../../slides/images/automating-work-title.svg
+  - ../widgets/if-runner.js
+  - ../widgets/if-runner.css
+  - ../widgets/branch-tracer.js
+  - ../widgets/branch-tracer.css
+  - ../widgets/call-binder.js
+  - ../widgets/call-binder.css
+  - ../widgets/loop-stepper.js
+  - ../widgets/loop-stepper.css
 ---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+NAVY, BLUE, ORANGE = '#0f2740', '#2780e3', '#e8590c'
+folder = 'data/monthly_data/'
+file_names = [f'Month-{n:02d}.csv' for n in range(1, 12)]
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per test value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+```
 
 ## Welcome
 
-**Today's Agenda:**
-
-- Control statements for business logic
-- Iteration for automation
-- Functions for reusable code
-
-## Today's Format: Working Lecture {.smaller}
-
-**This is a hands-on session - you'll be coding!**
-
-**Our approach:**
-
-1. 📖 **Concept** - Why this matters in business analytics
-2. 💡 **Illustration** - I'll demonstrate with an example
-3. 💻 **Challenge** - You implement it in Google Colab
-4. ✅ **Solution** - We review together
-
-## Follow Along in the Notebook
-
-::: {.callout-tip}
-## Lecture Notebook
-
-Open the lecture notebook in Google Colab and follow along as we work through today's examples.
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/automating-work.ipynb)
+::: {.plan}
+1. **Conditional Statements**: make a choice
+2. **Writing Your Own Functions**: write the check once
+3. **Repeating Work with Loops**: run it on every file
+4. **Putting It Together**: answer one real question
 :::
 
-# Control Statements for Business Logic {background="#43464B"}
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/automating-work.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
 
-## Concept: Making Decisions in Code {.smaller}
+::: {.notes}
+**Timing plan (75 minutes):**
 
-Business logic requires conditional decisions:
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 5 |
+| Conditional Statements (Try It 1) | 20 |
+| Writing Your Own Functions (Try It 2) | 18 |
+| Repeating Work with Loops (Try It 3) | 15 |
+| Putting It Together (starts with The Plan) | 12 |
+| Wrap-up | 4 |
+| **Total** | **74** |
 
-- If customer is VIP → premium discount
-- If inventory is low → reorder alert
-- If sales exceed target → pay bonus
+That leaves about a minute of slack, so know your cuts. **First cut if you're behind:** the "Does It Run?" Predict It; say "try the call binder in the lesson". Second cut: "Start the Total Outside" (the loop stepper Predict It right after it makes the same point).
 
-**Control statements automate business rules.**
+Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Keep it light on terms, heavy on "what would happen if".
 
-<br><br>
+Today is about not doing the same thing eleven times by hand. [your example: a time repeated copy-and-paste work bit you or your team]
 
-::: {.callout-tip}
-## Think About It
+Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
 
-What examples of conditional logic have you encountered in your daily interactions with organizations? (shopping, banking, subscriptions, etc.)
+**Transition:** "Quick look back before we start."
 :::
 
-## Illustration 1: A Single `if` Statement {.smaller}
+## Last Time {.smaller}
 
-**Scenario:** Alert when inventory is low
+::: {.card-grid .cols-2}
+::: {.card}
+[📊 Quick charts]{.card-title}
 
-:::: {.columns}
-::: {.column width="50%"}
-```{python}
-# Low inventory
-stock_level = 5
+`.plot()` straight from a DataFrame
+:::
 
-if stock_level < 10:
-    print("🚨 URGENT: Reorder needed!")
+::: {.card}
+[🎨 Full control]{.card-title}
 
-print(f"Current stock: {stock_level} units")
+seaborn and Matplotlib's figure and axes
+:::
+
+::: {.card}
+[❓ Start with a question]{.card-title}
+
+Check the data before you chart it
+:::
+
+::: {.card}
+[🔍 One step at a time]{.card-title}
+
+One variable, then groups, then who's missing
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Every analysis ran once, on one table. Today: the same check, eleven times.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Don't re-teach. Ask: "Which of these did you use in the homework?" and move on.
+
+The bridge is the point: everything so far has been one table, analyzed once. Real work comes in batches.
+
+**Transition:** "Here's the batch we'll work with all session."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Which months had a card decline rate over 12%?
+:::
+
+- One file per month, January to November
+- One row per card transaction, approved or declined
+
+::: {.rule-card}
+**The rule for today: things, not rows.** `if`, functions and loops are for things you have a handful of, like files and months. The rows inside a table get column tools.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A payments team lead is asking. A month over 12% gets a closer look, to find out why more cards were turned down. This question runs through all three lessons: decide for one month, package the decision, then run it on every file. We answer it in Putting It Together.
+
+Read the rule aloud. It's the one sentence I want them to remember. Don't explain it yet; each section comes back to it.
+
+[your example: a report you've had to run once per region, store or month]
+
+**Transition:** "First, teaching Python to make one decision."
+:::
+
+# [Lesson 1 of 3]{.lesson-label} Conditional Statements {#conditional-statements .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Conditional Statements]{.on} [Writing Your Own Functions]{} [Repeating Work with Loops]{}
+:::
+
+::: {.notes}
+**About 20 minutes for this section,** including Try It 1.
+
+**Transition:** "So far, every line you've written runs every time. Real rules don't work like that."
+:::
+
+## Why Code Needs to Decide
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🛒 Purchases]{.card-title}
+
+Over \$10? Label it large.
+:::
+
+::: {.card}
+[💳 Card payments]{.card-title}
+
+Declines over 12%? Flag the month.
+:::
+
+::: {.card}
+[📦 Stock]{.card-title}
+
+Under 10 units? Reorder.
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Each rule is a test, then an action. A **conditional statement** is how code does that.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Every rule here has the same shape: a test, and something to do when it passes. Ask the room for one from their own life: a bank, a subscription, a store.
+
+[your example: a business rule from your work that's really an if statement]
+
+The second card is today's question. We'll write that rule by the end.
+
+**Transition:** "Here's what one decision looks like in Python."
+:::
+
+## `if` Runs Only When True
+
+![](../images/control-statements-if.svg){fig-alt="How an if statement runs, for two values. The code is: if sales_value > 10, colon, then an indented line print('large purchase'), then an unindented line print('done checking'). With sales_value = 12.5 the test is True, so both lines print. With 3.49 the test is False, the indented line is skipped, and only done checking prints. The indented block belongs to the if; the unindented line runs either way." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~3 minutes.** This is the lesson's picture. Read the code like a sentence: "if the sales value is over 10, print large purchase." Point at the colon and the four spaces: the indented lines are called a **block**, and indentation is how Python knows what the `if` controls.
+
+Walk the two columns. With 12.5 the test is True, so both lines print. With 3.49 it's False, so Python skips the block and carries on with `print('done checking')`, which isn't indented and runs either way.
+
+`else` catches everything the `if` didn't. It has no test of its own. The runner on the next slide has it.
+
+**Transition:** "Let's see what happens when you move one line."
+:::
+
+## [Predict It]{.tag} What Gets Skipped? {.scrollable}
+
+Tick **add an else** and **indent**, pick **3.49**. What prints?
+
+::: {.slide-widget .run-to-reveal}
+```{=html}
+<div class="if-runner" data-values="12.5,3.49,10.0,0.0"></div>
 ```
 :::
-::: {.column width="50%"}
-```{python}
-# Sufficient inventory
-stock_level = 15
 
-if stock_level < 10:
-    print("🚨 URGENT: Reorder needed!")
+::: {.notes}
+**Timing: ~3 minutes.** Set it up in front of the room: tick both boxes, pick 3.49. The code shows, but what it prints stays hidden. Take a show of hands: "Does `done checking` print?"
 
-print(f"Current stock: {stock_level} units")
+Click **Run**. Once the line is indented it's part of the `if` block, so the False test skips it too, and only the `else` line prints. Change anything and the answer hides again, so you can ask another one.
+
+If there's time, pick 10.0: it's not over 10, so it's not large. That edge comes back in a minute.
+
+**Transition:** "Two outcomes aren't always enough."
+:::
+
+## Put the Strictest Test First
+
+![](../images/control-statements-chain.svg){fig-alt="The value 12.5 through two if/elif/else chains, with the print line indented under each test. In order, the first test is sales_value > 10, which is True, so print('large') runs and the elif and else, with their print lines, are not checked. Out of order, the first test is sales_value > 5, which is also True, so print('medium') runs and the > 10 test and print('large') are never checked. Anything over 10 is also over 5, so the out-of-order chain can never print large." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~4 minutes.** Introduce `elif` first, on the left chain: it's short for "else if", and it adds another test to the chain. Marketing sorts purchases into large (over \$10) and medium (over \$5).
+
+Then walk 12.5 through both chains out loud. Ask the room why the right side can never say large before you say it. 12.5 is over 5, so the first test catches it, and Python never asks whether it's over 10. No error, and the wrong answer.
+
+The rule: for `>` tests, put the biggest cutoff first; for `<`, the smallest.
+
+[your example: a business rule you've seen applied in the wrong order]
+
+**Transition:** "Let's check that on more than one value."
+:::
+
+## [Predict It]{.tag} Which Labels Change? {.scrollable}
+
+Click **Tiers out of order**. Which values get a new label?
+
+::: {.slide-widget .run-to-reveal}
+```{=html}
+<div class="branch-tracer" data-values="5.99,1.0,4.0,10.0,12.5,0.0"></div>
 ```
 :::
-::::
 
-<br><br>
+::: {.notes}
+**Timing: ~3 minutes.** Click **Run** first, so the room sees the six labels with the tiers in order. Then click **Tiers out of order**: the answers hide again. Take a show of hands for each value: changes, or stays?
 
-::: {.callout-note}
-**When to use:** You only need to take action if a condition is `True`.
+Click **Run**. Only 12.5 changes (large to medium). Everything else already failed the `> 10` test, so swapping the order can't touch it.
+
+If there's time, switch `>` to `>=` and watch 10.0. "Over \$10" means `> 10`. If the team meant "\$10 or more", it's `>= 10`. Python can't tell you which they meant, so ask.
+
+**Transition:** "Your turn to write one."
 :::
 
-## Illustration 2: `if/else` Statement {.smaller}
+## [Try It]{.tag} Label the Temperature {.try-it}
 
-**Scenario:** Two possible outcomes based on a condition
+::: {.try-grid}
+::: {.try-task}
+**Write an `if`/`elif`/`else` chain** that prints a label for `temperature`:
 
-:::: {.columns}
-::: {.column width="50%"}
+- over 85 → `'hot'`
+- 60 to 85 → `'mild'`
+- below 60 → `'cold'`
+
+Test it with
+
+::: {.vals}
+`90` `85` `60` `59`
+:::
+
+[Lecture notebook · Try It 1]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Read the rule aloud: a store calls a week hot, mild or cold by its temperature. Click **Start** when the room is ready.
+
+Walk the room. The usual slip: writing `>= 85` first, which sends 85 to hot. "From 60 to 85" includes both ends.
+
+**Transition:** "Hands up if 85 came out as hot."
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
 ```{python}
-# VIP customer
-base_price = 100
-is_vip = True
+#| label: try-it-1
+temperature = 85
 
-if is_vip:
-    final_price = base_price * 0.8
-    print(f"VIP discount applied!")
+if temperature > 85:
+    print('hot')
+elif temperature >= 60:
+    print('mild')
 else:
-    final_price = base_price * 0.95
-    print(f"Standard price")
-
-print(f"Price: ${final_price}")
+    print('cold')
 ```
 :::
-::: {.column width="50%"}
-```{python}
-# Regular customer
-base_price = 100
-is_vip = False
 
-if is_vip:
-    final_price = base_price * 0.8
-    print(f"VIP discount applied!")
-else:
-    final_price = base_price * 0.95
-    print(f"Standard price")
-
-print(f"Price: ${final_price}")
-```
-:::
-::::
-
-<br><br>
-
-::: {.callout-note}
-**When to use:** You have exactly two paths - do one thing OR another.
-:::
-
-## Illustration 3: Multi-Branch `if/elif/else` {.smaller}
-
-**Scenario:** Multiple conditions to check in order
-
-:::: {.columns}
-::: {.column width="50%"}
-```{python}
-# High-value customer
-annual_spend = 12500
-
-if annual_spend >= 10000:
-    segment = "High Value"
-    strategy = "Personal account manager"
-elif annual_spend >= 5000:
-    segment = "Medium Value"
-    strategy = "Quarterly check-ins"
-elif annual_spend >= 1000:
-    segment = "Low Value"
-    strategy = "Email campaigns"
-else:
-    segment = "Inactive"
-    strategy = "Re-engagement campaign"
-
-print(f"{segment} → {strategy}")
-```
-:::
-::: {.column width="50%"}
-```{python}
-# Medium-value customer
-annual_spend = 7500
-
-if annual_spend >= 10000:
-    segment = "High Value"
-    strategy = "Personal account manager"
-elif annual_spend >= 5000:
-    segment = "Medium Value"
-    strategy = "Quarterly check-ins"
-elif annual_spend >= 1000:
-    segment = "Low Value"
-    strategy = "Email campaigns"
-else:
-    segment = "Inactive"
-    strategy = "Re-engagement campaign"
-
-print(f"{segment} → {strategy}")
-```
-:::
-::::
-
-::: {.callout-note}
-**When to use:** You have multiple conditions to check in a specific order.
-:::
-
-## Caution: Order Matters! {.smaller}
-
-::: {.callout-warning}
-## Common Mistake
-
-The order of conditions in `if/elif/else` statements matters! Python checks conditions **top to bottom** and stops at the **first** `True` condition.
-:::
-
-:::: {.columns}
-::: {.column width="50%"}
-**✅ Correct Order (Most to Least Specific)**
-```{python}
-# Check from high to low
-annual_spend = 12500
-
-if annual_spend >= 10000:
-    segment = "High Value"
-elif annual_spend >= 5000:
-    segment = "Medium Value"
-elif annual_spend >= 1000:
-    segment = "Low Value"
-else:
-    segment = "Inactive"
-
-print(f"Segment: {segment}")
-```
-:::
-::: {.column width="50%"}
-**❌ Wrong Order (Least to Most Specific)**
-```{python}
-# Check from low to high - WRONG!
-annual_spend = 12500
-
-if annual_spend >= 1000:
-    segment = "Low Value"  # Oops! Stops here
-elif annual_spend >= 5000:
-    segment = "Medium Value"  # Never reached
-elif annual_spend >= 10000:
-    segment = "High Value"  # Never reached
-else:
-    segment = "Inactive"
-
-print(f"Segment: {segment}")
-```
-:::
-::::
-
-## Challenge: VIP Discount Logic {.smaller}
-
-:::: {.columns}
-::: {.column width="60%"}
-**Business Rules:**
-
-- VIP customers: 20% discount
-- Premium customers: 15% discount
-- Regular customers: 5% discount
-:::
-::: {.column width="40%"}
-**Pseudocode to guide you:**
-```
-customer_type = ???
-
-if _________ is '___':
-    set discount to 0.20
-elif _________ is '___':
-    set discount to 0.15
-else:
-    set discount to 0.05
-```
-:::
-::::
-
-<br>
-
-**Your Task:** Write code that assigns the correct `discount` based on `customer_type`.
-
-:::: {.columns}
-::: {.column width="70%"}
-**Test with:**
-
-- `customer_type = 'VIP'` (should get 0.20)
-- `customer_type = 'Premium'` (should get 0.15)
-- `customer_type = 'Regular'` (should get 0.05)
-:::
-::: {.column width="30%"}
-::: {.timer #5minChallenge1 seconds=300 starton=slide}
-:::
-:::
-::::
-
-## Solution: VIP Discount Logic {.smaller}
+::: {.code-card}
+[Every test value]{.card-head}
 
 ```{python}
-# Solution
-customer_type = 'VIP'
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+def temperature_label(temperature):
+    if temperature > 85:
+        return 'hot'
+    elif temperature >= 60:
+        return 'mild'
+    return 'cold'
 
-if customer_type == 'VIP':
-    discount = 0.20
-elif customer_type == 'Premium':
-    discount = 0.15
-else:
-    discount = 0.05
-
-print(f"{customer_type} customer receives {discount:.0%} discount")
+print(chips((t, temperature_label(t)) for t in [90, 85, 60, 59]))
 ```
-
-## Challenge: Grocery Loyalty Classifier {.smaller}
-
-**Your turn: write this one from scratch.**
-
-**Business rules:**
-
-| Monthly Spend | Loyalty Status | Discount |
-|--------------|---------------|---------|
-| ≥ $500 | Gold | 10% |
-| ≥ $200 | Silver | 5% |
-| ≥ $50 | Bronze | 2% |
-| < $50 | No Status | 0% |
-
-:::: {.columns}
-::: {.column width="75%"}
-**Write code that:**
-
-1. Sets a `monthly_spend` variable
-2. Assigns `loyalty_status` and `discount` using `if/elif/else`
-3. Prints: `f"${monthly_spend}/month → {loyalty_status} ({discount:.0%} off)"`
-
-**Test with:** $650 → Gold, $275 → Silver, $75 → Bronze, $30 → No Status
-:::
-::: {.column width="25%"}
-::: {.timer #loyaltyChallenge seconds=300 starton=slide}
 :::
 :::
-::::
 
-## Solution: Grocery Loyalty Classifier {.smaller}
+::: {.notes}
+**Timing: ~2 minutes.** The card runs the same chain on all four test values.
+
+Ask who got 85 as hot. "From 60 to 85" includes both ends, so the first test is `> 85` and the second is `>= 60`. That's the `>` versus `>=` question from the Predict It.
+
+**Transition:** "Everything so far tested one number. What about a whole column?"
+:::
+
+## One Test, Every Row
 
 ```{python}
-monthly_spend = 650
+#| label: load
+#| echo: false
+df = pd.read_csv('data/transactions.csv')
+sales = df['sales_value']
+# The first rows of the column, with a row over 10 among them (the picture uses the same rows).
+shown = pd.concat([sales[sales <= 10].head(3), sales[sales > 10].head(1)]).sort_index()
 
-if monthly_spend >= 500:
-    loyalty_status = "Gold"
-    discount = 0.10
-elif monthly_spend >= 200:
-    loyalty_status = "Silver"
-    discount = 0.05
-elif monthly_spend >= 50:
-    loyalty_status = "Bronze"
-    discount = 0.02
-else:
-    loyalty_status = "No Status"
-    discount = 0.0
-
-print(f"${monthly_spend}/month → {loyalty_status} ({discount:.0%} off)")
+def bool_chip(b):
+    return f'<span class="cv-b {"yes" if b else "no"}">{b}</span>'
 ```
 
-## Concept: Conditional Logic on DataFrames {.smaller}
+![](../../../slides/images/automating-work-column.svg){fig-alt="The same test on one value and on a column. One value: sales_value = 12.5, the test sales_value > 10 gives one True, and the if gets one answer, so its block runs. A column: df['sales_value'] has 100,000 rows, starting 5.99, 1.0, 4.0, 16.99. The test df['sales_value'] > 10 gives a True or False for every row: False, False, False, True, and so on. All 100,000 answers arrive at the if, which needs one, so Python raises ValueError: The truth value of a Series is ambiguous." width="100%" fig-align="center"}
 
-**Apply conditional logic to entire columns at once:**
+::: {.notes}
+**Timing: ~3 minutes.** Until now, `sales_value` held one number. `df['sales_value']` is different: it's the whole `sales_value` **column** of `df`, a 100,000-row sample of the Complete Journey grocery data. Same name, same test, but now there's a value for every row.
 
-- Use `np.where()` for if/else logic on pandas columns
-- Use `np.select()` for multi-branch if/elif/else logic
-- Processes thousands of rows in one operation
+Walk the left side first: one number, one test, one True, and the `if` runs its block. That's all an `if` needs. Then the right side: the same test on the column gives a True or False for every row, and all 100,000 of them arrive at the one `if`. Ask the room: "Which of these should the `if` use?" There's no good answer, and pandas won't guess.
 
-## Illustration: `np.where()` for if/else {.smaller}
+The red box is the real error Python gives. Its key word is **ambiguous**: pandas doesn't know whether you meant "any row" or "every row".
+
+**Transition:** "So we need a tool that labels each row on its own."
+:::
+
+## `np.where()`: A Label per Row
+
+::: {.code-cards}
+::: {.code-card}
+[Test, label if True, label if False]{.card-head}
 
 ```{python}
-import pandas as pd
-import numpy as np
-
-# Customer data
-customers = pd.DataFrame({
-    'customer_id': [1, 2, 3, 4, 5],
-    'is_vip': [True, False, True, False, True],
-    'base_price': [100, 100, 100, 100, 100]
-})
-
-# Apply VIP discount: if/else for entire column
-customers['final_price'] = np.where(
-    customers['is_vip'],              # Condition
-    customers['base_price'] * 0.8,    # If True
-    customers['base_price']           # If False
-)
-
-customers
+#| label: np-where
+labels = np.where(
+    df['sales_value'] > 10,
+    'large',
+    'not large')
+pd.Series(labels).value_counts()
 ```
-
-## Challenge: Flag Transactions with `np.where()` {.smaller}
-
-**Scenario:** Use the Complete Journey transactions data to classify purchases.
-
-```python
-from completejourney_py import get_data
-import numpy as np
-
-df = get_data()['transactions']
-```
-
-:::: {.columns}
-::: {.column width="65%"}
-**Your task:** Use `np.where()` to add two new columns:
-
-1. `'value_tier'`: `'premium'` if `sales_value > 10`, else `'standard'`
-2. `'disc_flag'`: `'discounted'` if `retail_disc > 0`, else `'full price'`
-
-Then use `.value_counts()` on each to see the split.
 :::
-::: {.column width="35%"}
-::: {.timer #npwhereChallenge seconds=300 starton=slide}
-:::
-:::
-::::
 
-## Solution: Flag Transactions with `np.where()` {.smaller}
+::: {.code-card}
+[What each row gets]{.card-head}
 
 ```{python}
-from completejourney_py import get_data
-import numpy as np
-
-df = get_data()['transactions']
-
-df['value_tier'] = np.where(df['sales_value'] > 10, 'premium', 'standard')
-df['value_tier'].value_counts()
+#| label: np-where-picture
+#| echo: false
+#| output: asis
+rows = ''.join(
+    f'<tr><td><code>{v}</code></td><td>{bool_chip(v > 10)}</td>'
+    f'<td><span class="res">{"large" if v > 10 else "not large"}</span></td></tr>'
+    for v in shown)
+print(f"""```{{=html}}
+<table class="cv-table cv-labels"><tr><th>sales_value</th><th>&gt; 10</th><th>label</th></tr>{rows}
+<tr><td colspan="3" class="cv-more">⋮ every row, at once</td></tr></table>
+```""")
 ```
+:::
+:::
+
+::: {.takeaway}
+One value: `if`. A whole column: `np.where()`.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** `np.where()` takes three things: the True/False column, the label for True rows and the label for False rows. It runs the test on every row and gives each row its own label, which is what the `if` couldn't do.
+
+The right card shows the first four rows: the same test as the last slide, now with a label beside each answer.
+
+For more than two labels there's `np.select()`, which works like an `elif` chain for a whole column. The lesson covers it; don't teach it here.
+
+**Transition:** "That's one decision. Now let's stop writing it over and over."
+:::
+
+# [Lesson 2 of 3]{.lesson-label} Writing Your Own Functions {#writing-your-own-functions .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Conditional Statements]{} [Writing Your Own Functions]{.on} [Repeating Work with Loops]{}
+:::
+
+::: {.notes}
+**About 18 minutes for this section,** including Try It 2.
+
+**Transition:** "Here's the decline rate for two months, the copy-and-paste way."
+:::
+
+## Why Write a Function
+
+```{python}
+#| label: copy-paste
+#| output: false
+feb = pd.read_csv(folder + 'Month-02.csv')
+feb_pct = 100 * (feb['Transaction_Status'] == 'Declined').mean()
+
+mar = pd.read_csv(folder + 'Month-03.csv')
+mar_pct = 100 * (feb['Transaction_Status'] == 'Declined').mean()
+```
+
+**What does `mar_pct` hold?**
 
 . . .
 
 ```{python}
-df['disc_flag'] = np.where(df['retail_disc'] > 0, 'discounted', 'full price')
-df['disc_flag'].value_counts()
+#| label: copy-paste-output
+#| echo: false
+print('Feb:', round(feb_pct, 2), '  Mar:', round(mar_pct, 2))
 ```
 
-# Iteration for Business Automation {background="#43464B"}
-
-## Concept: Automating Repetitive Tasks {.smaller}
-
-Business analytics involves repetitive operations:
-
-- Calculate metrics across multiple stores
-- Process files for each month
-- Apply transformations to product categories
-
-::: {.callout-note}
-**`for` loops automate what would otherwise be manual copy-paste.**
+::: {.takeaway}
+March's copy still checks `feb`. Pasted code fails quietly.
 :::
 
-## Illustration 1: Looping Over a List {.smaller}
+::: {.notes}
+**Timing: ~3 minutes.** This is the case for functions, before any syntax. Give the room 30 seconds to read, then ask: "Is anything wrong here?" Most rooms won't spot it.
 
-**Scenario:** Calculate 10% commission on each sale
+Reveal: Mar is February's rate again. Nothing complained, and 12.01% looks like a perfectly reasonable March. Eleven months would mean eleven copies like this, and moving the 12% line would mean eleven edits.
+
+A **function** is a named block of code you write once and run as often as you like, each time with a different input.
+
+[your example: a copy-paste bug you or your team shipped]
+
+**Transition:** "Here's what one looks like."
+:::
+
+## The Parts of a Function
+
+![](../images/functions-anatomy.svg){fig-alt="The parts of a function definition. def starts it, decline_rate is its name, and path in parentheses is its parameter: the name its input gets. The indented lines are the body, which runs each time the function is called. return hands the result back to the line that called it." width="78%" fig-align="center"}
 
 ```{python}
-# Sales amounts from five transactions
-sales_amounts = [45000, 52000, 38000, 41000, 67000]
+#| label: define
+#| echo: false
+def decline_rate(path):
+    data = pd.read_csv(path)
+    return 100 * (data['Transaction_Status'] == 'Declined').mean()
 
-# Calculate commission for each
-for sales in sales_amounts:
-    commission = sales * 0.10
-    print(f"Sales: ${sales:,} → Commission: ${commission:,.0f}")
+jan_path = folder + 'Month-01.csv'
 ```
 
-**Pattern:** Iterate through each item, perform calculation, use result
+::: {.notes}
+**Timing: ~3 minutes.** This is the same picture they'll see in the lesson. Walk it left to right: `def` starts it, `decline_rate` is its name, `path` is a **parameter**, a placeholder that gets filled in on each call.
 
-. . .
+The colon and the indented body work just like an `if`. Inside the function the file is always `data`, so there's no `feb` to grab by mistake.
 
-Sometimes we iterate and store the results:
+`return` hands the answer back to the line that called it. That's the next slide.
+
+**Transition:** "The most common slip with functions is using `print()` where `return` belongs."
+:::
+
+## `return`, Not `print()`
+
+::: {.code-cards}
+::: {.code-card}
+[Ends with `return`]{.card-head}
 
 ```{python}
-commissions = []
+#| label: return
+def add_fee(price):
+    return price + 2
 
-for sales in sales_amounts:
-    commission = sales * 0.10
-    commissions.append(commission)
-
-print(commissions)    
+total = add_fee(10)
+print(total * 2)
 ```
+:::
 
-## Illustration 2: Dictionary Iteration {.smaller}
-
-**Scenario:** Extract store names and sales from dictionary
+::: {.code-card .wrong}
+[Ends with `print()`]{.card-head}
 
 ```{python}
-# Store performance data
-store_data = {
-    'Downtown': 125000,
-    'Mall': 98000,
-    'Suburbs': 142000,
-    'Airport': 87000
-}
-
-# Iterate through key-value pairs
-for store_name, sales in store_data.items():
-    commission = sales * 0.10
-    print(f"{store_name:8}: {commission}")
-```
-
-**Pattern:** Use `.items()` to get both keys and values from dictionary
-
-## Illustration 3: List Comprehensions {.smaller}
-
-**Scenario:** Apply discount to all prices in one line
-
-:::: {.columns}
-::: {.column width="50%"}
-**Traditional for loop:**
-```{python}
-# Original prices
-prices = [29.99, 49.99, 19.99, 89.99]
-
-# Apply 15% discount
-discounted = []
-for price in prices:
-    new_price = price * 0.85
-    discounted.append(new_price)
-
-print(discounted)
-```
-:::
-::: {.column width="50%"}
-**List comprehension:**
-```{python}
-# Original prices
-prices = [29.99, 49.99, 19.99, 89.99]
-
-# Apply 15% discount in one line
-discounted = [price * 0.85 for price in prices]
-
-print(discounted)
-```
-
-:::
-::::
-
-<br>
-
-::: {.callout-tip}
-## The list comprehension pattern:
-
-`[expression for item in list]`
-:::
-
-## Challenge: Loyalty Classifier, Now With a Loop {.smaller}
-
-**Earlier** you classified one household's loyalty status with `if/elif/else`.
-
-**Now** use a `for` loop to classify all of them at once.
-
-:::: {.columns}
-::: {.column width="65%"}
-**Data:**
-```python
-households = [650, 275, 75, 30, 520, 190]
-```
-
-**Your task:** Loop over `households` and for each spending amount, print:
-
-`"$X/month → Status (Y% off)"`
-
-using the same Gold / Silver / Bronze / No Status rules from before.
-:::
-::: {.column width="35%"}
-::: {.timer #loyaltyLoopChallenge seconds=300 starton=slide}
-:::
-:::
-::::
-
-## Solution: Loyalty Classifier, Now With a Loop {.smaller}
-
-```{python}
-households = [650, 275, 75, 30, 520, 190]
-
-for spend in households:
-    if spend >= 500:
-        status, disc = "Gold", 0.10
-    elif spend >= 200:
-        status, disc = "Silver", 0.05
-    elif spend >= 50:
-        status, disc = "Bronze", 0.02
-    else:
-        status, disc = "No Status", 0.0
-    print(f"${spend}/month → {status} ({disc:.0%} off)")
-```
-
-::: {.callout-tip}
-**The pattern:** Put your `if/elif/else` logic *inside* the loop body. Python runs the full conditional for each item in the list.
-:::
-
-## Challenge: Temperature Converter {.smaller}
-
-**Scenario:** You have 10 days of Celsius temperature readings and need to convert them to Fahrenheit.
-
-**Data:**
-```python
-celsius_temps = [20, 22, 19, 25, 23, 18, 21, 24, 20, 22]
-```
-
-**Conversion Formula:** `fahrenheit = (celsius * 9/5) + 32`
-
-:::: {.columns}
-::: {.column width="70%"}
-**Your Task (Part 1):** Use a **for loop** to:
-
-1. Convert each temperature to Fahrenheit
-2. Store results in a new list called `fahrenheit_temps`
-
-**Your Task (Part 2):** Do the same conversion using a **list comprehension**
-:::
-::: {.column width="30%"}
-::: {.timer #5minChallenge2 seconds=300 starton=slide}
-:::
-:::
-::::
-
-::: {.callout}
-## Answer this
-
-Are these "goflable" temperatures?
-:::
-
-## Solution: Temperature Converter {.smaller}
-
-**Part 1: Using a for loop**
-```{python}
-# Given data
-celsius_temps = [20, 22, 19, 25, 23, 18, 21, 24, 20, 22]
-
-# Convert using for loop
-fahrenheit_temps = []
-for celsius in celsius_temps:
-    fahrenheit = (celsius * 9/5) + 32
-    fahrenheit_temps.append(fahrenheit)
-
-print("For loop result:", fahrenheit_temps)
-```
-
-**Part 2: Using list comprehension**
-```{python}
-# Convert using list comprehension
-fahrenheit_temps = [(celsius * 9/5) + 32 for celsius in celsius_temps]
-
-print("List comprehension result:", fahrenheit_temps)
-```
-
-# Functions for Reusable Code {background="#43464B"}
-
-## Concept: Don't Repeat Yourself (DRY) {.smaller}
-
-**The danger of copy-paste code:**
-
-```python
-# Calculate profit margin for three products (copied and pasted)
-# Profit margin = (revenue - cost) / revenue * 100
-
-product_a_margin = (revenue_a - cost_a) / revenue_a * 100
-product_b_margin = (revenue_b - cost_b) / revenue_a * 100
-product_c_margin = (revenue_c - cost_c) / revenue_c * 100
-```
-
-**Problems with repetition:**
-
-- Copying and pasting invites typos
-- If formula changes, must update in multiple places
-- Harder to spot errors across multiple lines
-
-::: {.callout-tip}
-**Functions package logic into reusable, testable units - write once, use many times.**
-:::
-
-## Anatomy of a Good Function {.smaller}
-
-**Level 1: Basic function - inputs and output**
-```{python}
-def calculate_profit_margin(revenue, cost):
-    margin = (revenue - cost) / revenue
-    return margin
-
-# Test it
-calculate_profit_margin(1000, 600)
-```
-
-## Anatomy of a Good Function {.smaller}
-
-**Level 2: Add documentation (docstring)**
-```{python}
-def calculate_profit_margin(revenue, cost):
-    """
-    Calculate profit margin as a percentage.
-
-    Args:
-        revenue: Total revenue from sales
-        cost: Total cost of goods sold
-
-    Returns:
-        Profit margin as a percentage
-    """
-    margin = (revenue - cost) / revenue
-    return margin
-
-calculate_profit_margin(1000, 600)
-```
-
-<br>
-
-::: {.callout-tip}
-## Why docstrings? 
-
-Team members (including future you) can understand what the function does
-:::
-
-## Anatomy of a Good Function {.smaller}
-
-**Level 3: Add type hints (optional but helpful)**
-```{python}
-def calculate_profit_margin(revenue: float, cost: float) -> float:
-    """
-    Calculate profit margin as a percentage.
-
-    Args:
-        revenue: Total revenue from sales
-        cost: Total cost of goods sold
-
-    Returns:
-        Profit margin as a percentage
-    """
-    margin = (revenue - cost) / revenue
-    return margin
-
-calculate_profit_margin(1000, 600)
-```
-
-::: {.callout-tip}
-## Why type hints?
-
-Makes it clear what types of data the function expects and returns
-:::
-
-## Anatomy of a Good Function {.smaller .scrollable}
-
-**Level 4: Add input validation (defensive programming)**
-
-::: {.callout-tip}
-**Why validate?** Catch problems early with clear error messages instead of producing nonsensical results
-:::
-
-:::: {.columns}
-::: {.column width="50%"}
-**Without validation:**
-```{python}
-def calculate_profit_margin(revenue: float, cost: float) -> float:
-    """Calculate profit margin."""
-    margin = (revenue - cost) / revenue * 100
-    return margin
-
-# Problematic inputs
-result = calculate_profit_margin(1000, 1200)
-print(f"Margin: {result:.1f}%")  # Negative!
-```
-:::
-::: {.column width="50%"}
-**With validation:**
-```{python}
+#| label: no-return
 #| error: true
-def calculate_profit_margin(revenue: float, cost: float) -> float:
-    """Calculate profit margin with validation."""
+def add_fee(price):
+    print(price + 2)
 
-    # Check inputs
-    if revenue <= 0:
-        raise ValueError("Revenue must be positive")
-    if cost < 0:
-        raise ValueError("Cost cannot be negative")
-    if cost > revenue:
-        raise ValueError("Cost exceeds revenue!")
-
-    margin = (revenue - cost) / revenue * 100
-    return margin
-
-# Now catches the problem
-calculate_profit_margin(1000, 1200)
+total = add_fee(10)
+print(total * 2)
 ```
 :::
-::::
+:::
 
-## Illustration: ROI Function {.smaller .scrollable}
+::: {.takeaway}
+Without `return`, a function hands back `None`.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** One tiny function, written two ways: add a \$2 fee to a price. Ask the room what each side prints before you talk through it.
+
+Left: `return` hands 12 back, so `total` is 12 and `total * 2` is 24.
+
+Right: the 12 shows up on screen, so while you're testing it looks like it works. But the function hands back `None`, Python's word for "nothing", so `total` is `None` and the multiplication fails.
+
+The `TypeError` is the lucky outcome. Worse is a `None` that slips quietly into a list or a report. If a function's job is to work something out, `return` it.
+
+A function can have more than one `return`, and the first one Python reaches ends the call. That's your next Try It.
+
+**Transition:** "Your turn: a function with three returns."
+:::
+
+## [Try It]{.tag} Write `size_label()` {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write a function** `size_label(sales_value)` that returns:
+
+- over 10 → `'large'`
+- over 5 → `'medium'`
+- otherwise → `'small'`
+
+Test it with
+
+::: {.vals}
+`12.5` `7.99` `3.49` `10.0`
+:::
+
+[Lecture notebook · Try It 2]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. This joins the two lessons: the chain from Conditional Statements, inside a function.
+
+Watch for `print()` instead of `return`. The starter cell prints what each call returns, so a `print()` version shows the label and then `None`.
+
+**Transition:** "Who got `None` somewhere?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+def size_label(sales_value):
+    if sales_value > 10:
+        return 'large'
+    elif sales_value > 5:
+        return 'medium'
+    return 'small'
+```
+:::
+
+::: {.code-card}
+[Every test value]{.card-head}
 
 ```{python}
-def calculate_roi(revenue, cost):
-    """Calculate return on investment as a percentage."""
-    return (revenue - cost) / cost * 100
-
-# Use the function multiple times
-roi_campaign_a = calculate_roi(15000, 10000)
-roi_campaign_b = calculate_roi(8000, 5000)
-roi_campaign_c = calculate_roi(12000, 9000)
-
-print(f"Campaign A ROI: {roi_campaign_a:.1f}%")
-print(f"Campaign B ROI: {roi_campaign_b:.1f}%")
-print(f"Campaign C ROI: {roi_campaign_c:.1f}%")
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+print(chips((v, size_label(v)) for v in [12.5, 7.99, 3.49, 10.0]))
 ```
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The card calls the function on all four test values.
+
+No `else` is needed before the last line: once a `return` runs, nothing below it does, so Python only gets there when both tests were False. An `else:` is fine too.
+
+10.0 is medium for the same reason as in the Predict It: "over \$10" is `> 10`.
+
+**Transition:** "Functions with two inputs bring a quieter bug."
+:::
+
+## Name Your Arguments
+
+```{python}
+#| label: two-params
+def is_flagged(decline_pct, threshold):
+    return decline_pct > threshold
+```
+
+::: {.code-cards}
+::: {.code-card .wrong}
+[By position, swapped]{.card-head}
+
+```{python}
+#| label: swapped
+print(is_flagged(12, 15))
+```
+:::
+
+::: {.code-card}
+[By name]{.card-head}
+
+```{python}
+#| label: keywords
+print(is_flagged(
+    threshold=12,
+    decline_pct=15))
+```
+:::
+:::
+
+::: {.takeaway}
+Swapped values run without an error. Name them.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The function is `is_flagged(decline_pct, threshold)`, and it returns `decline_pct > threshold`. **Parameters** are the names in the `def` line. **Arguments** are the values you pass when you call it.
+
+Say a month's decline rate is 15% and the cutoff is 12%. It should be flagged.
+
+Left: Python matches by position, so 12 goes into `decline_pct` and 15 into `threshold`. It asks whether 12 is over 15, and the month goes from flagged to fine without a complaint.
+
+Right: **keyword arguments** name the parameter, so the order stops mattering. With more than one argument, name them.
+
+**Transition:** "Let's see how far you can push a call before Python objects."
+:::
+
+## [Predict It]{.tag} Does It Run? {.scrollable}
+
+Pick a preset. Does it run, and what comes back?
+
+::: {.slide-widget .run-to-reveal}
+```{=html}
+<div class="call-binder" data-call="is_flagged(15, 12)" data-presets="numbers"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** First cut if you're behind.
+
+Click a preset, vote, then click **Run**. The table shows which argument each parameter gets, and whether it arrived by position, by keyword or from the default. Do three: by keyword, use the default, and one that errors (keyword first is a good one).
+
+This function has a **default**, `threshold=12`: the value a parameter uses when the call leaves it out. Parameters with defaults go last.
+
+**Transition:** "One check, written once. Now let's run it on every file."
+:::
+
+# [Lesson 3 of 3]{.lesson-label} Repeating Work with Loops {#repeating-work-with-loops .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Conditional Statements]{} [Writing Your Own Functions]{} [Repeating Work with Loops]{.on}
+:::
+
+::: {.notes}
+**About 15 minutes for this section,** including Try It 3.
+
+**Transition:** "We have a function that checks one month. We have eleven months."
+:::
+
+## Why Use a Loop
+
+::: {.code-cards}
+::: {.code-card .wrong}
+[One line per month]{.card-head}
+
+```python
+decline_rate(jan_path)
+decline_rate(feb_path)
+# ... nine more lines
+```
+:::
+
+::: {.code-card}
+[One loop]{.card-head}
+
+```python
+for path in paths:
+    decline_rate(path)
+```
+:::
+:::
 
 . . .
 
-Or even more likely...
-
-```{python}
-# Campaign performance data
-campaigns = {
-    'Email': {'revenue': 15000, 'cost': 10000},
-    'Social': {'revenue': 8000, 'cost': 5000},
-    'Search': {'revenue': 12000, 'cost': 9000},
-    'Display': {'revenue': 6000, 'cost': 4500}
-}
-
-roi = {name: calculate_roi(data['revenue'], data['cost']) for name, data in campaigns.items()}
-roi
-```
-
-::: {.callout-tip}
-## Power move:
-
-Functions + iteration = scalable, maintainable analysis
+::: {.takeaway}
+Write the step once. A new month is one more item in the list.
 :::
 
-## Challenge: Customer Lifetime Value {.smaller}
+::: {.notes}
+**Timing: ~2 minutes.** Eleven calls work, until month twelve shows up and someone has to remember to add a line. The loop doesn't care how many files there are.
 
-**Business Formula:**
+[your example: a monthly report that broke when the data grew]
 
-*CLV = (Average Order Value × Purchase Frequency × Gross Margin) × Customer Lifespan*
+**Transition:** "Let's see how a loop runs."
+:::
 
-. . .
+## A `for` Loop
 
-**Your Task:** Write a function `customer_lifetime_value()` that:
+![](../images/iteration-statements-for-pass.svg){fig-alt="A for loop over three monthly row counts. On pass 1 the label row_count sits on 54535 and total becomes 54535. On pass 2 row_count moves to 44380 and total becomes 98915. On pass 3 row_count moves to 53259 and total becomes 152174." width="100%" fig-align="center"}
 
-- Takes 4 parameters: `avg_order_value`, `purchase_frequency`, `gross_margin`, `customer_lifespan`
-- Returns the CLV
+::: {.notes}
+**Timing: ~3 minutes.** This is the lesson's picture. `monthly_rows` holds the row counts of the first three files. Read the code as a sentence: "for each row count in monthly rows, add it to the total." The first line says what to walk through (`monthly_rows`) and gives each item a name (`row_count`).
+
+Walk the passes left to right. On each pass, Python moves the orange label to the next item and runs the indented line once. The indented lines are the loop's **body**, and each run of it is a **pass**. Indentation decides what's inside the loop, the same way it does for `if`.
+
+`total` started at 0 before the loop, and it keeps what the earlier passes added. Where that 0 goes matters, which is the next slide.
+
+**Transition:** "Move one line and this breaks."
+:::
+
+## Start the Total Outside
+
+```{python}
+#| label: monthly-rows
+#| echo: false
+monthly_rows = [54535, 44380, 53259]
+```
+
+::: {.code-cards}
+::: {.code-card}
+[Before the loop]{.card-head}
+
+```{python}
+#| label: running-total
+total = 0
+for row_count in monthly_rows:
+    total = total + row_count
+print(total)
+```
+:::
+
+::: {.code-card .wrong}
+[Inside the loop]{.card-head}
+
+```{python}
+#| label: reset-inside
+for row_count in monthly_rows:
+    total = 0
+    total = total + row_count
+print(total)
+```
+:::
+:::
+
+::: {.takeaway}
+An answer that looks like the last item? Look for a reset.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Second cut if you're behind: the stepper on the next slide makes the same point.
+
+`monthly_rows` holds the row counts of the first three files: 54,535, 44,380 and 53,259. The result is called an **accumulator**: create it before the loop, update it inside, use it after.
+
+The lesson's picture: a tally on a whiteboard at the door of an event. Write 0 before anyone arrives and add one per person. Wipe the board after every guest and you'll report one person, however full the room is.
+
+Right card: every pass wipes the total, so only March survives. No error, and wrong by about two thirds.
+
+**Transition:** "Let's watch the board get wiped."
+:::
+
+## [Predict It]{.tag} `total` After Pass 2? {.scrollable}
+
+Pick **Reset inside the loop**. Guess, then press **Next pass** twice.
+
+::: {.slide-widget}
+```{=html}
+<div class="loop-stepper" data-items="54535, 44380, 53259, 51033, 55079, 59666" data-body="total" data-controls="off" data-bodies="total,compute,reset" data-try="Running total|total;Build a new list|compute;Reset inside the loop|reset"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The stepper already reveals one pass at a time, so it has no Run button. Take guesses: 98,915 (the right running total) or 44,380 (pass 2's count alone)?
+
+Step through: after pass 2 it's 44,380, because the reset wiped pass 1. Then switch to Running total and step again to compare.
+
+**Transition:** "Your turn: build a list instead of a total."
+:::
+
+## [Try It]{.tag} Build a List {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write a `for` loop** that builds a list of `monthly_rows` in thousands:
+
+1. Start an empty list, `in_thousands`
+2. Loop over `monthly_rows`
+3. `.append()` each count `/ 1000`
+
+[Lecture notebook · Try It 3]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. Same three steps as the total: create the result before the loop, update it inside, use it after. This time the result is a list.
+
+The usual slip: creating the empty list inside the loop, which is the same reset bug as the total.
+
+**Transition:** "What did your list look like?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+in_thousands = []
+for count in monthly_rows:
+    in_thousands.append(count / 1000)
+
+print(in_thousands)
+```
+:::
+
+::: {.code-card}
+[Each pass adds one item]{.card-head}
+
+```{python}
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+print(chips((n, round(n / 1000, 3)) for n in monthly_rows))
+```
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Three counts in, three items out, one per pass. If someone's list had one item, ask where they put `in_thousands = []`.
+
+The payments team wants one row per month, not one number per month. Same pattern: append a dictionary per pass, then turn the list into a table. That's Putting It Together.
+
+**Transition:** "Now all three ideas, on the real question."
+:::
+
+# [All three lessons]{.lesson-label} Putting It Together {#putting-it-together .pit-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Conditional Statements]{.on} [Writing Your Own Functions]{.on} [Repeating Work with Loops]{.on}
+:::
+
+::: {.notes}
+**About 10 minutes for this section.** Back to today's question: which months had a card decline rate over 12%? This is a demo; students can follow along in the notebook.
+
+**Transition:** "Here's the plan."
+:::
+
+## The Plan
+
+::: {.big-question}
+Which months had a card decline rate over 12%?
+:::
+
+![](../../../slides/images/automating-work-plan.svg){fig-alt="The plan for today's question. Eleven monthly files, Month-01.csv to Month-11.csv, go one at a time through a for loop (Lesson 3) into check_month(path), a function (Lesson 2). Inside it, the file is read, its decline rate is worked out, and a test asks whether the rate is over 12 (Lesson 1). Each month comes out as a row of a summary table with month, decline_pct and flagged, where every flagged value is still a question mark." width="92%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Back to the question from the start of class. Walk the picture right to left: we want a table with one row per month and a flagged column. Each row comes from `check_month()`, the function from Lesson 2. Inside it, the decision from Lesson 1 asks whether the rate is over 12. The loop from Lesson 3 hands it the eleven files, one at a time.
+
+Every flagged value is a question mark for now. Ask the room for a guess: how many months will be over the line?
+
+**Transition:** "Step one: a function that checks any one month."
+:::
+
+## One Month: `check_month()`
+
+```{python}
+#| label: check-month
+def check_month(path, threshold=12):
+    data = pd.read_csv(path)
+    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()
+    return {
+        'month': data['Month'].iloc[0],
+        'decline_pct': round(decline_pct, 1),
+        'flagged': decline_pct > threshold,
+    }
+
+check_month(folder + 'Month-02.csv')
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Everything from the first two lessons in one place: column tools inside for the rows, a comparison with the line for the decision, a default threshold, and a `return` that hands back one dictionary per month. The lesson's version also returns the number of transactions.
+
+It compares the **unrounded** rate with the line, and rounds only the copy it stores for display. Remember that for two slides from now.
+
+**Transition:** "Step two: run it on every file."
+:::
+
+## Every Month: One Loop
 
 :::: {.columns}
-::: {.column width="75%"}
-**Test with:**
+::: {.column width="58%"}
+```{python}
+#| label: every-month
+#| output: false
+results = []
+for name in file_names:
+    path = folder + name
+    results.append(check_month(path))
 
-- `customer_lifetime_value(150, 4, 0.25, 3)` → `450.0`
-- `customer_lifetime_value(200, 6, 0.30, 5)` → `1800.0`
-- `customer_lifetime_value(100, 3, 0.20, 2)` → `120.0`
-- `customer_lifetime_value(75, 12, 0.15, 4)` → `540.0`
+summary = pd.DataFrame(results)
+summary
+```
 :::
-::: {.column width="25%"}
-::: {.timer #5minChallenge3 seconds=300 starton=slide}
-:::
+
+::: {.column width="42%" .pit-table}
+```{python}
+#| label: every-month-table
+#| echo: false
+# The same table, with the flagged rows highlighted.
+(summary.style
+    .apply(lambda row: [f'background-color: #fde8d7; color: {NAVY}; font-weight: 600'
+                        if row['flagged'] else '' for _ in row], axis=1)
+    .format({'decline_pct': '{:.1f}'}))
+```
 :::
 ::::
 
-## Solution: Customer Lifetime Value {.smaller}
-
-```{python}
-# Solution
-def customer_lifetime_value(avg_order_value, purchase_frequency, gross_margin, customer_lifespan):
-    """Calculate Customer Lifetime Value (CLV)."""
-    annual_value = avg_order_value * purchase_frequency * gross_margin
-    clv = annual_value * customer_lifespan
-    return round(clv, 2)
-
-# Test the function
-clv = customer_lifetime_value(
-    avg_order_value=150,
-    purchase_frequency=4,
-    gross_margin=0.25,
-    customer_lifespan=3
-)
-print(f"Customer Lifetime Value: ${clv}")
-```
-
-. . .
-
-```{python}
-print(customer_lifetime_value(200, 6, 0.30, 5))
-print(customer_lifetime_value(100, 3, 0.20, 2))
-print(customer_lifetime_value(75, 12, 0.15, 4))
-```
-
-## Functions + DataFrames: Scaling Analysis {.smaller .scrollable}
-
-**Scenario:** Apply custom function to each row of a DataFrame
-
-```{python}
-#| code-line-numbers: "12-21"
-import pandas as pd
-
-# Customer portfolio data
-customers_df = pd.DataFrame({
-    'customer_id': ['C001', 'C002', 'C003', 'C004'],
-    'avg_order': [150, 200, 100, 75],
-    'frequency': [4, 6, 3, 12],
-    'margin': [0.25, 0.30, 0.20, 0.15],
-    'lifespan': [3, 5, 2, 4]
-})
-
-# Apply our function to each row
-customers_df['clv'] = customers_df.apply(
-    lambda row: customer_lifetime_value(
-        avg_order_value=row['avg_order'],
-        purchase_frequency=row['frequency'],
-        gross_margin=row['margin'],
-        customer_lifespan=row['lifespan']
-    ),
-    axis=1
-)
-
-customers_df
-```
-
-::: {.callout-note}
-**The readings** ([Conditional Statements](../control-statements.qmd), [Repeating Work with Loops](../iteration-statements.qmd) and [Writing Your Own Functions](../functions.qmd)) will make you very comfortable with these kinds of DataFrame operations!
+::: {.takeaway}
+The function checks one month. The loop picks which months.
 :::
 
-## Key Principles: When to Use Functions {.smaller}
+::: {.notes}
+**Timing: ~3 minutes.** `file_names` holds the eleven file names, `Month-01.csv` to `Month-11.csv`. Same three steps as Try It 3, with a dictionary per pass, and `pd.DataFrame()` turns the list into a table once, after the loop.
 
-**Create functions when you:**
+Check before you answer: `summary` has eleven rows, one per file, so the loop read every file once.
 
-- Repeat the same calculation 3+ times
-- Need consistent business metric calculations
-- Want to test logic independently
-- Share code with team members
+Either part can change without touching the other: a new threshold goes in the function, a new month goes in the list.
 
-**Avoid over-engineering:**
+The highlighted rows are the flagged months: February, March and November. Everything else is under the line.
 
-- Don't create functions for one-time operations
-- Keep functions focused on a single task
-- Document what the function does and why
-
-## Programming Concepts Recap {.smaller}
-
-**What we covered today:**
-
-1. **Control statements** - Automate business decisions (`if/elif/else`)
-2. **Iteration** - Process multiple items efficiently (`for` loops)
-3. **Functions** - Package reusable logic (DRY principle)
-
-**These skills apply directly to your course project!**
-
-<br>
-
-::: {.callout}
-**Questions?**
+**Transition:** "Three months. But look closely at the numbers first."
 :::
 
-# Summary and Next Steps {background="#43464B"}
+## [Predict It]{.tag} Is October Flagged?
 
-## Key Takeaways {.smaller}
+October also rounds to 12.0. Hover to check.
 
-**Today we covered:**
+```{python}
+#| label: decline-chart
+#| echo: false
+#| fig-align: center
+exact = [decline_rate(folder + name) for name in file_names]
+fig = go.Figure(go.Bar(
+    x=summary['month'], y=exact,
+    marker_color=[ORANGE if f else BLUE for f in summary['flagged']],
+    customdata=summary['decline_pct'],
+    hovertemplate='%{x}<br>rounded: %{customdata:.1f}%<br>exact: %{y:.3f}%<extra></extra>'))
+fig.add_hline(y=12, line_dash='dash', line_color=NAVY,
+              annotation_text='12% line', annotation_position='top left')
+fig.update_layout(height=400, width=800, margin=dict(l=40, r=20, t=20, b=40),
+                  yaxis=dict(range=[10.5, 12.3], title='Decline rate (%)'),
+                  plot_bgcolor='white', font=dict(family='Source Sans 3', size=16))
+fig.show()
+```
 
-1. **Control statements** - Making business decisions in code
-2. **Iteration** - Automating repetitive business tasks  
-3. **Functions** - Creating reusable, maintainable code
+::: {.notes}
+**Timing: ~3 minutes.** Ask first: "February, March and October all show 12.0 in the table. Why isn't October flagged?" Take a guess or two.
 
-**Next steps:**
+Then hover over October and February. February is over the line at 12.008, October under it at 11.981. The flag compared the unrounded rate, before `check_month()` rounded it for display. The flags are right; a report showing only the rounded column would look like a mistake.
 
-- **Read:** [Conditional Statements](../control-statements.qmd), [Repeating Work with Loops](../iteration-statements.qmd) and [Writing Your Own Functions](../functions.qmd)
-- See your course page for this week's homework
+**Transition:** "So here's what we tell the team lead."
+:::
 
-**Remember:** These programming concepts make you more efficient and your code more professional!
+## The Answer
+
+::: {.big-question}
+February, March and November were over 12%.
+:::
+
+::: {.rule-card}
+**One caveat:** October rounds to 12.0 too, a few hundredths under the line. If the team looks at February, they should look at October.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** This is how the lessons end too: the answer in the asker's terms, plus the one caveat they need to hear.
+
+November was the highest, at 12.1%. Ask the room: what would you check next? (Why November jumped, or whether declines cluster on certain days.)
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **Things, not rows:** `if`, functions and loops for files; column tools for rows
+- **First True wins:** put the strictest test first
+- **`return`, not `print()`**, and name your arguments
+- **A function for one, a loop for many**
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🔀 `np.select()`]{.card-title}
+
+Several labels for a whole column
+:::
+
+::: {.card}
+[📦 Defaults and scope]{.card-title}
+
+Optional arguments, and each call's own workspace
+:::
+
+::: {.card}
+[🐢 `.apply()`]{.card-title}
+
+One call per row: the slow path
+:::
+
+::: {.card}
+[🔁 Comprehensions]{.card-title}
+
+A whole loop on one line, and how to read one
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+Checking an assistant's boundaries and resets
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Conditional Statements](../control-statements.qmd), [Writing Your Own Functions](../functions.qmd) and [Repeating Work with Loops](../iteration-statements.qmd).
+
+::: {.rule-card}
+**Want more? Two optional extensions:** [More Control Flow](../more-control-flow.qmd) (`break`, `continue`, `while` and lookups) and [Testing Your Functions](../testing-functions.qmd) (`assert` and pytest).
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. The three lessons are required reading, each with a companion notebook. There's no stage 6 lab: the Practice section at the end of each lesson does that job. The extension lessons (More Control Flow, Testing Your Functions, Functions Other People Can Use, From Notebook to Script) are optional.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- `if` or `np.where()`?
+- When would you **not** write a function?
+- A loop's answer looks like its last item. Why?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Control Flow and Functions cheat sheet](../../../resources/cheatsheets/control-flow-functions.qmd) has today's syntax on one page.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open while they do the lesson exercises. Then use these questions if the room is quiet. Good answers: an `if` for one value and `np.where()` for a column; a one-off calculation doesn't need a function; look for a reset inside the loop.
+:::

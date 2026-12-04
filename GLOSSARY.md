@@ -44,6 +44,18 @@ _Avoid_: Module, session
 The hands-on session tied to a stage, shared by every course that teaches that stage.
 _Avoid_: Assignment, homework
 
+**Deck**:
+The slides for one stage, kept on the path and shared by every course that teaches that stage. It gives students a first look at the stage's ideas before they read the lessons.
+_Avoid_: Lecture, slides (for the deck itself), week-N deck
+
+**Course intro**:
+A course's own opening slides, placed ahead of a deck in a week where that course differs from the others (such as the first class, which covers the course's intent and projects).
+_Avoid_: Course deck, welcome slides
+
+**Lecture notebook**:
+The notebook that goes with a deck, which students open in Colab to follow along in class.
+_Avoid_: Tuesday notebook, Your Turn notebook
+
 **Project checkpoint**:
 A step of one course's project, due in a given week. It belongs to the course, not the path, and is separate from that week's lab.
 _Avoid_: Milestone, lab

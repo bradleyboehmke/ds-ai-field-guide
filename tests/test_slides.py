@@ -9,7 +9,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from wrangling_stages import STAGES
+import json
+
+from wrangling_stages import REDESIGNED, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -115,9 +117,10 @@ def test_deck_links_shared_styles(deck):
 def test_deck_source_drops_the_old_course_setup(source):
     # Timers are .timer divs, title slides are plain, and nothing points at the old course repos.
     text = source.read_text(encoding="utf-8")
-    found = [s for s in ("<script", "initializeTimer", "title-slide-attributes", "uc-bana-")
-             if s in text]
+    found = [s for s in ("timer.js", "initializeTimer", "uc-bana-") if s in text]
     assert found == []
+    # A title slide may set a background colour, but the old per-week photos stay behind.
+    assert not re.search(r"title-slide-attributes:(\n[ \t]+.*)*data-background-image", text)
 
 
 @pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
@@ -154,3 +157,198 @@ def test_every_slides_folder_can_reach_the_shared_styles():
     wrong = [str(p.relative_to(ROOT)) for p in deck_metadata_files()
              if not (p.parent / "../../../slides/styles.css").resolve().exists()]
     assert wrong == []
+
+
+
+# ---------------------------------------------------------------------------
+# The shared-deck template (#70). These check what the room sees in a rebuilt
+# deck: SLIDE_STYLE_GUIDE.md describes the template they hold decks to.
+# ---------------------------------------------------------------------------
+
+WRANGLING = ROOT / "paths/wrangling"
+REDESIGNED_IDS = [f"stage-{n}" for n in sorted(REDESIGNED)]
+WIDGETS = sorted(p.stem for p in (WRANGLING / "widgets").glob("*.js"))
+
+
+@pytest.fixture(scope="module", params=sorted(REDESIGNED), ids=REDESIGNED_IDS)
+def shared_deck(request):
+    stage = request.param
+    rendered = SITE / f"paths/wrangling/slides/{STAGES[stage]}.html"
+    if not rendered.exists():
+        pytest.fail(f"{rendered.relative_to(ROOT)} not found: render the site first (make site)")
+    return stage, rendered, rendered.read_text(encoding="utf-8")
+
+
+def slides(html):
+    """Each slide as (opening <section> tag, its HTML up to the next slide).
+
+    Quarto wraps each level-1 section's slides in a bare <section> (a vertical stack),
+    which isn't a slide itself, so only sections with an id count.
+    """
+    starts = [m.start() for m in re.finditer(r"<section\b[^>]*\sid=", html)]
+    return [(re.match(r"<section\b[^>]*>", html[a:]).group(0), html[a:b])
+            for a, b in zip(starts, starts[1:] + [html.find('<div class="footer')])]
+
+
+def classes(tag):
+    m = re.search(r'\sclass="([^"]*)"', tag)
+    return m.group(1).split() if m else []
+
+
+def slide_id(tag):
+    return re.search(r'\sid="([^"]*)"', tag).group(1)
+
+
+def text_of(fragment):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment)).strip()
+
+
+def front_matter(path):
+    text = path.read_text(encoding="utf-8")
+    block = text.split("---", 2)[1]
+    return {k: v.strip().strip('"') for k, v in re.findall(r"^(\w+):[ \t]*(.*)$", block, re.M)}
+
+
+def core_lessons(stage):
+    """Titles of a stage's core lessons, in their order on the path."""
+    lessons = []
+    for path in WRANGLING.glob("*.qmd"):
+        meta = front_matter(path)
+        if meta.get("stage") == str(stage) and meta.get("tier") == "core":
+            lessons.append((int(meta["order"]), meta["title"]))
+    return [title for _, title in sorted(lessons)]
+
+
+def test_slides_splits_a_deck_into_slides():
+    page = ('<section id="a" class="slide level2"><h2>A</h2><aside class="notes">n</aside></section>'
+            '<section><section id="b" class="slide level1 lesson-divider"><h1>B</h1></section>'
+            '</section><div class="footer">f</div>')
+    found = slides(page)
+    assert [slide_id(tag) for tag, _ in found] == ["a", "b"]
+    assert "lesson-divider" in classes(found[1][0])
+    assert "notes" in found[0][1] and "footer" not in found[1][1]
+
+
+def test_shared_deck_names_no_week_or_weekday(shared_deck):
+    # A shared deck serves every course that teaches its stage, in whatever week or on
+    # whatever day that course meets (ADR 0003). Speaker notes count too.
+    _, _, html = shared_deck
+    body = text_of(html[html.find('<div class="reveal">'):])
+    found = re.findall(r"\b(?:weeks?\s+\d+|(?:last|next) week|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b",
+                       body, re.I)
+    assert found == []
+
+
+def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
+    stage, _, html = shared_deck
+    dividers = []
+    for tag, body in slides(html):
+        if "lesson-divider" in classes(tag):
+            heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S).group(1)
+            heading = re.sub(r'<span class="lesson-label">.*?</span>', "", heading, flags=re.S)
+            dividers.append(text_of(heading))
+    assert dividers == core_lessons(stage)
+
+
+def test_every_slide_has_speaker_notes(shared_deck):
+    # The title slide is built from the front matter, so the Welcome slide carries
+    # the timing plan instead.
+    _, _, html = shared_deck
+    missing = [slide_id(tag) for tag, body in slides(html)
+               if slide_id(tag) != "title-slide" and '<aside class="notes">' not in body]
+    assert missing == []
+
+
+def lecture_notebook_try_its(stage):
+    notebook = WRANGLING / f"lectures/{STAGES[stage]}.ipynb"
+    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+    found = set()
+    for cell in cells:
+        m = re.match(r"## Try It (\d+):", "".join(cell["source"]))
+        if cell["cell_type"] == "markdown" and m:
+            found.add(int(m.group(1)))
+    return found
+
+
+def test_every_try_it_has_a_timer_and_a_notebook_cell(shared_deck):
+    stage, _, html = shared_deck
+    try_its = [(slide_id(tag), body) for tag, body in slides(html) if "try-it" in classes(tag)]
+    assert try_its, "the deck has no Try It slides"
+    numbers = []
+    for sid, body in try_its:
+        # The instructor starts each Try It's timer with its Start button.
+        assert re.search(r'initializeTimer\("[^"]+", \d+, "interaction"\)', body), \
+            f"{sid} has no timer that waits for Start"
+        badge = re.findall(r"Lecture notebook · Try It (\d+)", text_of(body))
+        assert len(badge) == 1, f"{sid} doesn't name its lecture notebook cell"
+        numbers.append(int(badge[0]))
+    assert numbers == list(range(1, len(numbers) + 1)), "Try Its aren't numbered 1, 2, 3, ..."
+    assert set(numbers) <= lecture_notebook_try_its(stage)
+
+
+def test_every_try_it_is_followed_by_its_solution(shared_deck):
+    _, _, html = shared_deck
+    deck = slides(html)
+    for i, (tag, _) in enumerate(deck):
+        if "try-it" in classes(tag):
+            assert i + 1 < len(deck) and "solution" in classes(deck[i + 1][0]), \
+                f"{slide_id(tag)} isn't followed by a solution slide"
+
+
+def test_embedded_widgets_load(shared_deck):
+    _, rendered, html = shared_deck
+    used = [w for w in WIDGETS if re.search(rf'<div class="{w}"', html)]
+    assert used, "the deck embeds no lesson widget"
+    scripts = {resolve(rendered, src) for src in script_srcs(html)}
+    styles = {resolve(rendered, href) for href in stylesheet_hrefs(html)}
+    for widget in used:
+        js = (SITE / f"paths/wrangling/widgets/{widget}.js").resolve()
+        css = (SITE / f"paths/wrangling/widgets/{widget}.css").resolve()
+        assert js in scripts and js.exists(), f"{widget}.js doesn't load"
+        assert css in styles and css.exists(), f"{widget}.css doesn't load"
+    if 'run-to-reveal' in html:
+        reveal = (SITE / "slides/slide-widgets.js").resolve()
+        assert reveal in scripts and reveal.exists(), "slide-widgets.js (Run to reveal) doesn't load"
+
+
+# Fit limits, measured in Chrome on the stage 6 deck: a content title over about 34
+# characters wraps to a second line, and a code card shows about 32 characters a line.
+TITLE_CHARS = 34
+CARD_CODE_CHARS = 32
+SOLUTION_CODE_CHARS = 40
+
+
+def test_slide_titles_fit_on_one_line(shared_deck):
+    _, _, html = shared_deck
+    long = []
+    for tag, body in slides(html):
+        m = re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)
+        if m:
+            title = text_of(m.group(1))
+            if len(title) > TITLE_CHARS:
+                long.append(title)
+    assert long == []
+
+
+def test_code_card_lines_fit_the_card(shared_deck):
+    _, _, html = shared_deck
+    long = []
+    for card in re.findall(r'<div class="code-card[^"]*">(.*?)</div>\s*</div>', html, re.S):
+        for code in re.findall(r'<code class="sourceCode python">(.*?)</code>', card, re.S):
+            for line in re.sub(r"<[^>]+>", "", code).split("\n"):
+                line = line.replace("&#39;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
+                if len(line) > CARD_CODE_CHARS:
+                    long.append(line)
+    assert long == []
+
+
+def test_solution_code_lines_fit(shared_deck):
+    _, _, html = shared_deck
+    long = []
+    for block in re.findall(r'<div class="solution-code">(.*?)</div>\s*</div>', html, re.S):
+        for code in re.findall(r'<code class="sourceCode python">(.*?)</code>', block, re.S):
+            for line in re.sub(r"<[^>]+>", "", code).split("\n"):
+                line = line.replace("&#39;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
+                if len(line) > SOLUTION_CODE_CHARS:
+                    long.append(line)
+    assert long == []
