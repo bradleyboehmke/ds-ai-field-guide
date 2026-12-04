@@ -2,6 +2,16 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: ML path restructured into nine topic stages (#2, wave 1 path tasks)
+
+The ML path's stages are topics, not BANA 4080 weeks ([ADR 0003](docs/adr/0003-ml-stages-are-topics.md)). This lands the path-level tasks of wave 1; lesson rewrites stay with the stage sub-issues.
+
+- **Stages:** `paths/ml/_metadata.yml` has nine stages: the spine (Introduction to machine learning, Regression foundations, Classification foundations, Tree-based models, A mature modeling workflow) and four branches (Unsupervised learning, Advanced models for tabular data, Model interpretation, Deep learning). Stages 8 and 9 show "Coming soon" until their lessons move.
+- **Sidebar:** section titles match the new stages. Stage 7 holds Modern ML Algorithms and Deep Learning Basics for now.
+- **Lessons not yet moved:** Feature Importance stays in stage 4 and Deep Learning Basics in stage 7. Both have frozen code, so their front matter moves to stages 8 and 9 when #74 and #75 re-render them.
+- **Path index:** the description no longer says supervised only, a list gives each branch's prerequisites, and a new **After this path** section (other Field Guide paths, topics beyond it, skills beyond modeling) replaces `ml-roadmap`.
+- **`ml-roadmap` retired (#17, wave 1):** deleted, with an alias from `ml-roadmap.html` to the path index. Its book and course lists became a dated **Further reading: Machine Learning** group on the Resources page. Its career, portfolio and community sections are dropped. BANA 4080 week 14 no longer lists it, and the `modern-ml` cheat sheet links the new section.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.
