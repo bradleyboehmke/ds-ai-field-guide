@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from wrangling_stages import STAGES
+from wrangling_stages import COURSE_INTROS, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -67,7 +67,11 @@ def test_week_links_its_stage_deck(course, week):
     slides = [href for href, text in links if text == "Slides"]
     assert len(slides) == 1, f"no Slides link in week {week}: {links}"
     target = resolve(course, slides[0])
-    assert target == (SITE / f"paths/wrangling/slides/{STAGES[week]}.html").resolve()
+    # A week with a course intro links the course's wrapper deck (ADR 0003).
+    if (course, week) in COURSE_INTROS:
+        assert target == (SITE / f"courses/{course}/slides/{COURSE_INTROS[course, week]}.html").resolve()
+    else:
+        assert target == (SITE / f"paths/wrangling/slides/{STAGES[week]}.html").resolve()
     assert target.exists(), f"{slides[0]} does not resolve to a file in _site"
 
 

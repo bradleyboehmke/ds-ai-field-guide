@@ -11,14 +11,15 @@ from urllib.parse import urlparse
 import pytest
 import json
 
-from wrangling_stages import REDESIGNED, STAGES
+from wrangling_stages import COURSE_INTROS, REDESIGNED, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
 SHARED_METADATA = ROOT / "paths/wrangling/slides/_metadata.yml"
-# Every deck source: <paths|courses>/<name>/slides/<deck>.qmd
+# Every deck source: <paths|courses>/<name>/slides/<deck>.qmd. Files starting with "_"
+# hold slides that decks include (such as _getting-started.qmd); Quarto doesn't render them.
 DECK_SOURCES = sorted(p for top in ("paths", "courses")
-                      for p in (ROOT / top).glob("*/slides/*.qmd"))
+                      for p in (ROOT / top).glob("*/slides/*.qmd") if not p.name.startswith("_"))
 DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 
 
@@ -41,6 +42,13 @@ def deck(request):
     if not rendered.exists():
         pytest.fail(f"{rendered.relative_to(ROOT)} not found: render the site first (make site)")
     return Deck(source, rendered, rendered.read_text(encoding="utf-8"))
+
+
+def source_text(path):
+    """A deck's source with its {{< include >}} files pulled in, as Quarto sees it."""
+    text = path.read_text(encoding="utf-8")
+    return re.sub(r"\{\{<\s*include\s+(\S+)\s*>\}\}",
+                  lambda m: source_text((path.parent / m.group(1)).resolve()), text)
 
 
 def script_srcs(html):
@@ -92,14 +100,14 @@ def test_appearance_plugin_loads(deck):
 
 
 def test_highlight_text_filter_runs(deck):
-    if "bg-colour" not in deck.source.read_text(encoding="utf-8"):
+    if "bg-colour" not in source_text(deck.source):
         pytest.skip("deck highlights no text")
     # The filter turns [text]{bg-colour="..."} into a styled span.
     assert re.search(r'<span[^>]*\sstyle="[^"]*background-color: #', deck.html)
 
 
 def test_timer_loads_once_from_the_extension(deck):
-    if ".timer" not in deck.source.read_text(encoding="utf-8"):
+    if ".timer" not in source_text(deck.source):
         pytest.skip("deck has no timer")
     timer = [src for src in script_srcs(deck.html) if src.endswith("timer.js")]
     assert len(timer) == 1, f"expected one timer.js script, found {timer}"
@@ -127,6 +135,24 @@ def test_deck_source_drops_the_old_course_setup(source):
 def test_deck_images_exist(source):
     refs = re.findall(r'\.\./\.\./\.\./slides/images/[^)"\s]+', source.read_text(encoding="utf-8"))
     missing = [r for r in refs if not (source.parent / r).exists()]
+    assert missing == []
+
+
+INCLUDED_SOURCES = sorted(p for top in ("paths", "courses")
+                          for p in (ROOT / top).glob("*/slides/_*.qmd"))
+
+
+@pytest.mark.parametrize("source", INCLUDED_SOURCES, ids=[p.name for p in INCLUDED_SOURCES])
+def test_included_slides_link_through_the_repo_root(source):
+    # Included slides resolve their links from whichever deck includes them, on the path
+    # or in a course, so a relative link must climb to the repo root first.
+    text = source.read_text(encoding="utf-8")
+    links = re.findall(r'\]\((\.\.?/[^)\s]+)\)|src="(\.\.?/[^"]+)"', text)
+    local = [a or b for a, b in links]
+    assert local, "no relative links found: check the pattern"
+    wrong = [ref for ref in local if not ref.startswith("../../../")]
+    assert wrong == []
+    missing = [ref for ref in local if not (source.parent / urlparse(ref).path).exists()]
     assert missing == []
 
 
@@ -352,3 +378,61 @@ def test_solution_code_lines_fit(shared_deck):
                 if len(line) > SOLUTION_CODE_CHARS:
                     long.append(line)
     assert long == []
+
+
+# ---------------------------------------------------------------------------
+# Course intros (ADR 0003). A course's week 1 deck opens with its course intro,
+# then shows every slide of the shared deck, which also stands alone on its path.
+# ---------------------------------------------------------------------------
+
+WRAPPER_CASES = sorted(COURSE_INTROS)
+WRAPPER_IDS = [f"{course}-week-{week}" for course, week in WRAPPER_CASES]
+
+
+def rendered_html(path):
+    if not path.exists():
+        pytest.fail(f"{path.relative_to(ROOT)} not found: render the site first (make site)")
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
+def test_wrapper_shows_its_course_intro_then_the_whole_shared_deck(course, week):
+    slug = COURSE_INTROS[(course, week)]
+    shared = [(slide_id(tag), text_of(body)) for tag, body in
+              slides(rendered_html(SITE / f"paths/wrangling/slides/{slug}.html"))][1:]
+    wrapper = [(slide_id(tag), text_of(body)) for tag, body in
+               slides(rendered_html(SITE / f"courses/{course}/slides/{slug}.html"))]
+    assert wrapper[0][0] == "title-slide"
+    intro = wrapper[1:len(wrapper) - len(shared)]
+    assert intro, "the wrapper has no course intro slides"
+    assert wrapper[len(wrapper) - len(shared):] == shared, "the shared deck's slides don't all follow the intro"
+
+
+@pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
+def test_wrapper_has_no_empty_slides(course, week):
+    # Anything above a deck's first heading (an HTML comment, say) becomes a blank slide.
+    slug = COURSE_INTROS[(course, week)]
+    for path in (f"courses/{course}/slides/{slug}.html", f"paths/wrangling/slides/{slug}.html"):
+        html = rendered_html(SITE / path)
+        # A slide with no heading gets no id, so slides() wouldn't see it.
+        assert not re.search(r'<section(?![^>]*\sid=)[^>]*\sclass="[^"]*\bslide\b', html), \
+            f"{path} has a slide with no heading"
+        empty = [slide_id(tag) for tag, body in slides(html) if not re.search(r"<h[12]\b", body)]
+        assert empty == [], f"{path}: {empty}"
+
+
+@pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
+def test_course_intro_names_its_course_and_has_notes(course, week):
+    slug = COURSE_INTROS[(course, week)]
+    deck = slides(rendered_html(SITE / f"courses/{course}/slides/{slug}.html"))
+    title = text_of(deck[0][1])
+    assert course.replace("bana-", "BANA ") in title
+    first = deck[1]
+    assert '<aside class="notes">' in first[1], f"{slide_id(first[0])} has no speaker notes"
+
+
+@pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
+def test_wrapped_deck_also_stands_alone_on_its_path(course, week):
+    slug = COURSE_INTROS[(course, week)]
+    standalone = rendered_html(SITE / f"paths/wrangling/slides/{slug}.html")
+    assert "BANA" not in text_of(standalone[standalone.find('<div class="reveal">'):])
