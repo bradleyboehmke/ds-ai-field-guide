@@ -131,6 +131,7 @@
     function render() {
       const t = state.t, c = counts(t);
       strip.innerHTML = "";
+      if (t <= 0.99 && c.tp + c.fp === 0) strip.appendChild(h("span", "te-cut", "cutoff " + t.toFixed(2)));
       CHANCE.forEach((p, i) => {
         const flag = p >= t;
         const g = flag ? (DEFAULTED[i] ? "tp" : "fp") : (DEFAULTED[i] ? "fn" : "tn");

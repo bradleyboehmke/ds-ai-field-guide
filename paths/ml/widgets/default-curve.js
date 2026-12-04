@@ -75,7 +75,7 @@
   const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
   const pct = (p) => {
     const v = p * 100;
-    return (v < 1 ? v.toFixed(1) : v < 10 ? v.toFixed(1) : v.toFixed(0)) + "%";
+    return (v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : v.toFixed(0)) + "%";
   };
   const fmt = (v, d) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 
@@ -182,7 +182,7 @@
       const odds = Math.exp(z);
       if (mode === "odds") {
         stepRow("Score", fmt(m.intercept, 3) + " + " + m.balance.toFixed(5) + " × " + b.toLocaleString("en-US") + " = " + fmt(z, 2));
-        stepRow("Odds", "e to the " + fmt(z, 2) + " = " + (odds < 0.01 ? odds.toFixed(4) : odds.toFixed(3)) +
+        stepRow("Odds", "e to the " + fmt(z, 2) + " = " + (odds < 0.01 ? String(Number(odds.toPrecision(2))) : odds.toFixed(3)) +
           (odds < 1 ? " (about 1 to " + (1 / odds).toFixed(odds < 0.1 ? 0 : 1) + ")" : " (about " + odds.toFixed(1) + " to 1)"));
         stepRow("Probability", "odds ÷ (1 + odds) = " + p.toFixed(3) + ", or " + pct(p));
         const p2 = probability(model, b + 100, st);
