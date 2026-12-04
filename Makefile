@@ -40,9 +40,10 @@ test-notebooks:
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
 # test-notebooks skips. Today that's the ml Deep Learning for Images notebook, which needs
-# Keras and PyTorch from the deep-learning group.
+# Keras and PyTorch from the deep-learning group. Its early-stopping cell trains for about
+# six minutes on a CPU, past nbmake's default 300-second cell timeout.
 test-slow-notebooks:
-	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-images.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake --nbmake-timeout=1200 paths/ml/notebooks/deep-learning-images.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
