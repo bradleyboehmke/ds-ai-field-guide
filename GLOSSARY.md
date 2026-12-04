@@ -38,6 +38,18 @@ _Avoid_: Foundation, prerequisites (for the stages themselves)
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
 _Avoid_: Leadership track, manager content
 
+**Illustration**:
+A static picture in a lesson (an SVG in the path's `images/`) that shows one idea. It also carries the idea in the notebook, where widgets don't run.
+_Avoid_: Diagram, figure (for a chart that code draws)
+
+**Widget**:
+A small interactive calculator or explorer in a lesson. It shows the data, marks what the code touches, then shows the line of Python and the output it prints. It runs only on the site.
+_Avoid_: Demo, applet, interactive
+
+**Explainer**:
+A widget whose main canvas draws the idea itself, such as r drawn as a sum of signed rectangles, rather than the data and the code. It still shows one line of real Python and its output, and it sits after the illustration of the same idea without replacing it. Its files use the `-explainer` suffix.
+_Avoid_: Animation, visualization, simulation
+
 ### Courses
 
 **Course page**:
