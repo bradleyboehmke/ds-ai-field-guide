@@ -4,13 +4,18 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 
 ## 2026-12-04: ML path restructured into nine topic stages (#2, wave 1 path tasks)
 
-The ML path's stages are topics, not BANA 4080 weeks ([ADR 0003](docs/adr/0003-ml-stages-are-topics.md)). This lands the path-level tasks of wave 1; lesson rewrites stay with the stage sub-issues.
+The ML path's stages are topics, not BANA 4080 weeks ([ADR 0003](docs/adr/0003-ml-stages-are-topics.md)). This lands the path-level tasks of wave 1 and puts every existing lesson in its new stage, so the outline is right before the lessons are rewritten; rewrites and new lessons stay with the stage sub-issues.
 
-- **Stages:** `paths/ml/_metadata.yml` has nine stages: the spine (Introduction to machine learning, Regression foundations, Classification foundations, Tree-based models, A mature modeling workflow) and four branches (Unsupervised learning, Advanced models for tabular data, Model interpretation, Deep learning). Stages 8 and 9 show "Coming soon" on the index, and have no sidebar section, until their lessons move.
-- **Sidebar:** section titles match the new stages, checked by `tests/test_path_structure.py` (stage titles, each lesson under its own stage, no lesson left out). Stage 7 holds Modern ML Algorithms and Deep Learning Basics for now.
-- **Lessons not yet moved:** Feature Importance stays in stage 4 and Deep Learning Basics in stage 7. Both have frozen code, so their front matter moves to stages 8 and 9 when #74 and #75 re-render them.
+- **Stages:** `paths/ml/_metadata.yml` has nine stages: the spine (Introduction to machine learning, Regression foundations, Classification foundations, Tree-based models, A mature modeling workflow) and four branches (Unsupervised learning, Advanced models for tabular data, Model interpretation, Deep learning).
+- **Sidebar:** every stage that has lessons, with titles matching the stages, checked by `tests/test_path_structure.py` (stage titles, each lesson under its own stage, no lesson left out).
+- **Lessons moved (front matter only; text unchanged):**
+  - Feature Importance goes from stage 4 to stage 8 (#74), as its first lesson.
+  - Deep Learning Basics stays a stage 7 extension for now, so stage 9 is still "Coming soon". Its move to a stage 9 core lesson (#75) needs a re-render that downloads its video demo from GitHub, which this change's build environment couldn't reach.
+  - Stage 5 puts pipelines before tuning (#15): Feature Engineering is lesson 2 and depends on Cross-validation; Hyperparameter Tuning is lesson 3 and depends on Feature Engineering.
+  - Cross-validation depends on Random Forests instead of Feature Importance, which now comes later. Modern ML Algorithms depends on Hyperparameter Tuning (the end of the spine) instead of PCA, since stage 7 doesn't need stage 6.
+  - The five moved lessons were re-rendered. Cross-validation's unseeded decision tree and Hyperparameter Tuning's unseeded Optuna study give slightly different numbers; neither lesson's text quotes them.
 - **Path index:** the description no longer says supervised only, a list says what each branch depends on, and a new **After this path** section (other Field Guide paths, topics beyond it, skills beyond modeling) replaces `ml-roadmap`.
-- **`ml-roadmap` retired (#17, wave 1):** deleted, with an alias from `ml-roadmap.html` to the path index. Its book and course lists became a dated **Further reading: Machine Learning** group on the Resources page. Its career, portfolio and community sections are dropped. BANA 4080 week 14 no longer lists it, and the `modern-ml` cheat sheet links the new section.
+- **`ml-roadmap` retired (#17, wave 1):** deleted, with an alias from `ml-roadmap.html` to the path index. Its book and course lists became a dated **Further reading: Machine Learning** group on the Resources page. Its career, portfolio and community sections are dropped. BANA 4080 week 14 no longer lists it; its two roadmap objectives are reworded and link the new section. The `modern-ml` cheat sheet links it too.
 
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
