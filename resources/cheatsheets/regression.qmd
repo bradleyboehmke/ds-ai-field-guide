@@ -7,124 +7,115 @@ A quick-reference summary of the essential ideas from the [Regression](../../pat
 
 ---
 
-## [Correlation](../../paths/ml/linear-regression.qmd) {.unnumbered}
+## [Correlation](../../paths/ml/linear-regression.qmd#how-two-columns-move-together) {.unnumbered}
 
-> **Correlation** measures the strength and direction of a *linear* relationship between two numeric variables. It ranges from −1 (perfect negative) through 0 (none) to +1 (perfect positive).
+> **Correlation** (*r*) measures how closely two numeric columns follow a straight line together. It runs from −1 (a perfect falling line) through 0 (no straight-line pattern) to +1 (a perfect rising line).
 
 ```python
 import pandas as pd
-import seaborn as sns
+import matplotlib.pyplot as plt
 
-df['col_a'].corr(df['col_b'])   # a single pair
-df.corr(numeric_only=True)       # full correlation matrix
-
-sns.heatmap(df.corr(numeric_only=True), annot=True, cmap='coolwarm', center=0)
-sns.scatterplot(data=df, x='col_a', y='col_b')   # always look before trusting r
+plt.scatter(df['col_a'], df['col_b'])              # always plot first
+print(round(df['col_a'].corr(df['col_b']), 2))      # one pair
+df.corr(numeric_only=True).round(2)                 # every pair at once
 ```
 
-| |r| | Rough interpretation |
-|-----|----------------------|
-| 0.0 – 0.3 | Weak |
-| 0.3 – 0.7 | Moderate |
-| 0.7 – 1.0 | Strong |
-
 ::: {.callout-warning}
-Correlation only detects **linear** relationships and says nothing about causation. A strong curve can produce r ≈ 0, and a strong r can come from a lurking third variable. Plot the data.
+*r* only sees straight lines: a strong U-shaped curve can give *r* near 0, and one outlier can drag a tight line down. And it says nothing about cause: a third variable (a **confounder**) can drive both columns.
 :::
 
 ---
 
-## [Linear Regression](../../paths/ml/linear-regression.qmd) {.unnumbered}
+## [Linear Regression](../../paths/ml/linear-regression.qmd#fitting-a-line) {.unnumbered}
 
-> **Linear regression** fits a straight line that predicts a continuous target from one or more features by minimizing the sum of squared errors.
+> **Linear regression** fits the line (or, with several features, the formula) whose squared misses add up to the smallest total: **least squares**.
 
 ```python
 from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import train_test_split
 
-X = df[['feature_1', 'feature_2']]
-y = df['target']
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=123
-)
+X = df[['feature_1', 'feature_2']]   # features: a table, so double brackets
+y = df['target']                     # target: one column
 
 model = LinearRegression()
-model.fit(X_train, y_train)
+model.fit(X, y)
 
-preds = model.predict(X_test)
-
-model.intercept_    # the constant term
-model.coef_         # one coefficient per feature, in column order
+model.intercept_                                  # the prediction when every feature is 0
+pd.Series(model.coef_, index=X.columns)           # one coefficient per feature, named
+model.predict(pd.DataFrame({'feature_1': [10], 'feature_2': [3]}))
 ```
 
-**Reading coefficients:** each coefficient is the expected change in the target for a one-unit increase in that feature, *holding the other features constant*.
+- **A coefficient** is the change in the prediction for a one-unit increase in that feature, **holding the model's other features constant**. Adding or dropping a feature can change every other coefficient (Ames: \$112 per square foot alone, \$59 alongside quality).
+- **The intercept** is often outside the data (zero square feet, zero ad spend). Treat it as where the line starts, not as a forecast.
+- **`LinearRegression` won't fit with blanks.** Drop or fill missing values first.
+
+---
+
+## [Categories as features](../../paths/ml/linear-regression.qmd#categories-as-features) {.unnumbered}
+
+> A **dummy column** is a 0 or 1 for one category. The dropped category is the **baseline**, and each dummy's coefficient is the difference from it, holding the other features fixed.
 
 ```python
-# Pair coefficients with names so they are readable
-pd.Series(model.coef_, index=X.columns).sort_values(ascending=False)
+X = pd.get_dummies(df[['numeric_col', 'category_col']], drop_first=True, dtype=int)
+
+# Or pick a baseline people know: build every dummy, then drop that one
+X = pd.get_dummies(df[['numeric_col', 'category_col']], columns=['category_col'], dtype=int)
+X = X.drop(columns='category_col_Common')
 ```
 
-**Categorical predictors** must be converted to numeric columns first:
-
-```python
-X = pd.get_dummies(df[['numeric_col', 'category_col']], drop_first=True)
-```
-
-`drop_first=True` avoids perfect collinearity — each dummy is then read relative to the omitted baseline category.
+Count the rows behind each category (`df['category_col'].value_counts()`) before quoting its coefficient. One built on two sales describes those two sales.
 
 ---
 
 ## [Evaluating Regression Models](../../paths/ml/regression-evaluation.qmd) {.unnumbered}
 
-> Regression finds the line minimizing **SSE** (sum of squared errors). SSE itself is not interpretable because it grows with dataset size and squared units, so we report derived metrics instead.
+> A **residual** is actual minus predicted. The residuals of a least-squares line add up to about zero, so every error measure ignores the sign.
 
 ```python
-from sklearn.metrics import (
-    r2_score,
-    mean_squared_error,
-    root_mean_squared_error,
-    mean_absolute_error,
-    mean_absolute_percentage_error,
-)
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
 
-r2   = r2_score(y_test, preds)
-mse  = mean_squared_error(y_test, preds)
-rmse = root_mean_squared_error(y_test, preds)   # sklearn >= 1.4
-mae  = mean_absolute_error(y_test, preds)
-mape = mean_absolute_percentage_error(y_test, preds)
+mean_absolute_error(y_test, preds)        # MAE: the average miss, in the target's units
+root_mean_squared_error(y_test, preds)    # RMSE: big misses count extra
+r2_score(y_test, preds)                   # R²: share of variation explained
 ```
 
-| Metric | Units | Reads as | Sensitive to outliers |
-|--------|-------|----------|----------------------|
-| **R²** | none (0–1) | Share of variance explained | Moderately |
-| **MSE** | target² | Average squared error | Very |
-| **RMSE** | target | Typical error, same units as target | Very |
-| **MAE** | target | Average absolute error | Less |
-| **MAPE** | percent | Average error as a % of actual | Breaks near zero |
+| Measure | Units | Reads as | Report it when |
+|---------|-------|----------|----------------|
+| **MAE** | target | "Typically off by about ..." | Every unit off costs about the same |
+| **RMSE** | target | Like MAE, with big misses weighted more | A big miss hurts more than its size |
+| **R²** | none, 1 at best | Share of variation explained; below 0 is worse than predicting the average | Comparing models on the same data |
+| **MAPE** | percent | Average miss as a % of actual | People think in percents, and actuals never get near zero |
 
-**Choosing a metric:**
+RMSE well above MAE means a few predictions are much worse than the rest. Split the test set by something the business cares about (price band, region) to find them.
 
-| Situation | Prefer |
-|-----------|--------|
-| Large errors are disproportionately costly | RMSE |
-| All errors cost about the same per unit | MAE |
-| Stakeholders think in percentages | MAPE |
-| Explaining overall fit to a non-technical audience | R² |
+---
+
+## [Train/test split](../../paths/ml/regression-evaluation.qmd#scoring-on-data-the-model-hasnt-seen) {.unnumbered}
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+model.fit(X_train, y_train)                         # learn from the training rows only
+mean_absolute_error(y_test, model.predict(X_test))  # report the test score
+
+# When the model predicts the future from the past: sort by date, then keep the order
+train_test_split(X, y, test_size=0.2, shuffle=False)
+```
 
 ::: {.callout-tip}
-Report metrics on the **test set**. Training metrics only tell you how well the model memorized. A large train/test gap is the signature of overfitting.
+A training score flatters the model. A training error far below the test error is the sign of **overfitting**: the model fit its training rows' quirks instead of a pattern that carries over.
 :::
 
 ---
 
-## Common Pitfalls {.unnumbered}
+## Common pitfalls {.unnumbered}
 
 | Mistake | Fix |
 |---------|-----|
-| Reading correlation as causation | Correlation constrains explanations; it does not establish them |
-| Trusting r without plotting | Anscombe's quartet: identical r, wildly different data |
-| Comparing coefficients on different scales | Standardize features first, or compare within a single unit |
-| Using MAPE when actuals near zero | Percent error explodes; use MAE instead |
-| Reporting R² from the training set | Always evaluate on held-out data |
-| Forgetting `drop_first=True` on dummies | Perfect collinearity makes coefficients unstable |
+| Trusting *r* without plotting | A curve or one outlier can fool it. Plot first |
+| Reading correlation as causation | Look for a confounder; test the change before acting on it |
+| Quoting a coefficient without its model | It holds the model's other features constant; say which |
+| Quoting a category's coefficient from a few rows | Check `value_counts()`; drop or group tiny categories |
+| Reporting the training score | Score on a held-out test set |
+| Reporting one average error | Compare RMSE with MAE, and check the extremes |
+| Shuffling data that has a time order | Train on the past, test on the newest rows |
