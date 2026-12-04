@@ -1,0 +1,21 @@
+[project]
+name = "field-guide-ai-engineering"
+version = "0.1.0"
+description = "Python environment for the AI Engineering path."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic==2.17.0",
+    "ipykernel==6.29.5",
+    "jupyter==1.1.1",
+]
+
+[dependency-groups]
+test = ["nbmake", "pytest"]
+
+# Installs src/field_guide_llm, the record-and-replay wrapper experiments call the API through.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/field_guide_llm"]

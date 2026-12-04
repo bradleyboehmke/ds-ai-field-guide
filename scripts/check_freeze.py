@@ -13,6 +13,7 @@ Usage: python3 scripts/check_freeze.py   (from the repo root)
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -20,11 +21,18 @@ from pathlib import Path
 RENDERED = ["index.qmd", "paths/**/*.qmd", "courses/**/*.qmd", "resources/**/*.qmd", "about/*.qmd"]
 
 
+def is_draft(text):
+    """draft: true in the front matter: left out of project.render, so it doesn't publish."""
+    front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    return bool(front and re.search(r"^draft:\s*true\s*$", front[1], re.M))
+
+
 def lessons_with_code():
     seen = set()
     for pattern in RENDERED:
         for qmd in sorted(Path(".").glob(pattern)):
-            if qmd not in seen and "```{python" in qmd.read_text(encoding="utf-8"):
+            text = qmd.read_text(encoding="utf-8")
+            if qmd not in seen and "```{python" in text and not is_draft(text):
                 seen.add(qmd)
                 yield qmd
 
