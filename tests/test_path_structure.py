@@ -61,9 +61,40 @@ def test_each_sidebar_lesson_sits_under_its_own_stage(path_id):
             assert front_matter(file).get("stage") == num, f"{lesson} is listed under Stage {num}"
 
 
+def lessons(path_id, draft):
+    """Lesson files (front matter has a tier) in a path, drafts or published ones."""
+    return {f"paths/{path_id}/{f.name}" for f in (ROOT / "paths" / path_id).glob("*.qmd")
+            if front_matter(f).get("tier") and bool(front_matter(f).get("draft")) == draft}
+
+
 @pytest.mark.parametrize("path_id", PATHS)
 def test_every_lesson_is_in_the_sidebar(path_id):
     listed = {lesson for _, _, lessons in sections(path_id) for lesson in lessons}
-    lessons = {f"paths/{path_id}/{f.name}" for f in (ROOT / "paths" / path_id).glob("*.qmd")
-               if front_matter(f).get("tier")}
-    assert lessons - listed == set(), f"{path_id}: lessons missing from the sidebar"
+    assert lessons(path_id, draft=False) - listed == set(), f"{path_id}: lessons missing from the sidebar"
+
+
+@pytest.mark.parametrize("path_id", PATHS)
+def test_draft_lessons_are_not_rendered(path_id):
+    # Quarto still renders (and runs) a draft unless project.render excludes it.
+    render = yaml.safe_load((ROOT / "_quarto.yml").read_text(encoding="utf-8"))["project"]["render"]
+    missing = {d for d in lessons(path_id, draft=True) if f"!{d}" not in render}
+    assert missing == set(), f"{path_id}: add these drafts to project.render as '!<path>'"
+
+
+@pytest.mark.parametrize("path_id", PATHS)
+def test_draft_lessons_stay_out_of_the_sidebar(path_id):
+    # A draft isn't rendered, so a sidebar entry would be a dead link.
+    listed = {lesson for _, _, lessons in sections(path_id) for lesson in lessons}
+    assert lessons(path_id, draft=True) & listed == set(), f"{path_id}: draft lessons in the sidebar"
+
+
+def test_freeze_check_skips_drafts(monkeypatch):
+    # Drafts don't publish, so their frozen results may be out of date.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_freeze", ROOT / "scripts/check_freeze.py")
+    check_freeze = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_freeze)
+    monkeypatch.chdir(ROOT)
+    checked = {str(q) for q in check_freeze.lessons_with_code()}
+    drafts = {d for p in PATHS for d in lessons(p, draft=True)}
+    assert drafts and drafts & checked == set()
