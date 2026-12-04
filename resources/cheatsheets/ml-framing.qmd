@@ -1,6 +1,6 @@
 ---
 title: "Introduction to Machine Learning Cheat Sheet"
-subtitle: "Key concepts, definitions, and code from the Introduction to machine learning stage"
+subtitle: "Key concepts, definitions, and checklists from the Introduction to machine learning stage"
 ---
 
 A quick-reference summary of the essential ideas from the [Introduction to machine learning](../../paths/ml/index.qmd#stage-1) stage. Click any section heading to jump to the full coverage in its lesson.
@@ -9,7 +9,7 @@ A quick-reference summary of the essential ideas from the [Introduction to machi
 
 ## [The ML Vocabulary](../../paths/ml/intro-ml-ai.qmd) {.unnumbered}
 
-> **Artificial Intelligence (AI)** is the broad goal of making machines perform tasks that require human-like intelligence. **Machine Learning (ML)** is the subset of AI where systems learn patterns from data rather than following hand-written rules. **Data mining** is the practice of discovering patterns in data — it overlaps heavily with ML but emphasizes discovery over prediction.
+> **Artificial Intelligence (AI)** is the broad goal of making machines perform tasks that require human-like intelligence. **Machine Learning (ML)** is the subset of AI where systems learn patterns from data rather than following hand-written rules. **Data mining** is the practice of discovering patterns in data. It overlaps heavily with ML but emphasizes discovery over prediction.
 
 | Term | What it means | Example |
 |------|---------------|---------|
@@ -23,7 +23,7 @@ A quick-reference summary of the essential ideas from the [Introduction to machi
 | Type | Target variable | Example question |
 |------|-----------------|------------------|
 | **Regression** | Continuous number | How much will this customer spend? |
-| **Classification** | Category | Will this customer churn — yes or no? |
+| **Classification** | Category | Will this customer churn, yes or no? |
 
 ---
 
@@ -33,78 +33,63 @@ A quick-reference summary of the essential ideas from the [Introduction to machi
 |------|-----------|
 | **Feature** (predictor, `X`) | An input variable used to make a prediction |
 | **Label** (target, `y`) | The thing you are trying to predict |
-| **Observation** | One row — one example the model learns from |
+| **Observation** | One row: one example the model learns from |
 | **Model** | The learned mapping from features to label |
 | **Training** | The process of fitting a model to data |
 | **Generalization** | How well the model performs on data it has never seen |
 
 ---
 
-## [Framing the Problem](../../paths/ml/before-you-build.qmd) {.unnumbered}
+## [Framing the Question](../../paths/ml/before-you-build.qmd) {.unnumbered}
 
-> Before writing any code, establish what you are predicting, why it matters, and how you will know if the model is good enough.
+> A question a model can answer names **who gets scored**, **what's predicted**, **over what time window**, and **what decision the prediction feeds**. "Use AI to improve retention" can't be built. "Which current subscribers will cancel in the next 30 days, so we can send them an offer on the 1st?" can.
 
-**A pre-modeling checklist:**
+**Before you build, ask:**
 
-1. **What is the business question?** State it in one sentence, without jargon.
-2. **What is the target variable?** If you cannot name a column, it is not yet an ML problem.
-3. **Is it regression or classification?** This determines everything downstream.
-4. **What does success look like?** Define the metric *and* the threshold before you model.
-5. **Do you have the data?** Features must be available at prediction time, not just historically.
-6. **What is the cost of being wrong?** False positives and false negatives rarely cost the same.
+| Question | Why it matters |
+|----------|----------------|
+| Who uses the prediction, and what will they do with it? | A prediction nobody acts on is trivia |
+| How fast must it arrive? | Real time, overnight and monthly need different data |
+| What happens when it's wrong? | A wasted coupon is cheap; a wrongly denied loan isn't |
+| Who's affected who never sees the model? | Customers and applicants live with its decisions |
+| What does each column mean? | Ask the team that owns the data |
+
+**Two ways to measure success, and you need both:**
+
+| Metric | Says | Example |
+|--------|------|---------|
+| **Model metric** | How often predictions are right, on data the model hasn't seen | 85% of flagged customers really cancel |
+| **Business metric** | Whether using the predictions changed anything | Cancellations fell 15% this quarter |
 
 ::: {.callout-tip}
-Distinguish **model performance metrics** (R², accuracy) from **business performance metrics** (revenue retained, hours saved). A model can win on the first and lose on the second.
+The two must pull the same way. A fraud model that calls every transaction legitimate is 99% accurate and catches no fraud.
 :::
 
 ---
 
-## The Train/Test Split {.unnumbered}
+## [Data Leakage](../../paths/ml/before-you-build.qmd#data-leakage) {.unnumbered}
 
-> Evaluating a model on the data it learned from tells you how well it memorized, not how well it predicts. Hold out a portion of the data before training and never touch it until the end.
+> **Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. It looks excellent in testing and fails on its first real day, and nothing errors.
 
-```python
-from sklearn.model_selection import train_test_split
+**The test for every column:** would I know this value at the moment the model makes its prediction? Mark that moment on a timeline; anything known only later has to go.
 
-X = df[['feature_1', 'feature_2']]   # features (2-D)
-y = df['target']                      # label (1-D)
+| Form | Example |
+|------|---------|
+| **The answer in disguise** (target leakage) | `account_status = "charged off"` in a loan default model |
+| **Information from the future** | A February survey in a January churn model |
+| **Information that arrives too late** | A 30-day income check in an instant credit decision |
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
-    test_size=0.2,       # 20% held out
-    random_state=123     # reproducible split
-)
-```
-
-| Parameter | Purpose |
-|-----------|---------|
-| `test_size` | Fraction held out (0.2–0.3 is typical) |
-| `random_state` | Fixes the shuffle so results reproduce |
-| `stratify=y` | Preserves class balance — use for classification |
+**Warning signs:** a score that's too good, one column that carries the model, a column that matches the label almost perfectly.
 
 ---
 
-## Data Leakage {.unnumbered}
-
-> **Data leakage** is when information that would not be available at prediction time sneaks into training. It produces models that look excellent in development and fail in production.
-
-| Leak | Why it breaks | Fix |
-|------|---------------|-----|
-| Scaling before splitting | Test set statistics influence training | Split first, then fit the scaler on training data only |
-| A feature caused by the target | `days_until_cancellation` predicts churn perfectly | Drop features that only exist after the outcome |
-| Repeatedly tuning on the test set | The test set stops being unseen | Use cross-validation for tuning ([Model optimization and validation](../../paths/ml/index.qmd#stage-5)) |
-| Random splits on time series | Future data leaks into the past | Split chronologically |
-
----
-
-## Ethical Considerations {.unnumbered}
+## [Responsible ML](../../paths/ml/responsible-ml.qmd) (optional) {.unnumbered}
 
 | Concern | Question to ask |
 |---------|-----------------|
-| **Fairness** | Does the model perform equally well across demographic groups? |
-| **Privacy** | Should these features be used, even if legally available? |
-| **Interpretability** | Can you explain a decision to the person it affects? |
-| **Accountability** | Who is responsible when the model is wrong? |
+| **Fairness** | Do outcomes and error rates differ by group? Could a column (zip code, university) stand in for a protected one? |
+| **Privacy** | Does the model need this column? Could a few columns together identify a person? |
+| **Explanation** | Can you say why one person got their decision (local), and what drives the model overall (global)? |
 
 ---
 
@@ -112,8 +97,8 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 | Mistake | Fix |
 |---------|-----|
-| Passing a 1-D Series as `X` | Use double brackets: `df[['col']]` keeps it 2-D |
-| Forgetting `random_state` | Results change every run and cannot be compared |
-| Evaluating on training data | Always report metrics on the held-out test set |
+| Starting from the algorithm | Start from the decision the prediction feeds |
 | Choosing a metric after seeing results | Define success before modeling |
-| Treating a modeling task as ML when rules would do | If a simple rule works, use the rule |
+| Trusting a great score | Check each column against the moment of prediction |
+| Dropping a protected column and calling it fair | Compare outcomes by group |
+| Treating a modeling task as ML when rules would do | If a rule works, use the rule |

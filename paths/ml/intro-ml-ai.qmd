@@ -8,408 +8,312 @@ prerequisites:
   - text: "Exploratory Data Analysis"
     href: ../wrangling/exploratory-data-analysis.qmd
 courses: [bana-4080]
+resources:
+  - widgets/problem-sorter.js
+  - widgets/problem-sorter.css
 ---
 
-Throughout this course, you've been building a solid foundation in Python and data science fundamentals. You've learned to import datasets, clean and manipulate data with pandas, create compelling visualizations, and write functions to automate your work. Much of what you've accomplished so far falls under **exploratory data analysis** — the essential practice of understanding your data through summary statistics, visualizations, and descriptive insights.
-
-But data mining encompasses more than just exploration. It's also about **uncovering hidden patterns** in your data that can help you make predictions, discover relationships, and automate decision-making. This is where **machine learning** enters the picture. While you've been using code to *describe* what happened in your data, machine learning allows you to *predict* what might happen next or *discover* patterns you never would have found manually.
-
-This chapter introduces you to the fundamental concepts of artificial intelligence, machine learning, and how they fit into the broader data mining workflow you've been developing. In the chapters that follow, you'll start applying these concepts hands-on, using ML techniques to uncover patterns in real datasets and make data-driven predictions. The Python skills you've built will serve as the perfect foundation for this next phase of your data science journey.
-
-## Learning Objectives
-By the end of this chapter, you should be able to:
-
-- Define **Artificial Intelligence (AI)** and **Machine Learning (ML)** and explain how they relate to data mining
-- Distinguish between **supervised learning** and **unsupervised learning** approaches
-- Identify specialized ML/AI approaches including **reinforcement learning** and **generative AI (GenAI)**
-- Recognize real-world ML applications in recommendation systems, fraud detection, and personalization
-- Match specific business problems to appropriate ML approaches
-
-## What is AI? What is ML? Where Does Data Mining Fit?
-
-When you hear terms like **AI** and **machine learning** in the news, they often sound like science fiction. In reality, these concepts are built on straightforward ideas about using data to make better decisions.
-
-- **Artificial Intelligence (AI)** refers to the broad field of building computer systems that can mimic or approximate human-like intelligence. This might mean reasoning, problem solving, or adapting to new information.
-- **Machine Learning (ML)** is a subset of AI focused on algorithms that *learn patterns from data*. Instead of being explicitly programmed with step-by-step rules, ML models improve their performance as they are exposed to more examples.
-- **Data Mining** is the process of discovering useful insights and patterns in data. ML and AI techniques are often used as advanced tools within data mining projects.
-
-![](images/ai_ml_dm.png){fig-align="center" width="75%"}
-
-Think of it this way:
-
-- **Data mining** is like digging into data to uncover hidden gems.
-- **ML** provides the machinery — the drills and excavators — to dig deeper and automate predictions.
-- **AI** is the broader ambition: building systems that act intelligently using those insights.
-
-::: {.callout-note}
-## A Soft Intro to Machine Learning
-
-{{< video https://www.youtube.com/watch?v=f_uwKZIAeM0 >}}
+::: {.callout-tip title="Objective"}
+By the end you can sort a business request with two questions: is the answer already in the data, and was the right answer recorded for past examples? From there you can name the problem as regression, classification or clustering, and catch the request whose label was never recorded.
 :::
 
-### Knowledge Check
+Prefer video? This [soft introduction to machine learning](https://www.youtube.com/watch?v=f_uwKZIAeM0) covers the same ground as this lesson.
 
-::: {.callout}
-## Classify AI, ML, and Data Mining:
+## Describe, predict or discover
 
-Let's think about some data science techniques you've learned in this course so far and some that you will learn about in future weeks. Consider the following scenarios and classify each as primarily **data mining**, **machine learning**, or **artificial intelligence**:
+On the wrangling path you used data to describe what happened: which homes sold, for how much, and where prices bunch up. That's **exploratory data analysis**, and most business questions start there. Machine learning adds two more things you can do with data. It can *predict* an answer nobody knows yet, such as which customers will cancel next month. And it can *discover* groups nobody has named, such as the kinds of shopper hiding in a year of receipts.
 
-1. Using Python to calculate the average price of houses in a dataset
-2. Building a system that automatically recommends movies to users based on their viewing history
-3. Creating a chatbot that can answer customer service questions in natural language
-4. Using pandas to find patterns in customer purchase data
+Three terms get used as if they meant the same thing, but each means something different:
 
-Write your answers and reasoning. Consider: What makes each scenario fit into its category? How do the definitions we discussed help you classify them?
-:::
+- **Artificial intelligence (AI)** is the broad goal of building computer systems that act intelligently: reasoning, solving problems, adapting to new information.
+- **Machine learning (ML)** is the part of AI where a computer learns patterns from examples, instead of following rules someone wrote down. A spam filter written as rules says "flag emails with more than 10 links". One built with ML studies thousands of emails already marked as spam and works out its own rules.
+- **Data mining** is the work of finding useful patterns in data. ML is one of its tools, alongside the summaries and charts you already know.
 
+![](images/intro-ml-ai-fields.svg){fig-alt="Machine learning sits inside AI. Data mining is a process that uses machine learning as one of its tools, alongside summaries and charts."}
 
-## Types of Machine Learning
+The chat assistant you use is ML too. It learned patterns from an enormous amount of text, and the kind of ML that writes new text, images or code is called **generative AI**. But ask it which of your company's 40,000 customers will cancel next month, and it can only guess: it has never seen your customers. That answer takes your company's records and a model trained on them, which is the kind of ML this path teaches you to build.
 
-Although the ML field includes many different approaches, most methods fall into two main categories: **supervised learning** and **unsupervised learning**.
+You'll hear a few more names in the news and at work. None of them is needed on this path, but each card says what it means and how it connects to the ideas in this lesson.
 
-### Supervised Learning
-
-In supervised learning, the model is trained on data where both the **inputs** (features) and the **outputs** (labels) are known. The goal is to learn a mapping from inputs → outputs that generalizes to new, unseen data.
-
-Think of supervised learning like learning with a teacher who provides both the questions and the correct answers. The algorithm studies these examples to understand the relationship between the input features and the desired output. Once trained, it can make predictions on new data where only the inputs are provided.
-
-**Why is it called "supervised"?** Because we supervise the learning process by providing the correct answers (labels) during training. The algorithm learns by comparing its predictions to these known correct answers and adjusting accordingly.
-
-```{mermaid}
-%%| fig-cap: "Supervised learning workflow: First, historical data with known inputs and outputs trains the model. Then, the trained model makes predictions on new input data."
-
-flowchart BT
-    subgraph Prediction ["Making Predictions"]
-        D[New Inputs<br/>1900 sq_ft, 3 bedrooms] --> E[Trained Model]
-        E --> F[Predictions<br/>$250,000]
-    end
-    subgraph Training ["Model Training"]
-        A[Inputs<br/>sq_feet, bedrooms] --> C[Trained Model]
-        B[Outputs<br/>sale_price] --> C
-    end
-    
-    style A fill:#e8f5e8
-    style B fill:#ffe6cc
-    style C fill:#fff2cc
-    style E fill:#fff2cc
-    style D fill:#e8f5e8
-    style F fill:#ffe6cc
+```{=html}
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-orange">
+<summary><span class="expand-name">Generative AI</span><span class="expand-desc">Models that create new text, images, audio or code.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div><p class="expand-h">How it works</p><p>A model trained on vast amounts of data produces new content that follows the patterns it learned. A <strong>large language model</strong> (LLM) writes text one small piece at a time, each time predicting what's likely to come next.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>chat assistants such as Claude, ChatGPT and Gemini</li><li>code assistants, including the one in Colab</li><li>image generators</li></ul><p><a href="https://www.youtube.com/watch?v=SVcsDDABEkM">Watch an introduction</a></p></div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">Self-supervised learning</span><span class="expand-desc">Supervised learning where the data supplies its own labels.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div><p class="expand-h">How it works</p><p>Hide part of the data and train the model to predict it. For a language model, the input is the text so far and the label is the next word. Nobody labels anything by hand, so it can learn from billions of pages.</p></div>
+<div><p class="expand-h">How it connects</p><p>It's supervised learning in its mechanics: inputs, a known answer, and a model that adjusts toward it. What's new is that the answers come free with the data. This is how LLMs learn language before they're tuned to be assistants.</p></div>
+</div>
+</details>
+<details class="expand-card expand-pink">
+<summary><span class="expand-name">Transfer learning and fine-tuning</span><span class="expand-desc">Start from a model that already learned something general, then adapt it.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div><p class="expand-h">How it works</p><p>Training a large model from scratch takes huge amounts of data and computing. Instead, you start from a <strong>foundation model</strong> trained on general data and train it a little more on your task. That last step is called <strong>fine-tuning</strong>, and it needs far less data.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>a general image model adapted to spot a skin condition</li><li>a language model adapted to legal or medical documents</li></ul><p><a href="https://www.youtube.com/watch?v=3gyeDlZqWko">Watch an introduction</a></p></div>
+</div>
+</details>
+<details class="expand-card expand-orange">
+<summary><span class="expand-name">Reinforcement learning</span><span class="expand-desc">Learns by trying actions and getting rewards or penalties.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div><p class="expand-h">How it works</p><p>An agent acts, sees the result, and gets a score. Over many tries it learns which actions lead to higher scores. No one hands it the right answers; it finds them by trial and error.</p></div>
+<div><p class="expand-h">Where you've seen it</p><ul><li>AlphaGo, which beat human champions at Go</li><li>robots learning to walk</li><li>tuning chat assistants: people rate the model's answers, and it learns to give the kind they rate higher</li></ul><p><a href="https://www.youtube.com/watch?v=2pWv7GOvuf0">Watch an introduction</a></p></div>
+</div>
+</details>
+</div>
 ```
 
-Supervised learning problems fall into two main categories based on what type of output we're trying to predict:
+Every request you'll get at work falls into one of three: describe, predict or discover. The rest of this lesson is two questions that tell you which, and what to build.
 
-![Regression vs Classification](images/regression_vs_classification.jpg){fig-align="center" width="75%"}
+## Is the answer already in your data?
 
-#### Regression Problems
+"Which regions sold the most last quarter?" sounds like a job for a model. It isn't. Every sale is already recorded, so the answer is a group-by and a sort away. A model would cost weeks, give the same answer, and add a chance of getting it wrong.
 
-**Regression** predicts continuous numerical values — numbers that can take any value within a range.
+So this is the first question to ask of any request. If the answer is already in the data, summarize it or chart it: that's the describing you learned on the wrangling path. Only when the answer isn't there yet do you need ML, and the second question decides which kind.
 
-**How it works:** The algorithm finds patterns between features (sq_feet, bedrooms) and the continuous output (sale_price). For example, it might learn that each additional square foot adds about $120 to the price, and each bedroom adds $15,000.
+![](images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or chart it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups."}
 
-```{python}
-#| echo: false
-import pandas as pd
-# Example: House Price Prediction (Regression)
-regression_data = pd.DataFrame({
-    'feature 1: sq_feet': [1200, 1500, 1800, 2100, 2400],
-    'feature 2: bedrooms': [2, 3, 3, 4, 4],
-    'output: sale_price': [150000, 200000, 240000, 280000, 320000]  # Continuous values
-})
+Keep this picture in mind: each of the next three sections is one of its branches.
 
-print("Regression example - predicting house prices:")
-print(regression_data)
+::: {.callout-note title="My take"}
+The most useful question at the start of an ML project is "do we need ML for this?" A clear chart that answers the question today beats a model that answers it in three months. Save ML for questions about the future, or about patterns too big to see.
+:::
+
+## Was the answer recorded?
+
+Most ML in business is **supervised learning**: the model learns from past examples where the right answer was recorded. Each example has **features**, the inputs you know ahead of time (a home's square feet and bedrooms), and a **label**, the answer you want to predict (its sale price). The recorded labels are what "supervise" the learning: the model makes a guess, compares it with the real answer, and adjusts.
+
+Once it has learned, the model gets new examples with features but no label, and supplies the label itself.
+
+![](images/intro-ml-ai-supervised.svg){fig-alt="Supervised learning in two steps. To learn, the model gets past homes' square feet and bedrooms together with each sale price. To predict, it gets a new home's inputs, 1,900 square feet and 3 bedrooms, and gives back a predicted price of about 250,000 dollars."}
+
+Here are five past sales a model could learn from. The first two columns are the features, and the last is the label:
+
+| sq_feet | bedrooms | sale_price |
+|--:|--:|--:|
+| 1,200 | 2 | \$150,000 |
+| 1,500 | 3 | \$200,000 |
+| 1,800 | 3 | \$240,000 |
+| 2,100 | 4 | \$280,000 |
+| 2,400 | 4 | \$320,000 |
+
+From rows like these, a model might learn that each extra square foot adds about \$140. Given a new listing with 1,900 square feet and 3 bedrooms, it would predict about \$250,000.
+
+The catch is in the label column. A model can only learn a label someone recorded. If nobody tracked which customers canceled, you can't train a model to predict cancellations. And a request for the categories you'd like ("sort customers into loyal and at risk") isn't the same as having those categories recorded. Before calling a problem supervised, find the column that holds the answer for past examples.
+
+When no such column exists, and the goal is to find structure rather than predict an answer, the problem is **unsupervised**. The last section covers it.
+
+## A number or a category?
+
+Supervised problems split in two by what the label looks like.
+
+![](images/intro-ml-ai-regression-classification.svg){fig-alt="Side by side. Regression predicts a number anywhere on a range: a home price of 250,000 dollars marked on a line from 100,000 to 400,000. Classification predicts one label from a fixed set: an email goes into spam or not spam."}
+
+- **Regression predicts a number.** Sale price, next month's revenue, minutes watched. Any value in a range makes sense, and being off by a little is better than being off by a lot.
+- **Classification predicts a category.** Spam or not spam, fraud or legitimate, low, medium or high. Each example gets one label from a fixed list.
+
+The word "regression" trips people up, because it sounds like the linear regression from a statistics class. Here it names a kind of problem, not a method: many methods solve regression problems, and you'll meet several on this path. The test is the label, not the method. A label that's a category stays a classification problem even when its categories have an order, like low, medium and high.
+
+Classification often hides inside a yes-or-no question. "Will this customer cancel?" "Is this transaction fraud?" "Should we approve this loan?" Each has two possible answers, and the model picks one.
+
+The [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path holds both kinds. Its 2,930 sales record each home's `SalePrice`, a number, so predicting the price of a home that hasn't sold is regression. Living area alone goes a long way: across those sales, each extra square foot of `Gr Liv Area` goes with about \$112 more, and the two have a correlation of 0.71. Ask instead "will this home sell for more than \$200,000?", which 29% of them did, and the same data becomes a classification problem. The question decides the label, and the label decides the kind of problem.
+
+Try sorting a few. Each card is a request a business might make. Before you pick, find the words that say what's being predicted, and ask whether that answer is a number or a category.
+
+```{=html}
+<link rel="stylesheet" href="widgets/problem-sorter.css">
+<div class="problem-sorter" data-mode="supervised"></div>
+<script src="widgets/problem-sorter.js"></script>
 ```
 
-**Real-world prediction:** When a new home comes on the market with 1,900 sq_feet and 3 bedrooms, Zillow can use this learned pattern to predict an expected sale price of approximately $250,000.
+## No answers: finding groups
 
-#### Classification Problems
+Sometimes there's no label at all. A retailer has years of purchases, but nobody has ever sorted its customers into types. **Unsupervised learning** looks for structure in data like this, without a column of right answers to learn from.
 
-**Classification** predicts discrete categories or classes — specific labels from a predefined set.
+The most common kind is **clustering**: grouping rows that are similar to each other, so that rows in the same group are more alike than rows in different groups. Here are six customers described by three columns, with nothing to predict:
 
-**How it works:** The algorithm learns patterns that distinguish between categories. It might discover that emails with more than 5 links and more than 3 exclamation marks are usually spam.
+| annual_spending | visits_per_month | avg_purchase |
+|--:|--:|--:|
+| \$2,500 | 2 | \$125 |
+| \$15,000 | 8 | \$400 |
+| \$3,200 | 3 | \$160 |
+| \$18,000 | 10 | \$450 |
+| \$2,800 | 2 | \$140 |
+| \$16,500 | 9 | \$380 |
 
-```{python}
-#| echo: false
-# Example: Email Spam Detection (Classification)
-classification_data = pd.DataFrame({
-    'feature 1: num_links': [0, 8, 2, 15, 1],
-    'feature 2: exclamation_marks': [1, 12, 0, 8, 2],
-    'output: spam_category': ['Not Spam', 'Spam', 'Not Spam', 'Spam', 'Not Spam']  # Categories
-})
+Even in six rows you can see two kinds of customer: occasional, low spenders and frequent, high spenders. With thousands of customers and dozens of columns, there might be three groups or ten, and you can't see them by eye. That's the job clustering does.
 
-print("Classification example - predicting spam:")
-print(classification_data)
+![](images/intro-ml-ai-clustering.svg){fig-alt="Clustering in two steps. Left: customers plotted by annual spending and visits per month, all the same gray, with no labels. Right: the same points, colored into three groups the algorithm found."}
+
+Notice what the algorithm doesn't do: it doesn't name the groups. It says these 4,000 customers behave alike. Calling them "budget shoppers" and deciding what to send them is your job, and it takes the business sense you already have. Clustering is common for customer segments, for grouping documents by topic, and for finding stores or products that behave alike. Its close cousin, **anomaly detection**, looks for the rows that don't fit any group, such as an unusual login or a faulty sensor reading.
+
+Prefer video? This [short comparison of supervised and unsupervised learning](https://www.youtube.com/watch?v=W01tIRP_Rqs) shows both with examples.
+
+Now put the two questions together. Each request below goes through them one at a time, then number or category if it gets that far. Answer each question before you look at the next.
+
+```{=html}
+<div class="problem-sorter" data-mode="steps"></div>
 ```
 
-**Real-world prediction:** When a new email arrives with 10 links and 6 exclamation marks, the model can classify it as "Spam" and automatically move it to the spam folder.
+## Putting it together
 
-### Business Applications
+**The head of a regional gym chain asks: "Can machine learning help us keep more members?"** Membership dropped last year, and they want to know where to spend next year's retention budget. "Use ML" isn't a plan yet, so sort the request into questions the data can answer.
 
-Supervised learning is everywhere in the business world. From the moment you wake up and check your phone (spam filtering), to applying for a loan (credit approval), to watching Netflix recommendations (personalization), supervised learning algorithms are working behind the scenes. Companies across every industry use these techniques because they provide concrete, actionable predictions that directly support business decisions and automate complex processes.
+**Question 1: is the answer already in the data?** For part of it, yes. Which locations and plans lost the most members last year? That's a summary: count cancellations by location and plan, and divide by members. It needs no model, and it might show that most of the loss is one location's problem.
 
-**Regression Applications:**
+**Question 2: was the answer recorded?** "Which members will cancel next month?" isn't in the data yet, so it needs a model. Before calling it supervised, check the label: the gym's records show each membership's end date, so past cancellations were recorded, and a model can learn from them. Each member gets one of two answers, so it's classification.
 
-- **Finance**: Banks may use number of credit cards, current limits and balances, along with previous defaults, and job details (years employed, income, etc.) to predict the amount of money an applicant is approved for for a mortgage.
-- **Retail**: E-commerce companies may use customer age, purchase history, browsing behavior, and seasonal trends to predict how much revenue a specific customer will generate over the next 12 months.
-- **Real Estate**: Property platforms like Zillow may use square footage, number of bedrooms/bathrooms, neighborhood characteristics, and recent comparable sales to predict the market value of a home.
-- **Marketing**: Digital marketing teams may use ad spend, audience demographics, campaign type, and historical performance data to predict the return on investment (ROI) for a new advertising campaign.
+**A number works too.** "How much will each member spend on personal training next year?" is regression: the answer is a dollar amount, and past spending is recorded.
 
-**Classification Applications:**
+**No recorded answer: groups.** Members with no labels at all, described by when they visit and what they use, can be clustered. Groups like early-morning lifters and evening class-goers could each get a different offer.
 
-- **Healthcare**: Medical systems may use patient symptoms, test results, medical history, and demographic information to classify whether a patient is likely to have a specific disease or condition.
-- **Banking**: Financial institutions may use transaction amount, time of day, location, merchant type, and spending patterns to classify whether a credit card transaction is fraudulent or legitimate.
-- **Technology**: Social media platforms may use image pixels, metadata, user reports, and content analysis to classify whether a posted image contains inappropriate content that should be removed.
-- **Manufacturing**: Quality control systems may use sensor readings, temperature data, production line speed, and material specifications to classify whether a manufactured product meets quality standards or should be rejected.
+**The answer:** yes, but start with the summary this week, because it costs nothing and may point straight at the problem. Then build a classification model to flag members likely to cancel, since past cancellations are recorded to learn from. Clustering can shape the offers later. The caveat for the head of the chain: a model can say who's likely to leave, not why, and not whether an offer will change their mind. Testing the offers is a separate step.
 
-The key insight is that supervised learning models identify mathematical patterns between input features and known outputs, allowing them to make accurate predictions on new, unseen data. This makes them incredibly valuable for business decision-making across virtually every industry.
+## AI in practice
 
-### Unsupervised Learning
+Let's ask an AI assistant to sort some requests, then check its answer against the data. The requests below are made up for this lesson, so there's nothing private to protect. With real work requests, leave out names and figures, and use only a tool your employer allows.
 
-In unsupervised learning, the model is given inputs ***without labeled outputs***. The goal is to discover patterns, structures, or groupings within the data.
+Follow along with any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
 
-Think of unsupervised learning like exploring a new city without a map or tour guide. You have to discover the neighborhoods, landmarks, and patterns of organization on your own. The algorithm looks at the data and tries to find hidden structures or natural groupings that weren't obvious before.
+**The task.** Here's the prompt, written the way a student might write it:
 
-**Why is it called "unsupervised"?** Because there's no teacher providing correct answers. The algorithm must find patterns and relationships in the data without any guidance about what the "right" groups or structures should be.
+> I'm a business analytics student just starting machine learning. My manager forwarded me five requests from around the company. For each one, tell me which machine learning approach to use: regression, classification or clustering.
+>
+> 1. Predict how much each new customer will spend in their first year.
+> 2. Find out which of our regions sold the most last quarter.
+> 3. Flag which incoming support tickets are cancellation requests.
+> 4. Group our stores into types based on their sales patterns.
+> 5. Sort patients into low, medium or high readmission risk.
 
-```{mermaid}
-%%| fig-cap: "Unsupervised learning workflow: The algorithm analyzes unlabeled data to discover hidden patterns, groups, or structures that weren't previously known."
+**What came back.** Recorded from Claude Sonnet on 2026-12-03. The reply was a table:
 
-flowchart TB
-    subgraph Data ["Raw Data (No Labels)"]
-        A[Feature 1<br/>Annual Spending] --> D
-        B[Feature 2<br/>Visit Frequency] --> D
-        C[Feature 3<br/>Average Purchase] --> D
-    end
-    
-    subgraph Discovery ["Pattern Discovery"]
-        D[Trained Model] --> E[Hidden Patterns<br/>Customer Segments]
-        E --> F["Non Loyal Customers"]
-        E --> G["Moderatly Loyal Customers"]
-        E --> H["Highly Loyal Customers"]
-    end
-    
-    style A fill:#fff0f5
-    style B fill:#fff0f5
-    style C fill:#fff0f5
-    style D fill:#f0f8ff
-    style E fill:#f5f5dc
-```
+| Request | Approach |
+|---|---|
+| 1. First-year spend | Regression |
+| 2. Region that sold the most | None (not ML) |
+| 3. Cancellation tickets | Classification |
+| 4. Store types | Clustering |
+| 5. Readmission risk | Classification |
 
-A very common type of unsupervised learning is **clustering**, which focuses on finding natural groups or segments in the data where similar items are grouped together.
+The prompt asked it to pick one of three ML approaches, and for request 2 it refused, rightly: "This is a descriptive question. Group sales by region, sum, and sort (SQL or a pivot table). There's nothing to predict or learn." For request 5 it said "The target is a category", and added that it could also be framed as regression on a probability.
 
-**How it works:** The algorithm analyzes features (annual spending, visit frequency, purchase amounts) and identifies customers that behave similarly, grouping them into segments like "Budget Shoppers," "Premium Customers," and "Occasional Buyers."
+**The check.** Every answer follows the lesson's rules. But a supervised answer makes a claim about the data: that past examples carry the label. So check the records. For request 5, the hospital's records show, for each past patient, whether they were readmitted within 30 days: yes or no. Nobody ever labeled anyone low, medium or high risk. A classifier with three risk groups would have nothing to learn from. The assistant couldn't have known that, because the prompt didn't say what was recorded.
 
-```{python}
-#| echo: false
-import pandas as pd
+**The fix.** The follow-up told it what the records hold:
 
-# Example: Customer Segmentation (Clustering)
-clustering_data = pd.DataFrame({
-    'feat1: annual_spending': [2500, 15000, 3200, 18000, 2800, 16500],
-    'feat2: visits_per_month': [2, 8, 3, 10, 2, 9],
-    'feat3: avg_purchase': [125, 400, 160, 450, 140, 380]
-    # Notice: NO 'customer_segment' column - the algorithm discovers groups
-})
+> For request 5, I checked the hospital's records. For each past patient they show whether the patient was readmitted within 30 days (yes or no). Nobody ever labeled patients as low, medium or high risk. Does that change your answer?
 
-print("Clustering example - discovering customer segments:")
-print(clustering_data)
-```
+From the same conversation: "Yes, it changes the setup, though it's still classification." It suggested a classifier for the label that exists, readmitted yes or no, which gives each patient a probability of being readmitted. Then cutoffs turn probabilities into tiers, such as below 10% for low. Its most useful line was about who sets those cutoffs:
 
-**Real-world discovery:** After analyzing thousands of customers, the algorithm might discover three distinct groups: Budget Shoppers (low spending, infrequent visits), Premium Customers (high spending, frequent visits), and Casual Browsers (moderate spending, moderate visits).
+> The cutoffs are a business or clinical decision, not something the model learns.
 
-### Business Applications
+The reply also mentions logistic regression, calibration and AUC, which [Logistic Regression](logistic-regression.qmd) and [Evaluating Classification Models](classification-evaluation.qmd) cover in stage 3. The lesson for now: the label is whatever someone recorded, not the categories you'd like to have. Tell the assistant what the data holds, and its first answer gets better.
 
-Unsupervised learning is the detective of the business world. When companies have lots of data but don't know what insights might be hidden within it, unsupervised learning helps them discover unexpected patterns, customer segments, and market opportunities they never knew existed. It's particularly valuable for exploratory analysis and uncovering new business strategies.
+## Check yourself
 
-**Clustering Applications:**
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-- **Retail**: E-commerce companies may use purchase history, browsing patterns, time spent on site, and product preferences to discover natural customer segments for targeted marketing campaigns.
+::: {.check-yourself}
+1. How do machine learning and AI relate?
 
-- **Marketing**: Digital platforms may use user demographics, content engagement, click patterns, and time spent to discover distinct audience segments for personalized advertising strategies.
+   - [x] ML is one way of building AI
+   - [ ] AI is one way of doing ML
+   - [ ] They're two names for one thing
+   - [ ] ML is a part of data mining only
 
-- **Healthcare**: Medical researchers may use patient symptoms, test results, genetic markers, and treatment responses to discover new disease subtypes or patient groups.
+   AI is the broad goal of systems that act intelligently. ML is the part of it that learns patterns from examples. Data mining is a process that uses ML as one of its tools.
 
-- **Finance**: Investment firms may use trading patterns, risk preferences, portfolio compositions, and market behaviors to discover different investor personality types.
+2. Nurses have graded thousands of past patients as low, medium or high risk. A model should grade new patients the same way. What kind of problem is it?
 
-**Other Unsupervised Applications:**
+   - [x] Classification, because it picks a group
+   - [ ] Regression, because the groups are ordered
+   - [ ] Clustering, because it makes groups
+   - [ ] No model, because it's a summary
 
-- **Market Research**: Companies may use survey responses, purchasing data, and demographic information to discover unrecognized market segments and consumer preferences.
+   Each patient gets one of three named groups, so it's classification, even though the groups have an order. Clustering would find groups no one had named.
 
-- **Operations**: Manufacturing companies may use sensor data, production metrics, and quality measurements to discover hidden operational inefficiencies or process improvements.
+3. An assistant suggests a classifier for low, medium and high risk, but the records only say whether each patient was readmitted. What's the better plan?
 
-- **Technology**: Social media platforms may use user interactions, content preferences, and network connections to discover communities and recommend new connections.
+   - [x] Predict readmission, then set risk cutoffs
+   - [ ] Cluster the patients into three risk groups
+   - [ ] Train the three-group classifier anyway
+   - [ ] Switch to regression on the risk groups
 
-- **Supply Chain**: Logistics companies may use delivery patterns, route data, and timing information to discover optimal distribution strategies and warehouse locations.
+   A model can only learn a label someone recorded. Here that's readmitted yes or no, so predict that, and let the hospital set the cutoffs that turn probabilities into tiers.
 
-The key insight is that unsupervised learning reveals hidden structures and relationships in data that weren't previously known, enabling businesses to discover new opportunities, understand their customers better, and optimize operations in ways they never considered before.
+4. A clustering algorithm splits 10,000 customers into four groups. What's left for you to do?
 
-::: {.callout-note}
-## Supervised vs. Unsupervised Learning
+   - [x] Work out what each group means and what to do
+   - [ ] Nothing: the groups come named and ready to use
+   - [ ] Check each group's accuracy against the labels
+   - [ ] Turn the groups into a regression problem
 
-{{< video https://www.youtube.com/watch?v=W01tIRP_Rqs >}}
+   The algorithm finds customers who behave alike. Naming the groups and deciding how to treat them takes business sense.
+
+5. Executives ask which regions sold the most last quarter. What's the best approach?
+
+   - [x] Summarize sales by region and sort
+   - [ ] Train a regression model on sales
+   - [ ] Train a classifier for top regions
+   - [ ] Cluster the regions by their sales
+
+   The answer is already in the data, so there's nothing to predict or discover. A summary answers it today.
+
+6. Why can't a chat assistant tell you which of your customers will cancel next month?
+
+   - [x] It has never seen your customer records
+   - [ ] It isn't built with machine learning
+   - [ ] Cancellation isn't a number it can predict
+   - [ ] Chat assistants can only summarize data
+
+   An assistant learned from public text, not your company's records. Predicting your customers takes your data and a model trained on it.
 :::
 
-### Knowledge Check
+## Practice
 
-::: {.callout}
-## Supervised vs. Unsupervised Learning:
+These don't need code. Each one asks you to sort a request, then to say why, which is the part that takes practice.
 
-You're working as a data analyst for different companies. For each scenario below, determine whether you would use **supervised** or **unsupervised** learning:
+1. **Sort the requests.** For each request below, say whether it's regression, classification, clustering, or answered with a summary or chart. Name the words that gave it away, and describe what the result would look like: a number per customer, a label per email, a set of groups, or a table.
+   - **Regional sales.** A retail chain's executives want to know which regions are performing best this quarter, and whether any trends need attention now.
+   - **Customer lifetime value.** A software company wants to predict how much revenue each new customer will bring in over their whole relationship with the company.
+   - **Email targeting.** An online store wants to decide whether to send each customer a promotion, based on how likely they are to engage with it.
+   - **Store types.** A coffee chain wants to find natural groups among its successful stores, to understand the different kinds of profitable location.
+   - **Executive dashboard.** A manufacturer's CEO wants a monthly view of the best and worst performing product lines and regions.
 
-1. **Email Company**: You have 10,000 emails labeled as "spam" or "not spam" and want to build a system to automatically classify new emails.
-2. **Retail Store**: You have customer purchase data but no existing categories. You want to discover natural groupings of customers to create targeted marketing campaigns.
-3. **Insurance Company**: Using historical data of past claims (labeled as "fraudulent" or "legitimate"), you want to predict whether new claims are likely to be fraudulent.
-4. **Streaming Service**: You have viewing data for all users but no predefined customer segments. You want to identify different viewing behavior patterns.
+2. **Find the label.** For the customer lifetime value request, what column would the model learn to predict, and what would the company need to have recorded in the past to train it? What's hard about getting that label for customers who signed up last month?
 
-For each scenario, explain your reasoning: What clues in the problem description helped you decide? What would your algorithm be trying to learn?
+3. **Spot ML around you.** Name three things you used this week that rely on ML, such as a recommendation, a spam filter or a fraud alert. For each, say whether it's regression, classification or clustering, and what it learned from.
+
+Once you've written your own answers to the first exercise, compare them with an assistant's.
+
+::: {.callout-ai-challenge title="AI challenge: sort the five requests"}
+Give your AI assistant the five requests from the first exercise. Ask it to sort each into regression, classification, clustering or "no model needed", and for each supervised one, to name the label it would learn from. Then check its answer:
+
+- [ ] Regional sales and the executive dashboard come back as no model: a summary or a chart.
+- [ ] Customer lifetime value comes back as regression, with past customers' total revenue as the label.
+- [ ] Email targeting comes back as classification, with whether past customers engaged with past promotions as the label.
+- [ ] Store types comes back as clustering, with no label.
+
+The lifetime value label is the one most likely to slip past you. Customers who signed up recently haven't finished their relationship, so their total isn't known yet. Does the assistant mention that? If not, ask it which past customers it could learn from.
 :::
 
+## What to avoid
 
-## Specialized Topics
+- *"Regression means linear regression."* Here it names a kind of problem: predicting a number. Many methods solve regression problems, and linear regression is only the first you'll meet.
+- *"Groups with an order, like low, medium and high, make it regression."* The label is still a category. Each patient gets one of three groups, so it's classification.
+- *"Every data question deserves a model."* "Which region sold the most?" is a summary. A model adds cost and risk and gives the same answer.
+- *"The groups I want are the labels I have."* A model learns only what someone recorded. The hospital wanted risk tiers but had recorded readmissions, so it predicts readmission and sets cutoffs.
 
-While supervised and unsupervised learning are the main pillars, there are other types of learning that are frequently discussed in the ML/AI space. We won’t dive deeply into them in this course, but it’s important to know they exist.
+## Going deeper
 
-::: {.callout collapse="true"}
-## Reinforcement Learning (RL)
-
-- **How it works:** An agent learns by interacting with an environment and receiving feedback in the form of rewards or penalties.
-- **Examples:**  
-  - Training a robot to walk.  
-  - AlphaGo (the system that beat human champions at the game of Go).  
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=2pWv7GOvuf0 >}}
-
-:::
-
-::: {.callout collapse="true"}
-## Generative AI (GenAI)
-- **How it works:** Models are trained on vast amounts of data and then generate new content based on the patterns they've learned.
-- **Examples:**  
-  - Large language models (LLMs) like ChatGPT.  
-  - Image generators like Stable Diffusion or DALL·E.  
-- **Why it matters:** GenAI has opened new opportunities for creativity and productivity, from automated report writing to code generation.
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=SVcsDDABEkM >}}
-:::
-
-::: {.callout collapse="true"}
-## Semi-Supervised Learning
-- **How it works:** Combines a small amount of labeled data with a large amount of unlabeled data during training. The model learns from both the explicit labels and the patterns in the unlabeled data.
-- **Examples:**  
-  - Medical image analysis where only some scans are labeled by doctors.  
-  - Document classification where manually labeling thousands of documents is expensive.  
-- **Why it matters:** Addresses the common real-world problem where labeling data is costly or time-consuming, but unlabeled data is abundant.
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=C3Lr6Waw66g >}}
-:::
-
-::: {.callout collapse="true"}
-## Transfer Learning
-- **How it works:** Takes a model trained on one task and adapts it for a related but different task. Instead of starting from scratch, you leverage existing knowledge.
-- **Examples:**  
-  - Using a model trained on general images to identify specific medical conditions.  
-  - Adapting a language model trained on English to work with Spanish text.  
-- **Why it matters:** Dramatically reduces the data and computational resources needed for new applications, making AI more accessible and practical.
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=3gyeDlZqWko >}}
-:::
-
-::: {.callout collapse="true"}
-## Ensemble Methods
-- **How it works:** Combines predictions from multiple different models to make a final decision. The idea is that a group of models can be more accurate than any single model.
-- **Examples:**  
-  - Random Forest (combines many decision trees).  
-  - Netflix Prize winners used ensembles of hundreds of models.  
-- **Why it matters:** Often achieves better performance than individual models and is widely used in competitive machine learning and high-stakes applications.
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=r00tBoV1lHw >}}
-:::
-
-::: {.callout collapse="true"}
-## Anomaly Detection
-- **How it works:** Identifies unusual patterns or outliers that don't conform to expected normal behavior. Unlike clustering, it specifically focuses on finding the "weird" cases.
-- **Examples:**  
-  - Network security systems detecting unusual login patterns.  
-  - Manufacturing quality control identifying defective products.  
-- **Why it matters:** Critical for identifying problems, fraud, or rare events that could have significant consequences if missed.
-- **Want to Learn More?**
-{{< video https://www.youtube.com/watch?v=UYR5NH_D9g0 >}}
-:::
-
-
-## Summary
-
-This chapter has taken you from the exploratory data analysis techniques you've mastered to the exciting world of machine learning and artificial intelligence. You've discovered that ML is not science fiction, but rather a practical extension of the data mining skills you've been developing—a way to move from *describing* what happened in your data to *predicting* what might happen next or *discovering* hidden patterns automatically.
-
-Understanding the landscape of machine learning approaches gives you a roadmap for tackling different types of business problems. Supervised learning becomes your tool when you have clear examples of inputs and desired outputs—whether you're predicting house prices (regression) or classifying emails as spam (classification). Unsupervised learning serves as your detective tool for exploring data when you don't know what patterns might exist, helping you discover customer segments or identify natural groupings in your data.
-
-Beyond these foundational approaches, you've seen how specialized techniques like reinforcement learning, generative AI, transfer learning, and ensemble methods expand the ML toolkit for specific challenges. From the recommendation systems that suggest your next Netflix show to the fraud detection algorithms protecting your credit card, these techniques power the intelligent systems you interact with daily.
-
-**Key takeaways from this chapter:**
-
-- **AI, ML, and data mining** work together: AI is the broad ambition, ML provides the algorithmic pattern-finding machinery, and data mining encompasses the entire process of extracting insights from data
-- **Supervised learning** uses labeled examples to learn input-output mappings, supporting both regression (predicting numbers) and classification (predicting categories) problems
-- **Unsupervised learning** discovers hidden structures in data without pre-defined answers, with clustering being a common approach for finding natural groups
-- **Specialized approaches** like semi-supervised learning, transfer learning, and ensemble methods address real-world challenges beyond the basic supervised/unsupervised dichotomy
-- **Business applications** are everywhere—from personalized recommendations and fraud detection to customer segmentation and automated content generation
-
-**What's coming next:** In the next chapter, we'll step back from the excitement of ML techniques to focus on the critical considerations you need to address *before* building any model. Just as you wouldn't start cooking without checking if you have the right ingredients, successful ML projects require careful planning around data quality, problem definition, and evaluation strategies. Following that foundation, the upcoming modules will dive deep into fundamental algorithms—starting with simple but powerful techniques and building toward more sophisticated approaches. You'll learn not just the theory behind these algorithms, but how to implement them in Python and apply them to real business problems using the data science skills you've developed throughout this course.
-
-## End of Chapter Exercise
-
-You work as a data analyst for different organizations. For each business scenario below, determine the most appropriate approach to address the business need. Remember that not every business problem requires machine learning—sometimes simple data analysis techniques you've already learned are the best solution.
-
-For each scenario:
-1. **Identify the approach:** Is this a regression problem, classification problem, clustering problem, or can it be solved with data visualization/aggregation techniques you've already learned?
-2. **Explain your reasoning:** Why is this approach most appropriate? What clues in the problem description helped you decide?
-3. **Describe the expected output:** What would the final result look like?
-
-::: {.callout collapse="true"}
-## Scenario A: Regional Sales Performance
-
-**Business Context:** You work for a national retail chain with 500+ stores across the country. The executives are preparing for the quarterly board meeting and need to understand sales performance patterns.
-
-**Available Data:** Daily sales data for each store including: store location (state, city), sales revenue, number of transactions, store size, and demographics of surrounding area.
-
-**Business Question:** "Which regions are performing best this quarter, and are there any concerning trends we should address immediately?"
-:::
-
-::: {.callout collapse="true"}
-## Scenario B: Customer Lifetime Value Prediction  
-
-**Business Context:** You work for a subscription-based software company. The marketing team wants to optimize their customer acquisition spending by focusing on customers who will generate the most revenue over time.
-
-**Available Data:** Historical customer data including: subscription start date, monthly subscription fees, customer demographics, usage patterns (logins per month, features used), support tickets created, and churn date (if applicable).
-
-**Business Question:** "For each new customer, predict how much total revenue they will generate over their entire relationship with our company."
-:::
-
-::: {.callout collapse="true"}
-## Scenario C: Email Marketing Optimization
-
-**Business Context:** You work for an e-commerce company that sends promotional emails to customers. Recent complaints suggest customers are receiving irrelevant promotions, and email engagement rates are declining.
-
-**Available Data:** Customer transaction history, browsing behavior, email click-through rates, product categories purchased, demographic information, and email preferences.
-
-**Business Question:** "Determine whether each outgoing promotional email should be sent to a customer or not, based on their likelihood to engage with the specific promotion."
-:::
-
-::: {.callout collapse="true"}
-## Scenario D: Market Expansion Analysis
-
-**Business Context:** You work for a coffee shop chain considering expansion into new cities. Leadership wants to understand what types of locations and customer bases have made existing stores successful.
-
-**Available Data:** Store performance data including: daily revenue, customer traffic, location characteristics (foot traffic, nearby businesses, rent costs), customer demographics, and local competition data.
-
-**Business Question:** "Identify natural groups among our existing successful stores to understand different types of profitable locations and customer bases."
-:::
-
-::: {.callout collapse="true"}
-## Scenario E: Executive Dashboard Creation
-
-**Business Context:** You work for a manufacturing company. The CEO wants a monthly dashboard to quickly understand company performance across different product lines and regions without having to dig through detailed reports.
-
-**Available Data:** Manufacturing data including: production volumes, quality metrics, costs, sales by product line, regional performance, customer satisfaction scores, and employee productivity metrics.
-
-**Business Question:** "Create a visual summary that allows executives to quickly identify the top-performing and underperforming areas of the business each month."  
-:::
+- **[Before You Build](before-you-build.qmd)**: the next lesson, on framing the question and spotting leakage before any model gets built.
+- **[Correlation and Linear Regression](linear-regression.qmd)**: your first regression model, in stage 2.
+- **[Logistic Regression](logistic-regression.qmd)**: your first classification model, in stage 3, despite its name.
+- **[Unsupervised Learning and Clustering](clustering.qmd)**: clustering in practice, in stage 6.
+- **[Exploratory Data Analysis](../wrangling/exploratory-data-analysis.qmd)**: the summaries and charts that answer the questions no model needs to.
+- **[ML framing cheat sheet](../../resources/cheatsheets/ml-framing.qmd)**: the vocabulary from this lesson and the next on one page.

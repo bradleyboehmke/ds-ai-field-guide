@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-03",
+  "session_id": "96a73dde-0841-40f9-a638-961cb3a2cc52",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "| # | Request | Approach | Why |\n|---|---------|----------|-----|\n| 1 | Predict first-year spend per new customer | **Regression** | The target is a continuous number (dollars). |\n| 2 | Which region sold the most last quarter | **None (not ML)** | This is a descriptive question. Group sales by region, sum, and sort (SQL or a pivot table). There's nothing to predict or learn. |\n| 3 | Flag support tickets that are cancellation requests | **Classification** | Each ticket gets a label (cancellation or not) learned from past labeled tickets. It's binary classification, typically with text features. |\n| 4 | Group stores into types by sales patterns | **Clustering** | No predefined labels. You're discovering natural groupings, which is unsupervised learning. |\n| 5 | Sort patients into low, medium, or high readmission risk | **Classification** | The target is a category. Because the categories are ordered, it's specifically *ordinal* classification. A standard multiclass classifier works fine to start. |\n\n**Rules of thumb:**\n- **Regression:** you predict a number.\n- **Classification:** you predict a known category, and you have historical examples with those labels.\n- **Clustering:** you want to find groups, and no labels exist.\n\n**Request 2** is a good one to raise with your manager. Not every business question needs ML, and recognizing that is a valuable skill.\n\n**Request 5** could also be framed as regression if you predicted the readmission *probability* and then set cutoffs for low, medium, and high. But if the request is to sort patients into three labeled groups, classification is the direct fit."
+}

@@ -1,0 +1,47 @@
+/* Readiness explorer (widgets/readiness-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Train is green and
+   test is orange, the non-type colors from the style guide. */
+.readiness-explorer {
+  --re-train: #198754;
+  --re-test: #e8590c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+body.quarto-dark .readiness-explorer { --re-train: #51cf66; --re-test: #ff922b; }
+.readiness-explorer .re-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; }
+.readiness-explorer .re-pill {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.readiness-explorer .re-pill:hover:not(:disabled), .readiness-explorer .re-pill:focus-visible { border-color: var(--bs-primary); outline: none; }
+.readiness-explorer .re-pill.active { border-color: var(--bs-primary); background: rgba(13, 110, 253, .12); font-weight: 600; }
+.readiness-explorer .re-pill:disabled { cursor: default; opacity: .6; }
+.readiness-explorer .re-grid { border-collapse: separate; border-spacing: 4px; margin: 0 0 .4rem; }
+.readiness-explorer .re-grid th { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0 .5rem; text-align: center; }
+.readiness-explorer .re-grid td { width: 4.5rem; text-align: center; border-radius: 5px; padding: .3rem 0; font-size: .85rem; color: #fff; font-weight: 600; }
+.readiness-explorer td.re-train, .readiness-explorer .re-key.re-train { background: var(--re-train); }
+.readiness-explorer td.re-test, .readiness-explorer .re-key.re-test { background: var(--re-test); }
+body.quarto-dark .readiness-explorer .re-grid td, body.quarto-dark .readiness-explorer .re-key { color: #1b1b1b; }
+.readiness-explorer .re-key { color: #fff; border-radius: 4px; padding: 0 .4rem; font-size: .8rem; font-weight: 600; }
+.readiness-explorer .re-legend { font-size: .82rem; color: var(--bs-secondary-color); margin: 0 0 .6rem; }
+.readiness-explorer .re-checks { list-style: none; padding: 0; margin: 0; }
+.readiness-explorer .re-checks li { padding: .45rem .7rem; border-radius: 6px; margin-top: .4rem; font-size: .9rem; }
+.readiness-explorer .ok { background: rgba(25, 135, 84, .12); }
+.readiness-explorer .bad { background: rgba(220, 53, 69, .10); }
+.readiness-explorer .warn { background: rgba(240, 140, 0, .13); }
+.readiness-explorer .re-cols { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .8rem; }
+.readiness-explorer .re-col { display: grid; grid-template-columns: 1fr auto; gap: .3rem .8rem; align-items: center; padding: .4rem .6rem; border: 1px solid var(--bs-border-color); border-radius: 6px; }
+.readiness-explorer .re-col-name { display: flex; flex-direction: column; }
+.readiness-explorer .re-col-name code { font-size: .85rem; background: transparent; color: inherit; padding: 0; font-weight: 600; }
+.readiness-explorer .re-col-desc { font-size: .8rem; color: var(--bs-secondary-color); }
+.readiness-explorer .re-toggle { display: flex; gap: .3rem; }
+.readiness-explorer .re-time { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: rgba(134, 142, 150, .2); margin: .2rem 0; }
+.readiness-explorer .re-now { position: absolute; left: 0; top: -4px; bottom: -4px; width: 3px; background: var(--bs-primary); }
+.readiness-explorer .re-dot { position: absolute; top: -2px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-7px); }
+.readiness-explorer .re-dot.safe { background: var(--re-train); }
+.readiness-explorer .re-dot.late { background: var(--bs-danger); }
+.readiness-explorer .re-why { grid-column: 1 / -1; margin: 0; font-size: .86rem; }
+.readiness-explorer .re-summary { margin: 0; font-weight: 600; }

@@ -133,3 +133,12 @@ def test_views_filter_links_notebooks_in_colab():
     assert f'<a href="{COLAB}paths/wrangling/lectures/data-science-ecosystem.ipynb">Lecture notebook</a>' in html
     assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">The lab</a>' in html
     assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">Lab</a>' in html  # quick link
+
+
+def test_extension_lessons_are_marked_optional():
+    """An extension lesson in a week's readings is labelled optional; core lessons aren't."""
+    body = week_body(page("bana-4080").read_text(encoding="utf-8"), 8)
+    m = re.search(r'<p class="fg-label">Read</p><ul class="fg-links">(.*?)</ul>', body, re.S)
+    items = re.findall(r"<li>(.*?)</li>", m.group(1), re.S)
+    optional = {re.search(r">([^<]+)</a>", i).group(1): "optional" in i for i in items}
+    assert optional == {"Introduction to ML and AI": False, "Before You Build": False, "Responsible ML": True}
