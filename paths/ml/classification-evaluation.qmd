@@ -202,7 +202,13 @@ from sklearn.metrics import roc_auc_score
 print('AUC:', roc_auc_score(scores['defaulted'], scores['chance']))
 ```
 
-55 / 64 = 0.86. Notice it takes the chances, not the 0/1 predictions, since it's about the order. The real model:
+55 / 64 = 0.86. Notice it takes the chances, not the 0/1 predictions, since it's about the order.
+
+The ROC curve draws the same count. Walk down the twenty customers from riskiest to safest, and step up for each defaulter and right for each customer who paid. Each step is one more threshold, so every point on the curve is a recall and a false alarm rate: the share of customers who paid that got flagged. The grid has one square for each defaulter-and-payer pair, and the squares under the curve are the pairs the model put in the right order:
+
+![](images/classification-evaluation-roc.svg){fig-alt="The ROC curve for the twenty customers. Walking down the list from riskiest to safest, the curve steps up for each of the 4 defaulters and right for each of the 16 customers who paid, on a grid of 64 squares, one per defaulter-and-payer pair. 55 squares lie under the curve, so AUC is 55 of 64, 0.86. The cutoff at 0.5 sits at a false alarm rate of 2 in 16 and recall of 2 in 4. The cutoff at 0.18 sits at 5 in 16 and 4 in 4. A dashed diagonal shows a random ranking, AUC 0.5."}
+
+A perfect ranking puts all four defaulters first, so the curve climbs straight up and fills the grid. The real model:
 
 ```{python}
 #| label: default-auc
@@ -352,7 +358,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
    - [ ] It's wrong about 3% of the defaulters
    - [ ] It needs more features to reach 100%
 
-   On imbalanced data, accuracy is mostly the easy answers. The risk team's model beat "always No" by 0.4 points.
+   On imbalanced data, accuracy mostly counts the obvious answers. The risk team's model beat "always No" by 0.4 points.
 
 2. In scikit-learn's confusion matrix, where are the defaulters the model missed?
 
