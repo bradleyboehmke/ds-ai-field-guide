@@ -21,6 +21,19 @@ COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-gui
 NO_LECTURE = {1}
 LABS = {1, 2, 3, 4}
 
+# Each course's project checkpoints, by week.
+CHECKPOINTS = {
+    "bana-4080": {},
+    "bana-7025": {
+        2: "checkpoint-1-question",
+        3: "checkpoint-2-inspect",
+        4: "checkpoint-3-analysis-table",
+        5: "checkpoint-4-explore",
+        6: "checkpoint-5-automate",
+        7: "checkpoint-6-report",
+    },
+}
+
 
 def page(course):
     path = SITE / f"courses/{course}/index.html"
@@ -82,6 +95,15 @@ def test_week_links_its_lab(course, week):
     assert (ROOT / expected).exists()
 
 
+@pytest.mark.parametrize("course,week", [(c, w) for c in COURSES for w in CHECKPOINTS[c]])
+def test_week_links_its_checkpoint(course, week):
+    body = week_body(page(course).read_text(encoding="utf-8"), week)
+    checkpoints = [href for href, _ in section(body, "Project checkpoint")]
+    expected = f"courses/{course}/checkpoints/{CHECKPOINTS[course][week]}.ipynb"
+    assert checkpoints == [COLAB + expected]
+    assert (ROOT / expected).exists()
+
+
 @pytest.mark.parametrize("course", COURSES)
 def test_course_page_writes_decks_as_qmd(course):
     # views.lua turns a lecture.slides .qmd path into the rendered .html, as it does
@@ -97,7 +119,7 @@ def test_course_page_names_notebooks_by_repo_path(course):
     source = (ROOT / f"courses/{course}/index.qmd").read_text(encoding="utf-8")
     assert "colab.research.google.com" not in source
     notebooks = re.findall(r"^\s+notebook: (\S+)$", source, re.M)
-    assert len(notebooks) == len(STAGES) - len(NO_LECTURE) + len(LABS)
+    assert len(notebooks) == len(STAGES) - len(NO_LECTURE) + len(LABS) + len(CHECKPOINTS[course])
     missing = [n for n in notebooks if not (ROOT / n).exists()]
     assert missing == []
 
@@ -133,6 +155,27 @@ def test_views_filter_links_notebooks_in_colab():
     assert f'<a href="{COLAB}paths/wrangling/lectures/data-science-ecosystem.ipynb">Lecture notebook</a>' in html
     assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">The lab</a>' in html
     assert f'<a href="{COLAB}paths/wrangling/labs/getting-started.ipynb">Lab</a>' in html  # quick link
+
+
+CHECKPOINT_PAGE = ("---\nweeks:\n  - week: 2\n    title: T\n"
+                   "    lessons:\n      - ../../paths/wrangling/libraries.qmd\n"
+                   "    checkpoint:\n      title: The checkpoint\n"
+                   "      notebook: courses/bana-7025/checkpoints/checkpoint-1-question.ipynb\n"
+                   "  - week: 7\n    title: Project\n    project:\n      text: Wrap up.\n"
+                   "    checkpoint:\n      title: The last checkpoint\n"
+                   "      notebook: courses/bana-7025/checkpoints/checkpoint-6-report.ipynb\n"
+                   "---\n\n::: {.course-weeks}\n:::\n")
+
+
+def test_views_filter_links_checkpoints_in_colab():
+    # A checkpoint names its notebook by repo path, like a lab, including in a project week.
+    html = run_views_filter(CHECKPOINT_PAGE)
+    first = f"{COLAB}courses/bana-7025/checkpoints/checkpoint-1-question.ipynb"
+    last = f"{COLAB}courses/bana-7025/checkpoints/checkpoint-6-report.ipynb"
+    assert f'<a href="{first}">The checkpoint</a>' in html
+    assert f'<a href="{first}">Checkpoint</a>' in html  # quick link
+    assert f'<a href="{last}">The last checkpoint</a>' in html
+    assert f'<a href="{last}">Checkpoint</a>' in html
 
 
 def test_extension_lessons_are_marked_optional():

@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: BANA 7025 project checkpoints (#22)
+
+The six semester-project checkpoints from follow-up decision B, one per week from 2 to 7. Each is a short Colab notebook in `courses/bana-7025/checkpoints/`, separate from the week's lab, and builds one piece of a single Complete Journey project.
+
+- **The checkpoints:**
+  1. **Pick your question** (week 2): load the data, read about the tables, and fill in a question template (who's asking, the question, the decision, the tables, what a useful answer looks like). Then ask an AI assistant to poke holes in it.
+  2. **Get to know your data** (week 3): shape, types, missing values and ranges, then narrow to the rows and columns the question needs and note what will shape the analysis.
+  3. **Build your analysis table** (week 4): joins checked by row count, new columns, a summary at the level of the question, and one number checked by hand.
+  4. **Explore and plot** (week 5): one variable at a time, compare groups, ask who's missing, then the EDA lesson's findings template.
+  5. **Repeat it for every group** (week 6): one calculation, then a function, then a loop over every group collected into one DataFrame.
+  6. **Assemble the report** (week 7): a restart-and-run-all checklist, a report outline (answer first), a read-through as the person who asked, and a last check with an AI assistant.
+- **Format:** each opens with the Colab badge and the same About the project section, links the week's lessons, and ends with a Before you submit checklist. Fill-in cells carry the `raises-exception` tag, as the labs do. Each loads only `transactions`, `products` and `demographics`, since `promotions` alone is 20 million rows. Week 7 says "a final report and notebook", so the checkpoints ask students to keep one project notebook and copy finished cells into it.
+- **Course page:** weeks 2 to 7 get a `checkpoint:` entry. A checkpoint now names its notebook by repo path (`notebook:`), like a lab, and `filters/views.lua` builds the Colab link; `href:` still works. A project week (week 7) shows its checkpoint under the project text.
+- **Tests:** `make test-notebooks` and the weekly notebook workflow run `courses/*/checkpoints` in the wrangling environment. `tests/test_course_pages.py` checks each week links its checkpoint in Colab and that the filter handles checkpoints in project weeks, and `tests/test_notebook_text.py` checks the checkpoints for em dashes.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.

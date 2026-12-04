@@ -139,11 +139,13 @@ local function course_weeks()
     local slides = lecture.slides and to_html(str(lecture.slides))
     local notebook = lecture.notebook and colab(str(lecture.notebook))
     local lab_href = lab and colab(str(lab.notebook))
+    -- A checkpoint names its notebook by repo path, like a lab, and opens in Colab.
+    local checkpoint_href = checkpoint and (checkpoint.notebook and colab(str(checkpoint.notebook)) or str(checkpoint.href))
     local quick = {}
     if slides then table.insert(quick, link(slides, "Slides")) end
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
-    if checkpoint then table.insert(quick, link(str(checkpoint.href), "Checkpoint")) end
+    if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
     if w.project and w.project.href then table.insert(quick, link(str(w.project.href), "Project brief")) end
 
     local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
@@ -161,6 +163,11 @@ local function course_weeks()
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
       if w.project.href then
         table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+      end
+      if checkpoint then
+        table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '</ul></section>')
       end
     else
       if w.objectives then
@@ -196,7 +203,7 @@ local function course_weeks()
       -- Project checkpoint (course-specific, separate from the lab)
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(str(checkpoint.href), str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
         table.insert(out, '</ul></section>')
       end
       table.insert(out, '</div>')

@@ -1,4 +1,4 @@
-"""Check the lecture notebooks and labs follow STYLE_GUIDE.md's text rules.
+"""Check the lecture notebooks, labs and project checkpoints follow STYLE_GUIDE.md's text rules.
 
 Run: make test-slides
 """
@@ -10,12 +10,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOKS = sorted(p for top in ("paths", "courses")
-                   for folder in ("lectures", "labs")
+                   for folder in ("lectures", "labs", "checkpoints")
                    for p in (ROOT / top).glob(f"*/{folder}/*.ipynb"))
 
 
 def test_notebooks_found():
     assert ROOT / "paths/wrangling/lectures/visualization-and-eda.ipynb" in NOTEBOOKS
+    assert ROOT / "courses/bana-7025/checkpoints/checkpoint-1-question.ipynb" in NOTEBOOKS
 
 
 @pytest.mark.parametrize("notebook", NOTEBOOKS, ids=[str(p.relative_to(ROOT)) for p in NOTEBOOKS])
