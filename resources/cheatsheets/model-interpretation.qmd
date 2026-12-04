@@ -1,0 +1,65 @@
+---
+title: "Model Interpretation Cheat Sheet"
+subtitle: "Key concepts, definitions, and code from the Model interpretation stage"
+---
+
+A quick-reference summary of the essential ideas from the Model interpretation stage. Click any section heading to jump to the full coverage in its lesson.
+
+---
+
+## [Feature Importance](../../paths/ml/feature-importance.qmd) {.unnumbered}
+
+> **Feature importance** ranks the features a trained model relies on. It describes the model, not the world: a feature the model leans on isn't one that causes the outcome, and a ranking only covers the columns the model saw.
+
+**Impurity-based importance (from a forest's splits, free with every fit):** each split's cut in squared error (or Gini impurity) is credited to the feature it split on, summed over every split in every tree, and scaled to sum to 1.
+
+```python
+import pandas as pd
+
+impurity = pd.Series(forest.feature_importances_, index=X_train.columns)
+impurity.sort_values(ascending=False)
+```
+
+**Permutation importance (from shuffling, works with any model):** shuffle one column of the test data, score again, and record how much worse the model does. Repeat and average.
+
+```python
+from sklearn.inspection import permutation_importance
+
+perm = permutation_importance(model, X_test, y_test, n_repeats=10, random_state=42)
+pd.DataFrame({'mean_drop': perm.importances_mean, 'std': perm.importances_std},
+             index=X_test.columns).sort_values('mean_drop', ascending=False)
+```
+
+With no `scoring`, it uses the model's own `.score()`: R² for a regressor, accuracy for a classifier.
+
+**Shuffle related columns together**, with one shared order, so each row keeps a matching set:
+
+```python
+import numpy as np
+
+order = np.random.default_rng(0).permutation(len(X_test))
+shuffled = X_test.copy()
+shuffled[['Garage Cars', 'Garage Area']] = X_test[['Garage Cars', 'Garage Area']].values[order]
+drop = model.score(X_test, y_test) - model.score(shuffled, y_test)
+```
+
+| | Impurity-based | Permutation |
+|---|---|---|
+| **Measures** | Error cut by the feature's splits | Drop in score when the feature is shuffled |
+| **Computed on** | Training data | Test data |
+| **Works with** | Tree models | Any fitted model |
+| **Cost** | Free | One extra scoring per shuffle per feature |
+| **Trap** | Rewards columns with many values, even noise | Splits credit between related columns |
+
+---
+
+## Common Pitfalls {.unnumbered}
+
+| Mistake | Fix |
+|---------|-----|
+| Reading a score as a share of the outcome | Scores rank features against each other; 0.36 isn't 36% of the price |
+| Trusting split credit alone | Check the top of the list with permutation importance on the test data |
+| Calling a low-scoring feature unimportant | It may share credit with a related one; group them, or shuffle them together |
+| Reporting a ranking as the full list | Check which columns reached the model; a numeric-only model never sees text columns |
+| Reading importance as cause and effect | Importance describes what the model uses, not what changes the outcome |
+| Ranking features of a weak model | Check the test score first; a poor model's ranking isn't worth reading |
