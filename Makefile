@@ -82,11 +82,14 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/import_paths_reference.py tests/widgets/import-paths.cases.json > tests/widgets/import-paths.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/import_dtypes_reference.py tests/widgets/import-dtypes.cases.json > tests/widgets/import-dtypes.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/import_sheets_reference.py tests/widgets/import-sheets.cases.json > tests/widgets/import-sheets.expected.json
+	uv run --project paths/ml python -I tests/widgets/regression_reference.py tests/widgets/regression.cases.json > tests/widgets/regression.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/groupby_reference.py tests/widgets/groupby-explorer.cases.json > tests/widgets/groupby-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/summary_reference.py tests/widgets/summary-explorer.cases.json > tests/widgets/summary-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/chain_reference.py tests/widgets/chain-stepper.cases.json > tests/widgets/chain-stepper.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/missing_reference.py tests/widgets/missing-explorer.cases.json > tests/widgets/missing-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/plot_reference.py tests/widgets/plot-explorer.cases.json > tests/widgets/plot-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/tree_reference.py tests/widgets/tree-explorer.cases.json > tests/widgets/tree-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/classification_reference.py tests/widgets/classification.cases.json > tests/widgets/classification.expected.json
 	python3 scripts/build_widget_data.py plot-explorer
 	uv run --project paths/wrangling python -I tests/widgets/figure_reference.py tests/widgets/figure-explorer.cases.json > tests/widgets/figure-explorer.expected.json
 	python3 scripts/build_widget_data.py figure-explorer

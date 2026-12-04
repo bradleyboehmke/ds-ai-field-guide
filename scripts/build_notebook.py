@@ -63,6 +63,7 @@ WIDGET_NAMES = {
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
+    "tree-explorer": "tree explorer",
 }
 
 
