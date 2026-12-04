@@ -17,6 +17,7 @@ NOTEBOOKS = sorted(p for top in ("paths", "courses")
 def test_notebooks_found():
     assert ROOT / "paths/wrangling/lectures/visualization-and-eda.ipynb" in NOTEBOOKS
     assert ROOT / "courses/bana-7025/checkpoints/checkpoint-1-question.ipynb" in NOTEBOOKS
+    assert ROOT / "courses/bana-4080/checkpoints/final-1-frame.ipynb" in NOTEBOOKS
 
 
 @pytest.mark.parametrize("notebook", NOTEBOOKS, ids=[str(p.relative_to(ROOT)) for p in NOTEBOOKS])

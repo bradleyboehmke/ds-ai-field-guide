@@ -23,7 +23,19 @@ LABS = {1, 2, 3, 4}
 
 # Each course's project checkpoints, by week.
 CHECKPOINTS = {
-    "bana-4080": {},
+    "bana-4080": {
+        2: "midterm-1-question",
+        3: "midterm-2-inspect",
+        4: "midterm-3-analysis-table",
+        5: "midterm-4-explore",
+        6: "midterm-5-automate",
+        8: "final-1-frame",
+        9: "final-2-regression",
+        10: "final-3-classification",
+        11: "final-4-trees",
+        12: "final-5-tune",
+        13: "final-6-segment",
+    },
     "bana-7025": {
         2: "checkpoint-1-question",
         3: "checkpoint-2-inspect",

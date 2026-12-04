@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: BANA 4080 project checkpoints (#23)
+
+The midterm and final project checkpoints from follow-up decision B. Each is a short Colab notebook in `courses/bana-4080/checkpoints/`, separate from the week's lab, listed in its week on the course page.
+
+- **Midterm project (weeks 2–6):** the BANA 7025 checkpoints 1 to 5, reworded for a team project due in week 7: Pick your question, Get to know your data, Build your analysis table, Explore and plot, Repeat it for every group. The week 6 checkpoint ends with the week 7 report outline, since week 7 has no checkpoint of its own.
+- **Final project (weeks 8–13):** six new checkpoints on one running example, a household table built from Complete Journey with features from January to September 2017 and targets from October to December (`q4_spend` for regression, `lapsed` for classification). Students can keep the example or swap in their own target.
+  1. **Frame your prediction problem** (week 8): a framing template, the household table, a leakage check, and who's in the table.
+  2. **A first regression model** (week 9): a test set, a mean baseline, linear regression, RMSE, MAE and R².
+  3. **Classify and pick a metric** (week 10): logistic regression, the confusion matrix, precision and recall, and a threshold tied to the cost of each mistake.
+  4. **Trees, forests and what drives them** (week 11): a readable tree, a random forest, and permutation importance.
+  5. **Validate, tune and engineer features** (week 12): a ratio feature, demographics with a `"no profile"` category, one pipeline, cross-validation and a grid search, then one test.
+  6. **Segment households and outline the report** (week 13): K-Means segments, the model's recall per segment, and the final report outline.
+- **Format:** as the 7025 checkpoints: Colab badge, an About section, the week's lessons, three or four steps, and a Before you submit checklist. Fill-in cells carry `raises-exception`, and no later cell depends on one, so each notebook runs as it ships. All eleven run in the wrangling environment, which has scikit-learn.
+- **Tests:** `tests/test_course_pages.py` checks each 4080 week links its checkpoint in Colab, and `tests/test_notebook_text.py` covers the new notebooks.
+
 ## 2026-12-04: BANA 7025 project checkpoints (#22)
 
 The six semester-project checkpoints from follow-up decision B, one per week from 2 to 7. Each is a short Colab notebook in `courses/bana-7025/checkpoints/`, separate from the week's lab, and builds one piece of a single Complete Journey project.
