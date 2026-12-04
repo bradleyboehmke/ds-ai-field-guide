@@ -176,11 +176,11 @@ print(monthly_avg.head(15).isna().sum()) # 14 at the start, so 13 at the end
 
 ## Patterns within a week
 
-The spikes look like weekends. On a column you'd use `.dt.day_name()` and `.dt.dayofweek` ([Working with Dates and Times](dates-and-times.qmd#parts-of-a-date-with-.dt)). `resample()` puts the dates in the index, which has the same tools without the `.dt`:
+The spikes look like weekends. On a column you'd use `.dt.day_name()` and `.dt.day_of_week` ([Working with Dates and Times](dates-and-times.qmd#parts-of-a-date-with-.dt)). `resample()` puts the dates in the index, which has the same tools without the `.dt`:
 
 ```{python}
 #| label: by-weekday
-day_number = daily_sales.index.dayofweek.rename('day_number')
+day_number = daily_sales.index.day_of_week.rename('day_number')
 weekday = daily_sales.index.day_name().rename('weekday')
 by_weekday = daily_sales.groupby([day_number, weekday]).agg(['size', 'median']).round(0)
 by_weekday
@@ -510,7 +510,7 @@ trips_avg.idxmax()   # 2017-12-21, the week before Christmas
 
 ::: {.answer}
 ```python
-day_number = trips.index.dayofweek.rename('day_number')
+day_number = trips.index.day_of_week.rename('day_number')
 weekday = trips.index.day_name().rename('weekday')
 trips.groupby([day_number, weekday]).agg(['size', 'median'])
 # Wednesday is quietest, with a median of 388.5 trips. Sunday is busiest, at 493.
@@ -555,7 +555,7 @@ daily = (
     .sum()
     .loc[:'2017-12-31']
 )
-day_number = daily.index.dayofweek.rename('day_number')
+day_number = daily.index.day_of_week.rename('day_number')
 weekday = daily.index.day_name().rename('weekday')
 daily.groupby([day_number, weekday]).agg(['size', 'mean']).round(0)
 # Sunday 53 days, $15,658; Wednesday $10,792; Monday $11,999 with Christmas in

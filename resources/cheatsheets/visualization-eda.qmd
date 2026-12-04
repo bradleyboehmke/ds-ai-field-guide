@@ -224,7 +224,7 @@ daily_sales = daily_sales.loc[:'2017-12-31']        # trim the four hours of 201
 daily_sales.rolling(7).mean()                       # trailing: first 6 are NaN, lags a change
 daily_sales.rolling(7, center=True).mean()          # centered: says when it happened
 
-day_number = daily_sales.index.dayofweek.rename('day_number')   # no .dt on an index
+day_number = daily_sales.index.day_of_week.rename('day_number')   # no .dt on an index
 weekday = daily_sales.index.day_name().rename('weekday')
 daily_sales.groupby([day_number, weekday]).agg(['size', 'median'])   # Mon first; Sunday has 53
 

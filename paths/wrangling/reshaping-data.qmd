@@ -382,10 +382,12 @@ sales_grid = df.pivot_table(
     fill_value=0,
 ).round(2)
 
-sales_grid.columns = pd.to_datetime(sales_grid.columns, format='%m').strftime('%b')
+sales_grid.columns = pd.to_datetime(sales_grid.columns.astype(str), format='%m').strftime('%b')
 
 sales_grid
 ```
+
+One change from the reply: pandas 3 warns when `to_datetime()` gets numbers with a `format=`, so `.astype(str)` makes the month numbers text first.
 
 Four rows, twelve columns, and February to December match this lesson's grid. January doesn't: PRODUCE shows $26,728.29, against $26,639.25 above. The reply rested on "a single year", and that came from the prompt, not the data. Check the dates:
 

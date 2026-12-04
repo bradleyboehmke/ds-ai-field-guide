@@ -437,11 +437,11 @@ print(xl.sheet_names)
 
 # Show the size of every sheet
 for name in xl.sheet_names:
-    sheet = xl.parse(name, header=None)
+    sheet = pd.read_excel(xl, sheet_name=name, header=None)
     print(f"{name!r}: {sheet.shape[0]} rows x {sheet.shape[1]} columns")
 ```
 
-Only `products data` has anything in it. (The `for` loop runs the indented lines once per sheet name. [Repeating Work with Loops](iteration-statements.qmd) covers loops.) The reply then loaded the sheet by name, with `sheet_name=`, exactly as in the section above. Now the shape is 151,141 rows and 5 columns, not zero, so the check that failed before passes. (The loop counted one row more because `header=None` reads the header line as data.)
+The reply read each sheet with `xl.parse()`, which pandas 3 deprecates, so the cell above uses `pd.read_excel(xl, sheet_name=name)`, which does the same. Only `products data` has anything in it. (The `for` loop runs the indented lines once per sheet name. [Repeating Work with Loops](iteration-statements.qmd) covers loops.) The reply then loaded the sheet by name, with `sheet_name=`, exactly as in the section above. Now the shape is 151,141 rows and 5 columns, not zero, so the check that failed before passes. (The loop counted one row more because `header=None` reads the header line as data.)
 
 The reply also guessed that the 4 MB might come from charts or images on the empty sheet. It was hedging, and the guess was wrong: the size is the products sheet. It said it was guessing, though, and the code it gave settles the question either way.
 

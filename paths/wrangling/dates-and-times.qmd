@@ -195,12 +195,12 @@ Each part is a column you can group by. Let's ask whether declines depend on the
 ```{python}
 #| label: by-weekday
 january['declined'] = january['Transaction_Status'] == 'Declined'
-day_number = when.dt.dayofweek.rename('day_number')
+day_number = when.dt.day_of_week.rename('day_number')
 weekday = when.dt.day_name().rename('weekday')
 january.groupby([day_number, weekday])['declined'].mean().round(3)
 ```
 
-Grouping by the name alone would sort the days alphabetically, Friday first. `.dt.dayofweek` numbers them from 0 for Monday, so grouping by the number and the name, as in [Summarizing Data](aggregating-data.qmd#grouping-by-two-columns), puts them in calendar order. `.rename()` gives each grouping a name, since both come from `Transaction_Timestamp`. [Exploring Change over Time](change-over-time.qmd#patterns-within-a-week) uses the same pair to find the weekly pattern in a year of grocery sales.
+Grouping by the name alone would sort the days alphabetically, Friday first. `.dt.day_of_week` numbers them from 0 for Monday, so grouping by the number and the name, as in [Summarizing Data](aggregating-data.qmd#grouping-by-two-columns), puts them in calendar order. `.rename()` gives each grouping a name, since both come from `Transaction_Timestamp`. [Exploring Change over Time](change-over-time.qmd#patterns-within-a-week) uses the same pair to find the weekly pattern in a year of grocery sales.
 
 January 2009 started on a Thursday, so it has five Thursdays, Fridays and Saturdays and four of every other day. That's why this compares rates, not counts of declines: a day with an extra week in the month would have more of everything. Every weekday sits between 10.8% and 12.9%. That's no pattern worth reporting, and it's a fine answer: you looked, and the weekday doesn't matter much. The hour of day is another story:
 
