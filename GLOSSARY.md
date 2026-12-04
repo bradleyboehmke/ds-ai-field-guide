@@ -19,7 +19,7 @@ A page that sits on a path, within a stage. Every lesson is either core or exten
 _Avoid_: Chapter, write-up, path page, page (too broad)
 
 **Core lesson**:
-A lesson that is required by at least one course and stays stable during a semester.
+A lesson a reader needs to meet its stage's intent. Whether a course assigns it is a separate choice: courses assign core and extension lessons alike.
 _Avoid_: Required, main
 
 **Extension lesson**:
