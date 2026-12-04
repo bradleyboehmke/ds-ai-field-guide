@@ -81,6 +81,14 @@ def test_draft_lessons_are_not_rendered(path_id):
     assert missing == set(), f"{path_id}: add these drafts to project.render as '!<path>'"
 
 
+def test_render_exclusions_are_drafts():
+    # A '!' entry hides a page; once a lesson stops being a draft, its entry must go too.
+    render = yaml.safe_load((ROOT / "_quarto.yml").read_text(encoding="utf-8"))["project"]["render"]
+    drafts = {d for p in PATHS for d in lessons(p, draft=True)}
+    stale = {r[1:] for r in render if r.startswith("!")} - drafts
+    assert stale == set(), f"project.render excludes pages that aren't drafts: {stale}"
+
+
 @pytest.mark.parametrize("path_id", PATHS)
 def test_draft_lessons_stay_out_of_the_sidebar(path_id):
     # A draft isn't rendered, so a sidebar entry would be a dead link.
@@ -88,13 +96,13 @@ def test_draft_lessons_stay_out_of_the_sidebar(path_id):
     assert lessons(path_id, draft=True) & listed == set(), f"{path_id}: draft lessons in the sidebar"
 
 
-def test_freeze_check_skips_drafts(monkeypatch):
+def test_freeze_check_skips_drafts():
     # Drafts don't publish, so their frozen results may be out of date.
     import importlib.util
     spec = importlib.util.spec_from_file_location("check_freeze", ROOT / "scripts/check_freeze.py")
     check_freeze = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(check_freeze)
-    monkeypatch.chdir(ROOT)
-    checked = {str(q) for q in check_freeze.lessons_with_code()}
-    drafts = {d for p in PATHS for d in lessons(p, draft=True)}
-    assert drafts and drafts & checked == set()
+    assert check_freeze.is_draft('---\ntitle: "A"\ndraft: true\n---\n\nText\n')
+    assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\nText\n')
+    # Only the front matter counts, not a line in the lesson body.
+    assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\ndraft: true\n')
