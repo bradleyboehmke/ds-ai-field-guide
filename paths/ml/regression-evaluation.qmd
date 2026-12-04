@@ -54,7 +54,7 @@ To sum up the misses in one number, you can't add the residuals as they are. Try
 print('Sum of residuals:', weeks['residual'].sum())
 ```
 
-The positives and negatives cancel. That's no accident: the least-squares line always balances its misses above and below, so the plain sum is zero (here 1, because the predictions were rounded to whole dollars). Every error measure fixes this the same way, by ignoring the sign. Either take each miss's size, or square it. The last lesson's **sum of squared errors** squares them:
+The positives and negatives cancel, because the least-squares line always balances its misses above and below the line, so the plain sum is zero (here 1, because the predictions were rounded to whole dollars). Every error measure fixes this the same way, by ignoring the sign. Either take each miss's size, or square it. The last lesson's **sum of squared errors** squares them:
 
 ```{python}
 #| label: sse
@@ -152,7 +152,7 @@ The last order is off by 80, and the others by 10 to 20. RMSE well above MAE is 
 
 ## Scoring on data the model hasn't seen
 
-Everything so far scored the line on the same eight weeks it was fit to. That flatters it. A model is going to be used on new weeks, new homes and new customers, and the question that matters is how far off it is on *those*.
+Everything so far scored the line on the same eight weeks it was fit to, which flatters it: the line was chosen to fit those exact weeks. A model is going to be used on new weeks, new homes and new customers, and the question that matters is how far off it is on *those*.
 
 The standard answer is a **train/test split**: hold back part of the data before fitting. The model learns from the **training set** only, and you score it on the **test set**, rows it has never seen. The test score is your best estimate of how the model will do on new data.
 
@@ -188,7 +188,7 @@ print('Training MAE:', round(mean_absolute_error(y_train, ad_model.predict(X_tra
 print('Test MAE:    ', round(mean_absolute_error(y_test, ad_model.predict(X_test)), 2))
 ```
 
-Sales are in thousands of units, so the model is off by about 1,440 units per market on markets it hasn't seen. The training score is better, as it usually is. Here the gap is small, and that's the good news: the model learned a pattern, not the particular rows.
+Sales are in thousands of units, so the model is off by about 1,440 units per market on markets it hasn't seen. The training score is better, as it usually is. Here the gap is small, which suggests the model learned a pattern that carries over to new markets rather than memorizing its training rows.
 
 ::: {.notebook-only}
 **Try it:** change `random_state=42` to `1`, then `7`, and rerun both cells. How much does the test MAE move? That spread is why one split is an estimate, not a fact.
@@ -270,7 +270,7 @@ print('Training MAE:', round(mean_absolute_error(train['sales'], m.predict(train
 print('Test MAE:    ', round(mean_absolute_error(test['sales'], m.predict(test[features])), 2))
 ```
 
-Close, so the test score isn't a lucky draw from an overfit model.
+The two are close, so the test score isn't a lucky draw from an overfit model.
 
 **The answer:** use TV and radio. On markets it hasn't seen, the forecast is typically off by about 1,400 units, against average sales of about 14,000, so plan for roughly 10% either way. TV alone is off by about 2,400. The caveat for the planner: 40 test markets is a small sample, and a different split would move these numbers a little. The stage 5 lesson on Cross-validation shows how to get a steadier estimate.
 
@@ -347,12 +347,12 @@ results.groupby('band', observed=True).agg(
 ).round(0)
 ```
 
-The "typically \$25,000" holds for homes under \$300,000. For the 48 test homes over \$300,000 the model is off by \$86,000 on average, and the average error is −\$86,000 too: every one of them was priced too low. The reply explained why: "a linear model adds up straight-line effects, so it can't bend to fit the way prices grow faster for large, high-quality homes." It also suggested reporting the overall MAE with the band table as a caveat. One more caution from it is worth keeping: grouping by *actual* price works for checking a model, but you won't know a new home's actual price when you predict it.
+The "typically \$25,000" holds for homes under \$300,000. For the 48 test homes over \$300,000 the model is off by \$86,000 on average, and the average error is −\$86,000 too: every one of them was priced too low. The reply explained why: "a linear model adds up straight-line effects, so it can't bend to fit the way prices grow faster for large, high-quality homes." It also suggested reporting the overall MAE with the band table as a caveat. It also cautioned that grouping by *actual* price works for checking a model, but you won't know a new home's actual price when you predict it.
 
 So the honest answer for the manager is two sentences, not one number: typically off by about \$20,000 for homes under \$300,000, and much worse, always too low, above that.
 
 ::: {.callout-note title="My take"}
-One average error is a summary, and summaries hide things. When RMSE sits well above MAE, I split the test set by something the business cares about, such as price band, region or customer type, before I report anything. The average is rarely where the trouble is.
+An average error can't show you which predictions are wrong. When RMSE sits well above MAE, I split the test set by something the business cares about, such as price band, region or customer type, before I report anything. Here, the trouble was all in the 48 most expensive homes, and the overall MAE gave no hint of it.
 :::
 
 ## Check yourself
