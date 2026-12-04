@@ -2,6 +2,22 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: ML path restructured into nine topic stages (#2, wave 1 path tasks)
+
+The ML path's stages are topics, not BANA 4080 weeks ([ADR 0003](docs/adr/0003-ml-stages-are-topics.md)). This lands the path-level tasks of wave 1 and puts every existing lesson in its new stage, so the outline is right before the lessons are rewritten; rewrites and new lessons stay with the stage sub-issues.
+
+- **Stages:** `paths/ml/_metadata.yml` has nine stages: the spine (Introduction to machine learning, Regression foundations, Classification foundations, Tree-based models, A mature modeling workflow) and four branches (Unsupervised learning, Advanced models for tabular data, Model interpretation, Deep learning).
+- **Sidebar:** every stage that has lessons, with titles matching the stages, checked by `tests/test_path_structure.py` (stage titles, each lesson under its own stage, no lesson left out).
+- **Lessons moved (front matter only; text unchanged):**
+  - Feature Importance goes from stage 4 to stage 8 (#74), as its first lesson.
+  - Deep Learning Basics is unpublished until its stage 9 rewrite (#75), so stage 7 drops it and stage 9 shows "Coming soon". Moving it would mean re-rendering it, and the render downloads its video demo from `github.com/lexfridman/mit-deep-learning`, which cloud sessions can't reach. Its companion notebook stays, and Modern ML Algorithms still links it in Colab.
+- **Drafts:** a lesson with `draft: true` is unpublished. It's left out of `project.render` with a `!` entry (Quarto would otherwise still run its code), out of the sidebar and the path index (`filters/views.lua`), and out of `scripts/check_freeze.py`, since it doesn't publish. `tests/test_path_structure.py` checks the render exclusion, the sidebar and the freeze check.
+  - Stage 5 puts pipelines before tuning (#15): Feature Engineering is lesson 2 and depends on Cross-validation; Hyperparameter Tuning is lesson 3 and depends on Feature Engineering.
+  - Cross-validation depends on Random Forests instead of Feature Importance, which now comes later. Modern ML Algorithms depends on Hyperparameter Tuning (the end of the spine) instead of PCA, since stage 7 doesn't need stage 6.
+  - The five moved lessons were re-rendered. Cross-validation's unseeded decision tree and Hyperparameter Tuning's unseeded Optuna study give slightly different numbers; neither lesson's text quotes them.
+- **Path index:** the description no longer says supervised only, a list says what each branch depends on, and a new stage 10, **What's next**, links Designing ML Systems and AI Engineering. It isn't a topic stage: `_metadata.yml` gives it a `paths` list, which `filters/views.lua` shows in place of lessons, and it has no sidebar section. The Data Wrangling path gets the same stage (7), pointing to Machine Learning with Python.
+- **`ml-roadmap` retired (#17, wave 1):** deleted, with an alias from `ml-roadmap.html` to the path index. Its book and course lists became a dated **Further reading: Machine Learning** group on the Resources page. Its career, portfolio and community sections are dropped. BANA 4080 week 14 no longer lists it, and its two roadmap objectives are removed until a week 14 "what's next" lesson is written (TBD). The `modern-ml` cheat sheet links What's next.
+
 ## 2026-12-04: pandas stays on 2.x until Colab moves (#25)
 
 Students run lesson code in Colab, which still runs pandas 2.2.3. Moving the site to pandas 3 would make lessons show `str` dtypes and `ChainedAssignmentError` where students see `object` and `SettingWithCopyWarning`. The wrangling and ml paths stay on pandas 2.3.0, and the pandas 3 upgrade (closed PR #84) waits until Colab's default runtime ships pandas 3. MIGRATION_PLAN.md decision 1 and the comments in both `pyproject.toml` files say so.
