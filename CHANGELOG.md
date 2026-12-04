@@ -2,6 +2,11 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: References page (#28)
+
+- **`resources/references.qmd`** lists every source the lessons cite, linked from a References group on the Resources page. Two lessons cite sources, both in the ML path: Random Forests (eight) and Hyperparameter Tuning (two). A website page lists only what it cites, so the page names each key in `nocite`; a lesson that cites a new source needs its key added there.
+- **`references.bib`** stays at the repo root. The `knuth84` entry, Quarto's template placeholder that nothing cites, is removed.
+
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 
 Introduction to ML and AI and Before You Build are rewritten to the style guide (#11), and the stage is reorganized into two core lessons plus an optional one. None of the three has code or a companion notebook.
