@@ -1,11 +1,11 @@
 ---
 title: "The Regork Project"
 subtitle: "Find a growth opportunity in a year of grocery data"
-description: "The team project shared by BANA 4080 and BANA 7025: a business question about Regork's grocery data, answered in a technical report for your manager and a 3-minute presentation to the CEO."
+description: "The team project shared by BANA 4080 and BANA 7025: a business question about Regork's grocery data, answered in a technical report for your manager and a 3-minute presentation to the CEO, with every step tied to the lessons that teach it."
 ---
 
-::: {.callout-important title="Dates, groups, and grades are in Canvas"}
-This page is the project brief. Due dates, group sign-up, submissions, and grades live in Canvas, and your course page lists which week each checkpoint belongs to.
+::: {.callout-important title="Submission details and grading are in Canvas"}
+This page explains what the project is for and how the lessons build up to it. The Canvas project write-up has the rest: due dates, group sign-up, file names, how to submit, the grading rubric, and past examples.
 :::
 
 You're a data scientist for **Regork**, a national grocery chain. Your manager has asked you to find a growth opportunity: somewhere the company could invest future resources to raise revenue and profit.
@@ -16,11 +16,11 @@ Your team will:
 2. **Answer it with Regork's data,** the Complete Journey dataset.
 3. **Report to two audiences.** Your data science manager gets a technical report: a Jupyter notebook, shared as HTML, that shows your logic, the code that carries it out, and what you found. The CEO, who doesn't have time to read code, gets a 3-minute recorded presentation of the findings that matter most and what Regork should do about them.
 
-The brief is broad on purpose. That's how most real analytics work starts: someone senior names a goal, and it's your job to narrow it to a question the data can answer, find what matters, and say what to do about it.
+The brief is broad on purpose. That's how most real analytics work starts: someone senior names a goal, and it's your job to narrow it to a question the data can answer, find what matters, and say what to do about it. Almost every lesson in the path is a piece of that job, and [Where each lesson fits](#where-each-lesson-fits) shows which piece.
 
 ## How the project runs
 
-Six checkpoints build the project a piece at a time. Each is a short Colab notebook, separate from the week's lab, that takes about an hour. They follow one worked example from this brief (are frozen pizza and beer often bought together?) so you can see each step on real data.
+You work in a team of 2 to 4, which forms partway through the course (Canvas has the groups). Six checkpoints build the project a piece at a time. Each is a short Colab notebook, separate from the week's lab, that takes about an hour. They follow one worked example (are frozen pizza and beer often bought together?) so you can see each step on real data, while you work on your own question.
 
 | Checkpoint | What you do | Working |
 |---|---|---|
@@ -33,26 +33,28 @@ Six checkpoints build the project a piece at a time. Each is a short Colab noteb
 
 Checkpoints 1 to 3 come before teams form, so you do them on your own and bring your ideas to your team. Your team's project proposal (see Canvas) draws on Checkpoint 4.
 
-## Your business question
+## Choosing a business question
 
-Growth opportunities come in many forms. Your first job is to propose a question that focuses the analysis, then use data to defend it and support a clear recommendation. Some questions to start your thinking:
+Growth opportunities come in many forms. Your first job is to propose a question that focuses the analysis, then use data to defend it and support a clear recommendation. A good question names **who** would spend more, **on what**, and **what Regork would do** about it. "How do customers shop?" isn't a question yet. "Do households with kids under-buy fresh produce, and would a family produce bundle close the gap?" is.
 
-- **Customer segments and demographics.** Are some household types underrepresented in a product category? Are there groups Regork isn't reaching because nobody markets to them?
-- **Trends over time.** Do purchases shift with the seasons or around holidays? Are some products or customer segments growing, and others shrinking?
-- **Products bought together.** Do some products often land in the same basket? Are frozen pizza and beer bought together, for example?
-- **Promotions and marketing.** Which promotions bring in the most extra revenue? Do some campaigns work better for particular products or customers?
+The [Complete Journey documentation](https://cunningjames.github.io/completejourney_py/) has seven cookbooks, each a worked analysis of one kind of question. They're good places to find an idea and to see the code for a first look. Here are six families of questions, with the tables and the cookbook that go with each.
+
+- **Customer segments and demographics.** Which household types buy less of a department than you'd expect? Are there groups Regork isn't reaching because nobody markets to them? Do higher-income households lean toward national brands, leaving room for a premium private label? These join `transactions` and `products` to `demographics`. The [demographics cookbook](https://cunningjames.github.io/completejourney_py/cookbook/demographic-product-analysis/) compares how many households in each group buy from each department.
+- **Shopping habits and timing.** When do households shop, and how often? Could a promotion pull trips toward a quiet day, or turn occasional shoppers into weekly ones? These mostly need `transactions` alone, so join `demographics` to ask who the occasional shoppers are. See the [traffic patterns](https://cunningjames.github.io/completejourney_py/cookbook/traffic-patterns/) and [shopping frequency](https://cunningjames.github.io/completejourney_py/cookbook/shopping-frequency/) cookbooks.
+- **Products bought together.** Which products land in the same basket more often than chance? Are frozen pizza and beer bought together? Pasta and pasta sauce share 3,528 baskets: is there a cross-sell or a shelf placement in pairs like that? These join `transactions` to `products`. See the [market basket cookbook](https://cunningjames.github.io/completejourney_py/cookbook/basket-analysis/).
+- **Product performance and brands.** Which departments and categories bring in the most sales value, and which are growing? Where do private-label products (Regork's own brand) win or lose against national brands? See the [top products cookbook](https://cunningjames.github.io/completejourney_py/cookbook/top-products/), and notice what tops its list: a fuel line, in a category called `COUPON/MISC ITEMS`. Decide early which non-grocery lines your question should leave out.
+- **Trends over time.** Do purchases shift with the seasons or around holidays? Is a category's share of sales rising through the year? These use `transactions`, with `week` or `transaction_timestamp`, joined to `products`.
+- **Promotions, campaigns and coupons.** Which of the 27 campaigns reached the most households, and did those households spend more afterwards? Do personalized campaigns (Type A) get more redemptions than broad ones (Type C)? Do products on display or in the weekly mailer sell more? These use `campaigns`, `campaign_descriptions`, `coupons`, `coupon_redemptions` and `promotions`. See the [coupon cookbook](https://cunningjames.github.io/completejourney_py/cookbook/coupon-analysis/).
+
+::: {.callout-tip title="A cookbook is a starting point, not a project"}
+Each cookbook answers a general question for the whole store. Your project goes further: one question tied to a growth decision, checked from several angles, and ending in a recommendation. Borrow a cookbook's first look, then ask "for whom?", "when?" and "so what should Regork do?"
+:::
 
 Your question can change as you explore the data. The final report has to state **one main question** and answer it fully.
 
-## A strong analysis
+### A worked example
 
-Once you have a question, plan how you'll answer it. A strong analysis:
-
-- **Tells one story** that ties every finding back to the question.
-- **Uses visuals that move the story along,** not plots for the sake of plots.
-- **Ends with specific, actionable recommendations:** tell the CEO exactly what to do next.
-
-Here's how that looks for the worked example.
+Here's how a question grows into a recommendation, using the example the checkpoints follow.
 
 > **Question:** are frozen pizza and beer often bought together?
 >
@@ -62,41 +64,94 @@ Here's how that looks for the worked example.
 >
 > **Refined recommendation:** run targeted "Pizza & Beer" promotions Thursday to Saturday, especially during football season, and focus the marketing on households with kids.
 
-Checkpoint 5 runs these checks on the real data, and not every part of that recommendation survives them. That's normal. The goal is a full, multi-angle picture of the problem, so the CEO gets a recommendation the data backs.
+Checkpoint 5 runs these checks on the real data, and not every part of that recommendation survives them. That's normal. The goal is a full, multi-angle picture of the problem, so the recommendation is one the data backs.
 
-## Data
+## The data
 
-You'll use the Complete Journey data through the Python `completejourney_py` package. It holds a year of grocery purchases (2017) by 2,469 households, 801 of which have demographic profiles. The [package documentation](https://cunningjames.github.io/completejourney_py/) describes all eight tables: `transactions`, `products`, `demographics`, `campaigns`, `campaign_descriptions`, `coupons`, `coupon_redemptions`, and `promotions`.
+You'll use the Complete Journey data through the Python `completejourney_py` package: a year of grocery purchases (2017) by 2,469 households, across 457 stores. Its [Dataset Overview](https://cunningjames.github.io/completejourney_py/user-guide/datasets/) describes every column. Read it before you trust a column's name, since several don't mean what they seem to.
 
-- **Join at least two tables,** in a way that serves your question.
-- **Use only this data,** unless the instructor approves another source in writing first.
-- **Show your choices:** which tables, which rows, which join, and what's left out as a result.
+| Table | One row is | Links to other tables by |
+|---|---|---|
+| `transactions` | One product in one basket (a shopping trip) | `household_id`, `product_id`, `basket_id`, `store_id` |
+| `products` | One product: its department, category, type and brand | `product_id` |
+| `demographics` | One household's age, income, size and makeup | `household_id` |
+| `campaigns` | One campaign sent to one household | `campaign_id`, `household_id` |
+| `campaign_descriptions` | One of the 27 campaigns: its type and dates | `campaign_id` |
+| `coupons` | One coupon and one product it can be used on | `coupon_upc`, `product_id`, `campaign_id` |
+| `coupon_redemptions` | One coupon redeemed by one household | `coupon_upc`, `household_id`, `campaign_id` |
+| `promotions` | One product's display and mailer placement in one store in one week | `product_id`, `store_id`, `week` |
 
-## Skills to show
+A few things to know before you start:
 
-The project is where you show what you've learned in the course. The rubric rewards command of these skills, so use them on purpose:
+- **Join at least two tables,** in a way that serves your question, and use only this data unless the instructor approves another source in writing.
+- **Only 801 of the 2,469 households have a demographic profile.** Any finding by age, income or household type describes that third of the shoppers, and your report has to say so.
+- **`sales_value` isn't the price the shopper paid.** The documentation defines it as "the amount of dollars received by the retailer", and gives formulas for the shelf price using the discount columns.
+- **One coupon can cover many products.** Joining `coupon_redemptions` to `coupons` turns 2,102 redemptions into 2,265,375 rows, so count your rows before and after that join.
+- **`promotions` has almost 21 million rows.** Load it only if your question needs it, and filter it to the products and weeks you care about first.
 
-| Skill | What to show |
-|---|---|
-| Importing data | All imports in one cell at the top, with warnings turned off |
-| Getting to know the data | Shape, types, missing values and distributions, checked before the analysis |
-| Subsetting | The rows and columns each part of the question needs |
-| Manipulating and summarizing | New columns, and summaries at the level of the question |
-| Joining | At least two tables, joined on the right keys, with a join type you chose on purpose |
-| Visualization | Polished, labelled plots that each make one point |
-| Code style | Consistent names, spacing and structure |
+## Where each lesson fits
 
-::: {.callout-tip title="Code style"}
-Use `snake_case` names that say what a value holds (`beer_share`, not `df2`), import every package in one cell at the top, and keep each cell to one idea. Use pandas method chains where they read well. Comment on *why* the code does something when that isn't clear from the code, not on what each line does. The notebook must run from top to bottom without errors, and its output must match the HTML you submit.
-:::
+A project like this moves through six kinds of work. Each draws on a stage of the [Data Wrangling with Python](../../paths/wrangling/index.qmd) path, and one checkpoint gives you practice with it on the project data. Optional lessons are marked as extensions: they aren't required, but they're often what turns an acceptable project into a strong one.
 
-## Deliverables
+### Frame the question and set up
+
+Every analysis starts with a question and a working environment. [Introduction](../../paths/wrangling/intro-data-mining.qmd) explains why the question comes before the data, and [Python Basics](../../paths/wrangling/python-basics.qmd) gives you the values, variables and comparisons that every later step is built from. In a team project you'll also lean on an AI assistant to write and explain code: [Working with an AI Assistant](../../paths/wrangling/working-with-ai.qmd) shows how to check what it gives you, which matters more when someone else is going to review your code.
+
+[Getting Started with Jupyter Notebooks](../../paths/wrangling/jupyter-notebooks.qmd) matters more than it looks. Your report *is* a notebook, so mixing Markdown and code cells, and knowing why a notebook that ran out of order can give different answers, decide whether your manager can follow and rerun it. [Packages, Libraries, and Modules](../../paths/wrangling/libraries.qmd) covers installing `completejourney_py` and importing what you need. [Introduction to Data Structures](../../paths/wrangling/data-structures.qmd) explains the dictionary `get_data()` hands back, with one table per key.
+
+*Practiced in Checkpoint 1.*
+
+### Get to know the data
+
+Before any analysis, find out what's actually in the tables: how big they are, what type each column is, what's missing, and which rows your question needs. [Importing Data](../../paths/wrangling/importing-data.qmd) and [Deeper Dive on DataFrames](../../paths/wrangling/dataframes.qmd) cover a first look at a DataFrame and the summaries that catch surprises. [Subsetting Data](../../paths/wrangling/subsetting-data.qmd) is how you narrow 1.47 million transactions to the products, departments or weeks your question is about.
+
+This is where you'll find things like burritos in the `FROZEN PIZZA` category, or zero-dollar lines that aren't really sales. Every one you catch now is a mistake your manager doesn't find later. [Sets](../../paths/wrangling/sets.qmd) (extension) helps when you're comparing lists of IDs, such as households that got a campaign against those that didn't.
+
+*Practiced in Checkpoint 2.*
+
+### Shape the data around the question
+
+Raw transactions rarely answer a business question directly. You add columns (a discount total, a flag for the products you care about, the weekday), join tables, and summarize to the level the question compares: one row per basket, per household, per department or per week.
+
+[Manipulating Data](../../paths/wrangling/manipulating-data.qmd) covers new columns and missing values. [Summarizing Data](../../paths/wrangling/aggregating-data.qmd) covers `.groupby()` and `.agg()`, which turn line items into the table your question is answered from. [Relational Data](../../paths/wrangling/joining-data.qmd) is the lesson the project leans on most, since it requires a meaningful join: choose inner or left on purpose, and count rows before and after, as the coupon join above shows.
+
+Extensions that often help here: [Working with Dates and Times](../../paths/wrangling/dates-and-times.qmd) for weekdays, months and time between trips; [Reshaping Data](../../paths/wrangling/reshaping-data.qmd) for turning a summary into a grid a reader can scan; [Method Chaining](../../paths/wrangling/method-chaining.qmd) for writing several steps as one readable pipeline; and [Working with Text](../../paths/wrangling/working-with-text.qmd) for cleaning product descriptions.
+
+*Practiced in Checkpoint 3.*
+
+### Explore and find the story
+
+Exploration is where the finding comes from. [Exploratory Data Analysis](../../paths/wrangling/exploratory-data-analysis.qmd) walks through the whole process on real data: start from the question, check the data, look at one variable at a time, compare groups, then write the findings down. Its findings template is a good skeleton for your report's analysis section.
+
+[Intro to Data Visualization with Pandas](../../paths/wrangling/data-viz-pandas.qmd) gets you quick plots while you explore. [Advanced Data Visualization](../../paths/wrangling/advanced-data-viz.qmd) gets you the polished ones that go in the report and the presentation, with a title that states the finding and labelled axes. The project is graded on tables as well as plots, so Checkpoint 4 also shows how to style a summary table so its key numbers stand out.
+
+[Exploring Change over Time](../../paths/wrangling/change-over-time.qmd) (extension) is the lesson for any trend or seasonality question. [Exploring Many Variables at Once](../../paths/wrangling/many-variables.qmd) (extension) helps you decide where to look first when there are many candidate variables.
+
+*Practiced in Checkpoint 4.*
+
+### Dig deeper from several angles
+
+A first finding is a lead, not a recommendation. A strong project checks it from several angles: by day, by season, by household type, by store. Doing that by copying and pasting a block of code five times is how errors creep in, so the last stage of the path is about writing the check once.
+
+[Conditional Statements](../../paths/wrangling/control-statements.qmd) lets your code handle the cases that need different treatment, such as a group too small to trust. [Writing Your Own Functions](../../paths/wrangling/functions.qmd) turns your check into one named step you can call on any angle. [Repeating Work with Loops](../../paths/wrangling/iteration-statements.qmd) runs it over every angle and collects the results into one table. Your manager will notice the difference: one function called five times is far easier to review than five slightly different copies.
+
+[Testing Your Functions](../../paths/wrangling/testing-functions.qmd) and [Functions Other People Can Use](../../paths/wrangling/reusable-functions.qmd) (both extensions) are worth reading when a teammate's code calls your function.
+
+*Practiced in Checkpoint 5.*
+
+### Communicate to each audience
+
+The same analysis goes to two readers, and each needs something different. Your **data science manager** reviews the notebook the way a technical lead reviews any analysis before it goes to leadership: is the logic sound, does the code carry it out, are the findings explained, and do they matter to the business? The **CEO** sees only the presentation, so it has to carry the few findings that matter most and a clear recommendation, with no code.
+
+Everything in the notebook lessons pays off here: a notebook that runs from top to bottom, Markdown that explains each step's reasoning, and plots titled with their findings. [From Notebook to Script](../../paths/wrangling/notebook-to-script.qmd) (extension) has advice on tidying a notebook that's grown over several weeks.
+
+*Practiced in Checkpoint 6.*
+
+## The two deliverables
 
 ### The technical report
 
-The report is for your data science manager, who reviews it the way a technical lead reviews any analysis before it goes to leadership. Is the logic sound? Does the code do what you say it does? Are the findings explained, and do they matter to the business?
-
-It's an HTML file exported from your team's Jupyter notebook. It shows all the code a reviewer needs to follow and repeat the analysis, but none of the warnings, errors or long printouts that would distract them. Write it in these sections, which the rubric grades:
+An HTML file exported from your team's Jupyter notebook, for your data science manager. It shows all the code a reviewer needs to follow and repeat the analysis, but none of the warnings, errors or long printouts that would distract them. It's organized in these sections:
 
 1. **Introduction.** The business problem and why it matters to Regork, how you answered it (the data and the method), and your proposed solution.
 2. **Packages.** Every package imported in one cell at the top, with warnings turned off, and a line on any package the course didn't use.
@@ -104,55 +159,17 @@ It's an HTML file exported from your team's Jupyter notebook. It shows all the c
 4. **Exploratory data analysis.** The data sliced several ways, with plots, tables and short explanations that build one story. Each plot makes one point. Modeling is optional.
 5. **Summary.** The question, your approach, the key insights, your recommendation for Regork, and the limitations of the analysis with how someone could build on it.
 
-Name the file with the year, your course and your group number, such as `2027_BANA4080_group02_project.html` or `2027_BANA7025_group02_project.html`. Checkpoint 6 shows how to export it from a notebook.
+::: {.callout-tip title="Code your manager can review"}
+Use `snake_case` names that say what a value holds (`beer_share`, not `df2`), import every package in one cell at the top, and keep each cell to one idea. Use pandas method chains where they read well. Comment on *why* the code does something when that isn't clear from the code, not on what each line does. The notebook must run from top to bottom without errors, and its output must match the HTML you submit.
+:::
 
 ### The presentation
 
-A recorded presentation of **3 minutes or less** for a senior executive, Regork's CEO, who has no technical background. The CEO won't read your report or your code: this is the part of the project they see. Pick the few findings that matter most, and build to a recommendation based on them. It covers:
+A recorded presentation of **3 minutes or less** for Regork's CEO, who has no technical background and won't read your report or your code. Pick the few findings that matter most and build to a recommendation:
 
 1. The business problem and why it matters.
 2. Your key findings, with visuals.
 3. A clear recommendation the CEO can act on.
 4. The limitations, and what you'd do next.
 
-There's no code in it: this is a business presentation, and walking through the notebook loses most of the presentation points. Use slides, with visuals and language suited to an executive.
-
-To record it, start a Zoom meeting, share your slides, click **Record** and present. Then upload the video to Canvas with Kaltura. UC's [Zoom page](https://mailuc.sharepoint.com/sites/ITatUC/SitePages/Zoom-is-Here.aspx) and the [Kaltura upload tutorial](https://lcob.mediaspace.kaltura.com/media/How+To+Upload+a+Kaltura+Video+for+an+Assignment/1_2rmmj9uh) walk through each step.
-
-## Teams
-
-- **Work in teams of 2 to 4.** Join one of the groups set up in Canvas, under **People**. You can't create your own group outside that list.
-- **Peer evaluations count.** At the end of the project you rate each teammate's contribution. These ratings make up 25% of your engagement grade, and an unequal contribution affects individual grades.
-
-## Submitting
-
-- **One teammate submits** both files, the HTML report and the presentation video, together in a single submission. Canvas keeps only the most recent submission for the whole team, so files sent separately can overwrite each other.
-- **Plan ahead.** A video of a few megabytes can take a while to upload. Submit several hours before the deadline: a late submission because of a slow upload isn't excused.
-- **Peer reviews are required.** After the deadline, you review at least one other team's report and presentation by filling in the rubric below, following Canvas's [peer review instructions](https://community.canvaslms.com/t5/Student-Guide/How-do-I-submit-a-peer-review-to-an-assignment/ta-p/293). A comment alone doesn't count. Missing your peer reviews costs 25% of your engagement grade.
-
-## A past example
-
-[More efficient campaigns](https://jasonjday.github.io/BANA6043/_build/html/Introduction.html) is a strong report from a similar class.
-
-## Grading rubric
-
-The project is worth **75 points**: 40 for the report and 35 for the presentation. The instructor and your peers both grade it with this rubric. Work that meets most criteria, or meets them without being clear, earns partial marks: 3 of 5, 5 of 10, or 8 of 15 points. Work that meets none earns 0.
-
-### Report (40 points)
-
-| Section | Full marks when | Points |
-|---|---|---|
-| Introduction | It explains the business problem and why it matters to Regork, how you addressed it (the data and the method), and how the analysis helps your manager and the CEO, with your proposed solution. A reader knows what the report is about. | 5 |
-| Packages | Every package is imported up front, messages and warnings from loading them are suppressed, and any package a reader might not know is explained. | 5 |
-| Exploratory data analysis | It uncovers information that isn't self-evident, by slicing the data, creating new variables or joining tables. Findings appear as both plots and tables. Each plot makes one point and is fully formatted (titles, axis labels, legend where needed, sensible scales). Tables make the important comparisons easy, at a sensible size. Insights are explained thoroughly but briefly. | 10 |
-| Summary | It sums up the problem, the approach (the data and the method), the insights, what you propose Regork do, and the limitations, with how you or someone else could build on the analysis. | 5 |
-| Formatting and other requirements | The code follows good style and is well commented. It breaks the problem into smaller steps, uses the right data structures, and is efficient and correct. Course tools are applied with skill, perhaps creatively or beyond what's required. The `.ipynb` runs without errors and matches the HTML. | 15 |
-
-### Presentation (35 points)
-
-| Section | Full marks when | Points |
-|---|---|---|
-| Introduction | It explains the business problem and why the CEO should care, how you addressed it (the data and the method), and your proposed solution. | 5 |
-| Findings | Findings are shown in plots, tables or other easy-to-read forms. Each plot makes one point and is well formatted, tables make comparisons easy, and insights are explained thoroughly but briefly. | 10 |
-| Summary | It sums up the insights, what they mean for Regork, your recommendation for what the CEO should do next, and the limitations, with how the analysis could be built on. | 5 |
-| Formatting and other requirements | It runs 3 minutes or less. It's professionally formatted and easy to follow, with the main findings highlighted. It tells a persuasive story, with believable findings and a reasonable way forward. Walking through the notebook instead of presenting findings earns no marks here. | 15 |
+There's no code in it: walking through the notebook isn't a presentation. Use slides, with visuals and language suited to an executive. Checkpoint 6 has a plan that fits the time.
