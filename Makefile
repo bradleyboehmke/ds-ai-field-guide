@@ -62,7 +62,7 @@ test-slides:
 	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py
 
 # Re-record what real Python prints for the Python playground's test cases,
-# and what pandas gives for the DataFrame and subsetting explorers.
+# and what pandas gives for the DataFrame and subsetting explorers and the Explainers.
 widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/python_reference.py tests/widgets/python-playground.cases.json > tests/widgets/python-playground.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/goal_reference.py tests/widgets/goal-checker.cases.json > tests/widgets/goal-checker.expected.json
@@ -92,6 +92,8 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/if_reference.py tests/widgets/if-runner.cases.json > tests/widgets/if-runner.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/rolling_reference.py tests/widgets/rolling-explorer.cases.json > tests/widgets/rolling-explorer.expected.json
 	python3 scripts/build_widget_data.py rolling-explorer
+	uv run --project paths/wrangling python -I tests/widgets/correlation_reference.py tests/widgets/correlation-explainer.cases.json > tests/widgets/correlation-explainer.expected.json
+	python3 scripts/build_widget_data.py correlation-explainer
 
 preview:
 	quarto preview
