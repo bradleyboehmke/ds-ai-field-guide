@@ -107,6 +107,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py rolling-explorer
 	uv run --project paths/wrangling python -I tests/widgets/correlation_reference.py tests/widgets/correlation-explainer.cases.json > tests/widgets/correlation-explainer.expected.json
 	python3 scripts/build_widget_data.py correlation-explainer
+	uv run --project paths/wrangling python -I tests/widgets/resampling_reference.py tests/widgets/resampling-explainer.cases.json > tests/widgets/resampling-explainer.expected.json
+	python3 scripts/build_widget_data.py resampling-explainer
 	uv run --project paths/ml python -I tests/widgets/kmeans_reference.py tests/widgets/kmeans-explorer.cases.json > tests/widgets/kmeans-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/pca_reference.py tests/widgets/pca-explorer.cases.json > tests/widgets/pca-explorer.expected.json
 

@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/figure-explorer.js
   - widgets/figure-explorer.css
+  - widgets/resampling-explainer.js
+  - widgets/resampling-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -83,6 +85,20 @@ sns.barplot(data=households, x='household_size', y='spend', hue='marital_status'
 One call, three columns, and a legend for free. `order=` sets the order of the groups; without it, seaborn uses the order they first appear in the data. Single-person households have no married bar, which is what you'd hope. `fig, ax = plt.subplots()` makes an empty chart, and `ax=ax` tells seaborn to draw on it; the Matplotlib section explains why that's worth the extra line. seaborn also quietly left out the 137 households with no marital status, since a blank has no colour.
 
 Look at what seaborn computed, though: you never asked for a total or an average. **`sns.barplot()` averages each group by default**, and adds a whisker called a **confidence interval** (`errorbar=('ci', 95)`): a range where the group's true average probably sits, found by resampling the households many times. A short whisker means the bar is pinned down. A long one means a few households could move it a lot.
+
+Resampling means drawing the group's households again at random, as many as there are, putting each back before the next draw. Some come up twice, some not at all, so the new average lands a little off. Do it 1,000 times and the whisker is the middle 95% of that pile of averages. Each draw below is a real pandas `group.sample(..., replace=True)`, so you can rerun it.
+
+Which group's pile will be wider: 5 households earning 200–249K, or 192 earning 50–74K?
+
+```{=html}
+<link rel="stylesheet" href="widgets/resampling-explainer.css">
+<div class="resampling-explainer" data-mode="bootstrap"></div>
+<script src="widgets/resampling-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that builds seaborn's whisker from 1,000 resampled averages. Open it in the lesson to try it.
+:::
 
 That matters most when groups are small. Below are the 27 households in the three highest income groups, one dot each. Switch between the estimators and error bars, and predict first: which bar's whisker will be longest?
 
