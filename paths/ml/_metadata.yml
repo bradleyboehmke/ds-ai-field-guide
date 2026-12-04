@@ -1,20 +1,36 @@
 path: ml
 path-title: "Machine Learning with Python"
-# One stage per old 4080 module (weeks 8–14). See MIGRATION_PLAN.md.
+# Stages are topics, not course weeks (docs/adr/0003-ml-stages-are-topics.md; spec in issue #2).
+# Stages 1-5 are the spine; 6-9 are branches, each naming what it depends on; 10 points to other paths.
 stages:
   - title: "Introduction to machine learning"
     intent: "Build a working vocabulary for ML and AI, and frame a business problem as an ML problem."
-  - title: "Regression"
-    intent: "Measure how variables move together, fit linear regression, and judge how good its predictions are."
-  - title: "Classification"
-    intent: "Predict which category with logistic regression, and pick the metric that fits the decision."
+  - title: "Regression foundations"
+    intent: "Fit and interpret linear regression, and judge its predictions on data it hasn't seen."
+  - title: "Classification foundations"
+    intent: "Predict a category with logistic regression, and pick the metric that fits the decision."
   - title: "Tree-based models"
-    intent: "Grow decision trees, combine them into random forests, and explain what drives their predictions."
-  - title: "Model optimization and validation"
-    intent: "Score models honestly with cross-validation, tune them systematically, and engineer model-ready features."
+    intent: "Grow decision trees and combine them into random forests."
+  - title: "A mature modeling workflow"
+    intent: "Score models honestly with cross-validation, prepare features in pipelines, and tune them systematically."
   - title: "Unsupervised learning"
     intent: "Find groups in unlabeled data with clustering, and compress many columns into a few with PCA."
-  - title: "Modern ML and where to go next"
-    intent: "Meet gradient boosting and neural networks, and plan what to learn after this path."
+  - title: "Advanced models for tabular data"
+    intent: "Push past random forests with regularized regression and gradient boosting, and choose between models fairly."
+  - title: "Model interpretation"
+    intent: "Explain which features drive a model, how they shape its predictions, and why it made one prediction."
+  - title: "Deep learning"
+    intent: "Learn how neural networks train, what they do with images and text, and how foundation models come from them."
+  # Not a topic stage: it lists the Field Guide paths that build on this one (filters/views.lua
+  # renders a stage's `paths` like lessons). It has no lessons, so it isn't in the sidebar.
+  - title: "What's next"
+    intent: "Take what you've built further: into production, or into applications built on foundation models."
+    paths:
+      - title: "Designing ML Systems"
+        href: ../ml-systems/index.qmd
+        description: "What happens after the notebook: data pipelines, serving, deployment and monitoring."
+      - title: "AI Engineering"
+        href: ../ai-engineering/index.qmd
+        description: "Starts where the deep learning stage ends, with how large language models handle text, then builds applications on them through APIs."
 # Random Forests and Hyperparameter Tuning cite sources (migrated from BANA 4080).
 bibliography: ../../references.bib

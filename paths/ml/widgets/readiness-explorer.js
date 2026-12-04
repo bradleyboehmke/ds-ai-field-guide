@@ -1,4 +1,5 @@
-// Readiness explorer, for the Before You Build lesson.
+// Readiness explorer, for Before You Build (leak mode) and Evaluating Regression
+// Models (split mode).
 //
 // Markup:
 //   <div class="readiness-explorer" data-mode="split"></div>

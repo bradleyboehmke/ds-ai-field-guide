@@ -8,7 +8,7 @@ PATHS_WITH_CODE := wrangling ml
 # .github/workflows/notebooks.yml lists the same folders.
 NOTEBOOK_DIRS := notebooks lectures labs
 
-.PHONY: all site preview datasets notebook test-notebooks test-slow-notebooks test-widgets test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets notebook test-notebooks test-slow-notebooks test-widgets test-llm-replay test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
 
 all: $(PATHS_WITH_CODE) datasets site
 
@@ -27,13 +27,16 @@ site:
 notebook:
 	python3 scripts/build_notebook.py $(LESSON)
 
-# Run every companion notebook, lecture notebook and lab top to bottom, as the weekly
-# GitHub Actions check does.
+# Run every companion notebook, lecture notebook, lab and course project checkpoint top
+# to bottom, as the weekly GitHub Actions check does. Checkpoints use the wrangling data,
+# so they run in the wrangling environment. Experiments that call Claude replay their
+# recordings, with no API key (see paths/ai-engineering/src/field_guide_llm).
 test-notebooks:
-	@for p in $$(ls -d $(addprefix paths/*/,$(NOTEBOOK_DIRS)) 2>/dev/null | cut -d/ -f2 | sort -u); do \
+	@export FIELD_GUIDE_LLM_MODE=replay; for p in $$(ls -d $(addprefix paths/*/,$(NOTEBOOK_DIRS)) 2>/dev/null | cut -d/ -f2 | sort -u); do \
 	  uv run --locked --project paths/$$p --group test pytest --nbmake \
 	    $$(ls -d $(addprefix paths/$$p/,$(NOTEBOOK_DIRS)) 2>/dev/null) || exit 1; \
 	done
+	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
 # test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
@@ -51,15 +54,22 @@ check-freeze:
 word-count:
 	python3 scripts/word_count.py
 
+# Test the record-and-replay wrapper the AI Engineering experiments call Claude through.
+# To record an experiment's replies (needs ANTHROPIC_API_KEY), run its notebook with
+# FIELD_GUIDE_LLM_MODE=record and commit the new files in its recordings/ folder.
+test-llm-replay:
+	uv run --locked --project paths/ai-engineering --group test pytest paths/ai-engineering/tests
+
 # Test the widgets' logic with Node's built-in test runner (no npm install needed).
 test-widgets:
 	node --test tests/widgets/*.test.js
 
 # Check every deck picks up the shared slide setup in slides/, the course pages link
 # each week's deck, lecture notebook and lab, and lecture notebooks and labs have no
-# em dashes. Render the site first.
+# em dashes (render the site first), and each path's sidebar matches its stages and
+# lessons (no render needed).
 test-slides:
-	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py
+	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py tests/test_path_structure.py
 
 # Re-record what real Python prints for the Python playground's test cases,
 # and what pandas gives for the DataFrame and subsetting explorers.
@@ -72,6 +82,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/import_paths_reference.py tests/widgets/import-paths.cases.json > tests/widgets/import-paths.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/import_dtypes_reference.py tests/widgets/import-dtypes.cases.json > tests/widgets/import-dtypes.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/import_sheets_reference.py tests/widgets/import-sheets.cases.json > tests/widgets/import-sheets.expected.json
+	uv run --project paths/ml python -I tests/widgets/regression_reference.py tests/widgets/regression.cases.json > tests/widgets/regression.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/groupby_reference.py tests/widgets/groupby-explorer.cases.json > tests/widgets/groupby-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/summary_reference.py tests/widgets/summary-explorer.cases.json > tests/widgets/summary-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/chain_reference.py tests/widgets/chain-stepper.cases.json > tests/widgets/chain-stepper.expected.json
