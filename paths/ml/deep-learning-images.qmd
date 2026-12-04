@@ -1,0 +1,809 @@
+---
+title: "Deep Learning for Images"
+description: "Turn an image into numbers, train a dense network and a convolutional network on handwritten digits with Keras, and check whether a model's accuracy holds for photos that don't look like its training set."
+tier: core
+stage: 9
+order: 2
+aliases:
+  - deep-learning-basics.html
+prerequisites:
+  - text: "Hyperparameter Tuning"
+    href: hyperparameter-tuning.qmd
+  - text: "How Neural Networks Learn"
+courses: [bana-4080]
+# Trains five small networks on a CPU: about 12 minutes to render.
+# Needs the deep-learning dependency group (Keras 3 and PyTorch):
+#   uv run --project paths/ml --group deep-learning quarto render paths/ml/deep-learning-images.qmd
+slow: true
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/deep-learning-images.ipynb"
+resources:
+  - widgets/image-explorer.js
+  - widgets/image-explorer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can turn an image into the grid of numbers a model reads, train a dense network and a convolutional network (CNN) to recognize handwritten digits, and say why the CNN does more with fewer weights. You'll also know why a test score only describes photos that look like the test set, and how to check a model on the photos it will really see.
+:::
+
+## An image is a grid of numbers
+
+A grayscale image is a grid of **pixels**, tiny squares that each hold one number: how bright that square is, from 0 for black to 255 for white. A color image has three grids (red, green and blue), but this lesson sticks to gray.
+
+First, load the libraries. Keras, the library this lesson builds networks with, needs its backend set before it's imported:
+
+```{python}
+#| label: setup
+import os
+os.environ['KERAS_BACKEND'] = 'torch'   # pick PyTorch before Keras is imported
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import keras
+from keras import layers
+
+keras.utils.set_random_seed(42)
+```
+
+::: {.callout-note title="Why set KERAS_BACKEND first?"}
+Keras hands the math to a **backend** library: TensorFlow, JAX or PyTorch. This path uses PyTorch, since the Hugging Face models later in this stage run only on it. Keras reads the setting once, when it's first imported. If you've already imported it in Colab, restart the session (Runtime, then Restart session) and run this cell first.
+:::
+
+::: {.notebook-only}
+Run the cell above first: Keras reads `KERAS_BACKEND` only when it's first imported. If you already imported it, restart the session (Runtime, then Restart session). A GPU runtime trains faster, but the CPU works.
+:::
+
+Here's an 8 by 8 image of a 7, small enough to see whole. Each row of the array is a row of pixels:
+
+```{python}
+#| label: seven
+seven = np.array([
+    [0,   0,   0,   0,   0,   0,   0, 0],
+    [0, 255, 255, 255, 255, 255, 128, 0],
+    [0,   0,   0,   0,   0, 255, 128, 0],
+    [0,   0,   0,   0, 128, 255,   0, 0],
+    [0,   0,   0,   0, 255, 128,   0, 0],
+    [0,   0,   0, 128, 255,   0,   0, 0],
+    [0,   0,   0, 255, 128,   0,   0, 0],
+    [0,   0,   0, 255,   0,   0,   0, 0],
+])
+print('Shape:', seven.shape)
+print('Pixel at row 1, column 3:', seven[1, 3])
+```
+
+`seven[1, 3]` reads row 1, column 3, the same indexing you'd use on any NumPy grid. `plt.imshow()` draws the grid, coloring each number as a shade of gray:
+
+```{python}
+#| label: seven-plot
+#| fig-alt: "The 8 by 8 array drawn as an image: a white 7 on a black background, with a few gray pixels along its edges."
+plt.figure(figsize=(2, 2))
+plt.imshow(seven, cmap='gray')
+plt.axis('off')
+plt.show()
+```
+
+![](images/deep-learning-images-pixels.svg){fig-alt="The 8 by 8 image of a 7, drawn as gray squares on the left and as the grid of numbers 0, 128 and 255 on the right."}
+
+Click a few pixels below. Before you do, predict what a gray pixel holds, and what it becomes once it's divided by 255.
+
+```{=html}
+<link rel="stylesheet" href="widgets/image-explorer.css">
+<div class="image-explorer" data-mode="pixels"></div>
+<script src="widgets/image-explorer.js"></script>
+```
+
+Now a real dataset. **MNIST** is 70,000 handwritten digits, each 28 by 28 pixels, the classic first dataset for image models. Keras downloads it already split into 60,000 training and 10,000 test images:
+
+```{python}
+#| label: mnist-load
+(train_images, train_labels), (test_images, test_labels) = keras.datasets.mnist.load_data()
+print('Training images:', train_images.shape)
+print('Test images:', test_images.shape)
+print('First ten labels:', train_labels[:10])
+```
+
+Notice the shape: 60,000 grids of 28 by 28. The labels are the digits the images show. Here are the first five:
+
+```{python}
+#| label: mnist-plot
+#| fig-alt: "The first five MNIST training images, white handwritten digits on black: 5, 0, 4, 1 and 9."
+fig, axes = plt.subplots(1, 5, figsize=(8, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(train_images[i], cmap='gray')
+    ax.set_title(train_labels[i])
+    ax.axis('off')
+plt.show()
+```
+
+Networks train best on small numbers, so divide by 255 to put every pixel between 0 and 1. Do the same to the training and test images:
+
+```{python}
+#| label: mnist-scale
+train_images = train_images / 255
+test_images = test_images / 255
+print('Smallest and largest pixel:', train_images.min(), train_images.max())
+```
+
+::: {.notebook-only}
+**Try it:** print `train_images[0][4:12, 10:18]`, an 8 by 8 corner of the first image. Which values are the stroke of the 5?
+
+**Your turn:** how many of the 60,000 training images are 7s?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print((train_labels == 7).sum())   # 6265
+```
+:::
+:::
+
+## A dense network on pixels
+
+A **neural network** is a stack of **layers**, each taking in numbers and passing new ones on. In a **dense layer**, each **unit** takes a weighted sum of every number coming in and passes it through a small function. Training learns the weights. How is the topic of How Neural Networks Learn; here, Keras handles it.
+
+A dense layer wants one row of numbers, not a grid. A `Flatten` layer lays the 28 rows end to end into 784 values. This network has one hidden dense layer of 128 units, then an output layer of 10 units, one per digit:
+
+```{python}
+#| label: dense-build
+dense_model = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(10, activation='softmax'),
+])
+dense_model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+```
+
+`relu` passes positive sums through and turns negative ones into 0, which lets the network learn curved patterns, not only straight lines. `softmax` turns the 10 output sums into 10 chances that add to 1, like `predict_proba()` in [Logistic Regression](logistic-regression.qmd). `compile()` picks how training measures its mistakes (`loss`) and adjusts the weights (`optimizer`).
+
+`fit()` trains it. An **epoch** is one pass through the training images. `validation_split=0.1` holds back the last 10% as a **validation set**, scored after each epoch, as in [Hyperparameter Tuning](hyperparameter-tuning.qmd):
+
+```{python}
+#| label: dense-fit
+dense_history = dense_model.fit(train_images, train_labels, epochs=5,
+                                validation_split=0.1, verbose=2)
+```
+
+Each line is one epoch. `accuracy` is on the 54,000 images it trains on, and `val_accuracy` on the 6,000 it doesn't. Both mostly climb. Now score it once on the test set:
+
+```{python}
+#| label: dense-evaluate
+test_loss, test_accuracy = dense_model.evaluate(test_images, test_labels, verbose=0)
+print('Test accuracy:', round(test_accuracy, 4))
+```
+
+About 97% of the 10,000 test digits are right. `predict()` gives the 10 chances for each image. Here's the first test image, a 7:
+
+```{python}
+#| label: dense-predict
+chances = dense_model.predict(test_images[:1], verbose=0)[0]
+print('Chance of each digit:', chances.round(3))
+print('Predicted digit:', chances.argmax())
+```
+
+`argmax()` picks the position of the largest chance, which is the predicted digit.
+
+::: {.notebook-only}
+**Try it:** predict `test_images[:5]` instead. Print `.argmax(axis=1)` of the result next to `test_labels[:5]`.
+
+**Your turn:** how many weights does the network have? Use `dense_model.count_params()`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(dense_model.count_params())   # 101770
+```
+:::
+:::
+
+### What flattening throws away
+
+Flattening keeps every value, but not which pixels are neighbors. Neighbors to the left and right stay beside a pixel; the ones above and below land 28 places away (8 in `seven`).
+
+![](images/deep-learning-images-flatten.svg){fig-alt="The 8 by 8 image with one pixel and its four neighbors marked, and the same 64 values flattened into one row, where the neighbors above and below are 8 positions away."}
+
+Click a pixel and watch where its neighbors go:
+
+```{=html}
+<div class="image-explorer" data-mode="flatten"></div>
+```
+
+Here's proof the dense network ignores neighbors. Shuffle the 784 pixel positions, the same way for every image, and train a fresh copy on the scrambled images. To you, they're static:
+
+```{python}
+#| label: shuffle-pixels
+#| fig-alt: "The first test image, a 7, before and after shuffling its pixel positions. After shuffling it's random white and gray specks on black."
+order = np.random.default_rng(42).permutation(784)
+shuffled_train = train_images.reshape(-1, 784)[:, order].reshape(-1, 28, 28)
+shuffled_test = test_images.reshape(-1, 784)[:, order].reshape(-1, 28, 28)
+
+fig, axes = plt.subplots(1, 2, figsize=(4, 2))
+axes[0].imshow(test_images[0], cmap='gray')
+axes[1].imshow(shuffled_test[0], cmap='gray')
+for ax in axes:
+    ax.axis('off')
+plt.show()
+```
+
+```{python}
+#| label: dense-shuffled
+keras.utils.set_random_seed(42)
+shuffled_dense = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(10, activation='softmax'),
+])
+shuffled_dense.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+shuffled_dense.fit(shuffled_train, train_labels, epochs=5, validation_split=0.1, verbose=0)
+print('Test accuracy on shuffled pixels:', round(shuffled_dense.evaluate(shuffled_test, test_labels, verbose=0)[1], 4))
+```
+
+It scores the same. To a dense layer, pixel 300 is column 300 of a table, and column order doesn't matter. That wastes a lot: in a photo, which pixels are neighbors is most of what makes an edge, a curve or a loop.
+
+## Filters that slide
+
+A **convolution** puts neighbors back in. It slides a small grid of weights, called a **filter** (or kernel), across the image. At each position it multiplies the pixels under the filter by the weights and adds them up, giving one number. Every position gives one, so the output is a new grid, called a **feature map**.
+
+![](images/deep-learning-images-filter.svg){fig-alt="A 3 by 3 window of the image of a 7 multiplied by the vertical edge filter, whose columns are minus 1, 0 and 1. The nine products add up to one output value, 255."}
+
+Here's a filter that finds vertical edges. Its left column is −1 and its right column is +1, so it gives a big number where the right side of a window is brighter than the left. Apply it to one window of `seven`, rows 0 to 2 and columns 3 to 5:
+
+```{python}
+#| label: one-window
+vertical = np.array([[-1, 0, 1],
+                     [-1, 0, 1],
+                     [-1, 0, 1]])
+window = seven[0:3, 3:6]
+print((window * vertical).sum())
+```
+
+Slide it over every 3 by 3 window and you get a 6 by 6 feature map, since a 3-wide window fits in 6 places across 8 pixels:
+
+```{python}
+#| label: feature-map
+feature_map = np.array([[(seven[r:r+3, c:c+3] * vertical).sum() for c in range(6)]
+                        for r in range(6)])
+print(feature_map)
+```
+
+Positive numbers mark where the 7 starts on the left of its stroke (dark to bright), and negative numbers where it ends on the right. Pick a filter below and click output cells. Predict first: where will the horizontal edge filter give its biggest numbers?
+
+```{=html}
+<div class="image-explorer" data-mode="filter"></div>
+```
+
+::: {.notebook-only}
+**Try it:** swap in the horizontal edge filter, `np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]])`. Where does the feature map go most negative? The widget in the lesson shows the same numbers.
+:::
+
+You never write the filters yourself. A `Conv2D` layer starts with random ones and training learns them, finding whichever edges and curves help tell the digits apart. Its first argument is how many filters to learn, each giving its own feature map.
+
+A **pooling** layer then shrinks each map. `MaxPooling2D(2)` keeps the largest value in each 2 by 2 block, halving the width and height. Each value now stands for a bigger patch of the image, so the next filters can build bigger shapes, such as a loop, out of the earlier filters' edges.
+
+::: {.callout-note title="Simplified"}
+A real `Conv2D` filter also adds a constant (its bias) and applies `relu`. And a second `Conv2D`'s filters are 3 by 3 by 32, looking at all 32 earlier maps at once. The sliding is what you computed above.
+:::
+
+## Training a CNN
+
+A **convolutional neural network (CNN)** stacks convolution and pooling layers, then ends with the same flatten and dense output. This one learns 32 filters, pools, learns 64 more, and pools again. `Dropout(0.5)` switches off a random half of the 1,600 values on each training step, so the network can't lean too hard on any one.
+
+![](images/deep-learning-images-cnn.svg){fig-alt="The CNN as seven boxes in a row: the 28 by 28 image, a Conv2D layer giving 26 by 26 by 32, max pooling to 13 by 13 by 32, a second Conv2D giving 11 by 11 by 64, pooling to 5 by 5 by 64, Flatten to 1,600 numbers, and a Dense layer giving 10 chances."}
+
+The model is built inside a function, so you can build a fresh copy for other data later:
+
+```{python}
+#| label: cnn-build
+def build_cnn():
+    model = keras.Sequential([
+        keras.Input(shape=(28, 28, 1)),
+        layers.Conv2D(32, 3, activation='relu'),
+        layers.MaxPooling2D(2),
+        layers.Conv2D(64, 3, activation='relu'),
+        layers.MaxPooling2D(2),
+        layers.Flatten(),
+        layers.Dropout(0.5),
+        layers.Dense(10, activation='softmax'),
+    ])
+    model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+    return model
+
+keras.utils.set_random_seed(42)
+cnn = build_cnn()
+cnn.summary()
+```
+
+Read the Output Shape column down: 28 by 28 becomes 26 by 26 with 32 maps, then 13 by 13, and so on (`None` is the number of images). Notice the total: 34,826 weights, a third of the dense network's 101,770. A filter reuses its nine weights at every position, where a dense unit needs one per pixel.
+
+`Conv2D` wants a channel count as a last dimension, 1 for gray. `[..., None]` adds it:
+
+```{python}
+#| label: cnn-fit
+cnn_history = cnn.fit(train_images[..., None], train_labels, epochs=5,
+                      validation_split=0.1, verbose=2)
+```
+
+Each epoch is slower, because every filter visits every position. Plot both accuracies by epoch, to see whether the network is still improving or has started to **overfit**, gaining on its training images while validation stalls:
+
+```{python}
+#| label: cnn-history
+#| fig-alt: "Training and validation accuracy over five epochs. Training accuracy rises from about 0.93 to 0.98. Validation accuracy starts at 0.98 and levels off near 0.99."
+history = pd.DataFrame(cnn_history.history)
+history.index = history.index + 1
+history[['accuracy', 'val_accuracy']].plot(marker='o', figsize=(5, 3))
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.show()
+```
+
+Validation accuracy sits above training accuracy here. That's dropout: training is scored with half the values switched off, and validation with all of them on. Validation levels off near 0.99, so more epochs wouldn't buy much. Now the test set, once:
+
+```{python}
+#| label: cnn-evaluate
+print('CNN test accuracy:', round(cnn.evaluate(test_images[..., None], test_labels, verbose=0)[1], 4))
+```
+
+About 98.9%, against the dense network's 97.4%. That cuts the mistakes from about 260 to about 110, with a third of the weights.
+
+Here's the shuffle test again. A CNN that relies on neighbors should do worse when there are no real neighbors left:
+
+```{python}
+#| label: cnn-shuffled
+keras.utils.set_random_seed(42)
+shuffled_cnn = build_cnn()
+shuffled_cnn.fit(shuffled_train[..., None], train_labels, epochs=5, validation_split=0.1, verbose=0)
+print('CNN test accuracy on shuffled pixels:', round(shuffled_cnn.evaluate(shuffled_test[..., None], test_labels, verbose=0)[1], 4))
+```
+
+It drops to about 95.8%, below even the dense network. The CNN's edge is the layout of the image, and scrambling the layout takes it away.
+
+::: {.notebook-only}
+**Try it:** change `Conv2D(32, ...)` to `Conv2D(8, ...)` in `build_cnn()`, then rebuild and refit. How much accuracy do you lose, and how many weights do you save?
+
+**Your turn:** which test digits does the CNN get wrong? Count them, and show the first five with their predicted digits.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+predicted = cnn.predict(test_images[..., None], verbose=0).argmax(axis=1)
+wrong = np.where(predicted != test_labels)[0]
+print('Wrong:', len(wrong))
+fig, axes = plt.subplots(1, 5, figsize=(8, 2))
+for ax, i in zip(axes, wrong[:5]):
+    ax.imshow(test_images[i], cmap='gray')
+    ax.set_title(f'{test_labels[i]} as {predicted[i]}')
+    ax.axis('off')
+plt.show()
+```
+:::
+:::
+
+## Putting it together
+
+**An online clothing store's catalog team asks which product photos a model could tag on its own.** People tag each new product's category by hand. They'd like a model to take the categories it gets right.
+
+**Fashion-MNIST** stands in for their photos. Zalando, a European clothing retailer, made it from its product images: 70,000 grayscale photos at 28 by 28, in ten categories, split like MNIST. Load and scale it the same way:
+
+```{python}
+#| label: fashion-load
+categories = ['T-shirt/top', 'Trouser', 'Pullover', 'Dress', 'Coat',
+              'Sandal', 'Shirt', 'Sneaker', 'Bag', 'Ankle boot']
+(fashion_train, fashion_train_labels), (fashion_test, fashion_test_labels) = keras.datasets.fashion_mnist.load_data()
+fashion_train = fashion_train[..., None] / 255
+fashion_test = fashion_test[..., None] / 255
+print('Training photos:', fashion_train.shape)
+print('Photos per category in the test set:', np.bincount(fashion_test_labels))
+```
+
+Every category has 1,000 test photos. Look at a few before modeling:
+
+```{python}
+#| label: fashion-plot
+#| fig-alt: "Five Fashion-MNIST photos in gray on black, labeled ankle boot, T-shirt/top, T-shirt/top, dress and T-shirt/top."
+fig, axes = plt.subplots(1, 5, figsize=(9, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(fashion_train[i, :, :, 0], cmap='gray')
+    ax.set_title(categories[fashion_train_labels[i]], fontsize=9)
+    ax.axis('off')
+plt.show()
+```
+
+Train the same CNN, and check it on the test set:
+
+```{python}
+#| label: fashion-fit
+keras.utils.set_random_seed(42)
+fashion_cnn = build_cnn()
+fashion_cnn.fit(fashion_train, fashion_train_labels, epochs=5, validation_split=0.1, verbose=0)
+print('Test accuracy:', round(fashion_cnn.evaluate(fashion_test, fashion_test_labels, verbose=0)[1], 4))
+```
+
+Clothes are harder than digits: about 89%. One number hides which categories are hard, the team's real question, so score each category:
+
+```{python}
+#| label: fashion-by-category
+fashion_predicted = fashion_cnn.predict(fashion_test, verbose=0).argmax(axis=1)
+by_category = pd.DataFrame({'category': np.array(categories)[fashion_test_labels],
+                            'correct': fashion_predicted == fashion_test_labels})
+by_category.groupby('category')['correct'].mean().sort_values().round(3)
+```
+
+Shirts are the weak spot, with coats, T-shirts and pullovers not far behind. Where do the missed shirts go? Count the categories the model gives the shirts it gets wrong:
+
+```{python}
+#| label: shirt-misses
+shirts = fashion_test_labels == categories.index('Shirt')
+missed = fashion_predicted[shirts & (fashion_predicted != fashion_test_labels)]
+pd.Series(np.array(categories)[missed]).value_counts()
+```
+
+Mostly to T-shirts, pullovers and coats, the categories a shirt looks like at 28 by 28 in gray. Check before you answer: each share is out of 1,000 photos, so Shirt's 0.734 means 266 shirts tagged wrong, and the counts above add up to 266.
+
+**The answer for the catalog team:** a model like this tags trousers, sneakers, bags, sandals and ankle boots right 96 to 98 times in 100. Tops should stay with people: it gets shirts, coats, T-shirts and pullovers right only 73 to 83 times in 100, mostly mixing them up with each other. The caveat: these numbers are for photos made the way Fashion-MNIST's were. Their own photos need their own test, which is where the next section goes.
+
+## AI in practice
+
+Let's ask an AI assistant to build the catalog model, and check its claim. Fashion-MNIST is public data, so it's fine to describe it to an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning deep learning with Keras 3 on the PyTorch backend, in Colab. I know how to load a dataset with keras.datasets, scale pixels, build a Sequential model with Conv2D, MaxPooling2D, Flatten, Dropout and Dense layers, and call compile, fit and evaluate. I want to classify the Fashion-MNIST clothing photos. Write code that trains a CNN, uses early stopping so it trains for the best number of epochs, and tells me how accurate it will be on new photos.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-04. The code is careful. It holds back 10,000 training photos for validation, and Keras's `EarlyStopping` stops once the validation loss hasn't improved for 5 epochs, rolling back to the best one. It touches the test set once, at the end, with a 95% interval. Its summary:
+
+> **Why test accuracy is the number to trust:** validation accuracy is slightly optimistic because it picked the stopping point. The test score is the one to quote as the expected accuracy on new photos. For a CNN like this, expect roughly 91–93%.
+
+Here's its code, run as written in three cells. Its imports are the ones at the top of this lesson, and the training log is long, so it's hidden:
+
+```{python}
+#| label: ai-data
+keras.utils.set_random_seed(42)
+
+(x_train_full, y_train_full), (x_test, y_test) = keras.datasets.fashion_mnist.load_data()
+
+x_train_full = (x_train_full.astype("float32") / 255.0)[..., np.newaxis]  # (N, 28, 28, 1)
+x_test       = (x_test.astype("float32") / 255.0)[..., np.newaxis]
+
+# Hold out 10,000 training images for validation (used by early stopping)
+x_train, y_train = x_train_full[:-10000], y_train_full[:-10000]
+x_val,   y_val   = x_train_full[-10000:], y_train_full[-10000:]
+
+model = keras.Sequential([
+    keras.Input(shape=(28, 28, 1)),
+    layers.Conv2D(32, 3, activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Conv2D(64, 3, activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Flatten(),
+    layers.Dropout(0.5),
+    layers.Dense(128, activation="relu"),
+    layers.Dropout(0.3),
+    layers.Dense(10, activation="softmax"),
+])
+
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"],
+)
+```
+
+```{python}
+#| label: ai-fit
+#| output: false
+early_stop = keras.callbacks.EarlyStopping(
+    monitor="val_loss",
+    patience=5,
+    restore_best_weights=True,
+)
+
+history = model.fit(
+    x_train, y_train,
+    validation_data=(x_val, y_val),
+    epochs=100,            # upper limit; early stopping decides the real number
+    batch_size=128,
+    callbacks=[early_stop],
+)
+```
+
+```{python}
+#| label: ai-evaluate
+best_epoch = int(np.argmin(history.history["val_loss"])) + 1
+print(f"\nBest epoch: {best_epoch} (training ran {len(history.history['loss'])} epochs)")
+
+test_loss, test_acc = model.evaluate(x_test, y_test, verbose=0)
+n = len(x_test)
+se = np.sqrt(test_acc * (1 - test_acc) / n)
+print(f"Test accuracy: {test_acc:.4f}")
+print(f"Approx. 95% interval for new photos: "
+      f"{test_acc - 1.96*se:.4f} to {test_acc + 1.96*se:.4f}")
+```
+
+::: {.callout-note title="What's an f-string?"}
+`f"Test accuracy: {test_acc:.4f}"` puts the value of `test_acc` into the text, rounded to 4 decimal places. The [Python docs on f-strings](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) have more.
+:::
+
+**The check.** The code ran cleanly, inside the 91–93% it promised. The question is "new photos". The test photos are light clothing on black, like the training photos. The store's are dark clothing on white, like most product photos. Flipping every test photo (`1 - x_test`) makes that version of the same photos. Predict first: will it still get nine in ten right?
+
+```{python}
+#| label: ai-check
+#| fig-alt: "The first test photo, an ankle boot, as Fashion-MNIST stores it (light on black) and flipped (dark on white)."
+fig, axes = plt.subplots(1, 2, figsize=(4, 2))
+axes[0].imshow(x_test[0, :, :, 0], cmap='gray', vmin=0, vmax=1)
+axes[1].imshow(1 - x_test[0, :, :, 0], cmap='gray', vmin=0, vmax=1)
+for ax in axes:
+    ax.axis('off')
+plt.show()
+
+flipped_accuracy = model.evaluate(1 - x_test, y_test, verbose=0)[1]
+print('Accuracy on the flipped photos:', round(flipped_accuracy, 4))
+```
+
+About 23%, where guessing would get 10%. Only the colors changed. The model learned light shapes on black, and its "accuracy on new photos" holds only for photos like that. The interval doesn't cover this either: it measures the luck of which test photos were drawn, not a change in how photos are made.
+
+**The fix.** The follow-up prompt:
+
+> I ran your code. It stopped after 37 epochs (best epoch 32) and got 0.9176 test accuracy. But the photos I need to classify come from our online store: dark clothing on a white background. Fashion-MNIST is light clothing on a black background. As a test, I flipped the test images with 1 - x_test and accuracy fell to 0.2299. How should I change the code so it handles our photos, and so the accuracy number I report means something for them?
+
+The recorded reply agreed: "0.9176 doesn't either. Both numbers describe other data." Rather than retrain, it prepares each store photo like the dataset's: its `prep()` function trims the white margin, shrinks the item to fit 28 by 28, centers it, and flips it to light on black. And it said the only accuracy worth reporting comes from labeled store photos the model never trained on, at least 200, scored by category.
+
+You can test `prep()` on store-style photos. This cell makes 500 from test photos, flipped to dark on white and enlarged to 112 by 112, in a folder per category as the reply asked:
+
+```{python}
+#| label: ai-store-photos
+from pathlib import Path
+from PIL import Image
+
+store = Path('store_photos')
+pick = np.random.default_rng(42).choice(len(x_test), 500, replace=False)
+for k, i in enumerate(pick):
+    folder = store / categories[y_test[i]]
+    folder.mkdir(parents=True, exist_ok=True)
+    photo = Image.fromarray((255 - np.round(x_test[i, :, :, 0] * 255)).astype('uint8'))
+    photo.resize((112, 112), Image.LANCZOS).save(folder / f'{k}.png')
+```
+
+Here's its code, run as written on that folder:
+
+```{python}
+#| label: ai-fix
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageOps
+
+CLASS_NAMES = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat",
+               "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
+
+def prep(path):
+    """Store photo (any size/color, light background) -> (28, 28, 1) float array."""
+    img = Image.open(path).convert("L")
+
+    # Trim the white margin: crop to everything that isn't near-white
+    mask = ImageOps.invert(img).point(lambda p: 255 if p > 30 else 0)
+    bbox = mask.getbbox()
+    if bbox:
+        img = img.crop(bbox)
+
+    # Resize longest edge to 28, keep aspect ratio, center on a white square
+    scale = 28 / max(img.size)
+    img = img.resize((max(1, round(img.width * scale)),
+                      max(1, round(img.height * scale))), Image.LANCZOS)
+    canvas = Image.new("L", (28, 28), 255)
+    canvas.paste(img, ((28 - img.width) // 2, (28 - img.height) // 2))
+
+    # Negate to match Fashion-MNIST (bright item on black), scale to [0, 1]
+    return (1.0 - np.asarray(canvas, dtype="float32") / 255.0)[..., np.newaxis]
+
+# Folder layout: store_photos/<class name>/*.jpg
+X, y = [], []
+for label, name in enumerate(CLASS_NAMES):
+    for p in sorted((Path("store_photos") / name).glob("*")):
+        X.append(prep(p)); y.append(label)
+X, y = np.stack(X), np.array(y)
+
+probs = model.predict(X, verbose=0)
+pred = probs.argmax(axis=1)
+acc = (pred == y).mean()
+se = np.sqrt(acc * (1 - acc) / len(y))
+print(f"{len(y)} store photos | accuracy {acc:.4f} "
+      f"(95% interval {acc - 1.96*se:.3f} to {acc + 1.96*se:.3f})")
+
+# Per-class accuracy shows where it fails
+for i, name in enumerate(CLASS_NAMES):
+    m = y == i
+    if m.any():
+        print(f"{name:12s} {(pred[m] == i).mean():.2f}  (n={m.sum()})")
+```
+
+```{python}
+#| label: site-only-cleanup
+#| echo: false
+import shutil
+shutil.rmtree('store_photos')
+```
+
+Back to about nine in ten, shirts weakest again. That shows `prep()` undoes a flip and a resize, all these photos differ by. It doesn't show the model works on the store's real photos, with their shadows and angles. As the reply said, only a labeled sample of those can.
+
+::: {.callout-note title="My take"}
+I'd trust an image model only after testing it on images collected the way the real ones will arrive. A test set split from the training data shows the model learned, not that it'll work where you send it.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does a grayscale image look like to a model?
+
+   - [x] A grid of brightness numbers, one per pixel
+   - [ ] A list of the shapes and edges it contains
+   - [ ] A short text description of what it shows
+   - [ ] One number for the image's overall brightness
+
+   Each pixel is a number, 0 for black to 255 for white. MNIST's images are 28 by 28 grids, divided by 255 before training.
+
+2. A dense network trained on shuffled pixels scored the same as one trained on real images. Why?
+
+   - [x] It treats each pixel as a separate column, in any order
+   - [ ] Shuffling the pixels made the digits easier to tell apart
+   - [ ] The shuffle used the same seed for training and testing
+   - [ ] Dense layers learn to put the pixels back in order
+
+   Flattening lays the grid out as 784 values, and a dense layer weighs each one separately. The order of the columns doesn't matter to it, so neither does which pixels are neighbors.
+
+3. What does a 3 by 3 filter in a `Conv2D` layer do?
+
+   - [x] Slides over the image, adding up nine pixel-times-weight products at each spot
+   - [ ] Shrinks the image to a third of its width and height by averaging
+   - [ ] Picks the 9 most important pixels in the image and drops the rest
+   - [ ] Splits the image into nine pieces and classifies each one separately
+
+   Each position gives one number, so the output is a new grid, a feature map. Training learns the nine weights. Shrinking is pooling's job.
+
+4. Why did the CNN have about a third of the dense network's weights?
+
+   - [x] Each filter reuses its few weights at every position in the image
+   - [ ] Pooling layers delete weights that training finds unimportant
+   - [ ] Dropout removes half of the network's weights for good
+   - [ ] Convolutions only look at the brightest pixels of each image
+
+   A dense unit needs one weight per pixel. A filter has nine, reused everywhere, which is also why it can spot an edge wherever it is.
+
+5. The assistant's model scored 91.8% on the Fashion-MNIST test set. What does that tell the store?
+
+   - [x] How it does on photos made the way the training photos were
+   - [ ] How it will do on any clothing photo the store takes
+   - [ ] How it does on 91.8% of the store's product categories
+   - [ ] How often its early stopping picked the best epoch
+
+   On the same photos flipped to dark on white, it scored 23%. A test score describes photos like the test set; the store needs a test on its own photos.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Read the pixels.** Load MNIST with `keras.datasets.mnist.load_data()`. What's the label of training image 100? Plot it, and print the largest pixel value in it.
+2. **Your own filter.** Build the 8 by 8 `seven` from this lesson, and the horizontal edge filter `np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]])`. Make its 6 by 6 feature map. Which row of the map has the most negative values, and what part of the 7 is that?
+3. **A wider dense network.** Scale MNIST by 255. Call `keras.utils.set_random_seed(42)`, then train the lesson's dense network with 512 units instead of 128, for 5 epochs with `validation_split=0.1`. How many weights does it have, and does it reach the CNN's test accuracy?
+4. **Shifted digits.** Using the lesson's trained `cnn` and `dense_model`, move every test image 4 pixels to the right with `np.roll(test_images, 4, axis=2)`. Score both models on the shifted images. Which one holds up better?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+(train_images, train_labels), (test_images, test_labels) = keras.datasets.mnist.load_data()
+print('Label:', train_labels[100])
+print('Largest pixel:', train_images[100].max())
+plt.imshow(train_images[100], cmap='gray')
+plt.axis('off')
+plt.show()
+```
+:::
+
+::: {.answer}
+```python
+horizontal = np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]])
+horizontal_map = np.array([[(seven[r:r+3, c:c+3] * horizontal).sum() for c in range(6)]
+                           for r in range(6)])
+print(horizontal_map)
+# Row 1 is the most negative: the bottom edge of the 7's top bar, bright above and dark below.
+```
+:::
+
+::: {.answer}
+```python
+train_images = train_images / 255
+test_images = test_images / 255
+keras.utils.set_random_seed(42)
+wide = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
+    layers.Dense(512, activation='relu'),
+    layers.Dense(10, activation='softmax'),
+])
+wide.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+wide.fit(train_images, train_labels, epochs=5, validation_split=0.1, verbose=0)
+print('Weights:', wide.count_params())   # 407,050
+print('Test accuracy:', round(wide.evaluate(test_images, test_labels, verbose=0)[1], 4))
+# About 0.977: a little better than the 128-unit network's 0.974, still short of the CNN's 0.989,
+# with almost 12 times the CNN's weights.
+```
+:::
+
+::: {.answer}
+```python
+shifted = np.roll(test_images, 4, axis=2)
+print('Dense:', round(dense_model.evaluate(shifted, test_labels, verbose=0)[1], 4))
+print('CNN:', round(cnn.evaluate(shifted[..., None], test_labels, verbose=0)[1], 4))
+# Dense about 0.35, CNN about 0.73. Both fall, since neither saw shifted digits in training,
+# but the CNN's filters and pooling find a stroke wherever it is, so it holds up better.
+```
+:::
+:::
+
+Once your models run, ask your assistant to make the catalog model sturdier.
+
+::: {.callout-ai-challenge title="AI challenge: photos the model hasn't seen"}
+Ask your AI assistant to train the lesson's `build_cnn()` on Fashion-MNIST with **data augmentation**: Keras layers such as `RandomTranslation` and `RandomFlip` that change each training photo a little every epoch, so the model sees more variety. Keep `keras.utils.set_random_seed(42)` and train for 10 epochs. Run it, then check:
+
+- [ ] The augmentation layers come before the first `Conv2D`, so they change the photos, not the feature maps.
+- [ ] The model's test accuracy on the normal test photos is printed, and is within a few points of the lesson's 89%.
+- [ ] It's also scored on the test photos shifted 4 pixels right (`np.roll(fashion_test, 4, axis=2)`), and does better there than the lesson's `fashion_cnn`.
+- [ ] Augmentation is off when the model is scored. Keras turns these layers off in `evaluate()` and `predict()`, so the code shouldn't add its own random changes to the test photos.
+
+Watch which variety you ask for. A mirrored shirt is still a shirt, but a mirrored digit isn't always the same digit, so `RandomFlip("horizontal")` would hurt on MNIST. Augmentation helps only with changes you expect in real photos.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+keras.utils.set_random_seed(42)
+augment = keras.Sequential([
+    layers.RandomTranslation(0.15, 0.15),
+    layers.RandomFlip('horizontal'),
+])
+sturdy = keras.Sequential([keras.Input(shape=(28, 28, 1)), augment, build_cnn()])
+sturdy.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+sturdy.fit(fashion_train, fashion_train_labels, epochs=10, validation_split=0.1, verbose=0)
+
+shifted = np.roll(fashion_test, 4, axis=2)
+print('Normal test photos:', round(sturdy.evaluate(fashion_test, fashion_test_labels, verbose=0)[1], 4))
+print('Shifted, augmented model:', round(sturdy.evaluate(shifted, fashion_test_labels, verbose=0)[1], 4))
+print('Shifted, lesson model:', round(fashion_cnn.evaluate(shifted, fashion_test_labels, verbose=0)[1], 4))
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"A dense network sees the picture."* It sees 784 separate columns. Shuffling the pixels into static didn't change its accuracy at all.
+- *"More weights means a better image model."* The CNN beat the dense network with a third of the weights, because each filter reuses its nine weights everywhere.
+- *"Training accuracy below validation accuracy means something's broken."* Dropout switches off half the values during training only, so training is scored on a handicapped network.
+- *"The test score is how it'll do on new photos."* Only on new photos made the same way. The same test photos, flipped to dark on white, dropped the assistant's model from 91.8% to 23%.
+
+## Going deeper
+
+- **How Neural Networks Learn**: what the loss, the optimizer and an epoch actually do, and how a network finds its weights.
+- **Transfer Learning for Images**: start from a network already trained on millions of color photos, and retrain only its last layers on your own.
+- **Embeddings and Text**: the next lesson in this stage, which turns words instead of pixels into numbers a network can use.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: validation sets and overfitting, the same ideas behind early stopping.
+- **[Evaluating Classification Models](classification-evaluation.qmd)**: per-category scores and the confusion matrix, for looking past one accuracy number.
+
+## Sources
+
+- [Keras 3 documentation](https://keras.io/getting_started/): setting `KERAS_BACKEND` before importing Keras, and the `Conv2D`, `MaxPooling2D`, `Dropout`, `EarlyStopping`, `RandomTranslation` and `RandomFlip` APIs, read 2026-12-04.
+- [Keras datasets](https://keras.io/api/datasets/): `mnist.load_data()` and `fashion_mnist.load_data()`, their shapes and splits, read 2026-12-04.
+- [Fashion-MNIST on GitHub](https://github.com/zalandoresearch/fashion-mnist): Zalando's product images, the ten categories, and the 60,000/10,000 split, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.

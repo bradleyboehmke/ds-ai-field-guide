@@ -2,6 +2,23 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-04: ML stage 9, wave 1: Deep Learning for Images (#75)
+
+Deep Learning Basics, the MIT tutorial migrated from BANA 4080, is rewritten to the style guide as **Deep Learning for Images**, the stage's lesson 2 and its first published lesson. Its companion notebook is built from the lesson with `make notebook`.
+
+- **Moved and renamed:** `deep-learning-basics` becomes `deep-learning-images`, a core lesson in stage 9 (order 2), with an alias from the old URL. It's no longer a draft, so `_quarto.yml` drops its render exclusion and the sidebar gets a Stage 9 section. The old lesson and its frozen results are deleted.
+- **Ported to Keras 3 on the PyTorch backend:** the lesson sets `KERAS_BACKEND` to `torch` before importing Keras. The ml `deep-learning` dependency group is now `keras==3.16.0` and `torch==2.9.1`, replacing TensorFlow, OpenCV and six. `torch` 2.9.1 rather than a newer release because newer CUDA wheels conflict with the `nvidia-nccl-cu12` that xgboost pulls in. The lesson stays `slow: true`; `make test-slow-notebooks` runs its notebook, and `scripts/build_notebook.py` now writes the `slow` flag into the notebook's metadata from the lesson's front matter.
+- **Four topic sections:** An image is a grid of numbers (an 8 by 8 `seven`, then MNIST scaled by 255), A dense network on pixels (97.4% on the test digits; trained on pixels shuffled into static it scores 97.6%, because it treats pixels as unordered columns), Filters that slide (a vertical edge filter by hand on `seven`, then `Conv2D` and `MaxPooling2D`), and Training a CNN (98.9% with 34,826 weights against the dense network's 101,770, falling to 95.8% on shuffled pixels).
+- **Putting it together:** a clothing store's catalog team asks which Fashion-MNIST categories a model could tag on its own. The CNN scores 88.7% overall; trousers, sneakers, bags, sandals and ankle boots 96 to 98%, and shirts 73%, mostly mistaken for T-shirts, pullovers and coats.
+- **AI in practice:** an assistant's Fashion-MNIST code is careful (a validation set for early stopping, the test set used once) and scores 91.8%, inside the 91 to 93% it promised "on new photos". The same test photos flipped to dark on white, as store photos are, score 23%. The recorded follow-up prepares store photos the dataset's way (trim, resize, center, flip); run on 500 store-style photos made from test images, it gets 90.8%, with the caveat that only labeled real store photos can say how it does on those. The prompts and replies are in `notes/ml/deep-learning-images/`.
+- **Cut and saved:** the Boston housing feed-forward regression and the MIT tutorial's map of seven kinds of network go to `notes/ml/how-neural-networks-learn/`, to seed that wave 2 lesson. The MNIST "dreams" video demo (which downloaded from `github.com/lexfridman/mit-deep-learning`) is dropped, along with the MIT tutorial's links and images.
+- **Widget:** `image-explorer` has a pixels mode (read a pixel, and scale it by 255), a flatten mode (a pixel's neighbors above and below land 8 places away), and a filter mode (both edge filters, with the window, products and line for each output cell). It's tested against numpy, and each filter's whole output against scipy's `correlate2d` (`tests/widgets/image_reference.py`, run by `make widget-fixtures`).
+- **Illustrations:** four SVGs (the image as a grid of numbers, flattening, one filter window, and the CNN's layer shapes).
+- **Practice:** four exercises (read a pixel, a horizontal edge feature map, a 512-unit dense network, shifted digits) with hidden answers in the notebook, and an AI challenge on data augmentation.
+- **Cheat sheet:** new `deep-learning`, listed on the Resources page.
+- **Modern ML Algorithms still links the old notebook:** its "Open the Deep Learning Basics Tutorial in Colab" link needs to point at the new lesson, but changing its text means re-rendering it, and its render downloads data from a host cloud sessions can't reach. So `notebooks/deep-learning-basics.ipynb` stays (still marked slow, so the weekly test skips it) until that lesson is re-rendered or rewritten (#17).
+- **Length:** 2,603 words of tutorial text become 3,195 words of prose, a little over the 3,000 target.
+
 ## 2026-12-04: ML stage 6 rewritten (Phase 2b)
 
 Unsupervised Learning and Clustering and Dimension Reduction with PCA are rewritten to the style guide (#16), with companion notebooks rebuilt by `make notebook`.

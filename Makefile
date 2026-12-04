@@ -39,10 +39,11 @@ test-notebooks:
 	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
-# test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
-# TensorFlow from the deep-learning group.
+# test-notebooks skips. Today that's the ml Deep Learning for Images notebook, which needs
+# Keras and PyTorch from the deep-learning group. Its early-stopping cell trains for about
+# six minutes on a CPU, past nbmake's default 300-second cell timeout.
 test-slow-notebooks:
-	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake --nbmake-timeout=1200 paths/ml/notebooks/deep-learning-images.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
@@ -90,6 +91,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/plot_reference.py tests/widgets/plot-explorer.cases.json > tests/widgets/plot-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/tree_reference.py tests/widgets/tree-explorer.cases.json > tests/widgets/tree-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/classification_reference.py tests/widgets/classification.cases.json > tests/widgets/classification.expected.json
+	uv run --project paths/ml python -I tests/widgets/image_reference.py tests/widgets/image-explorer.cases.json > tests/widgets/image-explorer.expected.json
 	python3 scripts/build_widget_data.py plot-explorer
 	uv run --project paths/wrangling python -I tests/widgets/figure_reference.py tests/widgets/figure-explorer.cases.json > tests/widgets/figure-explorer.expected.json
 	python3 scripts/build_widget_data.py figure-explorer

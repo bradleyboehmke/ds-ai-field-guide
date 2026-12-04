@@ -1,0 +1,125 @@
+---
+title: "Deep Learning Cheat Sheet"
+subtitle: "Key concepts, definitions, and code from the Deep learning stage"
+---
+
+A quick-reference summary of the essential ideas from the [Deep learning](../../paths/ml/index.qmd#stage-9) stage. Click any section heading to jump to the full coverage in its lesson.
+
+---
+
+## [Setting Up Keras on PyTorch](../../paths/ml/deep-learning-images.qmd#an-image-is-a-grid-of-numbers) {.unnumbered}
+
+```python
+import os
+os.environ['KERAS_BACKEND'] = 'torch'   # before Keras is imported; restart the session if it already was
+
+import keras
+from keras import layers
+keras.utils.set_random_seed(42)          # seeds Python, NumPy and PyTorch together
+```
+
+---
+
+## [Images as Numbers](../../paths/ml/deep-learning-images.qmd#an-image-is-a-grid-of-numbers) {.unnumbered}
+
+> A grayscale image is a grid of **pixels**, each a brightness from 0 (black) to 255 (white). A color image has three grids: red, green and blue. Divide by 255 so every pixel is between 0 and 1, the same way for training and test images.
+
+```python
+(train_images, train_labels), (test_images, test_labels) = keras.datasets.mnist.load_data()
+train_images.shape                  # (60000, 28, 28): 60,000 grids of 28 by 28
+train_images = train_images / 255
+test_images = test_images / 255
+```
+
+---
+
+## [A Dense Network](../../paths/ml/deep-learning-images.qmd#a-dense-network-on-pixels) {.unnumbered}
+
+```python
+model = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),                         # 28 by 28 grid -> 784 values in a row
+    layers.Dense(128, activation='relu'),     # hidden layer
+    layers.Dense(10, activation='softmax'),   # one chance per category, adding to 1
+])
+model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+model.fit(train_images, train_labels, epochs=5, validation_split=0.1)
+model.evaluate(test_images, test_labels)      # [loss, accuracy]
+model.predict(test_images).argmax(axis=1)     # predicted category for each image
+```
+
+| Term | Meaning |
+|------|---------|
+| **Layer** | Takes numbers in and passes new numbers on; a network is a stack of them |
+| **Dense layer** | Each unit takes a weighted sum of every input; training learns the weights |
+| **`relu`** | Keeps positive sums, turns negative ones into 0, so the network can learn curves |
+| **`softmax`** | Turns the output sums into chances that add to 1 |
+| **Epoch** | One pass through the training data |
+| **`validation_split=0.1`** | Holds back the last 10% of the training rows, scored after each epoch |
+
+**Flattening loses the layout.** Neighbors above and below a pixel land 28 places away. A dense network trained on shuffled pixels scored the same as one on real images.
+
+---
+
+## [Convolutions and Pooling](../../paths/ml/deep-learning-images.qmd#filters-that-slide) {.unnumbered}
+
+```python
+vertical = np.array([[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]])   # a vertical edge filter
+(image[0:3, 3:6] * vertical).sum()                          # one output: one window times the filter
+```
+
+| Layer | What it does |
+|-------|--------------|
+| **`Conv2D(32, 3)`** | Learns 32 filters of 3 by 3; each slides over the image and gives a **feature map** |
+| **`MaxPooling2D(2)`** | Keeps the largest value in each 2 by 2 block, halving width and height |
+| **`Dropout(0.5)`** | Switches off a random half of the values on each training step; off when scoring |
+
+---
+
+## [Training a CNN](../../paths/ml/deep-learning-images.qmd#training-a-cnn) {.unnumbered}
+
+```python
+cnn = keras.Sequential([
+    keras.Input(shape=(28, 28, 1)),           # last dimension: channels, 1 for gray
+    layers.Conv2D(32, 3, activation='relu'),
+    layers.MaxPooling2D(2),
+    layers.Conv2D(64, 3, activation='relu'),
+    layers.MaxPooling2D(2),
+    layers.Flatten(),
+    layers.Dropout(0.5),
+    layers.Dense(10, activation='softmax'),
+])
+cnn.summary()                                 # output shape and weights per layer
+cnn.fit(train_images[..., None], train_labels, epochs=5, validation_split=0.1)
+```
+
+| | Dense network | CNN |
+|--|--|--|
+| MNIST test accuracy | 97.4% | 98.9% |
+| Weights | 101,770 | 34,826 |
+| On shuffled pixels | No change | Drops to 95.8% |
+
+A filter reuses its nine weights at every position, so a CNN needs fewer weights and uses the layout of the image. Validation accuracy above training accuracy is normal with dropout.
+
+---
+
+## [Early Stopping](../../paths/ml/deep-learning-images.qmd#ai-in-practice) {.unnumbered}
+
+```python
+early_stop = keras.callbacks.EarlyStopping(monitor='val_loss', patience=5,
+                                           restore_best_weights=True)
+model.fit(x_train, y_train, validation_data=(x_val, y_val),
+          epochs=100, callbacks=[early_stop])      # stops when val_loss stalls for 5 epochs
+```
+
+Early stopping picks the epoch with the validation set, so the test set stays untouched for the final score.
+
+---
+
+## [Will It Work on Your Photos?](../../paths/ml/deep-learning-images.qmd#ai-in-practice) {.unnumbered}
+
+> A test score describes photos made the way the test photos were. The assistant's Fashion-MNIST model scored 91.8% on the test set and 23% on the same photos flipped to dark on a white background.
+
+- **Prepare new photos like the training photos:** same size, same background, same centering, same scaling.
+- **Score per category,** not only overall: shirts scored 0.73 while trousers, sneakers, bags, sandals and ankle boots scored above 0.95.
+- **Test on labeled photos collected the way real ones will arrive,** never used for training or early stopping.
