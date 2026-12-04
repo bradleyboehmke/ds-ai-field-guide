@@ -65,6 +65,7 @@ WIDGET_NAMES = {
     "if-runner": "if runner",
     "kmeans-explorer": "k-means explorer",
     "pca-explorer": "PCA explorer",
+    "tree-explorer": "tree explorer",
 }
 
 
