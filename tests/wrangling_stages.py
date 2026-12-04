@@ -6,4 +6,4 @@ STAGES = {1: "getting-started", 2: "data-science-ecosystem", 3: "dataframes-and-
 
 # Stages whose decks follow the shared-deck template (#70; SLIDE_STYLE_GUIDE.md). Each stage
 # joins when its deck is rebuilt, and the template tests in test_slides.py then cover it.
-REDESIGNED = {2, 4, 6}
+REDESIGNED = {2, 3, 4, 6}
