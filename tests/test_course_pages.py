@@ -21,18 +21,18 @@ COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-gui
 NO_LECTURE = {1}
 LABS = {1, 2, 3, 4}
 
-# Each course's project checkpoints, by week.
-CHECKPOINTS = {
-    "bana-4080": {},
-    "bana-7025": {
-        2: "checkpoint-1-question",
-        3: "checkpoint-2-inspect",
-        4: "checkpoint-3-analysis-table",
-        5: "checkpoint-4-explore",
-        6: "checkpoint-5-automate",
-        7: "checkpoint-6-report",
-    },
+# The Regork project's checkpoints, by week. BANA 4080 (midterm) and BANA 7025 (semester
+# project) share the project and its checkpoints, in courses/regork-project/.
+REGORK = {
+    2: "checkpoint-1-ideas",
+    3: "checkpoint-2-inspect",
+    4: "checkpoint-3-first-answer",
+    5: "checkpoint-4-explore",
+    6: "checkpoint-5-dig-deeper",
+    7: "checkpoint-6-report",
 }
+CHECKPOINTS = {"bana-4080": REGORK, "bana-7025": REGORK}
+PROJECT_WEEK = 7
 
 
 def page(course):
@@ -99,9 +99,22 @@ def test_week_links_its_lab(course, week):
 def test_week_links_its_checkpoint(course, week):
     body = week_body(page(course).read_text(encoding="utf-8"), week)
     checkpoints = [href for href, _ in section(body, "Project checkpoint")]
-    expected = f"courses/{course}/checkpoints/{CHECKPOINTS[course][week]}.ipynb"
+    expected = f"courses/regork-project/checkpoints/{CHECKPOINTS[course][week]}.ipynb"
     assert checkpoints == [COLAB + expected]
     assert (ROOT / expected).exists()
+
+
+@pytest.mark.parametrize("course", COURSES)
+def test_project_week_links_the_regork_brief(course):
+    body = week_body(page(course).read_text(encoding="utf-8"), PROJECT_WEEK)
+    assert 'href="../regork-project/index.html"' in body
+    assert (SITE / "courses/regork-project/index.html").exists()
+
+
+def test_regork_brief_links_every_checkpoint():
+    html = (SITE / "courses/regork-project/index.html").read_text(encoding="utf-8")
+    for name in REGORK.values():
+        assert f"{COLAB}courses/regork-project/checkpoints/{name}.ipynb" in html
 
 
 @pytest.mark.parametrize("course", COURSES)
@@ -160,22 +173,25 @@ def test_views_filter_links_notebooks_in_colab():
 CHECKPOINT_PAGE = ("---\nweeks:\n  - week: 2\n    title: T\n"
                    "    lessons:\n      - ../../paths/wrangling/libraries.qmd\n"
                    "    checkpoint:\n      title: The checkpoint\n"
-                   "      notebook: courses/bana-7025/checkpoints/checkpoint-1-question.ipynb\n"
+                   "      notebook: courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb\n"
                    "  - week: 7\n    title: Project\n    project:\n      text: Wrap up.\n"
+                   "      href: ../regork-project/index.qmd\n"
                    "    checkpoint:\n      title: The last checkpoint\n"
-                   "      notebook: courses/bana-7025/checkpoints/checkpoint-6-report.ipynb\n"
+                   "      notebook: courses/regork-project/checkpoints/checkpoint-6-report.ipynb\n"
                    "---\n\n::: {.course-weeks}\n:::\n")
 
 
 def test_views_filter_links_checkpoints_in_colab():
     # A checkpoint names its notebook by repo path, like a lab, including in a project week.
     html = run_views_filter(CHECKPOINT_PAGE)
-    first = f"{COLAB}courses/bana-7025/checkpoints/checkpoint-1-question.ipynb"
-    last = f"{COLAB}courses/bana-7025/checkpoints/checkpoint-6-report.ipynb"
+    first = f"{COLAB}courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb"
+    last = f"{COLAB}courses/regork-project/checkpoints/checkpoint-6-report.ipynb"
     assert f'<a href="{first}">The checkpoint</a>' in html
     assert f'<a href="{first}">Checkpoint</a>' in html  # quick link
     assert f'<a href="{last}">The last checkpoint</a>' in html
     assert f'<a href="{last}">Checkpoint</a>' in html
+    # A project brief named as a .qmd page links to its rendered .html
+    assert '<a href="../regork-project/index.html">Project brief</a>' in html
 
 
 def test_extension_lessons_are_marked_optional():

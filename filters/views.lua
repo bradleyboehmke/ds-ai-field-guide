@@ -141,12 +141,14 @@ local function course_weeks()
     local lab_href = lab and colab(str(lab.notebook))
     -- A checkpoint names its notebook by repo path, like a lab, and opens in Colab.
     local checkpoint_href = checkpoint and (checkpoint.notebook and colab(str(checkpoint.notebook)) or str(checkpoint.href))
+    -- A project brief can be a page in the site (a .qmd path), like a cheat sheet.
+    local project_href = w.project and w.project.href and to_html(str(w.project.href))
     local quick = {}
     if slides then table.insert(quick, link(slides, "Slides")) end
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
     if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
-    if w.project and w.project.href then table.insert(quick, link(str(w.project.href), "Project brief")) end
+    if project_href then table.insert(quick, link(project_href, "Project brief")) end
 
     local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
     local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
@@ -161,8 +163,8 @@ local function course_weeks()
       table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
     elseif w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
-      if w.project.href then
-        table.insert(out, '<p>' .. link(str(w.project.href), "Open the project brief", "fg-button") .. '</p>')
+      if project_href then
+        table.insert(out, '<p>' .. link(project_href, "Open the project brief", "fg-button") .. '</p>')
       end
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
@@ -200,7 +202,7 @@ local function course_weeks()
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end
-      -- Project checkpoint (course-specific, separate from the lab)
+      -- Project checkpoint (separate from the lab)
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
         table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')

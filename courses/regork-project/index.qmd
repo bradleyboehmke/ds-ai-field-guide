@@ -1,0 +1,156 @@
+---
+title: "The Regork Project"
+subtitle: "Find a growth opportunity in a year of grocery data"
+description: "The team project shared by BANA 4080 and BANA 7025: a business question about Regork's grocery data, answered in an HTML report and a 3-minute presentation to the CEO."
+---
+
+::: {.callout-important title="Dates, groups, and grades are in Canvas"}
+This page is the project brief. Due dates, group sign-up, submissions, and grades live in Canvas, and your course page lists which week each checkpoint belongs to.
+:::
+
+You're a data scientist for **Regork**, a national grocery chain. Your manager has asked you to find a growth opportunity: somewhere the company could invest future resources to raise revenue and profit.
+
+Your team will:
+
+1. **Define a business question** that looks into one specific growth opportunity.
+2. **Answer it with Regork's data,** the Complete Journey dataset.
+3. **Report to the CEO twice:** in a written report, built in a Jupyter notebook and shared as HTML, and in a 3-minute recorded presentation.
+
+The brief is broad on purpose. That's how most real analytics work starts: someone senior names a goal, and it's your job to narrow it to a question the data can answer, find what matters, and say what to do about it.
+
+## How the project runs
+
+Six checkpoints build the project a piece at a time. Each is a short Colab notebook, separate from the week's lab, that takes about an hour. They follow one worked example from this brief (are frozen pizza and beer often bought together?) so you can see each step on real data.
+
+| Checkpoint | What you do | Working |
+|---|---|---|
+| [1. Find growth ideas in the data](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb) | Load the tables, learn what each holds, and write three growth ideas | On your own |
+| [2. Get to know your data](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-2-inspect.ipynb) | Check sizes, types and missing values, and narrow to what each idea needs | On your own |
+| [3. Join the tables and find a first answer](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-3-first-answer.ipynb) | Join two or more tables, summarize, and get a first number | On your own |
+| [4. Pick your team's question and explore it](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-4-explore.ipynb) | Agree on one question, then explore it with plots and a styled table | Team |
+| [5. Dig deeper from several angles](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-5-dig-deeper.ipynb) | Check the finding by day, season and household with a function and a loop, then write the recommendation | Team |
+| [6. Assemble the report and the presentation](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/checkpoints/checkpoint-6-report.ipynb) | Clean the notebook, export the HTML, and plan the presentation | Team |
+
+Checkpoints 1 to 3 come before teams form, so you do them on your own and bring your ideas to your team. Your team's project proposal (see Canvas) draws on Checkpoint 4.
+
+## Your business question
+
+Growth opportunities come in many forms. Your first job is to propose a question that focuses the analysis, then use data to defend it and support a clear recommendation. Some questions to start your thinking:
+
+- **Customer segments and demographics.** Are some household types underrepresented in a product category? Are there groups Regork isn't reaching because nobody markets to them?
+- **Trends over time.** Do purchases shift with the seasons or around holidays? Are some products or customer segments growing, and others shrinking?
+- **Products bought together.** Do some products often land in the same basket? Are frozen pizza and beer bought together, for example?
+- **Promotions and marketing.** Which promotions bring in the most extra revenue? Do some campaigns work better for particular products or customers?
+
+Your question can change as you explore the data. The final report has to state **one main question** and answer it fully.
+
+## A strong analysis
+
+Once you have a question, plan how you'll answer it. A strong analysis:
+
+- **Tells one story** that ties every finding back to the question.
+- **Uses visuals that move the story along,** not plots for the sake of plots.
+- **Ends with specific, actionable recommendations:** tell the CEO exactly what to do next.
+
+Here's how that looks for the worked example.
+
+> **Question:** are frozen pizza and beer often bought together?
+>
+> **Approach:** join transactions to products, flag the frozen pizza and beer items, and compare how often baskets with pizza also hold beer.
+>
+> **Dig deeper:** is the pairing more common Thursday to Saturday than early in the week? Does it rise during football season? Do households with kids buy the two together more than households without?
+>
+> **Refined recommendation:** run targeted "Pizza & Beer" promotions Thursday to Saturday, especially during football season, and focus the marketing on households with kids.
+
+Checkpoint 5 runs these checks on the real data, and not every part of that recommendation survives them. That's normal. The goal is a full, multi-angle picture of the problem, so the CEO gets a recommendation the data backs.
+
+## Data
+
+You'll use the Complete Journey data through the Python `completejourney_py` package. It holds a year of grocery purchases (2017) by 2,469 households, 801 of which have demographic profiles. The [package documentation](https://cunningjames.github.io/completejourney_py/) describes all eight tables: `transactions`, `products`, `demographics`, `campaigns`, `campaign_descriptions`, `coupons`, `coupon_redemptions`, and `promotions`.
+
+- **Join at least two tables,** in a way that serves your question.
+- **Use only this data,** unless the instructor approves another source in writing first.
+- **Show your choices:** which tables, which rows, which join, and what's left out as a result.
+
+## Skills to show
+
+The project is where you show what you've learned in the course. The rubric rewards command of these skills, so use them on purpose:
+
+| Skill | What to show |
+|---|---|
+| Importing data | All imports in one cell at the top, with warnings turned off |
+| Getting to know the data | Shape, types, missing values and distributions, checked before the analysis |
+| Subsetting | The rows and columns each part of the question needs |
+| Manipulating and summarizing | New columns, and summaries at the level of the question |
+| Joining | At least two tables, joined on the right keys, with a join type you chose on purpose |
+| Visualization | Polished, labelled plots that each make one point |
+| Code style | Consistent names, spacing and structure |
+
+::: {.callout-tip title="Code style"}
+Use `snake_case` names that say what a value holds (`beer_share`, not `df2`), import every package in one cell at the top, and keep each cell to one idea. Use pandas method chains where they read well. Comment on *why* the code does something when that isn't clear from the code, not on what each line does. The notebook must run from top to bottom without errors, and its output must match the HTML you submit.
+:::
+
+## Deliverables
+
+### The report
+
+An HTML file exported from your team's Jupyter notebook. It shows all the code a reader needs to follow and repeat the analysis, but none of the warnings, errors or long printouts that would distract them. Write it in these sections, which the rubric grades:
+
+1. **Introduction.** The business problem and why the CEO should care, how you answered it (the data and the method), and your proposed solution.
+2. **Packages.** Every package imported in one cell at the top, with warnings turned off, and a line on any package the course didn't use.
+3. **Data preparation.** Importing, checking, cleaning and joining the data, with the reasons for your choices.
+4. **Exploratory data analysis.** The data sliced several ways, with plots, tables and short explanations that build one story. Each plot makes one point. Modeling is optional.
+5. **Summary.** The question, your approach, the key insights, your recommendation to the CEO, and the limitations of the analysis with how someone could build on it.
+
+Name the file with the year, your course and your group number, such as `2027_BANA4080_group02_project.html` or `2027_BANA7025_group02_project.html`. Checkpoint 6 shows how to export it from a notebook.
+
+### The presentation
+
+A recorded presentation of **3 minutes or less** for a senior executive, Regork's CEO, who has no technical background. It covers:
+
+1. The business problem and why it matters.
+2. Your key findings, with visuals.
+3. A clear recommendation the CEO can act on.
+4. The limitations, and what you'd do next.
+
+There's no code in it: this is a business presentation, and walking through the notebook loses most of the presentation points. Use slides, with visuals and language suited to an executive.
+
+To record it, start a Zoom meeting, share your slides, click **Record** and present. Then upload the video to Canvas with Kaltura. UC's [Zoom page](https://mailuc.sharepoint.com/sites/ITatUC/SitePages/Zoom-is-Here.aspx) and the [Kaltura upload tutorial](https://lcob.mediaspace.kaltura.com/media/How+To+Upload+a+Kaltura+Video+for+an+Assignment/1_2rmmj9uh) walk through each step.
+
+## Teams
+
+- **Work in teams of 2 to 4.** Join one of the groups set up in Canvas, under **People**. You can't create your own group outside that list.
+- **Peer evaluations count.** At the end of the project you rate each teammate's contribution. These ratings make up 25% of your engagement grade, and an unequal contribution affects individual grades.
+
+## Submitting
+
+- **One teammate submits** both files, the HTML report and the presentation video, together in a single submission. Canvas keeps only the most recent submission for the whole team, so files sent separately can overwrite each other.
+- **Plan ahead.** A video of a few megabytes can take a while to upload. Submit several hours before the deadline: a late submission because of a slow upload isn't excused.
+- **Peer reviews are required.** After the deadline, you review at least one other team's report and presentation by filling in the rubric below, following Canvas's [peer review instructions](https://community.canvaslms.com/t5/Student-Guide/How-do-I-submit-a-peer-review-to-an-assignment/ta-p/293). A comment alone doesn't count. Missing your peer reviews costs 25% of your engagement grade.
+
+## A past example
+
+[More efficient campaigns](https://jasonjday.github.io/BANA6043/_build/html/Introduction.html) is a strong report from a similar class.
+
+## Grading rubric
+
+The project is worth **75 points**: 40 for the report and 35 for the presentation. The instructor and your peers both grade it with this rubric. Work that meets most criteria, or meets them without being clear, earns partial marks: 3 of 5, 5 of 10, or 8 of 15 points. Work that meets none earns 0.
+
+### Report (40 points)
+
+| Section | Full marks when | Points |
+|---|---|---|
+| Introduction | It explains the business problem and why the Regork CEO should care, how you addressed it (the data and the method), and how the analysis helps the CEO, with your proposed solution. A reader knows what the report is about. | 5 |
+| Packages | Every package is imported up front, messages and warnings from loading them are suppressed, and any package a reader might not know is explained. | 5 |
+| Exploratory data analysis | It uncovers information that isn't self-evident, by slicing the data, creating new variables or joining tables. Findings appear as both plots and tables. Each plot makes one point and is fully formatted (titles, axis labels, legend where needed, sensible scales). Tables make the important comparisons easy, at a sensible size. Insights are explained thoroughly but briefly. | 10 |
+| Summary | It sums up the problem, the approach (the data and the method), the insights, what you propose to the CEO, and the limitations, with how you or someone else could build on the analysis. | 5 |
+| Formatting and other requirements | The code follows good style and is well commented. It breaks the problem into smaller steps, uses the right data structures, and is efficient and correct. Course tools are applied with skill, perhaps creatively or beyond what's required. The `.ipynb` runs without errors and matches the HTML. | 15 |
+
+### Presentation (35 points)
+
+| Section | Full marks when | Points |
+|---|---|---|
+| Introduction | It explains the business problem and why the CEO should care, how you addressed it (the data and the method), and your proposed solution. | 5 |
+| Findings | Findings are shown in plots, tables or other easy-to-read forms. Each plot makes one point and is well formatted, tables make comparisons easy, and insights are explained thoroughly but briefly. | 10 |
+| Summary | It sums up the insights, what they mean for Regork, your recommendation for what the CEO should do next, and the limitations, with how the analysis could be built on. | 5 |
+| Formatting and other requirements | It runs 3 minutes or less. It's professionally formatted and easy to follow, with the main findings highlighted. It tells a persuasive story, with believable findings and a reasonable way forward. Walking through the notebook instead of presenting findings earns no marks here. | 15 |
