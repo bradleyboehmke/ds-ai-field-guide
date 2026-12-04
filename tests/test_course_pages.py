@@ -190,6 +190,8 @@ def test_views_filter_links_checkpoints_in_colab():
     assert f'<a href="{first}">Checkpoint</a>' in html  # quick link
     assert f'<a href="{last}">The last checkpoint</a>' in html
     assert f'<a href="{last}">Checkpoint</a>' in html
+    # Checkpoints are optional and ungraded, and the week says so
+    assert f'<a href="{first}">The checkpoint</a> <span class="fg-sub">optional</span>' in html
     # A project brief named as a .qmd page links to its rendered .html
     assert '<a href="../regork-project/index.html">Project brief</a>' in html
 

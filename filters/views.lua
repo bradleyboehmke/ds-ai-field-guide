@@ -168,7 +168,7 @@ local function course_weeks()
       end
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
         table.insert(out, '</ul></section>')
       end
     else
@@ -202,10 +202,10 @@ local function course_weeks()
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end
-      -- Project checkpoint (separate from the lab)
+      -- Project checkpoint (optional and ungraded, separate from the lab)
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">Colab</span></li>')
+        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
         table.insert(out, '</ul></section>')
       end
       table.insert(out, '</div>')
