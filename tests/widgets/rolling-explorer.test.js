@@ -34,3 +34,44 @@ for (const r of expected.results) {
     assert.equal(rx.shown(got), r.shown);
   });
 }
+
+// The window-composition mode (data-mode="window"): day tiles from
+// window.first, a width-k bracket that stops on each day from stops[0] to
+// stops[1], how many weekend days it holds, and the smoothed value it leaves.
+const W = expected.window;
+
+test("the window mode offers what the fixtures cover", () => {
+  assert.deepEqual(rx.WINDOW.windows, W.windows);
+  assert.equal(rx.WINDOW.first, W.first);
+  assert.deepEqual(rx.WINDOW.stops, W.stops);
+});
+
+for (const r of W.results) {
+  test(`window mode, daily_sales.rolling(${r.window}).mean() stop by stop`, () => {
+    const got = rx.windowStops(r.window);
+    assert.equal(got.length, r.stops.length);
+    got.forEach((s, i) => {
+      const e = r.stops[i];
+      assert.equal(s.day, e.day);
+      assert.equal(s.start, e.start);
+      assert.equal(s.weekends, e.weekends, `${e.day}: weekend days`);
+      assert.ok(Math.abs(s.value - e.value) < 1e-5, `${e.day}: ${s.value} vs ${e.value}`);
+      assert.equal(s.printed, e.printed, `${e.day}: printed`);
+      assert.equal(rx.windowCode(r.window, s), `print(round(daily_sales.rolling(${r.window}).mean().loc['${e.day}']))`);
+    });
+  });
+}
+
+test("window mode: the live line restates the dates, weekend count and value", () => {
+  const s = rx.windowStops(5)[3];
+  assert.equal(rx.windowLive(5, s),
+    "Window 2017-03-05 to 2017-03-09, 5 days: 1 weekend day. Smoothed value on 2017-03-09: $11,879.");
+  const t = rx.windowStops(7)[0];
+  assert.equal(rx.windowLive(7, t),
+    "Window 2017-02-28 to 2017-03-06, 7 days: 2 weekend days. Smoothed value on 2017-03-06: $13,014.");
+});
+
+test("window mode: the weekend counts lock at 2 only when the window is a whole week", () => {
+  assert.deepEqual([...new Set(rx.windowStops(7).map((s) => s.weekends))], [2]);
+  assert.ok(new Set(rx.windowStops(5).map((s) => s.weekends)).size > 1);
+});

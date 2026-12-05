@@ -18,9 +18,19 @@ resources:
 By the end you can lay out a classifier's hits and misses in a confusion matrix, measure them with precision and recall in terms of the decision the model supports, and move the threshold to trade one kind of mistake for the other. You'll also know why accuracy misleads when the outcome is rare, and what AUC says about how well a model ranks customers.
 :::
 
+The card issuer's risk team from [Logistic Regression](logistic-regression.qmd) now has a model that gives every cardholder a chance of default. The collections team wants to use it to decide whom to call each month. Each call costs staff time, and each defaulter nobody calls is a balance the bank may write off. Before they trust the model's list, they'll ask three questions:
+
+- **Does the model actually find defaulters?** Logistic Regression's AI in practice ended with a model that was right 97.3% of the time and still missed two defaulters in every three.
+- **Where should the cutoff be?** scikit-learn flags a customer at 50%. A miss and a wasted call don't cost the same, so the right cutoff depends on what each one costs.
+- **Does it put the riskiest customers at the top of the list?** With time for only 100 calls, the order matters more than any cutoff.
+
+This lesson answers them in order. A **confusion matrix** counts the model's catches, misses and false alarms separately, and **precision** and **recall** sum them up from the point of view of the person acting on the flags and the person who owns the losses. Putting a price on each kind of mistake picks the **threshold**. **AUC** scores how well the model ranks customers, whatever the cutoff.
+
+[Before You Build](before-you-build.qmd) separated the business metric, whether acting on the model saved money, from the model metric, how often its predictions are right. These are the model metrics for classification. The discovery conversation about what a miss and a false alarm each cost is what decides which one to watch.
+
 ## When accuracy misleads
 
-The last lesson ended with a default model that scored 97.3% accuracy and caught 27 of 83 defaulters. Let's see the same thing with the risk team's model from Putting it together, fit on balance and student status:
+Start with the first question, using the risk team's model from Logistic Regression's Putting it together, fit on balance and student status, and scored on a test set it never learned from:
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/Default.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -46,7 +56,7 @@ print('Model accuracy:         ', accuracy_score(test['defaulted'], predicted))
 print("Always 'No' accuracy:   ", 1 - test['defaulted'].mean())
 ```
 
-A model that never flags anyone scores 96.6%. The real one adds 0.4 percentage points. Accuracy counts every right answer the same, and when 97 customers in 100 pay their bills, almost all the right answers are customers who paid.
+A model that never flags anyone scores 96.6%. The real one adds 0.4 percentage points. Accuracy, the share of predictions that are right, counts every right answer the same. When 97 customers in 100 pay their bills, almost all the right answers are customers who paid.
 
 ![](images/classification-evaluation-rare.svg){fig-alt="A grid of 100 customers, 97 gray dots who paid and 3 red dots who defaulted. A model that answers No for everyone is right about the 97 and wrong about the 3: 97 percent accuracy, and zero defaulters caught."}
 
@@ -129,7 +139,23 @@ Two ratios summarize the matrix, each from the point of view of a different pers
 
 ![](images/classification-evaluation-precision-recall.svg){fig-alt="The same four flagged customers and four defaulters shown two ways. Precision looks at the 4 customers the model flagged: 2 defaulted, so precision is 2 of 4, 50 percent. Recall looks at the 4 customers who defaulted: the model flagged 2, so recall is 2 of 4, 50 percent."}
 
-Both have the catches on top. They differ in what they divide by. For the twenty customers at 50%:
+Both have the catches on top. They differ in what they divide by, which is easiest to see with the confusion matrix's four counts written as letters:
+
+::: {.callout-math title="Reading the equations: accuracy, precision and recall"}
+$$\text{accuracy} = \frac{TP + TN}{TP + TN + FP + FN} \qquad \text{precision} = \frac{TP}{TP + FP} \qquad \text{recall} = \frac{TP}{TP + FN}$$
+
+**Take it a piece at a time.** *TP* is the true positives, the catches. *FP* is the false positives, the false alarms. *FN* is the false negatives, the misses, and *TN* is the true negatives, customers who paid and weren't flagged. On the risk team's test set they're 19, 11, 50 and 1,920.
+
+- **Accuracy** puts all four counts on the bottom and the right answers on top: (19 + 1,920) ÷ 2,000 = 0.97. *TN* is the biggest count by far, so it carries the score.
+- **Precision** keeps only the flagged column: 19 ÷ (19 + 11) = 0.63.
+- **Recall** keeps only the defaulter row: 19 ÷ (19 + 50) = 0.28.
+
+*TN* doesn't appear in precision or recall at all. That's why they can't be flattered by the customers who were always going to pay.
+
+**Go deeper:** Multiclass Classification, an extension lesson, works out precision and recall for three or more categories, one category at a time.
+:::
+
+For the twenty customers at 50%:
 
 ```{python}
 #| label: scores-pr
@@ -152,7 +178,7 @@ When this model flags someone, it's right 63% of the time. But it sees only 28% 
 - **Precision, when acting on a flag is costly or harmful.** Freezing a card for suspected fraud annoys a good customer each time it's wrong. A spam filter that hides real email does damage with every false alarm.
 - **Recall, when a miss is what hurts.** A missed default is a written-off balance. A missed tumor on a cancer screen is far worse than a second scan.
 
-You'll also meet the **F1 score**, `f1_score()`, which combines the two into one number between 0 and 1. It's a kind of average that stays low when either one is low, so a model can't score well on recall alone by flagging everyone. It's handy for comparing models when both kinds of mistake matter about equally. When they don't, as here, F1 hides the trade-off you need to see.
+You'll also meet the **F1 score**, `f1_score()`, which combines the two into one number between 0 and 1: 2 × precision × recall ÷ (precision + recall). It's a kind of average that stays low when either one is low, so a model can't score well on recall alone by flagging everyone. It's handy for comparing models when both kinds of mistake matter about equally. When they don't, as here, F1 hides the trade-off you need to see.
 
 ::: {.notebook-only}
 **Try it:** compute `precision_score` and `recall_score` for the twenty customers flagged at 30% (`flag_30` from the last task). Predict first: which one goes up?
@@ -160,7 +186,7 @@ You'll also meet the **F1 score**, `f1_score()`, which combines the two into one
 
 ## Choosing a threshold
 
-The 50% threshold is a choice, and usually not the right one for imbalanced data. Lower it, and the model flags more customers: recall goes up, because more defaulters get caught, and precision usually goes down, because more of the flags are false alarms. Raise it, and the reverse happens.
+Now the second question, where the cutoff should be. The 50% threshold is a choice, and usually not the right one for imbalanced data. Lower it, and the model flags more customers. In the equations, defaulters move from *FN* to *TP*, so recall goes up. Customers who paid move from *TN* to *FP*, which grows precision's bottom faster than its top, so precision usually goes down. Raise it, and the reverse happens.
 
 ![](images/classification-evaluation-ranking.svg){fig-alt="The twenty customers sorted from the highest chance of default, 0.91, to the lowest, 0.01, with the four defaulters in red at 0.91, 0.62, 0.33 and 0.18. A cutoff at 0.5 flags the first four customers and catches two defaulters. A cutoff at 0.18 flags the first nine and catches all four, along with five false alarms."}
 
@@ -185,11 +211,11 @@ for threshold in [0.5, 0.3, 0.2, 0.1]:
 
 At 10%, the model sees two thirds of the defaults coming, and three in every ten flags are right.
 
-So which threshold? There's no free lunch: every gain in recall is paid for in false alarms. The way to choose is to put a cost on each kind of mistake, count both at each threshold, and pick the cheapest. Pick it on the training rows and confirm it on the test rows, for the same reason you score a model on rows it hasn't seen. AI in practice below does exactly that.
+So which threshold? There's no free lunch: every gain in recall is paid for in false alarms. The way to choose is to put a cost on each kind of mistake, count both at each threshold, and pick the cheapest. Pick it on the training rows and confirm it on the test rows, for the same reason [Evaluating Regression Models](regression-evaluation.qmd) held back a test set: a number tuned on the rows you score on looks better than it will on new customers. AI in practice below does exactly that.
 
 ## Ranking customers by risk
 
-Sometimes nobody needs a threshold. A collections team with time for 100 calls this month will call the 100 riskiest customers, whatever their chances are. What matters then is whether the model puts defaulters near the top of its list.
+The third question, whether the riskiest customers come first, sometimes matters more than any cutoff. A collections team with time for 100 calls this month will call the 100 riskiest customers, whatever their chances are. What matters then is whether the model puts defaulters near the top of its list.
 
 **AUC** measures that. Pick one defaulter and one customer who paid, at random. AUC is the chance that the model gave the defaulter the higher score. A model that ranks perfectly scores 1; one that ranks at random scores 0.5. The name stands for "area under the ROC curve", a plot of recall against the false alarm rate at every threshold, and it's often written ROC AUC.
 
@@ -305,7 +331,7 @@ for threshold in [0.5, best_threshold]:
 
 The F1 threshold, about 0.33, catches 27 of the 69 defaulters, up from 19. It's a sound method, and the code ran cleanly.
 
-**The check.** "Best" for F1 isn't "best" for the bank. Say the bank's numbers are \$1,000 lost for each defaulter it misses, and \$50 for each call to a flagged customer. At the F1 threshold, the model misses 69 − 27 = 42 defaulters and makes 27 + 25 = 52 calls:
+**The check.** "Best" for F1 isn't "best" for the bank. Say the bank's numbers are \$1,000 lost for each defaulter it misses, and \$50 for each call to a flagged customer. In the confusion matrix's letters, the cost is \$1,000 × *FN* + \$50 × (*TP* + *FP*). At the F1 threshold, the model misses *FN* = 69 − 27 = 42 defaulters and makes *TP* + *FP* = 27 + 25 = 52 calls:
 
 ```{python}
 #| label: ai-check
