@@ -1,0 +1,52 @@
+/* Resampling Explainer (widgets/resampling-explainer.js). Uses the theme's
+   Bootstrap variables, so it follows the site's light and dark modes. The bar
+   is Matplotlib's default blue, as sns.barplot draws it in the lesson, and its
+   whisker is drawn the way seaborn draws one; the pile and its whisker use the
+   site's primary colour. */
+.resampling-explainer {
+  --rx-bar: #1f77b4;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.resampling-explainer .rx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.resampling-explainer .rx-label { margin: 0 .2rem 0 0; min-width: 3.4rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.resampling-explainer button:hover,
+.resampling-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.resampling-explainer button.rx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.resampling-explainer button:disabled { opacity: .45; cursor: default; border-color: var(--bs-border-color); }
+.resampling-explainer .rx-figure { margin: .3rem 0 0; }
+.resampling-explainer .rx-chart { display: block; width: 100%; max-width: 640px; height: auto; user-select: none; -webkit-user-select: none; }
+.resampling-explainer .rx-grid { stroke: var(--bs-border-color); stroke-width: 1; }
+.resampling-explainer .rx-base { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.resampling-explainer .rx-tick,
+.resampling-explainer .rx-axis { fill: var(--bs-secondary-color); font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-head { fill: var(--bs-secondary-color); font-size: 12px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-dot { fill: var(--bs-body-color); fill-opacity: .7; transition: fill-opacity .3s; }
+.resampling-explainer .rx-dot.rx-in,
+.resampling-explainer .rx-copy { fill: var(--bs-primary); fill-opacity: .85; }
+.resampling-explainer .rx-dot.rx-out { fill: var(--bs-secondary-color); fill-opacity: .2; }
+.resampling-explainer .rx-mean { stroke: var(--bs-primary); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.resampling-explainer .rx-meantext { fill: var(--bs-primary); font-size: 11.5px; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-tickmark { stroke: var(--bs-primary); stroke-width: 3; stroke-linecap: round; }
+.resampling-explainer .rx-bin { fill: var(--bs-primary); fill-opacity: .6; }
+.resampling-explainer .rx-bin.rx-tail { fill: var(--bs-secondary-color); fill-opacity: .3; }
+.resampling-explainer .rx-band { fill: var(--bs-primary); fill-opacity: .1; }
+.resampling-explainer .rx-bar { fill: var(--rx-bar); fill-opacity: .75; }
+.resampling-explainer .rx-whisker line { stroke: var(--bs-primary); stroke-width: 2.5; }
+.resampling-explainer .rx-sns line { stroke: var(--bs-body-color); stroke-width: 2.5; }
+.resampling-explainer .rx-wlabel { fill: var(--bs-secondary-color); font-size: 10.5px; font-family: var(--bs-font-monospace, monospace); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.resampling-explainer .rx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.resampling-explainer .rx-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.resampling-explainer .rx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .resampling-explainer .rx-dot { transition: none; }
+}

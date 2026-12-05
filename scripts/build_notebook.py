@@ -64,6 +64,12 @@ WIDGET_NAMES = {
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
     "shuffle-explorer": "shuffle explorer",
+    "fold-explorer": "fold explorer",
+    "pipeline-explorer": "pipeline explorer",
+    "tuning-explorer": "tuning explorer",
+    "kmeans-explorer": "k-means explorer",
+    "pca-explorer": "PCA explorer",
+    "tree-explorer": "tree explorer",
 }
 
 

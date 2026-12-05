@@ -1,0 +1,274 @@
+{
+ "paths": [
+  "data/monthly_data/Month-01.csv",
+  "data/monthly_data/Month-02.csv",
+  "data/monthly_data/Month-03.csv",
+  "data/monthly_data/Month-04.csv",
+  "data/monthly_data/Month-05.csv",
+  "data/monthly_data/Month-06.csv",
+  "data/monthly_data/Month-07.csv",
+  "data/monthly_data/Month-08.csv",
+  "data/monthly_data/Month-09.csv",
+  "data/monthly_data/Month-10.csv",
+  "data/monthly_data/Month-11.csv"
+ ],
+ "pair": [
+  "data/monthly_data/Month-02.csv",
+  "data/monthly_data/Month-10.csv"
+ ],
+ "presets": {
+  "testing": {
+   "thresholds": [
+    12
+   ]
+  }
+ },
+ "modes": [
+  "raw",
+  "round"
+ ],
+ "ops": [
+  ">",
+  ">="
+ ],
+ "data": {
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov"
+  ],
+  "transactions": [
+   54535,
+   44380,
+   53259,
+   51033,
+   55079,
+   59666,
+   64268,
+   69492,
+   71855,
+   80277,
+   94315
+  ],
+  "pct": [
+   11.79059319702943,
+   12.007661108607481,
+   12.037402129217597,
+   11.441616209119589,
+   11.225694003159099,
+   11.12861596218952,
+   11.234206759195867,
+   11.326483624014275,
+   10.789784983647625,
+   11.981015733024403,
+   12.133806923607061
+  ],
+  "rounded": [
+   11.8,
+   12.0,
+   12.0,
+   11.4,
+   11.2,
+   11.1,
+   11.2,
+   11.3,
+   10.8,
+   12.0,
+   12.1
+  ]
+ },
+ "states": [
+  {
+   "preset": "testing",
+   "threshold": 12,
+   "mode": "raw",
+   "op": ">",
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "code": [
+    "for path in ['data/monthly_data/Month-02.csv', 'data/monthly_data/Month-10.csv']:",
+    "    data = pd.read_csv(path)",
+    "    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()",
+    "    print(path[-12:], decline_pct > 12)"
+   ],
+   "printed": "Month-02.csv True\nMonth-10.csv False",
+   "tests": [
+    {
+     "name": "test_january_known_answer",
+     "passed": true
+    },
+    {
+     "name": "test_february_just_over_the_line",
+     "passed": true
+    },
+    {
+     "name": "test_october_shows_12_but_is_not_flagged",
+     "passed": true
+    },
+    {
+     "name": "test_returns_the_four_keys",
+     "passed": true
+    }
+   ],
+   "summary": "4 passed",
+   "live": "Compare raw with > 12: 3 of 11 months flagged, every flag right. Tests: 4 passed."
+  },
+  {
+   "preset": "testing",
+   "threshold": 12,
+   "mode": "raw",
+   "op": ">=",
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "code": [
+    "for path in ['data/monthly_data/Month-02.csv', 'data/monthly_data/Month-10.csv']:",
+    "    data = pd.read_csv(path)",
+    "    decline_pct = 100 * (data['Transaction_Status'] == 'Declined').mean()",
+    "    print(path[-12:], decline_pct >= 12)"
+   ],
+   "printed": "Month-02.csv True\nMonth-10.csv False",
+   "tests": [
+    {
+     "name": "test_january_known_answer",
+     "passed": true
+    },
+    {
+     "name": "test_february_just_over_the_line",
+     "passed": true
+    },
+    {
+     "name": "test_october_shows_12_but_is_not_flagged",
+     "passed": true
+    },
+    {
+     "name": "test_returns_the_four_keys",
+     "passed": true
+    }
+   ],
+   "summary": "4 passed",
+   "live": "Compare raw with >= 12: 3 of 11 months flagged, every flag right. Tests: 4 passed."
+  },
+  {
+   "preset": "testing",
+   "threshold": 12,
+   "mode": "round",
+   "op": ">",
+   "flags": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "code": [
+    "for path in ['data/monthly_data/Month-02.csv', 'data/monthly_data/Month-10.csv']:",
+    "    data = pd.read_csv(path)",
+    "    decline_pct = round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)",
+    "    print(path[-12:], decline_pct > 12)"
+   ],
+   "printed": "Month-02.csv False\nMonth-10.csv False",
+   "tests": [
+    {
+     "name": "test_january_known_answer",
+     "passed": true
+    },
+    {
+     "name": "test_february_just_over_the_line",
+     "passed": false
+    },
+    {
+     "name": "test_october_shows_12_but_is_not_flagged",
+     "passed": true
+    },
+    {
+     "name": "test_returns_the_four_keys",
+     "passed": true
+    }
+   ],
+   "summary": "1 failed, 3 passed",
+   "live": "Round, then compare with > 12: 1 of 11 months flagged; Feb and Mar wrongly unflagged. Tests: 1 failed, 3 passed. Failing: test_february_just_over_the_line."
+  },
+  {
+   "preset": "testing",
+   "threshold": 12,
+   "mode": "round",
+   "op": ">=",
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+   ],
+   "code": [
+    "for path in ['data/monthly_data/Month-02.csv', 'data/monthly_data/Month-10.csv']:",
+    "    data = pd.read_csv(path)",
+    "    decline_pct = round(100 * (data['Transaction_Status'] == 'Declined').mean(), 1)",
+    "    print(path[-12:], decline_pct >= 12)"
+   ],
+   "printed": "Month-02.csv True\nMonth-10.csv True",
+   "tests": [
+    {
+     "name": "test_january_known_answer",
+     "passed": true
+    },
+    {
+     "name": "test_february_just_over_the_line",
+     "passed": true
+    },
+    {
+     "name": "test_october_shows_12_but_is_not_flagged",
+     "passed": false
+    },
+    {
+     "name": "test_returns_the_four_keys",
+     "passed": true
+    }
+   ],
+   "summary": "1 failed, 3 passed",
+   "live": "Round, then compare with >= 12: 4 of 11 months flagged; Oct wrongly flagged. Tests: 1 failed, 3 passed. Failing: test_october_shows_12_but_is_not_flagged."
+  }
+ ]
+}

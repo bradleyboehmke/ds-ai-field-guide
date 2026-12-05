@@ -1,6 +1,6 @@
 ---
 title: "Evaluating Regression Models"
-description: "Judge a regression model with R², MSE, RMSE and MAE on a proper train/test split, and tie the metrics to business goals."
+description: "Measure how far off a regression model's predictions are with MAE, RMSE and R², pick the one that fits the decision, and score the model on data it hasn't seen."
 tier: core
 stage: 2
 order: 2
@@ -9,858 +9,546 @@ prerequisites:
     href: linear-regression.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/regression-evaluation.ipynb"
+resources:
+  - widgets/error-explorer.js
+  - widgets/error-explorer.css
+  - widgets/readiness-explorer.js
+  - widgets/readiness-explorer.css
 ---
 
-In business, building a model is only half the battle. The real question is: *How good is your model?* Consider these scenarios:
-
-- *A marketing manager builds a model to predict campaign ROI. Should they trust predictions of 15% returns?*
-- *A supply chain analyst forecasts demand to optimize inventory. How far off might their estimates be?*
-- *A finance team predicts quarterly revenue for budgeting. What's their margin of error?*
-
-::: {.callout-note}
-## Experiential Learning
-
-Think of a time you made a prediction about something important—maybe estimating how long a project would take, forecasting sales for your business, or predicting your final grade in a course.
-
-How did you know if your prediction was good? Did you wait until the actual outcome to see how close you were? What would have helped you assess the quality of your prediction beforehand?
-
-By the end of this chapter, you'll have concrete tools to measure prediction quality before you need to make critical business decisions.
+::: {.callout-tip title="Objective"}
+By the end you can measure how far off a regression model's predictions are, in the units the business uses, pick the error measure that fits the decision, and score a model on data it hasn't seen. You'll also know the two ways a good-looking score misleads: when it's measured on the rows the model learned from, and when one average hides the predictions it gets badly wrong.
 :::
 
-**Model evaluation** answers the fundamental question: "How well does our model perform?" Without proper evaluation, you might deploy a model that makes systematically poor predictions, leading to costly business mistakes. This chapter teaches you to measure model performance using various metrics and understand when each metric is most appropriate for business decision-making.
+The marketing director from [Correlation and Linear Regression](linear-regression.qmd) now has a line, weekly sales = 3,605 + 1.65 × ad spend, and wants to plan next quarter's budget with it. For a \$1,500 week the line predicts \$6,086. That's worth planning around if real weeks usually land within a few hundred dollars of it, and risky if they can miss by thousands. So before anyone uses the line, they'll ask how far off it is, and that splits into three questions:
 
-By the end of this chapter, you will be able to:
+- **How far off is a typical week, in dollars?** The director orders stock and schedules staff in dollars, so the answer has to come in dollars too.
+- **Are a few weeks much worse than the rest?** An average miss of \$400 could be \$400 every week, or \$100 most weeks and one disaster.
+- **Will it be this accurate on weeks it hasn't seen?** The line was fit to last quarter. Next quarter's weeks are the ones that matter.
 
-- Explain how regression finds the best-fit line by minimizing Sum of Squared Errors (SSE)
-- Calculate and interpret R², MSE, RMSE, MAE, and MAPE for regression models
-- Apply train/test splits to evaluate model performance on unseen data  
-- Connect different error metrics to specific business decision contexts
-- Recognize the importance of generalization for real-world model deployment
+This lesson answers them in order. Each week's miss, its **residual**, summed up into **MAE** and **RMSE**, answers the first, in the same dollars as the forecast. Comparing those two answers the second, because RMSE counts a big miss extra. A **train/test split**, which holds back data the model never learns from, answers the third.
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/regression-evaluation.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
+[Before You Build](before-you-build.qmd) separated the business metric, whether using the model changed anything, from the model metric, how far off its predictions are. These are the model metrics for regression, and the discovery conversation about what a miss costs is what picks among them. Statisticians like to say "all models are wrong, but some are useful": every model misses, and these numbers say by how much, so the people using it can decide whether the misses are small enough to live with.
 
-👉 Open the [Regression Evaluation Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/regression-evaluation.ipynb).
-:::
+## How far off is each prediction?
 
-## Understanding the "Best-Fit" Line
-
-When we build a regression model, the algorithm automatically finds the **"best-fit line"** through our data points. But what makes one line "better" than another? The answer lies in **prediction errors**—the differences between what our model predicts and what actually happens.
-
-### From Visual Intuition to Mathematical Precision
-
-Let's return to our advertising example from the previous chapter. When you look at a scatterplot, you can imagine drawing many different lines through the data points. Some would fit the pattern well, others would miss it entirely. We use **residuals** to guide us on which line is best.
-
-The dashed lines in the plot below represent residuals (or errors), the vertical distances between each actual data point and our prediction line. Linear regression finds the line that minimizes the **Sum of Squared Errors (SSE)**, which is exactly what it sounds like: add up all the squared residuals.
-
-$$ SSE = \sum_{i=1}^{n} (y_i - \hat{y}_i)^2 $$
-
-Where $y_i$ is the actual value, $\hat{y}_i$ is the predicted value, and $n$ is the number of data points.
-
-
+Start with the first question on the same eight weeks the line was fit to, where each week has both its real sales and the line's prediction. The **residual** is a prediction's miss: the actual value minus the predicted one, the $y_i - \hat{y}_i$ inside the least-squares equation from Correlation and Linear Regression. A positive residual means the week did better than the line predicted; a negative one, worse.
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Show code for regression line errors"
+#| label: weeks-fit
 import pandas as pd
-import matplotlib.pyplot as plt
-import numpy as np
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score, root_mean_squared_error
 
-# Recreate our advertising data
-data = pd.DataFrame({
-    "ad_spend": [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300],
-    "weekly_sales": [4200, 4400, 4100, 4800, 5600, 5200, 4900, 5500, 5300, 5900, 5700, 6300, 6900, 6200, 5800, 6600, 7100, 6800, 7300, 7800]
+weeks = pd.DataFrame({
+    'ad_spend':     [500, 800, 1000, 1200, 1500, 1800, 2000, 2300],
+    'weekly_sales': [4400, 5600, 4900, 5300, 6300, 5800, 7100, 7800],
 })
-
-# Fit our regression model
-X = data[['ad_spend']]
-y = data['weekly_sales']
 model = LinearRegression()
-model.fit(X, y)
+model.fit(weeks[['ad_spend']], weeks['weekly_sales'])
 
-# Make predictions
-predictions = model.predict(X)
-
-# Visualize the fit
-plt.figure(figsize=(10, 6))
-plt.scatter(data['ad_spend'], data['weekly_sales'], alpha=0.7, label='Actual data')
-plt.plot(data['ad_spend'], predictions, color='red', linewidth=2, label='Best-fit line')
-
-# Show residuals for a few points
-for i in range(0, len(data), 4):  # Show every 4th point to avoid clutter
-    plt.plot([data['ad_spend'].iloc[i], data['ad_spend'].iloc[i]], 
-             [data['weekly_sales'].iloc[i], predictions[i]], 
-             'k--', alpha=0.5, linewidth=1)
-
-plt.xlabel('Advertising Spend ($)')
-plt.ylabel('Weekly Sales')
-plt.title('Regression Line with Prediction Errors (Residuals)')
-plt.legend()
-plt.grid(True, alpha=0.3)
-plt.show()
+weeks['predicted'] = model.predict(weeks[['ad_spend']]).round()
+weeks['residual'] = weeks['weekly_sales'] - weeks['predicted']
+weeks
 ```
 
+The second week beat the line by \$672, and the sixth fell \$782 short. The others missed by less.
 
-### Why Square the Errors?
+![](images/regression-evaluation-residuals.svg){fig-alt="The eight weeks and the fitted line, with a vertical segment from each dot to the line. Green segments are positive residuals, weeks that beat the line, such as week 2 at plus 672 dollars. Red segments are negative, such as week 6 at minus 782 dollars."}
 
-You might wonder: why square the errors instead of just adding them up directly? There are several important reasons:
-
-1. **Positive and negative errors don't cancel out**: Without squaring, a prediction that's $100 too high would cancel out one that's $100 too low, making it look like we have zero error when we actually have significant prediction problems.
-
-2. **Larger errors get penalized more**: Squaring means that one prediction that's off by $200 contributes more to our error measure than two predictions that are each off by $100. This reflects the business reality that big mistakes are often disproportionately costly.
-
-3. **Mathematical convenience**: Squared errors have nice mathematical properties that make the optimization problem solvable with standard techniques.
-
-### Computing SSE Manually
-
-Let's calculate the Sum of Squared Errors step-by-step for our advertising model to see this concept in action:
+To sum up the misses in one number, you can't add the residuals as they are. Try it:
 
 ```{python}
-# Calculate SSE manually using our advertising data
-# (Using the same data and model from the visualization above)
-
-# Step 1: Calculate residuals (errors) for each prediction
-residuals = y - predictions
-
-# Step 2: Square each residual
-squared_residuals = residuals ** 2
-
-# Step 3: Sum all squared residuals to get SSE
-sse_manual = np.sum(squared_residuals)
-
-print(f"Sum of Squared Errors: {sse_manual:,.0f}")
-print(f"Number of data points: {len(y)}")
-print(f"Average squared error per point: {sse_manual/len(y):,.0f}")
-
-# Show the calculation for the first 5 data points
-print(f"\nBreaking down the first 5 predictions:")
-print(f"{'Point':<8} {'Actual':<8} {'Predicted':<10} {'Error':<8} {'Squared Error':<12}")
-print(f"{'-'*50}")
-for i in range(5):
-    actual = y.iloc[i]
-    predicted = predictions[i]
-    error = actual - predicted
-    squared_error = error ** 2
-    print(f"{i+1:<8} ${actual:<7.0f} ${predicted:<9.0f} {error:<+7.0f} {squared_error:<11.0f}")
-
-print(f"\nSum of first 5 squared errors: {np.sum(squared_residuals[:5]):.0f}")
-print(f"Total SSE for all {len(y)} points: {sse_manual:.0f}")
+#| label: residual-sum
+print('Sum of residuals:', weeks['residual'].sum())
 ```
 
-::: {.callout-important}
-## Why SSE Matters (But Isn't Always Interpretable)
+The positives and negatives cancel, because the least-squares line always balances its misses above and below the line, so the plain sum is zero (here 1, because the predictions were rounded to whole dollars). Every error measure fixes this the same way, by ignoring the sign. Either take each miss's size, or square it. Least squares squares them: $\sum (y_i - \hat{y}_i)^2$, the **sum of squared errors**, is the total that Correlation and Linear Regression's line was chosen to make as small as possible:
 
-Although SSE is crucial for our regression algorithm to converge on the optimal solution—it's literally what the algorithm minimizes—it's not very interpretable for business decision-making. An SSE of several hundred thousand represents our total prediction error across all 20 data points, but this number alone doesn't tell us if our model is good or poor.
+```{python}
+#| label: sse
+print('Sum of squared errors:', (weeks['residual'] ** 2).sum())
+```
 
-Consequently, we tend to lean on other metrics that are more interpretable to the problem at hand, such as R² (which gives us a percentage), RMSE (which is in the same units as our target variable), or business-specific metrics that directly relate to costs and outcomes.
+About 1.5 million, in squared dollars. No line through these weeks gets a smaller total, but the number is hard to read: nobody budgets in squared dollars, and it grows with every row you add, so a model scored on 80 weeks looks worse than one scored on 8. The measures in the next section turn it into something you can say to a manager.
+
+::: {.notebook-only}
+**Try it:** change the second week's sales from `5600` to `9600` and rerun both cells. Which residual changes most, and does the sum of residuals stay near zero? (The line moves too, because `.fit()` reruns.)
 :::
 
-::: {.callout-note collapse="true"}
-## 🎥 Video Spotlight: Understanding SSE (and SST & SSR)
+## Summing up the errors
 
-This video provides an excellent foundation for understanding Sum of Squares Error (SSE) along with two other terms -- Sum of Squares Total (SST) and Sum of Squares Regression (SSR). The video explores how these three concepts measure variability in a dataset and their interconnectedness in evaluating regression line effectiveness.
+Three measures cover almost every regression report. Each one starts from the residuals:
 
-{{< video https://www.youtube.com/watch?v=NxRTs7sXKAQ >}}
+::: {.type-cards}
+- `MAE` Mean absolute error: the average miss, ignoring its sign, in the target's units `mean_absolute_error()`
+- `RMSE` Root mean squared error: square the misses, average them, then take the square root. Big misses count extra `root_mean_squared_error()`
+- `R²` R-squared: the share of the target's ups and downs that the model explains, usually 0 to 1 `r2_score()`
 :::
 
+Written out, MAE and RMSE differ in one step: what they do to each miss before averaging it.
 
-## Goodness of Fit: R² (R-Squared)
+::: {.callout-math title="Reading the equations: MAE and RMSE"}
+$$\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \lvert y_i - \hat{y}_i \rvert \qquad\qquad \text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$$
 
-While SSE tells us about total error, it's hard to interpret on its own. Is an SSE of 500,000 good or bad? It depends on the scale of your data. **R² (R-squared)** solves this problem by converting error into a more interpretable percentage.
+**Take it a piece at a time.** Both start from week *i*'s residual, $y_i - \hat{y}_i$. MAE takes its size: the bars $\lvert \; \rvert$ drop the sign, so a \$400 miss counts as 400 whether the week beat the line or fell short. RMSE squares it instead. Both then add over all *n* weeks and divide by *n*, which makes each an average, so neither grows as you add rows. RMSE's square root turns squared dollars back into dollars.
 
-### Understanding the R² Formula
+Look inside RMSE's square root: the Σ there is the sum of squared errors from the last section. RMSE is that total, averaged and put back in dollars, so the line least squares picks is also the line with the lowest RMSE on the weeks it was fit to.
 
-R² measures the **proportion of variation in your target variable that's explained by your model**. It's calculated using this relationship:
+**Go deeper:** the error explorer later in this section shows the difference another way. Drag one week far from the line and watch RMSE pull away from MAE.
+:::
 
-$$ R^2 = 1 - \frac{SSE}{TSS} = 1 - \frac{\text{Sum of Squared Errors}}{\text{Total Sum of Squares}} $$
+In words: MAE is the average size of a miss, and RMSE is the square root of the average squared miss.
 
-Where:
+scikit-learn has a function for each. Every one takes the actual values first, then the predictions:
 
-- **SSE** = Sum of squared differences between actual and predicted values
-- **TSS** = Sum of squared differences between actual values and the mean
+```{python}
+#| label: metrics
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
 
-Think of it this way: TSS represents how much your data varies around its average (if you had no model at all), while SSE represents how much it varies around your model's predictions. R² tells you what fraction of the original variation your model successfully "explains."
+actual = weeks['weekly_sales']
+predicted = model.predict(weeks[['ad_spend']])
 
-::: {.callout-note}
-## Manual vs Automated R² Calculation
+print('MAE: ', round(mean_absolute_error(actual, predicted)))
+print('RMSE:', round(root_mean_squared_error(actual, predicted)))
+print('R²:  ', round(r2_score(actual, predicted), 2))
+```
 
-We can calculate R² manually as shown below, but since this is a very common metric used in machine learning, scikit-learn provides the `r2_score` function to simplify this for us, which we also see in the code below.
+Read them in the director's terms:
+
+- **MAE, \$366.** On a typical week, the line's prediction is off by about \$366, high or low.
+- **RMSE, \$435.** Also in dollars, and always at least as big as MAE. Squaring makes the two biggest misses, \$672 and \$782, count for more.
+- **R², 0.83.** The line explains 83% of how much sales varied from week to week.
+
+R² is the one measure here that isn't in dollars, because it compares the line's misses with the misses of a model that predicts the average week every time:
+
+::: {.callout-math title="Reading the equation: R²"}
+$$R^2 = 1 - \frac{\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} (y_i - \bar{y})^2}$$
+
+**Take it a piece at a time.** The top is the sum of squared errors again, the line's misses: about 1.5 million. The bottom is the same total for a model with no features at all, which predicts $\bar{y}$, the average week (\$5,900), every week: about 8.9 million. The fraction, about 0.17, is the share of that baseline's misses the line still makes. One minus it is the share the line removed: 0.83.
+
+A model no better than the average gets 0. One that's worse makes a fraction above 1, so its R² drops below 0. And because R² is a ratio, the dollars cancel: it can rank models scored on the same data, but it can't say how far off a prediction is.
+
+**Go deeper:** with one feature, R² is the correlation *r* from Correlation and Linear Regression, squared. These weeks had *r* = 0.91, and 0.91² ≈ 0.83.
+:::
+
+In words: R² = 1 − (the line's squared misses ÷ the average's squared misses).
+
+The difference between MAE and RMSE is easiest to see with one bad week. Both sets of misses below add up to the same total, and so have the same MAE, but one puts it all in a single week:
+
+![](images/regression-evaluation-outlier.svg){fig-alt="Two sets of four misses. Steady: 100, 100, 100 and 100 dollars, so MAE is 100 and RMSE is 100. One big miss: 0, 0, 0 and 400 dollars, so MAE is still 100 but RMSE doubles to 200."}
+
+```{python}
+#| label: steady-vs-one-big
+steady = [100, 100, 100, 100]
+one_big = [0, 0, 0, 400]
+zeros = [0, 0, 0, 0]
+
+print('Steady  MAE:', mean_absolute_error(zeros, steady), ' RMSE:', root_mean_squared_error(zeros, steady))
+print('One big MAE:', mean_absolute_error(zeros, one_big), ' RMSE:', root_mean_squared_error(zeros, one_big))
+```
+
+MAE treats \$400 off once the same as \$100 off four times. RMSE doubles. So when RMSE is well above MAE, a few predictions are much worse than the rest, and it's worth finding them.
+
+Try it below. Pick a week and drag its actual sales away from the line, or start from a preset. The predictions stay where the line put them. Before you move anything, predict which measure jumps most.
+
+```{=html}
+<link rel="stylesheet" href="widgets/error-explorer.css">
+<div class="error-explorer"></div>
+<script src="widgets/error-explorer.js"></script>
+```
+
+One big surprise moves RMSE more than MAE, and R² can drop a long way, because it compares the misses with how much sales varied overall.
+
+Which one to report depends on what a miss costs:
+
+- **MAE when every dollar off costs about the same.** Staffing a store, ordering stock that keeps: \$800 off is twice as bad as \$400 off.
+- **RMSE when a big miss hurts more than its size.** Ordering fresh food that spoils, or setting a price that leaves a house unsold for months: one \$800 miss is worse than two \$400 ones.
+- **R² to compare models on the same data,** not to say how far off a prediction is. "0.83" means nothing to someone setting a budget; "about \$366 a week" does.
+
+You'll also meet **MAPE**, mean absolute percentage error, which averages each miss as a percent of the actual value (`mean_absolute_percentage_error()`). Managers like percents. But it breaks when actual values are near zero, where a small miss becomes a huge percent, so use it only when the target never gets close to zero.
+
+::: {.notebook-only}
+**Your turn:** a model predicted `[200, 310, 150, 480]` for four orders that came in at `[210, 300, 170, 400]`. Compute MAE and RMSE. Which order is the big miss, and how can you tell from the two numbers?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+orders_actual = [210, 300, 170, 400]
+orders_predicted = [200, 310, 150, 480]
+print('MAE: ', mean_absolute_error(orders_actual, orders_predicted))       # 30.0
+print('RMSE:', root_mean_squared_error(orders_actual, orders_predicted))   # about 42.4
+```
+
+The last order is off by 80, and the others by 10 to 20. RMSE well above MAE is the hint that one miss is much bigger than the rest.
+:::
+:::
+
+## Scoring on data the model hasn't seen
+
+MAE and RMSE answer the first two questions, but so far they've scored the line on the same eight weeks it was fit to. That flatters it, since least squares chose the line to make the misses on those exact weeks as small as possible. The third question is about new weeks, and a model is going to be used on new weeks, new homes and new customers. How far off it is on *those* is the number that matters.
+
+The standard answer is a **train/test split**: hold back part of the data before fitting. The model learns from the **training set** only, and you score it on the **test set**, rows it has never seen. The test score is your best estimate of how the model will do on new data.
+
+![](images/regression-evaluation-holdout.svg){fig-alt="All 200 markets are split in two: 160 training rows, which the model is fit to, and 40 test rows, held back until the end. The model then predicts the test rows, and the error on those is the score to report."}
+
+`train_test_split()` does the shuffling and splitting. `test_size=0.2` holds back 20% of the rows, and `random_state=42` makes the shuffle the same every time you run it, so your numbers match the lesson's and your own reruns. Any whole number works; 42 is a programmer's in-joke.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/Advertising.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
 :::
 
 ```{python}
-# Calculate R² step by step
-y_mean = np.mean(y)
-tss = np.sum((y - y_mean) ** 2)  # Total Sum of Squares
-sse = np.sum((y - predictions) ** 2)  # Sum of Squared Errors
-r_squared_manual = 1 - (sse / tss)
-
-# Compare with sklearn's calculation
-r_squared_sklearn = r2_score(y, predictions)
-
-print(f"Manual R² calculation: {r_squared_manual:.4f}")
-print(f"Sklearn R² calculation: {r_squared_sklearn:.4f}")
-print(f"Model R² (from .score() method): {model.score(X, y):.4f}")
-
-print(f"\nInterpretation: {r_squared_manual:.1%} of the variation in weekly sales")
-print(f"is explained by advertising spend in our model.")
-```
-
-### Interpreting R² Values
-
-R² ranges from 0 to 1 (and can be negative for very poor models):
-
-- **R² = 1.0**: Perfect fit—your model explains 100% of the variation
-- **R² = 0.8**: Strong fit—your model explains 80% of the variation  
-- **R² = 0.5**: Moderate fit—your model explains 50% of the variation
-- **R² = 0.0**: No relationship—your model is no better than just predicting the average
-
-In business contexts, what constitutes a "good" R² depends heavily on your domain:
-
-- **Financial markets**: R² of 0.1-0.3 might be excellent (markets are noisy!)
-- **Manufacturing quality**: R² of 0.9+ might be expected (controlled processes)
-- **Marketing response**: R² of 0.5-0.8 is often realistic (human behavior varies)
-
-::: {.callout-tip}
-## The Bottom Line on "Good" R² Values
-
-There is no universal threshold that determines whether an R² value is "good" or "bad." What constitutes a strong R² is entirely dependent on the domain and problem at hand. A seemingly low R² of 0.2 might be groundbreaking in a noisy field like stock market prediction, while the same value would be concerning in a controlled manufacturing setting. Always evaluate R² in the context of your specific industry, the inherent variability of your data, and the standards established by previous research in your domain.
-
-Check out this video to help make the $R^2$ concept more concrete:
-
-{{< video https://youtu.be/2AQKmw14mHM?si=0TtXivPUO32d1PX5 >}}
-:::
-
-## Error Metrics for Business Decisions
-
-While R² gives us a general sense of model quality, specific business decisions often require more targeted metrics. Different error measures emphasize different aspects of prediction accuracy.
-
-### Mean Squared Error (MSE) and Root Mean Squared Error (RMSE)
-
-**MSE** is simply the average of our squared errors, while **RMSE** is the square root of MSE. RMSE has a crucial advantage: it's in the same units as our target variable, making it much easier to interpret.
-
-$$ MSE = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2 $$
-
-$$ RMSE = \sqrt{MSE} $$
-
-For our advertising example, the RMSE is approximately $347. This means that when we predict weekly sales based on advertising spend, our predictions are typically off by about $347. To put this in business context: if we predict weekly sales of $6,000, the actual sales could reasonably range from about $5,653 to $6,347. For a marketing manager planning inventory or staffing, this level of uncertainty might be quite acceptable for weekly planning.
-
-```{python}
-# Calculate MSE and RMSE
-mse = mean_squared_error(y, predictions)
-rmse = root_mean_squared_error(y, predictions)
-
-print(f"Mean Squared Error (MSE): {mse:,.0f}")
-print(f"Root Mean Squared Error (RMSE): ${rmse:,.0f}")
-print(f"\nInterpretation: On average, our predictions are off by about ${rmse:,.0f}")
-print(f"when predicting weekly sales.")
-```
-
-::: {.callout-tip}
-## Business Context for RMSE
-
-If you're a marketing manager and your model has an RMSE of $347 (like our advertising example), you know that your weekly sales predictions are typically within about $347 of the actual values. This helps you set realistic expectations and plan appropriate safety margins. The key advantage of RMSE is that it speaks in the same units as your business outcome—dollars, units sold, customers served—making it immediately interpretable for operational planning and risk assessment.
-:::
-
-### Mean Absolute Error (MAE)
-
-**MAE** calculates the average absolute difference between predictions and actual values. Unlike RMSE, it doesn't square the errors, so it treats all errors equally regardless of size.
-
-$$ MAE = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i| $$
-
-```{python}
-# Calculate MAE
-mae = mean_absolute_error(y, predictions)
-
-print(f"Mean Absolute Error (MAE): ${mae:,.0f}")
-print(f"Root Mean Squared Error (RMSE): ${rmse:,.0f}")
-print(f"\nNotice that RMSE > MAE because RMSE penalizes large errors more heavily.")
-
-# Demonstrate the difference with an extreme outlier
-y_with_outlier = y.copy()
-predictions_with_outlier = predictions.copy()
-y_with_outlier.iloc[0] = 10000  # Simulate one very bad prediction
-
-mae_outlier = mean_absolute_error(y_with_outlier, predictions_with_outlier)
-rmse_outlier = root_mean_squared_error(y_with_outlier, predictions_with_outlier)
-
-print(f"\nWith one extreme outlier:")
-print(f"MAE changes from ${mae:,.0f} to ${mae_outlier:,.0f}")
-print(f"RMSE changes from ${rmse:,.0f} to ${rmse_outlier:,.0f}")
-print(f"RMSE is much more sensitive to outliers!")
-```
-
-::: {.callout-important}
-## Business Takeaway: Choosing Between MAE and RMSE
-
-The choice between MAE and RMSE should align with your business risk tolerance. If one large prediction error could cause significant business damage—like underestimating demand for a critical product launch or miscalculating loan default risk—use RMSE because it heavily penalizes these costly outliers. However, if prediction errors have roughly linear business costs—such as staffing customer service or managing routine inventory—MAE provides a clearer picture of typical performance without being skewed by occasional extreme cases.
-:::
-
-**When to use MAE vs RMSE:**
-
-- **MAE** when all errors are equally costly (e.g., customer support response time)
-- **RMSE** when large errors are disproportionately bad (e.g., financial risk models)
-
-### Mean Absolute Percentage Error (MAPE)
-
-**MAPE** expresses errors as percentages of the actual values, making it useful for comparing models across different scales or for relative performance evaluation.
-
-$$ MAPE = \frac{1}{n} \sum_{i=1}^{n} \left| \frac{y_i - \hat{y}_i}{y_i} \right| \times 100\% $$
-
-```{python}
-# Calculate MAPE using scikit-learn
-from sklearn.metrics import mean_absolute_percentage_error
-
-mape = mean_absolute_percentage_error(y, predictions) * 100  # Convert to percentage
-
-print(f"Mean Absolute Percentage Error (MAPE): {mape:.1f}%")
-print(f"\nInterpretation: On average, our predictions are off by {mape:.1f}%")
-print(f"of the actual weekly sales value.")
-
-# Show example: if actual sales are $6,000
-example_sales = 6000
-example_error = example_sales * (mape / 100)
-print(f"\nExample: For actual sales of ${example_sales:,}")
-print(f"we'd expect our prediction to be off by about ${example_error:.0f}")
-```
-
-::: {.callout-tip}
-## When MAPE is Most Valuable
-
-MAPE shines in scenarios where relative performance matters more than absolute errors. Retail forecasting often uses MAPE because a 10% error means the same thing whether you're predicting sales of $100 or $10,000—it represents the same proportional impact on inventory planning or revenue projections. MAPE is ideal when comparing models across different product categories, time periods, or business units with vastly different scales.
-
-**Important limitation:** Be cautious with MAPE when actual values can be close to zero, as it can explode to infinity and provide misleading results.
-:::
-
-### Knowledge Check
-
-::: {.callout}
-## Hands-On: Build and Evaluate Your Own Model
-
-Now it's your turn to build a regression model and compute all the evaluation metrics we've learned about. You'll use the Advertising dataset from the [Correlation and Linear Regression](linear-regression.qmd) lesson.
-
-**Dataset:** Load the Advertising data and build a model to predict `sales` using all three advertising channels (`TV`, `radio`, `newspaper`).
-
-```{python}
-# Load the data (adjust path as needed for local files)
-advertising = pd.read_csv("data/Advertising.csv")
-
-# Alternative: Load directly from GitHub if you don't have local access
-# advertising = pd.read_csv("https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/Advertising.csv")
-
-print("Advertising dataset shape:", advertising.shape)
-print(advertising.head())
-```
-
-**Your Tasks:**
-
-1. **Build the model**: Create a multiple regression model predicting `sales` from `TV`, `radio`, and `newspaper` advertising spend.
-2. **Calculate all metrics**: Compute and report:
-   - SSE (Sum of Squared Errors) 
-   - R² (R-squared)
-   - MSE (Mean Squared Error)
-   - RMSE (Root Mean Squared Error)
-   - MAE (Mean Absolute Error)
-   - MAPE (Mean Absolute Percentage Error)
-3. **Interpret the results**: 
-   - What does each metric tell you about model performance?
-   - If you were a marketing manager, which metric would be most useful for budget planning?
-   - How would you explain the model's accuracy to a business stakeholder?
-4. **Business context**: Given your results, would you trust this model to guide a $50,000 advertising budget allocation? Why or why not?
-:::
-
-## The Critical Importance of Generalization
-
-All the metrics we've calculated so far have a fundamental problem: we computed them on the same data we used to train our model. This is like a student grading their own homework—the results will be overly optimistic.
-
-::: {.callout-important}
-## The Business Reality of Model Performance
-
-In business, what matters isn't how well your model fits historical data, but how well it predicts **future, unseen data**. This is called **generalization**.
-:::
-
-### Train/Test Splits: Simulating the Future
-
-The solution is to split our data into two parts:
-
-- **Training set** (~70-80%): Used to fit the model
-- **Test set** (~20-30%): Used to evaluate performance (model never sees this during training)
-
-This simulates the real-world scenario where you build a model on historical data and then use it to predict future outcomes.
-
-{{< video https://youtu.be/4YAq-vCDnKk?si=5Ea_AeMyOpfbPVcX >}}
-
-```{mermaid}
-%%| fig-cap: "Proper data splitting ensures unbiased evaluation by keeping test data completely separate from model training."
-%%| fig-align: 'center'
-%%| label: fig-data-split
-
-flowchart TD
-    A[Complete Dataset] --> B[Training Set<br/>70-80%]
-    A --> C[Test Set<br/>20-30%]
-    
-    B --> D[Train Model]
-    D --> E[Trained Model]
-    
-    C --> F[Evaluate Performance]
-    E --> F
-    F --> G[Unbiased Performance<br/>Estimate]
-    
-    style A fill:#f0f8ff
-    style B fill:#e8f5e8
-    style C fill:#ffe6e6
-    style G fill:#fff2cc
-```
-
-#### Splitting the Data
-
-Let's first look at how to properly split our data using random sampling. The `random_state` parameter ensures our results are reproducible—anyone running this code will get the same split.
-
-```{python}
+#| label: split
 from sklearn.model_selection import train_test_split
 
-# Split the data randomly with reproducible results
+advertising = pd.read_csv('data/Advertising.csv')
+X = advertising[['TV', 'radio']]
+y = advertising['sales']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print('Training rows:', len(X_train))
+print('Test rows:', len(X_test))
+```
+
+It returns four pieces, always in this order: training features, test features, training target, test target. Fit on the first and third, and score on the second and fourth:
+
+```{python}
+#| label: split-score
+ad_model = LinearRegression()
+ad_model.fit(X_train, y_train)
+
+print('Training MAE:', round(mean_absolute_error(y_train, ad_model.predict(X_train)), 2))
+print('Test MAE:    ', round(mean_absolute_error(y_test, ad_model.predict(X_test)), 2))
+```
+
+Sales are in thousands of units, so the model is off by about 1,440 units per market on markets it hasn't seen. The training score is better, as it usually is. Here the gap is small, which suggests the model learned a pattern that carries over to new markets rather than memorizing its training rows.
+
+::: {.notebook-only}
+**Try it:** change `random_state=42` to `1`, then `7`, and rerun both cells. How much does the test MAE move? That spread is why one split is an estimate, not a fact.
+:::
+
+### When the training score lies
+
+A big gap between training and test scores is the sign of **overfitting**: the model has fit the quirks of its training rows instead of a pattern that carries over. Here's a first look. Train a model on only 40 Ames homes, once with living area alone and once with all 36 numeric columns:
+
+```{python}
+#| label: overfit
+ames = pd.read_csv('data/ames_raw.csv')
+numeric = ames.select_dtypes('number').drop(columns=['Order', 'PID', 'SalePrice']).columns
+homes = ames.dropna(subset=numeric)
+
+train, test = train_test_split(homes, train_size=40, random_state=42)
+
+for name, features in [('Living area only', ['Gr Liv Area']), ('All 36 columns', list(numeric))]:
+    m = LinearRegression().fit(train[features], train['SalePrice'])
+    print(name)
+    print('  Training RMSE:', round(root_mean_squared_error(train['SalePrice'], m.predict(train[features]))))
+    print('  Test RMSE:    ', round(root_mean_squared_error(test['SalePrice'], m.predict(test[features]))))
+```
+
+With 36 features and only 40 homes, the model nearly memorized its training rows: about \$12,700 off on them, and \$56,000 off on new homes. Scored on its training data, it looks four times better than it is. With one feature, the two scores are close, and both honest.
+
+[Hyperparameter Tuning](hyperparameter-tuning.qmd), in stage 5, covers overfitting properly, along with how to pick a model that avoids it. For now, the rule is enough: report the test score, and treat a big gap as a warning.
+
+### When the rows have an order
+
+`train_test_split()` shuffles. That's right when rows are independent, like home sales. It's wrong when the model will predict the future from the past, like next month's cancellations. A random split puts some later months in training, so the model is tested on rows whose future it has already seen.
+
+![](images/regression-evaluation-split.svg){fig-alt="Two ways to split a year of monthly customer data. A random split puts February, May, July and November in the test set, so the model trains on months that come after the rows it is tested on. A split by time trains on January to September and tests on October to December, the way the model will be used: learn from the past, predict what comes next."}
+
+The widget below has a subscription table, four customers over three months. Try each split, and see what the checks underneath flag.
+
+```{=html}
+<link rel="stylesheet" href="widgets/readiness-explorer.css">
+<div class="readiness-explorer" data-mode="split"></div>
+<script src="widgets/readiness-explorer.js"></script>
+```
+
+When time matters, sort by date and hold back the newest rows: `train_test_split(..., shuffle=False)` keeps the order, so the last 20% become the test set.
+
+## Putting it together
+
+**A marketing planner asks: if we forecast each market's sales from its ad budgets, how far off will we be?** They set next quarter's inventory from the forecast, so they need a number in units, and they want to know whether radio is worth including or TV alone is enough.
+
+Start from the raw file and hold back a test set before fitting anything:
+
+```{python}
+#| label: pit-split
+advertising = pd.read_csv('data/Advertising.csv')
+train, test = train_test_split(advertising, test_size=0.2, random_state=42)
+```
+
+Fit both candidate models on the training rows, and score each on the test rows, the markets neither has seen:
+
+```{python}
+#| label: pit-compare
+for features in [['TV'], ['TV', 'radio']]:
+    m = LinearRegression().fit(train[features], train['sales'])
+    test_pred = m.predict(test[features])
+    print(features)
+    print('  Test MAE: ', round(mean_absolute_error(test['sales'], test_pred), 2))
+    print('  Test RMSE:', round(root_mean_squared_error(test['sales'], test_pred), 2))
+    print('  Test R²:  ', round(r2_score(test['sales'], test_pred), 2))
+```
+
+Adding radio cuts the typical miss from about 2.4 to 1.4 thousand units. RMSE is a bit above MAE for both, so no market is wildly off.
+
+Before answering, check the score is honest: compare training and test error for the model you'll recommend.
+
+```{python}
+#| label: pit-check
+features = ['TV', 'radio']
+m = LinearRegression().fit(train[features], train['sales'])
+print('Training MAE:', round(mean_absolute_error(train['sales'], m.predict(train[features])), 2))
+print('Test MAE:    ', round(mean_absolute_error(test['sales'], m.predict(test[features])), 2))
+```
+
+The two are close, so the test score isn't a lucky draw from an overfit model.
+
+**The answer:** use TV and radio. On markets it hasn't seen, the forecast is typically off by about 1,400 units, against average sales of about 14,000, so plan for roughly 10% either way. TV alone is off by about 2,400. The caveat for the planner: 40 test markets is a small sample, and a different split would move these numbers a little. The stage 5 lesson on [Cross-validation](cross-validation.qmd) shows how to get a steadier estimate.
+
+## AI in practice
+
+Let's ask an AI assistant to build and score a model, then check its answer against the data. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning machine learning in Python. I have the Ames housing data loaded in pandas as `ames`, with one row per home sold. My manager wants a model that predicts SalePrice (dollars) from 'Gr Liv Area', 'Overall Qual', 'Year Built', 'Total Bsmt SF' and 'Garage Cars', and wants to know how far off its prices will typically be. Write scikit-learn code for a linear regression that answers that, and tell me which number to give my manager.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-04. The code split the data with `test_size=0.2, random_state=42`, filled the two missing values with a `SimpleImputer` inside a `Pipeline`, fit the model, and printed test MAE, RMSE and R², plus a cross-validated MAE. Its advice was good:
+
+> **Which number to give your manager:** the **MAE on the held-out test set**. It reads as "on homes the model hasn't seen, predictions are typically off by about \$X," which is what your manager asked.
+
+It also said not to report training error, that RMSE is "the runner-up" when big misses matter, and that "linear regression on raw price tends to miss more in dollars on expensive homes."
+
+The pipeline and imputer are stage 5 tools. Here's the same model with the two incomplete rows dropped instead, using only what you know:
+
+```{python}
+#| label: ai-run
+features = ['Gr Liv Area', 'Overall Qual', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames_complete = ames.dropna(subset=features)
+
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.3, random_state=30
+    ames_complete[features], ames_complete['SalePrice'], test_size=0.2, random_state=42)
+
+price_model = LinearRegression().fit(X_train, y_train)
+pred = price_model.predict(X_test)
+print('Test MAE: ', round(mean_absolute_error(y_test, pred)))
+print('Test RMSE:', round(root_mean_squared_error(y_test, pred)))
+```
+
+So the answer for the manager would be "typically off by about \$25,000."
+
+**The check.** RMSE is \$42,000, far above the \$25,000 MAE. By the rule from Summing up the errors, RMSE well above MAE means some predictions are much worse than the rest. Look at the extremes, starting with the lowest predicted prices:
+
+```{python}
+#| label: ai-check
+print(pred.min())
+print((pred < 0).sum(), 'test homes have a negative predicted price')
+```
+
+Two homes are predicted to sell for less than nothing. The multiple regression equation from Correlation and Linear Regression explains how: a prediction is the intercept plus a slope times each feature, and nothing stops that sum going below zero. For a small, old home without a garage, the terms add up to less than nothing. The code ran fine, and the average still looked reasonable.
+
+::: {.callout-note title="Try it: find the cheapest homes"}
+Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and sort by `SalePrice`. The cheapest sales are small, old homes, and the model's line doesn't bend for them.
+:::
+
+**The fix.** The follow-up asked the assistant to look by price:
+
+> I haven't learned pipelines, imputers or cross-validation yet, so I dropped the two rows with missing values instead. When I ran your code, two of the test-set predictions were below zero, and the most expensive homes seemed to be way off. Can you show me how to check the error for homes under \$150,000, \$150,000 to \$300,000, and over \$300,000, using only pandas and what's already in the code?
+
+The reply grouped the test homes into price bands with `pd.cut()`, which splits a number column into ranges, then summarized each band with the `.groupby()` and `.agg()` you learned in [Summarizing Data](../wrangling/aggregating-data.qmd). Here's its table, from the code in the same conversation:
+
+```{python}
+#| label: ai-fix
+results = pd.DataFrame({'actual': y_test, 'predicted': pred})
+results['error'] = results['predicted'] - results['actual']   # negative = underpredicted
+results['abs_error'] = results['error'].abs()
+
+results['band'] = pd.cut(
+    results['actual'],
+    bins=[0, 150_000, 300_000, float('inf')],
+    labels=['under 150k', '150k-300k', 'over 300k'],
 )
 
-print(f"Total data points: {len(X)}")
-print(f"Training set: {len(X_train)} points ({len(X_train)/len(X):.1%})")
-print(f"Test set: {len(X_test)} points ({len(X_test)/len(X):.1%})")
+results.groupby('band', observed=True).agg(
+    homes=('actual', 'count'),
+    MAE=('abs_error', 'mean'),
+    avg_error=('error', 'mean'),
+).round(0)
 ```
 
-::: {.callout-important}
-## Reproducible Results with `random_state`
+The "typically \$25,000" holds for homes under \$300,000. For the 48 test homes over \$300,000 the model is off by \$86,000 on average, and the average error is −\$86,000 too: every one of them was priced too low. The reply explained why: "a linear model adds up straight-line effects, so it can't bend to fit the way prices grow faster for large, high-quality homes." It also suggested reporting the overall MAE with the band table as a caveat. It also cautioned that grouping by *actual* price works for checking a model, but you won't know a new home's actual price when you predict it.
 
-**What `random_state=30` does:** This parameter controls the randomness of the split. Setting it to a specific number (like 30) ensures that every time you run this code, you'll get exactly the same train/test split. This is crucial for reproducible results—without it, your model performance might vary slightly each time you run your analysis simply due to different random splits.
+So the honest answer for the manager is two sentences, not one number: typically off by about \$20,000 for homes under \$300,000, and much worse, always too low, above that.
+
+::: {.callout-note title="My take"}
+An average error can't show you which predictions are wrong. When RMSE sits well above MAE, I split the test set by something the business cares about, such as price band, region or customer type, before I report anything. Here, the trouble was all in the 48 most expensive homes, and the overall MAE gave no hint of it.
 :::
 
-**The golden rule:** Once you set aside your test set, don't touch it until you're completely done with model development. The moment you use test data to make decisions about your model (like choosing features or tuning parameters), it's no longer a fair evaluation.
+## Check yourself
 
-#### Training and Evaluating the Model
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-Now that we have our data split, we follow a two-step process: first train the model only on the training data, then evaluate its performance on both the training and test sets.
+::: {.check-yourself}
+1. Why can't you sum up a model's misses by adding its residuals?
 
-```{python}
-# Train model on training data only
-model_train = LinearRegression()
-model_train.fit(X_train, y_train)
+   - [x] Positive and negative misses cancel out
+   - [ ] Residuals are in squared units
+   - [ ] Big residuals are ignored by addition
+   - [ ] The sum grows when the model improves
 
-# Evaluate on both training and test sets
-train_predictions = model_train.predict(X_train)
-test_predictions = model_train.predict(X_test)
+   The least-squares line balances its misses, so the plain sum is about zero. Every measure ignores the sign, by taking the size or squaring.
 
-# Calculate metrics for both sets
-print(f"\n{'Metric':<20} {'Training Set':<15} {'Test Set':<15}")
-print(f"{'-'*50}")
-print(f"{'R²':<20} {r2_score(y_train, train_predictions):<15.3f} {r2_score(y_test, test_predictions):<15.3f}")
-print(f"{'RMSE':<20} {root_mean_squared_error(y_train, train_predictions):<15.0f} {root_mean_squared_error(y_test, test_predictions):<15.0f}")
-print(f"{'MAE':<20} {mean_absolute_error(y_train, train_predictions):<15.0f} {mean_absolute_error(y_test, test_predictions):<15.0f}")
+2. A model's MAE is \$300 and its RMSE is \$900. What does that tell you?
+
+   - [x] A few predictions are much worse than the rest
+   - [ ] The model is three times worse than it looks
+   - [ ] RMSE was calculated on the training data
+   - [ ] Most predictions are off by about \$900
+
+   Squaring makes big misses count extra, so RMSE well above MAE points to a few large misses. Find them before you report.
+
+3. A manager asks how far off next week's sales forecast will be. What should you report?
+
+   - [x] Test MAE, in dollars
+   - [ ] R², as a percent
+   - [ ] Training MAE, in dollars
+   - [ ] The sum of squared errors
+
+   MAE answers "how far off" in the business's units. R² compares models, and a training score flatters the model.
+
+4. A model scores \$12,700 RMSE on its training rows and \$56,000 on test rows. What's going on?
+
+   - [x] It fit its training rows' quirks, not a pattern
+   - [ ] The test set happened to have harder homes
+   - [ ] It needs more features to close the gap
+   - [ ] The test score is wrong, so report training
+
+   A big gap is the sign of overfitting. Reporting the training score would make the model look four times better than it is.
+
+5. You're predicting next month's cancellations from monthly data. How should you split it?
+
+   - [x] Train on earlier months, test on the latest
+   - [ ] Shuffle all rows, then hold back 20%
+   - [ ] Put each customer's newest month in training
+   - [ ] Test on the earliest months, train on the rest
+
+   The model will predict the future from the past, so the test set should be the newest rows. A random split lets it learn from the future.
+
+6. An assistant reports a test MAE of \$25,000 for home prices. What's worth checking next?
+
+   - [x] The errors for the cheapest and priciest homes
+   - [ ] Whether the training MAE is lower still
+   - [ ] Whether R² is above 0.5
+   - [ ] Whether the code ran without errors
+
+   The average hid two negative predictions and an \$86,000 miss on every home over \$300,000. Look at the extremes.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Residuals by hand.** Build the eight `weeks` from this lesson, fit the line, and add a `residual` column. Which week did the line overpredict most? Check that `(weeks['residual'] ** 2).sum()` is about 1.5 million.
+2. **Pick the measure.** For each case, say whether you'd report MAE or RMSE, and why: (a) predicting how many minutes a delivery takes, where customers get a refund if it's over an hour late; (b) predicting weekly hours for a staffing schedule, where each hour off costs the same overtime or idle pay.
+3. **Train and test.** Load `data/Advertising.csv`. Split it with `test_size=0.2, random_state=1`, fit `sales` on `TV`, `radio` and `newspaper`, and print training and test MAE. Is the gap small or large?
+4. **A different split.** Rerun exercise 3 with `random_state` set to `2`, `3` and `4`. Write down the test MAE each time. What range do they fall in?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+weeks = pd.DataFrame({
+    'ad_spend':     [500, 800, 1000, 1200, 1500, 1800, 2000, 2300],
+    'weekly_sales': [4400, 5600, 4900, 5300, 6300, 5800, 7100, 7800],
+})
+model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])
+weeks['residual'] = weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])
+print(weeks.sort_values('residual'))          # week 6 ($1,800): about -782
+print((weeks['residual'] ** 2).sum())         # about 1,510,531
+```
+:::
+
+::: {.answer .no-code}
+(a) RMSE: a delivery that's very late costs a refund, so one big miss hurts more than its size. (b) MAE: each hour off costs about the same, so the average miss in hours is what matters.
+:::
+
+::: {.answer}
+```python
+advertising = pd.read_csv('data/Advertising.csv')
+channels = ['TV', 'radio', 'newspaper']
+train, test = train_test_split(advertising, test_size=0.2, random_state=1)
+m = LinearRegression().fit(train[channels], train['sales'])
+print('Training MAE:', round(mean_absolute_error(train['sales'], m.predict(train[channels])), 2))
+print('Test MAE:    ', round(mean_absolute_error(test['sales'], m.predict(test[channels])), 2))
 ```
 
-Our example uses **random splitting**, which works well when each data point is independent and we're not dealing with time-series data. For many business problems involving temporal data (like predicting next month's sales), you'd want to use time-based splitting instead—training on earlier periods and testing on later ones to better simulate real-world deployment.
-
-::: {.callout-tip}
-## Time-Series Splitting in Scikit-Learn
-
-For time-series data, scikit-learn provides `TimeSeriesSplit` from `sklearn.model_selection`. This class creates multiple train/test splits where each split respects the temporal order—you always train on earlier data and test on later data. This is essential for problems like sales forecasting, stock prediction, or any scenario where you're predicting future events based on historical patterns.
+Training MAE is about 1.33 and test MAE about 1.04. The test score is even a little better, which happens by luck of the split. Either way the gap is small, so the model isn't overfitting.
 :::
 
-Looking at our results, we can see that our model performs better on the training set (RMSE ≈ $330) compared to the test set (RMSE ≈ $403). This pattern—where training performance exceeds test performance—is actually quite common and tells us something important about how well our model generalizes to new data.
-
-### Interpreting Training vs Test Performance
-
-The relationship between training and test performance is one of the most important diagnostic tools in machine learning. It tells you not just how accurate your model is, but how trustworthy those accuracy estimates are for real-world deployment. The key insight is comparing training and test performance:
-
-- **Similar performance**: Good sign—your model generalizes well
-- **Training much better than test**: **Overfitting**—your model memorized the training data
-- **Test much better than training**: Unusual—might indicate data leakage or a lucky split
-
-Our example shows the second scenario, where training RMSE ($330) is notably better than test RMSE ($403). This 22% performance gap suggests our model may be slightly overfitting, but isn't necessarily a major concern for a simple linear model like ours. Let's visualize this difference to better understand what's happening.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for training vs test performance visualization"
-# Visualize training vs test performance
-plt.figure(figsize=(12, 5))
-
-# Training set
-plt.subplot(1, 2, 1)
-plt.scatter(X_train, y_train, alpha=0.7, color='blue')
-plt.plot(X_train, train_predictions, color='red', linewidth=2)
-plt.xlabel('Ad Spend ($)')
-plt.ylabel('Weekly Sales')
-plt.title(f'Training Set\nR² = {r2_score(y_train, train_predictions):.3f}')
-plt.grid(True, alpha=0.3)
-
-# Test set
-plt.subplot(1, 2, 2)
-plt.scatter(X_test, y_test, alpha=0.7, color='green')
-plt.plot(X_test, test_predictions, color='red', linewidth=2)
-plt.xlabel('Ad Spend ($)')
-plt.ylabel('Weekly Sales')
-plt.title(f'Test Set\nR² = {r2_score(y_test, test_predictions):.3f}')
-plt.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-
+::: {.answer}
+```python
+for seed in [1, 2, 3, 4]:
+    train, test = train_test_split(advertising, test_size=0.2, random_state=seed)
+    m = LinearRegression().fit(train[channels], train['sales'])
+    print(seed, round(mean_absolute_error(test['sales'], m.predict(test[channels])), 2))
 ```
 
-The side-by-side plots above show the same model (red line) applied to two different datasets. Notice how the training set (left) shows a tighter fit with less scatter around the line, while the test set (right) shows more variability and a slightly lower R² value. This visual comparison makes it clear why we can't rely solely on training performance—the test set reveals how our model actually performs on unseen data, which is what matters for business decision-making.
-
-::: {.callout-note}
-## Impact of Dataset Size on Performance Variation
-
-Keep in mind that our example dataset is quite small (only 20 data points total). With small datasets, it's not uncommon to see larger disparities between training and test performance simply due to random variation in how the data gets split. Smaller test sets are more susceptible to containing "unlucky" or particularly challenging examples that make the model appear worse than it actually is. As your datasets grow larger (thousands or tens of thousands of observations), the performance gap between training and test sets typically becomes more stable and meaningful.
+The test MAE runs from about 1.04 to 1.65 across these four splits. That spread is the uncertainty in any one split's score, and why Cross-validation averages over several.
+:::
 :::
 
-### Overfitting vs Underfitting: Finding the Sweet Spot
+Once your train and test scores print, hand the price model from AI in practice to your assistant for one more step.
 
-Our evaluation process is fundamentally about finding a model that **generalizes well**—one that performs consistently on both training and test data. This means avoiding two common pitfalls: underfitting (too simple) and overfitting (too complex). Understanding the balance between these extremes is crucial for building models that work in practice:
+::: {.callout-ai-challenge title="AI challenge: errors by neighborhood"}
+Ask your AI assistant to take the Ames price model from AI in practice (the five features, `test_size=0.2`, `random_state=42`, rows with missing values dropped) and show the test MAE for each neighborhood, with the number of test homes in each, sorted from worst to best. Run it, then check:
 
-- **Underfitting**: Model is too simple—misses important patterns (high training error, high test error)
-- **Good fit**: Model captures real patterns—generalizes well (low training error, low test error)  
-- **Overfitting**: Model is too complex—memorizes noise (very low training error, high test error)
+- [ ] The overall test MAE is about \$25,325, the same as in the lesson.
+- [ ] The counts add up to 586, the number of test homes.
+- [ ] For one neighborhood you pick, filtering the test homes by hand and averaging their absolute errors gives the same MAE.
+- [ ] Neighborhoods with only one or two test homes are flagged, or listed separately.
 
-Let's create some examples to illustrate these concepts visually. So far in this course, we've focused on linear relationships—where the relationship between variables can be represented by a straight line. However, not all real-world scenarios are linear in nature. Sometimes there are curved, non-linear patterns in data where a straight line simply won't capture the true relationship.
+Watch which rows the neighborhood comes from. `X_test` holds only the five features, so code that joins neighborhoods back by position, rather than by the index labels the test rows kept, silently matches the wrong homes.
 
-When we encounter non-linear patterns, we can use more complex models to try to capture these curvatures and bends in the data. We'll explore these advanced techniques in future chapters. For now, the plots below demonstrate how different model complexities handle non-linear data: we can create models that underfit (don't capture the non-linear curvature), provide a good fit (capture the essential pattern), and overfit (add too much complexity and noise):
+::: {.notebook-only}
+::: {.answer}
+```python
+results = pd.DataFrame({'actual': y_test, 'predicted': pred})
+results['abs_error'] = (results['predicted'] - results['actual']).abs()
+results['neighborhood'] = ames_complete.loc[results.index, 'Neighborhood']   # by index label
 
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for underfitting, good fit, and overfitting examples"
-
-# Import necessary libraries
-from sklearn.preprocessing import PolynomialFeatures
-from sklearn.pipeline import Pipeline
-import warnings
-
-# Suppress numerical warnings for high-degree polynomial demonstration
-warnings.filterwarnings('ignore', category=RuntimeWarning)
-
-# Create synthetic datasets to demonstrate different fitting scenarios
-np.random.seed(42)
-
-# Generate underlying non-linear relationship
-X_demo = np.linspace(0, 10, 50).reshape(-1, 1)
-y_true = 2 * X_demo.ravel() + 0.5 * X_demo.ravel()**2 + np.random.normal(0, 8, 50)
-
-# Split the demonstration data
-X_demo_train, X_demo_test, y_demo_train, y_demo_test = train_test_split(
-    X_demo, y_true, test_size=0.3, random_state=42
-)
-
-# Create three models: underfitting, good fit, overfitting
-fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-
-# Model 1: Underfitting (linear model on non-linear data)
-linear_model = LinearRegression()
-linear_model.fit(X_demo_train, y_demo_train)
-
-X_smooth = np.linspace(0, 10, 200).reshape(-1, 1)
-y_linear = linear_model.predict(X_smooth)
-
-train_rmse_linear = root_mean_squared_error(y_demo_train, linear_model.predict(X_demo_train))
-test_rmse_linear = root_mean_squared_error(y_demo_test, linear_model.predict(X_demo_test))
-
-axes[0].scatter(X_demo_train, y_demo_train, alpha=0.6, color='blue', label='Training', s=30)
-axes[0].scatter(X_demo_test, y_demo_test, alpha=0.6, color='green', label='Test', s=30)
-axes[0].plot(X_smooth, y_linear, color='red', linewidth=2, label='Linear Model')
-axes[0].set_title(f'Underfitting\nTrain RMSE: {train_rmse_linear:.1f}, Test RMSE: {test_rmse_linear:.1f}')
-axes[0].set_xlabel('X')
-axes[0].set_ylabel('Y')
-axes[0].legend()
-axes[0].grid(True, alpha=0.3)
-
-# Model 2: Good fit (polynomial degree 2)
-poly_good = Pipeline([
-    ('poly', PolynomialFeatures(degree=2)),
-    ('linear', LinearRegression())
-])
-poly_good.fit(X_demo_train, y_demo_train)
-
-y_poly_good = poly_good.predict(X_smooth)
-
-train_rmse_good = root_mean_squared_error(y_demo_train, poly_good.predict(X_demo_train))
-test_rmse_good = root_mean_squared_error(y_demo_test, poly_good.predict(X_demo_test))
-
-axes[1].scatter(X_demo_train, y_demo_train, alpha=0.6, color='blue', label='Training', s=30)
-axes[1].scatter(X_demo_test, y_demo_test, alpha=0.6, color='green', label='Test', s=30)
-axes[1].plot(X_smooth, y_poly_good, color='red', linewidth=2, label='Polynomial (degree 2)')
-axes[1].set_title(f'Good Fit\nTrain RMSE: {train_rmse_good:.1f}, Test RMSE: {test_rmse_good:.1f}')
-axes[1].set_xlabel('X')
-axes[1].set_ylabel('Y')
-axes[1].legend()
-axes[1].grid(True, alpha=0.3)
-
-# Model 3: Overfitting (high-degree polynomial)
-poly_overfit = Pipeline([
-    ('poly', PolynomialFeatures(degree=15)),
-    ('linear', LinearRegression())
-])
-poly_overfit.fit(X_demo_train, y_demo_train)
-
-y_poly_overfit = poly_overfit.predict(X_smooth)
-
-train_rmse_overfit = root_mean_squared_error(y_demo_train, poly_overfit.predict(X_demo_train))
-test_rmse_overfit = root_mean_squared_error(y_demo_test, poly_overfit.predict(X_demo_test))
-
-axes[2].scatter(X_demo_train, y_demo_train, alpha=0.6, color='blue', label='Training', s=30)
-axes[2].scatter(X_demo_test, y_demo_test, alpha=0.6, color='green', label='Test', s=30)
-axes[2].plot(X_smooth, y_poly_overfit, color='red', linewidth=2, label='Polynomial (degree 15)')
-axes[2].set_title(f'Overfitting\nTrain RMSE: {train_rmse_overfit:.1f}, Test RMSE: {test_rmse_overfit:.1f}')
-axes[2].set_xlabel('X')
-axes[2].set_ylabel('Y')
-axes[2].legend()
-axes[2].grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
+(results.groupby('neighborhood')
+        .agg(homes=('abs_error', 'size'), MAE=('abs_error', 'mean'))
+        .sort_values('MAE', ascending=False)
+        .round(0))
 ```
-
-Although we can visualize the models above and clearly see underfitting and overfitting happening, in most real-world cases we will not be able to visualize our models because we are working with many predictor variables. When you have 5, 10, or even hundreds of features, creating meaningful visualizations becomes impossible. Instead, we rely on the train and test evaluation metrics to point us to these problems—which is exactly what the RMSE comparison table below demonstrates.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for RMSE comparison table"
-# Summary of RMSE comparison
-print("RMSE Comparison:")
-print(f"{'Model':<25} {'Train RMSE':<12} {'Test RMSE':<12} {'Interpretation'}")
-print(f"{'-'*70}")
-print(f"{'Linear (Underfit)':<25} {train_rmse_linear:<12.1f} {test_rmse_linear:<12.1f} {'Poor on both'}")
-print(f"{'Polynomial-2 (Good)':<25} {train_rmse_good:<12.1f} {test_rmse_good:<12.1f} {'Good on both'}")
-print(f"{'Polynomial-15 (Overfit)':<25} {train_rmse_overfit:<12.1f} {test_rmse_overfit:<12.1f} {'Great on train, poor on test'}")
-```
-
-::: {.callout-important}
-## Diagnosing Model Fit with Train/Test Metrics
-
-The key insight is that we can diagnose these scenarios by comparing training and test RMSE values. **Underfitting** shows poor performance on both sets because the model is too simple to capture the underlying pattern. **Good fit** shows similar, reasonably low error on both training and test sets. **Overfitting** shows excellent training performance but significantly worse test performance—the model has memorized the training data rather than learning generalizable patterns.
+:::
+:::
 :::
 
-Train/test splits are just the first step in finding a well-fitting model. In future chapters, you'll learn how to systematically iterate through different models, tune model parameters, and implement additional validation procedures like cross-validation to help identify the best-fitting model for your specific problem.
+## What to avoid
 
-### Knowledge Check
+- *"A high score on the training data means a good model."* The 36-feature model was off by \$12,700 on its training homes and \$56,000 on new ones. Report the test score.
+- *"R² tells you how far off predictions are."* It's a ratio of two sums of squared errors, so the dollars cancel. Say "off by about \$366 a week", not "0.83".
+- *"MAE and RMSE say the same thing."* They agree only when the misses are similar in size. RMSE well above MAE means a few big misses, like the two negative home prices above.
+- *"One test score is the model's true accuracy."* A different `random_state` gives a different number. Treat it as an estimate, and report it as "about".
 
-::: {.callout}
-## Hands-On: Train/Test Split Practice
+## Going deeper
 
-Now it's your turn to apply proper train/test evaluation! You'll use the full Advertising dataset you imported in the previous knowledge check to build and evaluate a multiple regression model.
+- **[Logistic Regression](logistic-regression.qmd)**: stage 3 starts predicting categories instead of numbers.
+- **[Cross-validation](cross-validation.qmd)**: scores a model on several splits instead of one, for a steadier estimate.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: overfitting in full, including the trade-off between too rigid and too flexible.
+- **Residuals and Regression Assumptions**: plotting residuals to see where a straight line doesn't fit, like the negative home prices.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: the imputer and pipeline the assistant used to fill missing values.
+- **[Regression cheat sheet](../../resources/cheatsheets/regression.qmd)**: the metrics, when to use each, and the split code on one page.
 
-**Your Tasks:**
+## Sources
 
-1. **Split the data** into train/test sets using a 70/30 split with `random_state=42`
-2. **Build a multiple regression model** using all three predictor variables (TV, radio, newspaper) on the training data only
-3. **Evaluate the model** by calculating these metrics for both training and test sets:
-   - R² (R-squared)
-   - RMSE (Root Mean Squared Error)
-   - MAE (Mean Absolute Error)
-4. **Interpret your results**:
-   - Is your model overfitting, underfitting, or showing good generalization?
-   - What does the RMSE tell you about prediction accuracy in business terms?
-   - How would you explain these results to a marketing manager planning next quarter's advertising budget?
-
-**Bonus Challenge:** Compare your multiple regression results with a simple model using only TV advertising. Which generalizes better to the test set?
-:::
-
-## Business Alignment: Connecting Model and Business Performance
-
-As we discussed in the [Before You Build](before-you-build.qmd) lesson, successful machine learning requires aligning your **model performance metrics** (like RMSE, MAE, and R²) with your **business performance metrics** (like cost savings, revenue increase, and customer satisfaction). The goal isn't just to build a model that generalizes well to new data—it's to build a model that generalizes well to your specific business scenario and drives meaningful outcomes.
-
-```{mermaid}
-%%| fig-cap: "Model evaluation success requires both technical performance and business impact alignment."
-%%| fig-align: 'center'
-%%| label: fig-business-model-alignment
-
-flowchart LR
-  subgraph ML[Successful ML System]
-    direction BT
-    subgraph p0[Business Impact]
-    end
-    subgraph p1[Model Performance<br/>RMSE, MAE, R², MAPE]
-    end
-    subgraph p2[Business Performance<br/>Cost reduction, Revenue, Efficiency]
-    end
-
-   p1 --> p0
-   p2 --> p0
-  end
-```
-
-### The Critical Connection: Why Metric Choice Matters
-
-The evaluation metrics you choose directly influence how your model learns and what it optimizes for. This means **your choice of evaluation metric can make or break your business outcomes**. Consider these scenarios:
-
-**Scenario 1: Inventory Forecasting**
-
-- **Business goal**: Minimize total inventory costs (storage + stockouts)
-- **Poor metric choice**: R² only—ignores the cost asymmetry between overstocking and understocking
-- **Better alignment**: MAPE or MAE—reflects proportional costs across different product values
-- **Business result**: Model optimizes for error patterns that actually reduce operational costs
-
-**Scenario 2: Financial Risk Assessment**  
-
-- **Business goal**: Prevent catastrophic losses while maintaining profitability
-- **Poor metric choice**: MAE—treats small and large losses equally
-- **Better alignment**: RMSE—heavily penalizes the large errors that could bankrupt the business
-- **Business result**: Model prioritizes avoiding devastating losses over minor improvements
-
-**Scenario 3: Customer Service Staffing**
-
-- **Business goal**: Match staffing levels to call volume for consistent service quality
-- **Poor metric choice**: MAPE—percentage errors don't reflect linear staffing costs
-- **Better alignment**: MAE—each additional call has roughly the same staffing cost
-- **Business result**: Model predictions translate directly to operational planning
-
-::: {.callout-tip}
-## A Framework for Metric-Business Alignment
-
-Instead of asking "What's the best metric?" ask "What business outcomes am I trying to drive?" Then work backward:
-
-1. **Identify your business cost structure**: Are errors linear, quadratic, or asymmetric in cost?
-2. **Match the mathematical properties**: Choose metrics whose optimization aligns with your cost structure
-3. **Consider stakeholder needs**: Will decision-makers understand and trust the metric?
-4. **Test the alignment**: Verify that improving your chosen metric actually improves business outcomes
-:::
-
-### Knowledge Check
-
-::: {.callout}
-## Applying Evaluation Metrics to Real Business Problems
-
-Consider these three business scenarios:
-
-**Scenario A: Restaurant Chain Food Cost Optimization**
-A regional restaurant chain wants to predict daily food costs at each location to minimize waste while ensuring adequate supply. The business goal is to order the right amount of fresh ingredients each day—overordering leads to expensive food waste, while underordering results in menu items being unavailable and lost revenue. The cost of waste is roughly proportional to the amount ordered, and each dollar of prediction error translates directly to operational costs.
-
-**Scenario B: Insurance Premium Setting**  
-An insurance company needs to predict individual claim amounts to set appropriate premiums while remaining competitive. The business objective is to avoid catastrophic underpricing—one severely underpriced high-risk customer could cost millions in claims, potentially wiping out profits from hundreds of correctly priced policies. Small pricing errors are manageable, but large errors can threaten the company's financial stability.
-
-**Scenario C: Retail Sales Forecasting Across Categories**
-A retail store wants to predict next month's sales across different product categories (electronics, clothing, home goods) to optimize inventory purchasing and staffing. The business goal is to have consistent prediction accuracy across all categories—whether predicting $1,000 in accessory sales or $50,000 in electronics sales. The store needs to compare model performance across vastly different sales volumes to make unified business decisions.
-
-**Your Tasks:**
-
-1. **For each scenario**, consider how each error metric (R², RMSE, MAE, MAPE) would be interpreted in the business context. What would each metric tell the decision-makers? Based on this analysis, do you think one metric would be more preferred over the others? Explain your reasoning.
-2. **Training vs Test Performance**: If Scenario B showed these results, what would you conclude?
-   - Training RMSE: $850
-   - Test RMSE: $1,200
-   - Training R²: 0.78
-   - Test R²: 0.52
-:::
-
-## Summary
-
-This chapter equipped you with essential tools for evaluating regression model performance and understanding whether your models are ready for real-world deployment. You learned that building a model is only the beginning—proper evaluation determines whether that model will actually help or hurt your business decisions.
-
-**Key evaluation concepts** you mastered include:
-
-* **R²** as a measure of overall model fit, representing the proportion of variation your model explains
-* **Error metrics** (MSE, RMSE, MAE, MAPE) that quantify prediction accuracy in different ways
-* **Train/test splits** for honest evaluation that simulates real-world model deployment
-* **Overfitting vs underfitting** and why models must balance complexity with generalizability
-* **Business-aligned metric selection** based on the relative costs of different types of prediction errors
-
-**The critical insight** is that model evaluation must align with business context. A model that minimizes RMSE might be perfect for financial risk management but inappropriate for inventory planning. Understanding when and why to use different metrics ensures your models support rather than undermine business objectives.
-
-**Looking ahead:** The evaluation techniques you've learned here apply to every machine learning algorithm you'll encounter. Whether you're building decision trees, neural networks, or ensemble methods, the fundamental principles of train/test splits, metric selection, and generalization remain constant. In future chapters, we'll also learn about additional evaluation metrics designed specifically for classification models (like accuracy, precision, and recall) and unsupervised models (like silhouette scores and inertia). In the next chapters, you'll explore more sophisticated modeling techniques, but you'll always return to these evaluation fundamentals to determine which models work best for your specific business challenges.
-
-### Quick Reference: Regression Evaluation Metrics
-
-| **Concept** | **Description** | **Scikit-Learn Function** | **When to Use** |
-|-------------|----------------|---------------------------|-----------------|
-| **Sum of Squared Errors (SSE)** | Total squared differences between actual and predicted values | Manual calculation: `np.sum((y_actual - y_pred)**2)` | Understanding algorithm optimization |
-| **R² (R-squared)** | Proportion of variance in target variable explained by model | `r2_score(y_true, y_pred)` or `model.score(X, y)` | Overall model goodness-of-fit |
-| **Mean Squared Error (MSE)** | Average of squared prediction errors | `mean_squared_error(y_true, y_pred)` | When large errors are costly |
-| **Root Mean Squared Error (RMSE)** | Square root of MSE, in same units as target | `root_mean_squared_error(y_true, y_pred)` | Interpretable error magnitude |
-| **Mean Absolute Error (MAE)** | Average absolute difference between actual and predicted | `mean_absolute_error(y_true, y_pred)` | When all errors have equal cost |
-| **Mean Absolute Percentage Error (MAPE)** | Average percentage error relative to actual values | `mean_absolute_percentage_error(y_true, y_pred)` | Comparing across different scales |
-| **Train/Test Split** | Dividing data for training and evaluation | `train_test_split(X, y, test_size=0.3, random_state=42)` | Honest model evaluation |
-| **Time Series Split** | Temporal data splitting for time-based problems | `TimeSeriesSplit(n_splits=5)` | Time-dependent data |
-
-## End of Chapter Exercise
-
-These exercises align with the regression modeling from the [Correlation and Linear Regression](linear-regression.qmd) lesson but now focus on proper evaluation techniques. You'll work with the same three datasets from ISLP, applying the train/test split methodology and error metrics you've learned to assess model performance and business readiness.
-
-::: {.callout collapse="true"}
-## Exercise 1: Credit Risk Analysis with Evaluation
-
-**Company:** A regional bank  
-**Goal:** Understand what drives customers' credit card balances to inform risk management and marketing strategies, with proper model evaluation  
-**Dataset:** Credit dataset from ISLP package  
-
-```{python}
-from ISLP import load_data
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error, root_mean_squared_error, mean_absolute_percentage_error
-
-Credit = load_data('Credit')
-print("Credit dataset loaded")
-print(Credit.head())
-```
-
-**Your Tasks:**  
-
-1. **Split the data** into training (70%) and test (30%) sets using `random_state=42`
-2. **Build a regression model** predicting `Balance` using `Income`, `Limit`, `Age`, and `Gender` (remember to dummy encode `Gender`)
-3. **Calculate all error metrics** (R², RMSE, MAE, MAPE) for both training and test sets
-4. **Evaluate generalization**: Is your model overfitting, underfitting, or showing good generalization? Compare training vs test performance
-5. **Business interpretation**: What does the RMSE tell you about prediction accuracy in dollar terms? If the bank uses this model to set credit limits, what's the practical meaning of your error metrics?
-:::
-
-::: {.callout collapse="true"}
-## Exercise 2: Baseball Salary Analysis with Evaluation
-
-**Company:** A professional baseball team  
-**Goal:** Better understand the drivers of player salaries to inform contract negotiations, with rigorous model evaluation  
-**Dataset:** Hitters dataset from ISLP package  
-
-```{python}
-Hitters = load_data('Hitters')
-print("Hitters dataset loaded")
-print(Hitters.head())
-
-# Note: You'll need to handle missing values in the Salary column
-```
-
-::: {.callout-tip}
-**Data Cleaning Hint:** The Hitters dataset contains some missing values in the `Salary` column. You may need to remove rows with missing salary data before fitting your regression model. Consider using `dropna()` or similar methods to clean the data first.
-:::
-
-**Your Tasks:**  
-
-1. **Clean the data** by removing rows with missing salary values
-2. **Split the data** into training (70%) and test (30%) sets using `random_state=42`
-3. **Build a regression model** predicting `Salary` using `Years` (experience), `Hits` (recent batting performance), and `League` (dummy encode this categorical variable)
-4. **Calculate all error metrics** (R², RMSE, MAE, MAPE) for both training and test sets
-5. **Assess model reliability**: How well does your model generalize? What does the RMSE mean in terms of salary prediction accuracy?
-6. **Business application**: If you were a player agent, how would you use these results to negotiate contracts? What are the limitations of your model's predictions?
-:::
-
-::: {.callout collapse="true"}
-## Exercise 3: College Application Analysis with Evaluation
-
-**Company:** Higher education consulting firm  
-**Goal:** Analyze what factors drive the number of applications a college receives, with proper evaluation for advisory recommendations  
-**Dataset:** College dataset from ISLP package  
-
-```{python}
-College = load_data('College')
-print("College dataset loaded")
-print(College.head())
-```
-
-**Your Tasks:**  
-
-1. **Split the data** into training (70%) and test (30%) sets using `random_state=42`
-2. **Build a regression model** predicting `Apps` (applications received) using `Top10perc` (percent of students from top 10% of high school class), `Outstate` (out-of-state tuition), and `Private` (dummy encode this categorical variable)
-3. **Calculate all error metrics** (R², RMSE, MAE, MAPE) for both training and test sets
-4. **Evaluate model performance**: Does your model show good generalization? What do the error metrics tell you about prediction reliability?
-5. **Business context interpretation**: What does the RMSE mean in terms of application prediction accuracy? If you're advising college presidents on strategic decisions, how confident should they be in your model's predictions?
-6. **Strategic recommendations**: Based on your model's coefficients and performance metrics, what strategies would you recommend to increase applications? What are the limitations and risks of using this model for decision-making?
-7. **Metric selection**: Which error metric (R², RMSE, MAE, or MAPE) would be most useful for college administrators? Why?
-:::
+- [scikit-learn regression metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#regression-metrics): definitions of MAE, RMSE, R² and MAPE, and R² below 0 for a model worse than the mean, read 2026-12-04.
+- [scikit-learn `train_test_split`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html): `test_size`, `train_size`, `random_state` and `shuffle`, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.
