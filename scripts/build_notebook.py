@@ -63,6 +63,7 @@ WIDGET_NAMES = {
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
+    "shuffle-explorer": "shuffle explorer",
     "fold-explorer": "fold explorer",
     "pipeline-explorer": "pipeline explorer",
     "tuning-explorer": "tuning explorer",
