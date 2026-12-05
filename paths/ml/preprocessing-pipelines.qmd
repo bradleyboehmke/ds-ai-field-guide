@@ -1,0 +1,760 @@
+---
+title: "Preprocessing with Pipelines"
+description: "Fill in missing values, encode categories and scale numbers inside a scikit-learn pipeline, so every step learns from training rows only and cross-validation scores stay honest."
+tier: core
+stage: 5
+order: 2
+prerequisites:
+  - text: "Cross-validation"
+    href: cross-validation.qmd
+aliases:
+  - feature-engineering.html
+courses: [bana-4080]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/preprocessing-pipelines.ipynb"
+resources:
+  - widgets/pipeline-explorer.js
+  - widgets/pipeline-explorer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can get a messy table ready for a model: fill in missing values in a way that fits what each gap means, turn text categories into numbers, and put numeric columns on one scale. You can bundle those steps and a model into one pipeline, and explain why preprocessing fitted on all the data before cross-validation leaks, making a model's score look better than it is.
+:::
+
+```{python}
+#| label: site-only
+#| include: false
+# Show only the last line of each error. scikit-learn's full tracebacks run through its
+# own source files, which would print this machine's install path on the page.
+%xmode Minimal
+```
+
+A listing website prices homes with a model that uses numbers only. Buyers ask about the neighborhood first, but that column is text, and other useful columns have gaps. To use them, the team needs four answers:
+
+- **What goes in a gap?** Some gaps are unknown values; a missing garage type means "no garage".
+- **How does a model read text?** `'NAmes'` has to become numbers, even for a category the model never saw.
+- **Do units matter?** Square feet run into the thousands and quality from 1 to 10, and some models add those differences up.
+- **How do the same steps reach next week's listings without leaking into the scores?** Every fill value and scale is learned from rows, so which rows matters.
+
+**Preprocessing** is everything you do to the columns before the model sees them, and this lesson answers the questions in order. An **imputer** fills the gaps, an **encoder** turns categories into numbers, a **scaler** puts numbers on one scale, and a **pipeline** bundles them with the model, so one `.fit()` learns every step from the training rows and one `.predict()` prices a new listing.
+
+You've filled gaps with `.fillna()` in [Manipulating Data](../wrangling/manipulating-data.qmd#missing-values). A pipeline is worth the extra code because it remembers what it learned, so the same fills reach every new listing, and it keeps the rule from [Cross-validation](cross-validation.qmd): learn only from the training rows.
+
+## Fill in the gaps, learning only from training rows
+
+Start with the first question, what goes in a gap. Most scikit-learn models refuse a table with gaps or text in it. Take six Ames homes to train on, and two new homes to price. `set_config()` makes scikit-learn return DataFrames, with column names, instead of bare arrays:
+
+```{python}
+#| label: homes
+import pandas as pd
+import numpy as np
+from sklearn import set_config
+set_config(transform_output='pandas')
+
+homes = pd.DataFrame({
+    'living_area':  [1656, 896, 1187, 894, 864, 1155],
+    'lot_frontage': [141, 80, np.nan, 65, 70, 88],
+    'garage_type':  ['Attchd', 'Attchd', 'Attchd', 'Detchd', np.nan, 'Detchd'],
+    'sale_price':   [215000, 105000, 185000, 138500, 115000, 148000],
+})
+new_homes = pd.DataFrame({
+    'living_area':  [3279, 1502],
+    'lot_frontage': [47, np.nan],
+    'garage_type':  ['BuiltIn', 'Attchd'],
+})
+homes
+```
+
+`lot_frontage` is the feet of street along the lot, and home 2's wasn't recorded. Home 4's `garage_type` is missing for a different reason: the [Ames documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) says a missing garage type means "No Garage". That gap is a value, so it gets a category of its own. The frontage gap is unknown, so it gets an estimate.
+
+Hand a model a gap, and it stops:
+
+```{python}
+#| label: nan-error
+#| error: true
+from sklearn.linear_model import LinearRegression
+
+LinearRegression().fit(homes[['lot_frontage']], homes['sale_price'])
+```
+
+A scikit-learn **transformer** fixes this in two steps. `.fit()` learns something from the rows you give it, and `.transform()` applies what it learned to any rows. `SimpleImputer(strategy='median')` learns each column's median, then fills gaps with it. Fit it on the training homes, then transform the new ones:
+
+```{python}
+#| label: impute-median
+from sklearn.impute import SimpleImputer
+
+imputer = SimpleImputer(strategy='median')
+imputer.fit(homes[['lot_frontage']])
+print('Median learned from the training homes:', imputer.statistics_[0])
+imputer.transform(new_homes[['lot_frontage']])
+```
+
+New home B's gap gets 80, the median of the five training homes with a value. The new homes didn't help pick it. The median is also safer than the mean here: home 0's 141-foot lot pulls the mean up to 88.8.
+
+![](images/preprocessing-pipelines-fit-transform.svg){fig-alt="Fit learns the median lot frontage, 80, from the six training homes only. Transform then fills every gap with 80: the one gap in the training homes and the one gap in the new homes."}
+
+For the garage, a constant fill writes the category in:
+
+```{python}
+#| label: impute-constant
+garage_imputer = SimpleImputer(strategy='constant', fill_value='None')
+garage = garage_imputer.fit_transform(homes[['garage_type']])
+garage
+```
+
+`.fit_transform()` fits and transforms the same rows in one call. Use it on training rows only.
+
+::: {.notebook-only}
+**Try it:** change `strategy='median'` to `strategy='mean'` in the median cell. Predict the value new home B gets before you run it.
+
+**Your turn:** fit a median imputer on `homes[['living_area']]` and print the median it learned. `living_area` has no gaps, so why might it still be worth learning?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+area_imputer = SimpleImputer(strategy='median').fit(homes[['living_area']])
+print('Median living area:', area_imputer.statistics_[0])   # 1025.5
+```
+
+A new home might arrive with its living area missing, and the imputer will be ready for it.
+:::
+:::
+
+## Turn categories into numbers
+
+Models do arithmetic, so a category like `'Attchd'` has to become numbers. **One-hot encoding** makes one column per category, with a 1 where the home has that category and a 0 elsewhere. You met it in [Correlation and Linear Regression](linear-regression.qmd), where `pd.get_dummies()` turned each neighborhood into a dummy column. `get_dummies()` makes columns from whatever rows you hand it. The training homes and the new homes get different columns:
+
+```{python}
+#| label: get-dummies
+print('Training columns:', pd.get_dummies(homes['garage_type']).columns.tolist())
+print('New home columns:', pd.get_dummies(new_homes['garage_type']).columns.tolist())
+```
+
+A model trained on `Attchd` and `Detchd` can't read `Attchd` and `BuiltIn`. `OneHotEncoder` learns its categories at fit time, from the training rows. `sparse_output=False` asks for an ordinary table:
+
+```{python}
+#| label: one-hot-fit
+from sklearn.preprocessing import OneHotEncoder
+
+encoder = OneHotEncoder(sparse_output=False)
+encoder.fit(garage)
+print('Categories:', encoder.categories_[0].tolist())
+encoder.transform(garage)
+```
+
+Three categories, three columns, and each home has a single 1. Now the new homes. New home A has a built-in garage, which no training home has:
+
+```{python}
+#| label: one-hot-unknown
+#| error: true
+encoder.transform(new_homes[['garage_type']])
+```
+
+By default, an unseen category is an error. That's safe, but a pricing tool can't crash every time a listing has something new. With `handle_unknown='ignore'`, an unseen category gets a 0 in every column:
+
+```{python}
+#| label: one-hot-ignore
+encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+encoder.fit(garage)
+encoder.transform(new_homes[['garage_type']])
+```
+
+New home A now looks like a home with none of the known garage types. AI in practice shows how quietly that can hide a bug.
+
+![](images/preprocessing-pipelines-one-hot.svg){fig-alt="One-hot encoding turns garage_type into three 0 or 1 columns, one per category the encoder learned from the training homes: Attchd, Detchd and None. A new home with a BuiltIn garage, a category the encoder never saw, raises an error by default, or gets 0 in every column with handle_unknown set to ignore."}
+
+Some categories have an order. Ames rates kitchens `Po`, `Fa`, `TA`, `Gd` and `Ex`, from poor to excellent. One-hot encoding throws that order away. `OrdinalEncoder` keeps it, as one column of 0 to 4, if you list the categories in order:
+
+```{python}
+#| label: ordinal
+from sklearn.preprocessing import OrdinalEncoder
+
+kitchens = pd.DataFrame({'kitchen_qual': ['TA', 'Gd', 'Ex', 'Fa', 'TA']})
+quality = OrdinalEncoder(categories=[['Po', 'Fa', 'TA', 'Gd', 'Ex']])
+quality.fit_transform(kitchens)
+```
+
+Leave out the list, and the encoder sorts the codes alphabetically, from `Ex` to `TA`, which makes no sense as a quality order.
+
+::: {.notebook-only}
+**Try it:** in the ordinal cell, remove `categories=[[...]]` so it reads `OrdinalEncoder()`. Predict which code `'Ex'` gets before you run it.
+:::
+
+::: {.callout-ai title="Using AI to encode categories"}
+Tell your AI assistant which columns have an order and what the codes mean, pasting the lines from the data documentation. Ask for an encoder fitted on the training rows. Watch for `pd.get_dummies()` run separately on the training and test rows: the columns won't line up, and if the counts happen to match, nothing warns you.
+:::
+
+## Put numbers on one scale
+
+Some models compare homes by distance. **k-nearest neighbors (KNN)** predicts a home's price as the average price of the *k* training homes most like it: the ones at the smallest distance across all the columns. ([Hyperparameter Tuning](hyperparameter-tuning.qmd) picks *k*.) Distance adds up each column's differences in its own units, so a column measured in big numbers drowns out the rest.
+
+::: {.callout-math title="Reading the equation: distance"}
+$$d(a, b) = \sqrt{\sum_{j=1}^{p} (a_j - b_j)^2}$$
+
+**Take it a piece at a time.** *a* and *b* are two homes, and $a_j - b_j$ is how far apart they are on column *j*: 2 square feet of living area, or 15 feet of frontage. Squaring makes every gap positive, the Σ adds them over all *p* columns, and the square root brings the total back to the columns' units. It's the straight-line distance you'd measure with a ruler on a scatter plot of the two columns. Nothing in the sum knows what a unit is: 32 square feet adds 1,024, and 10 feet of frontage adds 100.
+
+**Go deeper:** the same distance groups customers in [Clustering with k-means](k-means-clustering.qmd), which runs into the same problem with units.
+:::
+
+Which training home is most like home 1? Home 3 has almost the same living area but 15 feet less frontage. Home 4 is 32 square feet smaller, with 10 feet less frontage:
+
+![](images/preprocessing-pipelines-scaling.svg){fig-alt="Which home is most like home 1, with 896 square feet and 80 feet of frontage? Home 3 is 2 square feet and 15 feet of frontage away; home 4 is 32 square feet and 10 feet away. In raw units the distances are 15.1 and 33.5, so home 3 is nearest. Scaled to standard deviations they are 0.60 and 0.41, so home 4 is nearest."}
+
+In raw units, a square foot counts as much as a foot of frontage, so home 3 wins. But 15 feet is a big gap in frontage, while 32 square feet is a small one in living area. **Standardizing** fixes the units:
+
+::: {.callout-math title="Reading the equation: standardizing"}
+$$z = \frac{x - \bar{x}}{s}$$
+
+**Take it a piece at a time.** *x* is one home's value in a column, $\bar{x}$ is that column's mean, and *s* its standard deviation, both learned from the training homes. Subtracting the mean centers the column on 0, and dividing by *s* turns its units into standard deviations. Living area's *s* is 277 square feet and frontage's is 25 feet, so the 32 square feet between homes 1 and 4 becomes 0.12, and the 15 feet of frontage between homes 1 and 3 becomes 0.60.
+
+After that, a one-unit gap means the same thing in every column, so each column gets a fair say in the distance.
+
+**Go deeper:** standardized values like these are what correlation multiplies together in [Correlation and Linear Regression](linear-regression.qmd).
+:::
+
+In words: subtract the column's mean, then divide by its standard deviation, so every value says how many standard deviations it sits from the average. `StandardScaler` learns each mean and standard deviation at fit time:
+
+```{python}
+#| label: scaler
+from sklearn.preprocessing import StandardScaler
+
+numbers = SimpleImputer(strategy='median').fit_transform(homes[['living_area', 'lot_frontage']])
+scaler = StandardScaler().fit(numbers)
+print('Means:', scaler.mean_.round(1))
+print('Standard deviations:', scaler.scale_.round(1))
+scaler.transform(numbers).round(2)
+```
+
+Home 1 and home 4 are now 0.41 apart, and home 3 is 0.60 away, so scaling changed which home is nearest: the 15-foot frontage gap now counts for what it is, a big one.
+
+On real data the effect is large. Here's KNN on four Ames columns, without and with scaling. `Lot Area` has a standard deviation near 7,900 square feet, while `Overall Qual` runs from 1 to 10.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: knn-scaling
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.metrics import root_mean_squared_error
+
+ames = pd.read_csv('data/ames_raw.csv')
+columns = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[columns], ames['SalePrice'], test_size=0.2, random_state=42
+)
+
+knn = KNeighborsRegressor().fit(X_train, y_train)
+print('Unscaled test RMSE:', round(root_mean_squared_error(y_test, knn.predict(X_test))))
+
+scaler = StandardScaler().fit(X_train)
+knn = KNeighborsRegressor().fit(scaler.transform(X_train), y_train)
+print('Scaled test RMSE:', round(root_mean_squared_error(y_test, knn.predict(scaler.transform(X_test)))))
+```
+
+Unscaled, KNN mostly finds homes with similar lot sizes and misses by about \$58,800. Scaled, it misses by about \$33,600. Notice the scaler is fitted on `X_train` only.
+
+Not every model cares. A tree's split at 1,500 square feet is the same split after scaling, and a linear regression's predictions don't change either. Scaling matters for models built on distance, such as KNN and clustering. `MinMaxScaler`, the other common choice, squeezes each column into 0 to 1.
+
+::: {.notebook-only}
+**Try it:** drop `'Lot Area'` from `columns` and rerun the cell. Predict whether the unscaled RMSE gets closer to the scaled one.
+:::
+
+## Pipelines keep cross-validation honest
+
+Three transformers and a model, each fitted on training rows and applied to new ones, is a lot of bookkeeping. A **pipeline** does it for you. `Pipeline` chains steps: its `.fit()` fits each step in turn on the training rows, and its `.predict()` sends new rows through every step's `.transform()`, then the model. `ColumnTransformer` sends different columns to different steps, and `make_pipeline` chains steps without naming them.
+
+```{python}
+#| label: column-transformer
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline, make_pipeline
+
+numeric_cols = ['living_area', 'lot_frontage']
+category_cols = ['garage_type']
+preprocess = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numeric_cols),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore', sparse_output=False)), category_cols),
+])
+preprocess.fit(homes)
+preprocess.transform(new_homes).round(2)
+```
+
+One `.fit()` did the work of the last three sections, and each column name says which branch made it. New home A's living area is 7.85 standard deviations above the training mean, and its built-in garage is all zeros.
+
+Step through the same work below. Before you switch to **All 8 homes**, predict which numbers will change.
+
+```{=html}
+<link rel="stylesheet" href="widgets/pipeline-explorer.css">
+<div class="pipeline-explorer"></div>
+<script src="widgets/pipeline-explorer.js"></script>
+```
+
+Fitted on all eight homes, the median becomes 75, `BuiltIn` gets a column, and new home A's living area drops to 2.47 standard deviations. The new homes helped set the numbers they're measured by. That's **leakage**: information from the rows you test on seeping into what the model learned.
+
+Add a model as the last step, and the pipeline goes from raw columns to a price:
+
+```{python}
+#| label: pipeline-predict
+model = Pipeline([
+    ('preprocess', preprocess),
+    ('model', KNeighborsRegressor(n_neighbors=3)),
+])
+model.fit(homes, homes['sale_price'])
+model.predict(new_homes).round()
+```
+
+New home A gets \$182,667, the average of its three nearest training homes. KNN can't predict above the prices it has seen.
+
+![](images/preprocessing-pipelines-cv-leak.svg){fig-alt="Two ways to cross-validate. Preprocessing first fits the imputer, encoder and scaler on all five folds, so the validation fold helped set the numbers it is scored with: a leak. A pipeline inside cross_val_score fits the preprocessing and the model on the four training folds only, and only transforms and scores the validation fold, for each fold in turn."}
+
+Cross-validation is where the pipeline earns its keep. Fit the preprocessing on all the training rows, then cross-validate, and each validation fold has helped set the medians and scaling it's scored with. Hand `cross_val_score` the whole pipeline instead, and it refits every step inside each fold. Here are both on Ames columns with gaps and text:
+
+```{python}
+#| label: cv-leak
+from sklearn.model_selection import cross_val_score
+
+numeric_cols = ['Gr Liv Area', 'Lot Area', 'Lot Frontage', 'Year Built', 'Overall Qual', 'Total Bsmt SF', 'Garage Area']
+category_cols = ['Neighborhood', 'Garage Type']
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[numeric_cols + category_cols], ames['SalePrice'], test_size=0.2, random_state=42
+)
+preprocess = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numeric_cols),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore', sparse_output=False)), category_cols),
+])
+
+prepared = preprocess.fit_transform(X_train)
+leaky = cross_val_score(KNeighborsRegressor(), prepared, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Preprocess first, CV RMSE:', round(-leaky.mean()))
+
+pipeline = Pipeline([('preprocess', preprocess), ('model', KNeighborsRegressor())])
+honest = cross_val_score(pipeline, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Pipeline in CV, RMSE:', round(-honest.mean()))
+```
+
+The leaky score looks \$343 better. That's small, about 1%, because a median and a scaler learn little from any one fold. A step that learns more from the rows, such as a feature built from the sale prices themselves, can leak far more, so put every step that learns inside the pipeline.
+
+The leaky version also hid a problem. One neighborhood, `Landmrk`, has a single home in the training rows. In the fold where that home is a validation row, the pipeline's encoder has never seen `Landmrk`, the same as a listing from a neighborhood with no past sales. Switch the encoder back to its default to see it. `clone()` copies the pipeline, unfitted, and `set_params()` reaches inside it with step names joined by double underscores. (`make_pipeline` names each step after its class, in lowercase.) Hyperparameter Tuning uses the same names:
+
+```{python}
+#| label: cv-unknown
+#| error: true
+from sklearn.base import clone
+
+strict = clone(pipeline).set_params(preprocess__categories__onehotencoder__handle_unknown='error')
+cross_val_score(strict, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error', error_score='raise')
+```
+
+Fitted up front, the encoder knew every neighborhood, so cross-validation never met this case. A live pricing tool will, the first time a listing comes from a neighborhood with no past sales.
+
+::: {.notebook-only}
+**Your turn:** build `Pipeline([('preprocess', preprocess), ('model', LinearRegression())])` and get its 5-fold cross-validated RMSE on `X_train`. Does it beat KNN?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+linear = Pipeline([('preprocess', preprocess), ('model', LinearRegression())])
+scores = cross_val_score(linear, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Linear regression CV RMSE:', round(-scores.mean()))
+```
+
+About \$33,100, a little worse than KNN's \$32,300.
+:::
+:::
+
+## Putting it together
+
+**The listing website asks: now that the text columns can be used, does adding neighborhood and garage type make the price estimate better?** Its current estimate is a linear regression on numbers only, and the team wants to know what the extra columns are worth before changing it.
+
+Start from the raw file and count the gaps in the columns the estimate would use. They're why the pipeline needs imputers:
+
+```{python}
+#| label: pit-load
+ames = pd.read_csv('data/ames_raw.csv')
+numeric_cols = ['Gr Liv Area', 'Lot Area', 'Lot Frontage', 'Year Built', 'Overall Qual', 'Total Bsmt SF', 'Garage Area']
+category_cols = ['Neighborhood', 'Garage Type']
+gaps = ames[numeric_cols + category_cols].isna().sum()
+gaps[gaps > 0]
+```
+
+Split off a test set, then build two pipelines that differ only in which columns they use. Scaling doesn't change a linear regression's predictions, but it keeps the pipeline ready for KNN.
+
+```{python}
+#| label: pit-pipelines
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[numeric_cols + category_cols], ames['SalePrice'], test_size=0.2, random_state=42
+)
+number_steps = make_pipeline(SimpleImputer(strategy='median'), StandardScaler())
+category_steps = make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                               OneHotEncoder(handle_unknown='ignore', sparse_output=False))
+
+numbers_only = Pipeline([
+    ('preprocess', ColumnTransformer([('numbers', number_steps, numeric_cols)])),
+    ('model', LinearRegression()),
+])
+with_categories = Pipeline([
+    ('preprocess', ColumnTransformer([('numbers', number_steps, numeric_cols),
+                                      ('categories', category_steps, category_cols)])),
+    ('model', LinearRegression()),
+])
+```
+
+Compare them with 5-fold cross-validation on the training rows, fold by fold:
+
+```{python}
+#| label: pit-cv
+for name, candidate in [('Numbers only', numbers_only), ('With categories', with_categories)]:
+    rmse = -cross_val_score(candidate, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+    print(name, '| CV RMSE:', round(rmse.mean()), '| by fold:', rmse.round().tolist())
+```
+
+Before trusting the winner, check what it feeds the model: one column per number, one per neighborhood and garage type in the training rows (`'None'` included), and no gaps:
+
+```{python}
+#| label: pit-check
+with_categories.fit(X_train, y_train)
+prepared = with_categories.named_steps['preprocess'].transform(X_train)
+expected = len(numeric_cols) + X_train['Neighborhood'].nunique() + X_train['Garage Type'].nunique(dropna=False)
+print('Columns:', prepared.shape[1], '| expected:', expected, '| gaps left:', prepared.isna().sum().sum())
+print('Test RMSE:', round(root_mean_squared_error(y_test, with_categories.predict(X_test))))
+```
+
+42 columns, as expected, and no gaps.
+
+**The answer:** yes. Adding neighborhood and garage type cuts the cross-validated miss from about \$35,900 to \$33,100 per home, and it's better in all five folds. On the test homes, used once, it misses by about \$35,700. The caveat: the gain comes from neighborhoods with plenty of sales. A neighborhood with one or two sales, like `Landmrk`, gives the model almost nothing to learn from.
+
+## AI in practice
+
+Let's ask an AI assistant to prepare the Ames columns and score a KNN model. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student who hasn't met pipelines yet might write it:
+
+> I'm learning machine learning in Python. So far I know pandas (including fillna and get_dummies), scikit-learn's StandardScaler, train_test_split, cross_val_score and KNeighborsRegressor. Please stick to those so I can follow the code.
+>
+> I have the Ames housing data loaded as `ames`, one row per home sold. I want to predict 'SalePrice' (dollars) from 'Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual', 'Garage Type' and 'Neighborhood'. 'Lot Frontage' and 'Garage Type' have missing values, and 'Garage Type' and 'Neighborhood' are text. Write code that fills in the missing values, encodes the text columns, scales the numbers, and gives me a 5-fold cross-validated RMSE for a k-nearest neighbors model.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-04. The assistant's code expects scikit-learn's default output, so switch that back first:
+
+```{python}
+#| label: ai-default-output
+set_config(transform_output='default')
+```
+
+```{python}
+#| label: ai-code
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.model_selection import cross_val_score
+
+ames = pd.read_csv('data/ames_raw.csv')
+
+# 1. Select the columns we need and shuffle the rows
+#    (cross_val_score doesn't shuffle, and Ames rows can be ordered by neighborhood)
+cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built',
+        'Overall Qual', 'Garage Type', 'Neighborhood']
+data = ames[cols + ['SalePrice']].sample(frac=1, random_state=42)
+
+y = data['SalePrice']
+X = data[cols].copy()
+
+# 2. Fill missing values
+# Lot Frontage: use the median (robust to a few very large lots)
+X['Lot Frontage'] = X['Lot Frontage'].fillna(X['Lot Frontage'].median())
+# Garage Type: in Ames, missing means "no garage", so make that its own category
+X['Garage Type'] = X['Garage Type'].fillna('No Garage')
+
+# 3. Encode the text columns as 0/1 columns
+X = pd.get_dummies(X, columns=['Garage Type', 'Neighborhood'], dtype=int)
+
+# 4. Scale the numeric columns (KNN is distance-based, so scale matters a lot)
+num_cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual']
+scaler = StandardScaler()
+X[num_cols] = scaler.fit_transform(X[num_cols])
+
+# 5. 5-fold cross-validated RMSE for KNN
+knn = KNeighborsRegressor(n_neighbors=5)
+scores = cross_val_score(knn, X, y, cv=5, scoring='neg_root_mean_squared_error')
+rmse = -scores   # scikit-learn returns negative errors, so flip the sign
+
+print("RMSE per fold:", rmse.round(0))
+print(f"Mean RMSE: ${rmse.mean():,.0f}")
+```
+
+The `ames = pd.read_csv(...)` line is added so the cell runs on its own. The `f"..."` string, covered in [Working with Text](../wrangling/working-with-text.qmd), formats the number. The reply filled the garage gap correctly, and it flagged the leak itself: "the median and the scaler are computed on all rows before the cross-validation splits". It called the effect "tiny".
+
+**The check.** That's a claim you can test. Run the same rows through a pipeline, so every step is refitted inside each fold:
+
+```{python}
+#| label: ai-check
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder
+
+honest = Pipeline([
+    ('preprocess', ColumnTransformer([
+        ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), num_cols),
+        ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='No Garage'),
+                                     OneHotEncoder(handle_unknown='ignore')), ['Garage Type', 'Neighborhood']),
+    ])),
+    ('model', KNeighborsRegressor(n_neighbors=5)),
+])
+rmse = -cross_val_score(honest, data[cols], y, cv=5, scoring='neg_root_mean_squared_error')
+print('Pipeline RMSE per fold:', rmse.round().tolist())
+print('Pipeline mean RMSE:', round(rmse.mean()))
+```
+
+\$33,668 against \$33,410. The assistant was right that the gap is small, \$258, though the leaky score is the better-looking one and one fold moved by \$1,351. The bigger problem: this code can't price a new listing, since the medians, dummy columns and scaler live in loose variables.
+
+**The fix.** A new chat, with that code pasted back in, asked for a version that refits inside each fold and can price new listings. Here's the code from the reply, recorded from Claude Sonnet 5.5 on 2026-12-04:
+
+```{python}
+#| label: ai-fix
+num_cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual']
+cols = num_cols + ['Garage Type', 'Neighborhood']
+
+# Same shuffle as before (same rows, same order, so the folds are identical)
+data = ames[cols + ['SalePrice']].sample(frac=1, random_state=42)
+y = data['SalePrice']
+X = data[cols]          # raw columns: no imputing, encoding or scaling here
+
+preprocess = ColumnTransformer([
+    ('num', Pipeline([
+        ('impute', SimpleImputer(strategy='median')),
+        ('scale', StandardScaler()),
+    ]), num_cols),
+    ('garage', Pipeline([
+        ('impute', SimpleImputer(strategy='constant', fill_value='No Garage')),
+        ('onehot', OneHotEncoder(handle_unknown='ignore')),
+    ]), ['Garage Type']),
+    ('hood', OneHotEncoder(handle_unknown='ignore'), ['Neighborhood']),
+])
+
+model = Pipeline([
+    ('prep', preprocess),
+    ('knn', KNeighborsRegressor(n_neighbors=5)),
+])
+
+# Medians, scaling parameters and category lists are now learned from the
+# training portion of each fold only.
+scores = cross_val_score(model, X, y, cv=5, scoring='neg_root_mean_squared_error')
+rmse = -scores
+print("RMSE per fold:", rmse.round(0))
+print(f"Mean RMSE: ${rmse.mean():,.0f}")
+
+# Fit on all the data for later use
+model.fit(X, y)
+
+# Pricing new listings: pass a DataFrame with the same raw columns
+new_listings = pd.DataFrame({
+    'Gr Liv Area':  [1800],
+    'Lot Frontage': [None],        # missing is fine, the median from training is used
+    'Year Built':   [1995],
+    'Overall Qual': [7],
+    'Garage Type':  [None],        # missing is treated as "No Garage"
+    'Neighborhood': ['NAmes'],
+})
+print(model.predict(new_listings))
+```
+
+The cross-validation matches the check. Now test the comment that a missing garage type "is treated as 'No Garage'": price the listing with `'No Garage'` written in, and look at its garage columns:
+
+```{python}
+#| label: ai-fix-check
+no_garage = new_listings.assign(**{'Garage Type': 'No Garage'})
+print('Written in as No Garage:', model.predict(no_garage).round())
+garage_steps = model.named_steps['prep'].named_transformers_['garage']
+print('Garage columns for the listing:', garage_steps.transform(new_listings[['Garage Type']]).toarray())
+```
+
+The prices differ by \$8,800, and the listing has a 0 in every garage column, so the comment is wrong. A follow-up gave the assistant these numbers, and its reply explained: `SimpleImputer` looks for `np.nan`, and "for object-dtype columns it detects missing values with a `x != x` check, which is true for `NaN` but false for `None`." So `None` passed the imputer untouched, and `handle_unknown='ignore'` turned an unseen value into zeros without a word. The reply's fix was to write missing values as `np.nan`. Cross-validation never caught this, because `pd.read_csv()` writes every gap as `NaN`.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You fit `SimpleImputer(strategy='median')` on the training homes, then transform a new home with a gap. What fills the gap?
+
+   - [x] The median of the training homes
+   - [ ] The median of the new homes
+   - [ ] The median of all homes together
+   - [ ] The value from the nearest home
+
+   `.fit()` learns the median from the rows you give it, and `.transform()` applies that number to any rows. New home B got 80, the training median.
+
+2. A missing `Garage Type` in Ames means the home has no garage. How should you fill it?
+
+   - [x] With a category of its own, like `'None'`
+   - [ ] With the most common garage type
+   - [ ] With the median of the garage column
+   - [ ] By dropping the homes that have no garage
+
+   The gap is a value, not an unknown. The Ames documentation says it means "No Garage", so it gets its own category.
+
+3. An encoder fitted with `handle_unknown='ignore'` meets a category it never saw. What does it do?
+
+   - [x] Gives it a 0 in every one-hot column
+   - [ ] Raises an error and stops the code
+   - [ ] Gives it the most common category
+   - [ ] Adds a new column for the category
+
+   It's silent. In AI in practice, a `None` that should have been `'No Garage'` became all zeros and moved the price by \$8,800.
+
+4. Which model's predictions change when you standardize its columns?
+
+   - [x] k-nearest neighbors
+   - [ ] A decision tree
+   - [ ] A random forest
+   - [ ] A linear regression
+
+   KNN measures distance across columns, so units matter. Scaling took its Ames test RMSE from about \$58,800 to \$33,600.
+
+5. Why fit preprocessing inside `cross_val_score`, as part of a pipeline?
+
+   - [x] So each validation fold isn't used to set its own scaling
+   - [ ] So the cross-validation runs faster on large data
+   - [ ] So the model needs fewer folds to be accurate
+   - [ ] So the scaler can see more rows and learn better
+
+   Fitted up front, the validation rows help set the medians and scaling they're scored with. On Ames, that made the score look \$343 better than the pipeline's.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Fill in the gaps.** Build `homes` from the lesson. Fit `SimpleImputer(strategy='mean')` on `homes[['lot_frontage']]` and print what it learned. Then fit `SimpleImputer(strategy='most_frequent')` on `homes[['garage_type']]`. Which garage type does it fill in, and why is that wrong for Ames?
+2. **Encode an unseen category.** Fit `OneHotEncoder(handle_unknown='ignore', sparse_output=False)` on `pd.DataFrame({'garage_type': ['Attchd', 'Detchd', 'None']})`. Transform `pd.DataFrame({'garage_type': ['CarPort', 'Attchd']})` and print it. Which row is all zeros?
+3. **Scale for KNN.** Load `data/ames_raw.csv`, use `'Gr Liv Area'`, `'Lot Area'`, `'Year Built'` and `'Overall Qual'`, and split with `test_size=0.2, random_state=42`. Build `make_pipeline(StandardScaler(), KNeighborsRegressor())` and compare its test RMSE with `KNeighborsRegressor()` alone. It should match the lesson.
+4. **Leaky or honest?** On the same split, get the 5-fold CV RMSE of KNN two ways: scale all of `X_train` first, then cross-validate, and cross-validate the pipeline from exercise 3. Which looks better, and which should you report?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+homes = pd.DataFrame({
+    'living_area':  [1656, 896, 1187, 894, 864, 1155],
+    'lot_frontage': [141, 80, np.nan, 65, 70, 88],
+    'garage_type':  ['Attchd', 'Attchd', 'Attchd', 'Detchd', np.nan, 'Detchd'],
+    'sale_price':   [215000, 105000, 185000, 138500, 115000, 148000],
+})
+mean_imputer = SimpleImputer(strategy='mean').fit(homes[['lot_frontage']])
+print('Mean learned:', mean_imputer.statistics_[0])
+mode_imputer = SimpleImputer(strategy='most_frequent').fit(homes[['garage_type']])
+print('Most frequent:', mode_imputer.statistics_[0])
+```
+
+The mean is 88.8, pulled up by the 141-foot lot. The most frequent fill is `'Attchd'`, which says the home with no garage has an attached one.
+:::
+
+::: {.answer}
+```python
+encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+encoder.fit(pd.DataFrame({'garage_type': ['Attchd', 'Detchd', 'None']}))
+encoder.transform(pd.DataFrame({'garage_type': ['CarPort', 'Attchd']}))
+```
+
+The `CarPort` row is all zeros, because the encoder never saw that category.
+:::
+
+::: {.answer}
+```python
+ames = pd.read_csv('data/ames_raw.csv')
+columns = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[columns], ames['SalePrice'], test_size=0.2, random_state=42
+)
+scaled_knn = make_pipeline(StandardScaler(), KNeighborsRegressor()).fit(X_train, y_train)
+plain_knn = KNeighborsRegressor().fit(X_train, y_train)
+print('Scaled:', round(root_mean_squared_error(y_test, scaled_knn.predict(X_test))))
+print('Unscaled:', round(root_mean_squared_error(y_test, plain_knn.predict(X_test))))
+```
+
+About \$33,600 scaled and \$58,800 unscaled, matching the lesson.
+:::
+
+::: {.answer}
+```python
+scaled_up_front = StandardScaler().fit_transform(X_train)
+leaky = cross_val_score(KNeighborsRegressor(), scaled_up_front, y_train, cv=5, scoring='neg_root_mean_squared_error')
+honest = cross_val_score(make_pipeline(StandardScaler(), KNeighborsRegressor()), X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Scaled first:', round(-leaky.mean()))
+print('Pipeline:', round(-honest.mean()))
+```
+
+About \$33,600 scaled first and \$33,800 in the pipeline. Report the pipeline's: it matches how the model meets new homes.
+:::
+:::
+
+Once your pipeline from exercise 3 works, ask your assistant to add the text columns to it.
+
+::: {.callout-ai-challenge title="AI challenge: a pipeline that prices any listing"}
+Ask your AI assistant for a KNN pipeline that predicts `SalePrice` from `'Gr Liv Area'`, `'Lot Frontage'`, `'Overall Qual'`, `'Neighborhood'` and `'Garage Type'`, fitted on the same 80% training split, with a missing garage type filled as `'None'`. Run it, then check:
+
+- [ ] `X_train` and `X_test` are the raw columns: nothing is filled, encoded or scaled before the pipeline.
+- [ ] Its 5-fold CV RMSE on `X_train` comes from `cross_val_score` on the whole pipeline.
+- [ ] A listing with `'Garage Type': np.nan` and one with `'Garage Type': 'None'` get the same price.
+- [ ] A listing in a neighborhood that isn't in Ames, such as `'Nowhere'`, gets a price instead of an error.
+
+What to watch for: preprocessing on the whole file before the split, `pd.get_dummies()` anywhere, and a test listing with `None` for a missing value. That last one runs and quietly prices the wrong home.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+columns = ['Gr Liv Area', 'Lot Frontage', 'Overall Qual', 'Neighborhood', 'Garage Type']
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[columns], ames['SalePrice'], test_size=0.2, random_state=42
+)
+listing_model = Pipeline([
+    ('preprocess', ColumnTransformer([
+        ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()),
+         ['Gr Liv Area', 'Lot Frontage', 'Overall Qual']),
+        ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                     OneHotEncoder(handle_unknown='ignore')), ['Neighborhood', 'Garage Type']),
+    ])),
+    ('model', KNeighborsRegressor()),
+])
+scores = cross_val_score(listing_model, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('CV RMSE:', round(-scores.mean()))
+
+listing_model.fit(X_train, y_train)
+listings = pd.DataFrame({
+    'Gr Liv Area': [1800, 1800, 1800], 'Lot Frontage': [70, 70, 70], 'Overall Qual': [7, 7, 7],
+    'Neighborhood': ['NAmes', 'NAmes', 'Nowhere'], 'Garage Type': [np.nan, 'None', 'Attchd'],
+})
+listing_model.predict(listings).round()
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"I'll clean the whole file first, then split and cross-validate."* Every step that learns, such as a median, a scaler or an encoder's categories, then learns from the validation rows too. On Ames, that made KNN's score look \$343 better than the honest one.
+- *"A missing value means I don't know the value."* In Ames, a missing `Garage Type` means "No Garage". Filling it with the most common type, `'Attchd'`, gives garages to homes that don't have one.
+- *"`handle_unknown='ignore'` means unseen categories are handled."* They're turned into zeros, silently. That's how a `None` priced a listing \$8,800 away from the same home written as `'No Garage'`.
+- *"Scaling always helps."* It took KNN from about \$58,800 to \$33,600, but it doesn't change a tree's splits or a linear regression's predictions.
+
+## Going deeper
+
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: the next lesson searches over a whole pipeline, so KNN's *k* is chosen with the scaling inside each fold.
+- **Creating New Features**: building new columns, such as a home's age or total bathrooms, and adding them as a pipeline step.
+- **[Modeling workflow cheat sheet](../../resources/cheatsheets/modeling-workflow.qmd)**: cross-validation, pipelines and tuning, on one page.
+
+## Sources
+
+- [Ames Housing data documentation](https://jse.amstat.org/v19n3/decock/DataDocumentation.txt) (Dean De Cock): `Garage Type` is `NA` for "No Garage", read 2026-12-04.
+- [scikit-learn `OneHotEncoder`](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html): `handle_unknown` defaults to `'error'`, and `'ignore'` encodes an unknown category as all zeros, read 2026-12-04.
+- [scikit-learn `SimpleImputer`](https://scikit-learn.org/stable/modules/generated/sklearn.impute.SimpleImputer.html): `missing_values` defaults to `np.nan`, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.
