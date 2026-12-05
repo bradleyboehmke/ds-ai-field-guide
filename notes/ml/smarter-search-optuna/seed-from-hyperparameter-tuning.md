@@ -15,8 +15,9 @@ extension, Smarter Search with Optuna. The Phase 2 version of Hyperparameter Tun
   `study.best_params` and `study.best_value`. It ran on the ISLP `Default` data, which the rewrite
   no longer uses;
 - a "Grid Search vs. Random Search vs. Bayesian Optimization" tip on when to use each;
-- a citation, `bergstra2011algorithms` in references.bib (Bergstra et al., "Algorithms for
-  Hyper-Parameter Optimization", 2011), for the Bayesian methods.
+- a citation for the Bayesian methods: Bergstra, Bardenet, Bengio and Kégl, "Algorithms for
+  Hyper-Parameter Optimization" (NeurIPS 2011). The `.bib` it came from is gone (#28), so cite it
+  in a `## Sources` section.
 
 Also cut, and a fit for the extension: random search over continuous distributions. Phase 2 sampled
 `n_estimators`, `min_samples_split` and `min_samples_leaf` from `scipy.stats.randint`. The rewrite's

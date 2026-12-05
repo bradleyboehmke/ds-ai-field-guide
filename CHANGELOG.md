@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: One citation system, the ML path's `.bib` retired (#28)
+
+The field guide now cites only with the hand-written `## Sources` section the style guide specifies. This undoes the 2026-11 migration note that moved 4080's `references.bib` to the repo root.
+
+- **Lessons:** nothing left to convert. Random Forests already cited through `## Sources`, and the stage 5 rewrite (#101) replaced Hyperparameter Tuning's two `[@key]` citations with a `## Sources` section.
+- **Removed:** `references.bib` and the `bibliography:` line (and its comment) in `paths/ml/_metadata.yml`. No page sets `bibliography:` or uses `[@key]` citations any more.
+
 ## 2026-12-05: Regularized Regression brought up to the updated style guide (#17)
 
 The Regularized Regression draft (#107) was written before the style guide's business-problem, math-callout, coefficient-wording, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
