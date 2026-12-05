@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import pytest
 import json
 
-from wrangling_stages import COURSE_INTROS, REDESIGNED, STAGES
+from wrangling_stages import COURSE_INTROS, DECK_SECTIONS, NO_WIDGETS, REDESIGNED, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -124,7 +124,8 @@ def test_deck_links_shared_styles(deck):
 @pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
 def test_deck_source_drops_the_old_course_setup(source):
     # Timers are .timer divs, title slides are plain, and nothing points at the old course repos.
-    text = source.read_text(encoding="utf-8")
+    # Included slides count: a wrapper or stand-alone deck is mostly an include.
+    text = source_text(source)
     found = [s for s in ("timer.js", "initializeTimer", "uc-bana-") if s in text]
     assert found == []
     # A title slide may set a background colour, but the old per-week photos stay behind.
@@ -133,8 +134,30 @@ def test_deck_source_drops_the_old_course_setup(source):
 
 @pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
 def test_deck_images_exist(source):
-    refs = re.findall(r'\.\./\.\./\.\./slides/images/[^)"\s]+', source.read_text(encoding="utf-8"))
+    refs = re.findall(r'\.\./\.\./\.\./slides/images/[^)"\s]+', source_text(source))
     missing = [r for r in refs if not (source.parent / r).exists()]
+    assert missing == []
+
+
+# A link with no scheme and no leading "#" or "/" is relative to the page.
+RELATIVE_LINK = re.compile(r'\]\((?![a-z][a-z0-9+.-]*:|#|/)([^)\s]+)\)|(?:src|href)="(?![a-z][a-z0-9+.-]*:|#|/)([^"]+)"')
+
+
+def relative_links(text):
+    return [a or b for a, b in RELATIVE_LINK.findall(text)]
+
+
+def test_relative_links_skips_urls_and_anchors():
+    text = '[a](x.qmd) [b](https://e.com) [c](#top) <img src="y.png"> <a href="mailto:m@e.com">'
+    assert relative_links(text) == ["x.qmd", "y.png"]
+
+
+@pytest.mark.parametrize("source", DECK_SOURCES, ids=DECK_IDS)
+def test_deck_links_resolve(source):
+    # Every relative link in a deck, its included files' links too, resolves from the
+    # deck's own folder: that's where Quarto resolves included text from.
+    missing = [ref for ref in relative_links(source_text(source))
+               if not (source.parent / urlparse(ref).path).exists()]
     assert missing == []
 
 
@@ -146,9 +169,7 @@ INCLUDED_SOURCES = sorted(p for top in ("paths", "courses")
 def test_included_slides_link_through_the_repo_root(source):
     # Included slides resolve their links from whichever deck includes them, on the path
     # or in a course, so a relative link must climb to the repo root first.
-    text = source.read_text(encoding="utf-8")
-    links = re.findall(r'\]\((\.\.?/[^)\s]+)\)|src="(\.\.?/[^"]+)"', text)
-    local = [a or b for a, b in links]
+    local = relative_links(source.read_text(encoding="utf-8"))
     assert local, "no relative links found: check the pattern"
     wrong = [ref for ref in local if not ref.startswith("../../../")]
     assert wrong == []
@@ -273,7 +294,7 @@ def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
             heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S).group(1)
             heading = re.sub(r'<span class="lesson-label">.*?</span>', "", heading, flags=re.S)
             dividers.append(text_of(heading))
-    assert dividers == core_lessons(stage)
+    assert dividers == DECK_SECTIONS.get(stage, core_lessons(stage))
 
 
 def test_every_slide_has_speaker_notes(shared_deck):
@@ -322,8 +343,11 @@ def test_every_try_it_is_followed_by_its_solution(shared_deck):
 
 
 def test_embedded_widgets_load(shared_deck):
-    _, rendered, html = shared_deck
+    stage, rendered, html = shared_deck
     used = [w for w in WIDGETS if re.search(rf'<div class="{w}"', html)]
+    if stage in NO_WIDGETS:
+        assert used == [], "the deck embeds a widget: take it out of NO_WIDGETS"
+        return
     assert used, "the deck embeds no lesson widget"
     scripts = {resolve(rendered, src) for src in script_srcs(html)}
     styles = {resolve(rendered, href) for href in stylesheet_hrefs(html)}
@@ -435,4 +459,6 @@ def test_course_intro_names_its_course_and_has_notes(course, week):
 def test_wrapped_deck_also_stands_alone_on_its_path(course, week):
     slug = COURSE_INTROS[(course, week)]
     standalone = rendered_html(SITE / f"paths/wrangling/slides/{slug}.html")
-    assert "BANA" not in text_of(standalone[standalone.find('<div class="reveal">'):])
+    start = standalone.find('<div class="reveal">')
+    assert start != -1, "no reveal container found: check the marker"
+    assert "BANA" not in text_of(standalone[start:])

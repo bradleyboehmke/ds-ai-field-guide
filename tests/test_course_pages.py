@@ -17,8 +17,8 @@ SITE = ROOT / "_site"
 COURSES = ["bana-4080", "bana-7025"]
 COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/"
 
-# Stage 1 has no lecture notebook and only stages 1-4 have labs.
-NO_LECTURE = {1}
+# Every stage has a lecture notebook, and only stages 1-4 have labs.
+NO_LECTURE = set()
 LABS = {1, 2, 3, 4}
 
 # The Regork project's checkpoints, by week. BANA 4080 (midterm) and BANA 7025 (semester

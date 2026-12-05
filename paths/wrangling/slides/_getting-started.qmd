@@ -1,4 +1,4 @@
-## Welcome to Stage 1 {.smaller}
+## Welcome
 
 <!--
 The Getting Started deck's slides, kept apart from any title slide or front matter so
@@ -10,301 +10,72 @@ Quarto doesn't render files whose names start with "_". Included text resolves i
 links from the deck that includes it, so every link and image goes through the repo
 root (../../../), which works from paths/<path>/slides/ and courses/<course>/slides/ alike.
 This comment sits inside the first slide because, above it, it would make an empty slide.
+
+Stage 1 is the one deck that doesn't follow "one section per lesson" (SLIDE_STYLE_GUIDE.md
+§ Stage 1): it opens the path, so it covers why code, Colab, a tour of the field guide and
+AI. Python Basics is taught hands-on in the lab.
 -->
 
-Today's plan:
-
-- What working with real data looks like, and why Python
-- Setting up your Python environment in Google Colab
-- Python basics: values, variables and comparisons
-- Working with an AI assistant while you learn
-- Looking forward: this week's lab
-
-::: {.notes}
-**Timing: ~2 minutes.** This is a gentle introduction before students read the four Stage 1 lessons.
-
-| Section | Minutes |
-|---------|---------|
-| Welcome | 2 |
-| Introduction (with the two activities) | 40 |
-| Setting Up Your Python Environment | 10 |
-| Python Basics | 12 |
-| Working with an AI Assistant | 10 |
-| Looking Forward | 6 |
-| **Total** | **80** |
-
-Check the clock when you reach the group activity. If you're behind, cut it from 15 minutes to 10, then skip "Event Revenue: One Solution" in Python Basics (students meet it in the lab).
-
-**Transition:** "Let's start with where data shows up in your day."
-:::
-
-# Introduction {background="#43464B"}
-
-## Data Is All Around Us {.smaller}
-
-> Organizations use data to drive decisions every day.
-
-**Real-world examples:**
-
-- 🛒 *Kroger analyzes loyalty card data* to personalize digital coupons.
-- 🎶 *Spotify recommends music* based on your listening history and those like you.
-- 🏥 *Hospitals use patient data* to predict readmission risks.
-- 🏈 *NFL teams analyze player movement data* to improve performance and strategy.
-- 📦 *Amazon tracks browsing behavior* to recommend products and optimize inventory.
-
-. . .
-
-<br>
-
-::: {.callout-important}
-[Every time you browse, click, buy, swipe, or stream, you're generating data.]{style="color:blue;"}
-:::
-
-::: {.notes}
-**Timing: ~3 minutes.** Ask for a show of hands: who used at least two of these services this week?
-
-**Transition:** "So why do organizations bother collecting all of this?"
-:::
-
-## Why Working with Data Matters {.smaller}
-
-> **Uncovering meaningful patterns, trends, and relationships in large data sets**
-
-Why is it important?
-
-- 📈 Helps organizations **make better decisions**
-- 🔍 Reveals insights that would otherwise go unnoticed
-- 🤖 Powers personalization, prediction, and automation
-- 💰 Drives business value in nearly every industry
-
-<br>
-
-::: {.callout-important}
-[Working with data turns raw information into **actionable knowledge**.]{style="color:blue;"}
-:::
-
-::: {.notes}
-**Timing: ~2 minutes.** Keep it brief; the brainstorm that follows makes the point better than the bullets.
-
-**Transition:** "Let's see how much of your own day leaves a data trail."
-:::
-
-## Think-Pair-Share: Where Do You See Data at Work? {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-Think about your daily routine. When is your data being collected and used?
-
-1. **Form groups of 2–3**
-2. Brainstorm at least **3 examples** from your own life
-3. We'll share a few examples as a class
-
-Look for clues in:
-
-a. Shopping and entertainment
-b. Health and fitness
-c. Social media and tech
-d. Education or travel
-:::
-::: {.column width="30%"}
-::: {.timer #brainstorm seconds=300 starton=slide}
-:::
-:::
-::::
-
-::: {.notes}
-**Timing: ~8 minutes.** Five minutes to brainstorm, three to share. There are no wrong answers. Steer the debrief toward what each company had to *do* with the data before it was useful.
-
-**Transition:** "Every example you came up with runs through the same chain of work."
-:::
-
-## So What Does Working with Data Look Like? {.smaller}
-
-> **The process of turning raw, messy data into insight someone can act on**
-
-```{mermaid}
-%%| fig-align: center
-flowchart LR
-  A[Raw Data] --> B[Clean & Prepare]
-  B --> C[Explore & Visualize]
-  C --> D[Model & Predict]
-  D --> E[Insight & Action]
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
 ```
 
-Every example you brainstormed runs through this same pipeline.
+::: {.plan}
+1. **Introduction**: why code, and why Python
+2. **Setting Up Your Python Environment**: your first code, then your first AI code
+3. **Find Your Way Around**: the field guide, its lessons and Resources
+4. **Working with an AI Assistant**: how to use it well
+:::
 
-::: {.callout-important}
-[This path covers **getting data ready** and exploring it. The machine learning path covers **learning from it**.]{style="color:blue;"}
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Both of today's Try Its have a cell waiting for you. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/getting-started.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (about 44 minutes on its own):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome | 2 |
+| Introduction | 5 |
+| Setting Up Your Python Environment (Try Its 1 and 2) | 16 |
+| Find Your Way Around | 7 |
+| Working with an AI Assistant | 10 |
+| Wrap-up and this week's lab | 4 |
+| **Total** | **44** |
+
+In a course's first class, the course intro runs first (about 30 minutes), for 74 in all. That leaves a minute of slack, and the sign-in in Try It 1 is where time goes missing. **First cut if you're behind:** the "Why Python?" slide; the Introduction lesson covers it. Second cut: talk over "Resources and Extensions" instead of clicking through it live.
+
+This deck is different from the others. It doesn't teach Python Basics; the lab does that, hands-on. Today is about getting everyone into Colab, into the field guide, and thinking straight about AI.
+
+**Transition:** "First, why bother learning to code at all?"
+:::
+
+# [Part 1 of 4]{.lesson-label} Introduction {#introduction .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction]{.on} [Setting Up Your Python Environment]{} [Find Your Way Around]{} [Working with an AI Assistant]{}
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Point out that the model sits near the end. Most of the effort goes into the steps before it.
+**Timing: a few seconds.** Five minutes on why. The Introduction lesson has the rest, including Taylor's first week on the job and the retail data challenge.
 
-**Transition:** "Let me introduce you to someone who's about to find that out."
+**Transition:** "Here's why."
 :::
 
-## Meet Taylor {.smaller}
-
-:::: {.columns}
-::: {.column width="65%"}
-**Taylor** is a college junior who has landed a summer internship at a marketing analytics firm.
-
-**Taylor has a solid foundation:**
-
-- Business knowledge ✓
-- Statistical thinking ✓
-- Critical thinking ✓
-
-:::
-::: {.column width="35%"}
-![](../../../slides/images/meet-taylor.png){fig-align="center" fig-alt="An illustration of Taylor, a college student starting an internship."}
-:::
-::::
-
-Taylor knows how to think about data!
-
-::: {.notes}
-**Timing: ~1 minute.** Taylor is the same character who opens the Introduction lesson.
-
-**Transition:** "Then comes the first week on the job."
-:::
-
-## Taylor's First Week on the Job {.smaller}
-
-:::: {.columns}
-::: {.column width="65%"}
-The manager drops three raw data files and says:
-
-> *"We're trying to understand what drives repeat purchases. Can you dig into this and pull together something useful by Friday?"*
-
-**Taylor opens the files and freezes.** 😰
-
-:::
-::: {.column width="35%"}
-![](../../../slides/images/meet-taylor-overwhelmed.png){fig-align="center" fig-alt="Taylor looking overwhelmed at a desk covered in data files."}
-:::
-::::
-
-**What's missing?** The hands-on ability to take raw, messy data and turn it into insight someone can act on.
-
-<br>
-
-::: {.callout-important}
-[**That gap is exactly what this path closes.**]{style="color:blue;"}
-:::
-
-::: {.notes}
-**Timing: ~2 minutes.** Taylor's freeze isn't a sign of being unprepared. It's the gap between clean classroom problems and messy real ones.
-
-**Transition:** "Does this scenario sound familiar? It's about to."
-:::
-
-# Does This Scenario Sound Familiar? {background="#43464B"}
-
-## It's Your Turn to Experience This {.smaller}
+## Why Learn to Code?
 
 :::: {.columns}
 ::: {.column}
-You'll get three datasets:
-
-- 🧾 **Customer Transactions** (messy!)
-- 🛒 **Product Information**
-- 👥 **Customer Demographics**
-
-:::
-::: {.column}
-<center>
-Download the data from
-
-[https://tinyurl.com/retail-data](https://tinyurl.com/retail-data)
-</center>
-:::
-::::
-
-**Your mission:**
-
-1. Get this data into a form where you can start answering: *"What drives repeat purchases?"*
-2. Can you get some initial insights from the data?
-
-::: {.notes}
-**Timing: ~2 minutes.** Make sure every group can open the files before the timer starts.
-
-**Transition:** "Here's what to try to answer."
-:::
-
-## Group Activity: Dig Into the Data {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-Work in groups of 2–3. Use any tools you have (Excel, Python, intuition) and try to answer:
-
-- 🛒 Which products have the highest repeat purchase rate?
-- 👥 Are certain types of customers buying these products more frequently?
-- 📅 Is there a time pattern? Do repeat purchases cluster around certain days or weeks?
-- 🧹 What data quality issues did you run into? Missing values? Inconsistent formats?
-- 🔀 How did you connect information across the three files?
-:::
-::: {.column width="30%"}
-::: {.timer #digIn seconds=900 starton=slide}
-:::
-:::
-::::
-
-::: {.callout-important}
-Don't worry about getting the "right" answer. Focus on what's hard about the process.
-:::
-
-::: {.notes}
-**Timing: ~15 minutes.** Walk the room. Note which data quality problems groups hit, so you can name them in the debrief. If you're behind, cut to 10 minutes.
-
-**Transition:** "Time. Let's talk about what you found."
-:::
-
-## Debrief: What Did You Learn? {.smaller}
-
-Let's talk through what you found:
-
-- 🛒 Were you able to identify which products had the highest repeat purchase rate? What made it hard?
-- 👥 Did any customer segments stand out? How did you figure that out?
-- 📅 Did you find any time patterns, and how did you look for them?
-- 🧹 What data quality issues slowed you down?
-- 🔀 How did you connect the three files, and what would have helped?
-
-::: {.callout-tip}
-If you couldn't complete the task, or didn't know where to start, **that's exactly the point.** By the end of this path, you'll know where to start.
-:::
-
-::: {.notes}
-**Timing: ~5 minutes.** One question per group. Most groups won't get far; that's the point of the exercise.
-
-**Transition:** "So what does this activity tell us?"
-:::
-
-## What the Activity Shows {.smaller}
-
-- Real-world data is never clean or ready to analyze
-- Good data work starts with **understanding the structure and quality** of your data
-- This path teaches you to **clean, explore, and communicate** insights from messy data with Python
-
-::: {.callout-tip}
-*Come back to this exact challenge at the end of the path. It'll feel completely different.*
-:::
-
-::: {.notes}
-**Timing: ~1 minute.**
-
-**Transition:** "Which raises a fair question: why learn to code at all?"
-:::
-
-## Why Learn to Code? 🤔
-
-. . .
-
-:::: {.columns}
-::: {.column}
-
-<br>
-
 - Coding = flexibility + power
 - Handle real-world data: big, messy, inconsistent
 - Automate repetitive tasks
@@ -316,423 +87,444 @@ If you couldn't complete the task, or didn't know where to start, **that's exact
 ::::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Tie each bullet back to the activity: what would code have done for the three files?
+**Timing: ~3 minutes.** Spreadsheets are great until the data is a million rows, or arrives every week, or someone asks "how did you get that number?" Code handles all three: it scales, it repeats, and it's a record of exactly what you did.
+
+Be honest about the next few weeks: learning to code is frustrating at first. Error messages, the feeling that everyone else gets it, problems that look small and eat an hour. That's normal. It's like learning a language: you start by copying, and one day you notice you're thinking in it. Nobody here needs programming experience.
+
+[your example: what learning to code felt like for you, or a time code saved you from a week of spreadsheet work]
 
 **Transition:** "And why Python in particular?"
 :::
 
-## Why Python? 🤔 {.smaller}
+## Why Python?
 
 :::: {.columns}
 ::: {.column}
-
-<br>
-
 - Widely used
 - Readable syntax, close to plain English
 - Massive ecosystem: pandas, numpy, matplotlib, scikit-learn
-- Community support: tutorials, libraries, AI tools
-- **Most organizations are shifting toward Python** as the primary language for their **data science and engineering codebases**
-
+- **Most organizations are shifting toward Python** for data science
 :::
 ::: {.column}
-
 ![](../../../slides/images/why-python.gif){width="75%" fig-align="center" fig-alt="An animated Python logo."}
-
 :::
 ::::
 
-::: {.callout-important}
-Python is the most valuable tool in your analytics toolbox.
+::: {.notes}
+**Timing: ~2 minutes.** First cut if you're behind. The Introduction lesson has the 2025 Stack Overflow survey numbers if anyone asks how widely used.
+
+Python is also the language AI assistants write best, because there's so much of it out there. That matters later today.
+
+**Transition:** "Enough talk. Let's run some."
+:::
+
+# [Part 2 of 4]{.lesson-label} Setting Up Your Python Environment {#setting-up .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction]{} [Setting Up Your Python Environment]{.on} [Find Your Way Around]{} [Working with an AI Assistant]{}
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** The Introduction lesson has the 2025 Stack Overflow survey numbers if anyone asks how widely used.
+**Timing: a few seconds.**
 
-**Transition:** "Before we write any Python, let's be honest about what learning it feels like."
+**Transition:** "Where will your Python run?"
 :::
 
-## Learning to Code: A Reality Check {.smaller}
-
-**Let's be honest:** learning to code can be frustrating at first.
-
-:::: {.columns}
-::: {.column}
-**You might feel:**
-
-- 😤 Confused by error messages
-- 🤯 Like everyone else "gets it" but you
-- 😮‍💨 Stuck on problems that look small
-- 🙄 Like you're only copying examples
-
-**This is normal. It's expected.**
-:::
-::: {.column}
-![](../../../slides/images/worried-worry.gif){fig-align="center" fig-alt="An animated worried face."}
-:::
-::::
-
-. . .
-
-::: {.callout-tip}
-## Learning to Code = Learning a New Language
-
-You'll start by copying examples and searching for what errors mean.
-
-Over time, you'll stop memorizing and start **thinking** in code.
-:::
-
-**This path assumes no programming experience.** We'll get you there step by step!
-
-::: {.notes}
-**Timing: ~3 minutes.**
-
-**Transition:** "So where will you write your first lines of Python?"
-:::
-
-# Setting Up Your Python Environment {background="#43464B"}
-
-## How You'll Run Python: Google Colab {.smaller}
+## Colab: Python in Your Browser
 
 :::: {.columns}
 ::: {.column width="60%"}
-#### What is Colab?
+- 💻 Free, from Google
+- 🚫 Nothing to install
+- ✅ The same setup for everyone
 
-- 💻 Free cloud-based Python environment from Google
-- 🚫 No software installation needed to get started
-- ✅ Works in your browser: click and code
-
-#### Why Colab First?
-
-- The same setup for everyone on day 1
-- Lets us focus on learning, not debugging installs
-- We'll gradually move toward installing tools locally (e.g., Anaconda, Jupyter, VS Code)
+Later, you can run Python on your own laptop: [Anaconda](../../../resources/setup/anaconda.qmd) or [VS Code](../../../resources/setup/vscode.qmd).
 :::
 ::: {.column width="40%"}
 ![](../../../slides/images/Google_Colaboratory_SVG_Logo.svg.png){fig-alt="The Google Colaboratory logo."}
 :::
 ::::
 
-::: {.callout-important}
-You'll be up and coding on day 1, with no setup headaches!
+::: {.notes}
+**Timing: ~2 minutes.** Colab is a notebook that runs in your browser, on Google's computers. Everyone gets the same Python with the same packages, so nobody loses the first week to an install. The setup guides for Anaconda and VS Code are under Resources, for later. Nobody needs to install anything today.
+
+**Transition:** "Open the lecture notebook. You're about to write your first line of Python."
+:::
+
+## [Try It]{.tag} Hello, World {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Run your first line of Python:**
+
+1. Open the lecture notebook in Colab, and sign in with Google
+2. In the Try It 1 cell, type
+
+::: {.vals}
+`print("Hello, World!")`
+:::
+
+3. Press **Shift + Enter**
+
+[Lecture notebook · Try It 1]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=300 starton=interaction}
+:::
+:::
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.**
+**Timing: 5 minutes on the timer, and that's a hard stop.** The notebook link is on the Welcome slide (and on the course page, for a course). Start the timer once most laptops are open.
 
-**Transition:** "Let's open it."
+Sign-in is where this goes wrong: a school account that wants a second login, a browser that blocks pop-ups, Wi-Fi. Anyone still stuck when the timer ends pairs with a neighbor and watches. They'll get sorted out in the lab; don't hold the room.
+
+Colab asks whether to trust a notebook from GitHub the first time you run a cell. Say yes; it's ours.
+
+**Transition:** "Hands up if you saw Hello, World."
 :::
 
-## Your First Notebook in Colab {.smaller}
+## [Try It 1]{.tag} One Answer {.solution}
 
-Google Colab is a free, cloud-based tool that lets you run Python code in your browser. It requires no setup.
-
-1. **Go to**: [https://colab.research.google.com/](https://colab.research.google.com/)
-2. **Sign in** with your Google account (you'll need one).
-3. Click on **"New Notebook."**
-4. In the cell that appears, type:
-
-    ```python
-    print("Hello World")
-    ```
-
-5. Press **Shift + Enter** to run the cell.
-
-::: {.notes}
-**Timing: ~3 minutes.** Live in Colab if the room is following along.
-
-**Transition:** "Colab also has an assistant built in."
-:::
-
-## Ask AI
-
-![](../../../slides/images/write-code-with-ai.png){fig-alt="Colab's prompt to generate code with AI inside a new notebook cell."}
-
-::: {.notes}
-**Timing: ~1 minute.** Point out where the assistant lives. We'll talk about how to use it well at the end of today.
-
-**Transition:** "Notebooks hold more than code."
-:::
-
-## Combining Text & Code {.smaller}
-
-:::: {.columns}
-::: {.column}
-
-<br>
-
-* Within our notebooks we can include both text and code.
-
-* This is great because it allows us to add context around our analysis directly in the same place we are writing code.
-
-* [Let's add a title and a line of text to our notebook]{style="color:red;"}
-:::
-::: {.column}
-![](../../../slides/images/my-first-notebook.png){fig-alt="A Colab notebook with a Markdown title above a code cell."}
-:::
-::::
-
-::: {.callout-note}
-Don't worry, the [Jupyter Notebooks](../../../paths/wrangling/jupyter-notebooks.qmd) lesson goes into more detail on Markdown.
-:::
-
-::: {.notes}
-**Timing: ~2 minutes.**
-
-**Transition:** "Colab will carry you a long way, but not forever."
-:::
-
-## Colab Is Great, But... {.smaller}
-
-You'll want to eventually install a local IDE
-
-<br>
-
-:::: {.columns}
-::: {.column}
-#### Anaconda
-
-![](../../../slides/images/anaconda-navigator.png){width="80%" fig-alt="The Anaconda Navigator home screen."}
-:::
-::: {.column}
-#### VS Code
-
-![](../../../slides/images/vscode-editor.png){width="80%" fig-alt="The VS Code editor with a Python file open."}
-:::
-::::
-
-::: {.callout-tip}
-See the [Anaconda](../../../resources/setup/anaconda.qmd) and/or [VS Code](../../../resources/setup/vscode.qmd) setup guides in Resources.
-:::
-
-::: {.notes}
-**Timing: ~2 minutes.** Nobody needs to install anything today.
-
-**Transition:** "Now let's write some Python."
-:::
-
-# Python Basics {background="#43464B"}
-
-## Lab Notebook {.smaller}
-
-::: {.callout-tip}
-## Lab Notebook
-
-Open the lab notebook in Colab:
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/labs/getting-started.ipynb)
-:::
-
-::: {.notes}
-**Timing: ~1 minute.** Students can open it now to follow the examples, or wait for the lab.
-
-**Transition:** "Here's a question Python can answer in a few lines."
-:::
-
-## 🍕 Pizza Math: Which Is a Better Deal? {.smaller}
-
-We're using:
-💡 $A = \pi \times r^2$ and `π ≈ 3.14159`
-
-<br><br>
-
-:::: {.columns}
-::: {.column}
-
-#### 🧮 12-Inch Pizza
-
+::: {.solution-grid}
+::: {.solution-code}
 ```{python}
-diameter_12 = 12
-radius_12 = diameter_12 / 2
-area_12 = 3.14159 * radius_12 ** 2
-cost_12 = 8.00
-cost_per_sqin_12 = cost_12 / area_12
-
-print("12-inch cost per sq in:", round(cost_per_sqin_12, 4))
+#| label: try-it-1
+print("Hello, World!")
 ```
-
 :::
-::: {.column}
 
-#### 🧮 15-Inch Pizza
+::: {.code-card .wrong}
+[A common slip]{.card-head}
 
 ```{python}
-diameter_15 = 15
-radius_15 = diameter_15 / 2
-area_15 = 3.14159 * radius_15 ** 2
-cost_15 = 12.00
-cost_per_sqin_15 = cost_15 / area_15
-
-print("15-inch cost per sq in:", round(cost_per_sqin_15, 4))
+#| label: try-it-1-slip
+#| error: true
+Print("Hello, World!")
 ```
-
 :::
-::::
+:::
 
 ::: {.notes}
-**Timing: ~5 minutes.** Ask the room to guess the better deal before you show the output. Name the pieces as you go: values (`12`, `8.00`), variables (`radius_12`), and arithmetic (`/`, `**`).
+**Timing: ~2 minutes.** Congratulations, everyone's a programmer now. Put it on your résumé.
 
-**Transition:** "Let's put variables and comparisons together in one small report."
+The card on the right is the most common first error: a capital P. Python is picky about capitals, and the last line of the error says exactly what it didn't recognize. Reading that last line first is a habit worth starting today. (The Reading Error Messages extension lesson is all about it.)
+
+**Transition:** "Now let's have something else write the code."
 :::
 
-## Event Revenue: One Solution {.smaller}
+## [Try It]{.tag} Ask AI to Write It {.try-it}
 
+::: {.try-grid}
+::: {.try-task}
+**Ask Colab's AI assistant to write a program** for a charity 5K:
+
+- 120 runners at \$25 each
+- a \$3,500 goal: did we hit it?
+
+Copy the prompt from the notebook, run the code, then compare with your neighbor.
+
+[Lecture notebook · Try It 2]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** Show where the assistant lives before you start the clock: in an empty code cell, click **generate** (or the Gemini button), paste the prompt, accept the code, run it.
+
+Everyone uses the same prompt, so the only thing that differs is what the AI gives back. Ask them to compare with a neighbor: is your code the same? Does it say the same thing?
+
+Don't explain the code yet. Most of the room can't read all of it, and that's the point we'll come back to.
+
+**Transition:** "Who got the same code as their neighbor? Who got the same answer?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
 ```{python}
-# Step 1: Create variables
-event_name = "Python for Everyone"
-tickets_sold = 56
-ticket_price = 10.50
-revenue_goal = 600
-```
+#| label: try-it-2
+runners = 120
+entry_fee = 25
+goal = 3500
 
-. . .
+total_raised = runners * entry_fee
+print(f"Total raised: ${total_raised}")
 
-```{python}
-# Step 2: Calculate total revenue
-total_revenue = tickets_sold * ticket_price
-```
-
-. . .
-
-```{python}
-# Step 3: Print summary report
-print("The event \"" + event_name + "\" sold " + str(tickets_sold) +
-      " tickets at $" + str(ticket_price) + " each.")
-print("Total revenue: $" + str(total_revenue))
-print("Met or exceeded goal:", total_revenue >= revenue_goal)
-```
-
-. . .
-
-```{python}
-# Step 4: Optional stretch goal (conditional message)
-if total_revenue >= revenue_goal:
-    print("Yaaah! We met our goal!")
+if total_raised >= goal:
+    print("We hit our goal!")
 else:
-    print("Booo! We missed our goal.")
+    shortfall = goal - total_raised
+    print(f"Short by ${shortfall}")
 ```
+:::
+
+::: {.code-card}
+[Check it by hand]{.card-head}
+
+```{python}
+#| label: try-it-2-check
+120 * 25
+```
+:::
+:::
 
 ::: {.notes}
-**Timing: ~6 minutes.** Step 3's `>=` is a comparison: it gives `True` or `False`. Step 4 previews `if`, which comes back in a later stage. First to cut if you're behind: students meet this as a lab challenge.
+**Timing: ~3 minutes.** This is one version an assistant might write. Yours is probably different: other variable names, maybe a different message, maybe more lines. Same prompt, different code. That's normal for AI, and it's why you can't skip reading what it gave you.
 
-**Transition:** "You'll write code like this in the lab. Before that, let's talk about the assistant that's happy to write it for you."
+Ask: how would you know this is right? The card on the right is the simplest check there is: do the math yourself. 120 times 25 is 3,000, so we're \$500 short.
+
+Then ask: can you explain every line? Probably not yet: `f"..."`, `if`, `else`. The readings and the lab explain the pieces, and later stages cover `if`. By the end of the lab, you could write this yourself.
+
+[your example: a time AI code looked right and wasn't]
+
+**Transition:** "Hold that thought; we'll come back to it. First, where do the readings live?"
 :::
 
-# Working with an AI Assistant {background="#43464B"}
+# [Part 3 of 4]{.lesson-label} Find Your Way Around {#find-your-way-around .lesson-divider background-color="#0f2740"}
 
-## What About AI? Won't It Do This for Me? {.smaller}
-
-> *"Why do I need to learn coding when ChatGPT can do it for me?"*
-
-It's a fair question. Let's talk about it honestly.
-
-:::: {.columns}
-::: {.column width="65%"}
-🤖 **AI tools are incredible accelerators**, but they're not magic:
-
-- They don't **understand your business context**
-- They can't **ask the right questions** about your data
-- They sometimes **make stuff up**
-- They're only as good as **your prompts and interpretation**
+::: {.lesson-strip}
+[Introduction]{} [Setting Up Your Python Environment]{} [Find Your Way Around]{.on} [Working with an AI Assistant]{}
 :::
-::: {.column width="35%"}
-![](../../../slides/images/let-chatgpt-do-it.gif){fig-align="center" fig-alt="An animated reaction: let ChatGPT do it."}
-:::
-::::
 
 ::: {.notes}
-**Timing: ~3 minutes.**
+**Timing: a few seconds.** This part is best live: open the field guide in a browser and click along. The slides are the fallback if the Wi-Fi isn't cooperating.
 
-**Transition:** "Here's a way to think about how these tools work."
+**Transition:** "Everything you read lives in one place."
 :::
 
-## It's Like Autocorrect for Code! {.smaller}
+## Paths, Stages, Lessons
 
-::: {.callout-warning}
-**Ever had your phone turn "on my way!" into "omg my weasel!"?** 🦫
+::: {.flow}
+::: {.card}
+[🧭 Path]{.card-title}
 
-That's how AI coding tools work: they predict what comes next based on patterns they've seen.
-
-Sometimes they nail it... sometimes you get digital weasels.
+A whole skill set, like [Data Wrangling with Python](../../../paths/wrangling/index.qmd)
 :::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[🪜 Stage]{.card-title}
+
+A few lessons on one idea, with a deck and a lab
+:::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[📄 Lesson]{.card-title}
+
+One page to read, with a notebook to run in Colab
+:::
+:::
+
+::: {.takeaway}
+A course page links into the paths, in its own order.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Live route: the field guide's home page, then Paths, then Data Wrangling with Python. Point out the stages down the page, then open Stage 1 and its four lessons.
+
+The paths are written for anyone. A course page (yours, if you're in a course) picks which stages to read and when, and adds that course's labs and projects.
+
+**Transition:** "Every lesson is built the same way, so once you've read one, you know where everything is."
+:::
+
+## Every Lesson, Same Shape
+
+::: {.plan}
+1. **Objective**: what you can do by the end
+2. **Topics**: an idea, a picture, code to run
+3. **Check yourself**: a quick quiz
+4. **Practice**: exercises, then an **AI challenge**
+:::
+
+Start with [Python Basics](../../../paths/wrangling/python-basics.qmd): it's this week's reading.
+
+::: {.notes}
+**Timing: ~3 minutes.** Live route: open Python Basics. Show the companion notebook banner at the top (the same Colab button as today's lecture notebook), scroll through one topic, the quiz, then stop on the AI challenge at the end of Practice ("cheer or boo").
+
+Say it out loud: every lesson with code ends with one of these. We'll come back to why in a minute.
+
+**Transition:** "Two more places worth knowing."
+:::
+
+## Resources and Extensions {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[📋 Cheat sheets]{.card-title}
+
+Each stage's syntax on one page, like [Python Basics](../../../resources/cheatsheets/python-basics.qmd)
+:::
+
+::: {.card}
+[📦 Datasets]{.card-title}
+
+[Every dataset](../../../resources/datasets.qmd) the lessons use, with a preview
+:::
+
+::: {.card}
+[🛠️ Setup guides]{.card-title}
+
+[Anaconda](../../../resources/setup/anaconda.qmd) and [VS Code](../../../resources/setup/vscode.qmd), when you outgrow Colab
+:::
+:::
+
+::: {.rule-card}
+**Want to go deeper?** Optional extension lessons, like [Reading Error Messages](../../../paths/wrangling/reading-errors.qmd) and [Working with Text](../../../paths/wrangling/working-with-text.qmd).
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Live route: [Resources](../../../resources/index.qmd) in the top menu. Open the Python Basics cheat sheet: it's the page to keep open during the lab.
+
+Extension lessons are optional. They're on the path page, marked as extensions, for when something clicks and you want more, or when something doesn't and you want another angle.
+
+**Transition:** "Now, back to the AI that wrote your 5K program."
+:::
+
+# [Part 4 of 4]{.lesson-label} Working with an AI Assistant {#working-with-ai .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction]{} [Setting Up Your Python Environment]{} [Find Your Way Around]{} [Working with an AI Assistant]{.on}
+:::
+
+::: {.notes}
+**Timing: a few seconds.**
+
+**Transition:** "Let me tell you where I stand."
+:::
+
+## A Big Fan, When It's Used Well
+
+::: {.card-grid .cols-2}
+::: {.card}
+[⚡ More productive]{.card-title}
+
+The routine code gets written in seconds, so you spend your time on the question
+:::
+
+::: {.card}
+[🧠 Faster learning]{.card-title}
+
+Ask it to explain, give another example, or explain it again, as often as you like
+:::
+:::
+
+::: {.takeaway}
+I'm a big proponent of AI, when it's used correctly.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** I'm a big proponent of AI... when it's used correctly! Used that way, you can be far more productive, and it can speed up your learning.
+
+[your example: a time AI made you faster, or helped you learn something new]
+
+One way to think about how it works: ever had your phone turn "on my way!" into "omg my weasel!"? AI coding tools work the same way: they predict what comes next based on patterns they've seen. Sometimes they nail it... sometimes you get digital weasels.
+
+**Transition:** "And this isn't only about class."
+:::
+
+## Why Now
+
+::: {.big-statement}
+More and more companies are building AI into their data science work.
+:::
+
+::: {.takeaway}
+Learning to use it well now gives you a head start.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** More and more companies are finding ways to bring AI into their data science workflows, so gaining those skills now is incredibly helpful.
+
+[your example: how AI shows up in data science work at 84.51°, or what you look for when hiring]
+
+**Transition:** "But 'use it well' has to mean something. Back to the 5K."
+:::
+
+## Check It Before You Trust It
+
+The assistant said we're **\$500 short**. Is that right?
 
 . . .
 
-**AI tools are assistants, not autopilots:**
+::: {.code-cards}
+::: {.code-card}
+[Check the math]{.card-head}
 
-:::: {.columns}
-::: {.column}
-✅ **AI can help you:**
-
-- Write boilerplate code
-- Debug errors
-- Learn new syntax
-- Generate ideas
-:::
-::: {.column}
-❌ **AI cannot:**
-
-- Understand YOUR data
-- Know YOUR business goals
-- Ask the right questions
-- Guarantee correct answers
-:::
-::::
-
-::: {.notes}
-**Timing: ~3 minutes.**
-
-**Transition:** "So how should you use it while you're learning?"
+120 × \$25 = \$3,000, and \$3,500 − \$3,000 = \$500 ✓
 :::
 
-## How to Use AI While You Learn {.smaller}
+::: {.code-card .wrong}
+[Check the code]{.card-head}
 
-Use AI tools **as learning partners, not crutches:**
-
-::: {.columns}
-::: {.column}
-**✅ Smart AI Use:**
-
-- Check your understanding
-- Help debug when stuck
-- Explain concepts differently
-- Generate practice examples
-- **Always understand what the code does**
-:::
-::: {.column}
-**❌ Avoid This:**
-
-- Copy-paste without understanding
-- Skip the learning struggle
-- Rely on AI for everything
-- Submit AI code you can't explain
+Could you explain every line? Not yet.
 :::
 :::
 
-. . .
-
-::: {.callout-important}
-[The future belongs to people who know how to **collaborate with AI**, not be replaced by it.]{style="color:blue;"}
+::: {.takeaway}
+You can check the answer today. The lab teaches you to read the code.
 :::
 
 ::: {.notes}
-**Timing: ~4 minutes.** The Working with an AI Assistant lesson adds two things this slide doesn't cover: which data is safe to paste into which tool, and how to check AI-written code.
+**Timing: ~3 minutes.** Ask the room first: who checked the answer? How? Then reveal.
+
+This time the AI was right. It won't always be. And "the answer looks plausible" isn't the same as "the answer is right". Checking the math is a start, but you can only really check code you can read. That's why you still learn to code: so you can tell when the AI is wrong.
+
+**Transition:** "So here's how AI fits into what you'll do."
+:::
+
+## How You'll Use AI Here
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🤖 In every lesson]{.card-title}
+
+Examples of using it wisely, then an AI challenge to try
+:::
+
+::: {.card}
+[🧪 In the labs]{.card-title}
+
+Part of how you work, alongside the code you write yourself
+:::
+:::
+
+::: {.takeaway}
+Review it, test it, make it yours. It's still your work.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** We will use AI. Every lesson shows you examples of how to use it wisely, and we'll use it in the labs.
+
+But you are still responsible for reviewing all AI code, evaluating it, and changing it to fit your own knowledge and style. You are still responsible for your work!
+
+The Working with an AI Assistant lesson adds two things we didn't cover: which data is safe to paste into which tool, and how to check AI-written code step by step.
 
 **Transition:** "Let's wrap up."
 :::
 
-# Looking Forward {background="#43464B"}
+## Key Takeaways
 
-## Key Takeaways {.smaller}
-
-- Real-world data is messy, and getting it ready is most of the work
-- Python is readable, widely used, and has a library for almost every data task
-- Colab runs Python in your browser with no setup
-- Values, variables and comparisons are the building blocks of every analysis
-- AI is an assistant, not an autopilot: understand every line you use
+- **Code makes data work repeatable:** the same steps, every time
+- **Colab runs Python in your browser**, with nothing to install
+- **The field guide:** paths, lessons, Resources and extensions
+- **AI speeds you up**, but you check it and you own it
 
 ::: {.notes}
-**Timing: ~1 minute.**
+**Timing: ~1 minute.** Read them, don't explain them again.
 
 **Transition:** "The lessons go further than we did today."
 :::
@@ -742,56 +534,66 @@ Use AI tools **as learning partners, not crutches:**
 ::: {.card-grid .cols-2}
 ::: {.card}
 [🧭 Introduction]{.card-title}
-Where the effort in a real data project goes, and what learning to code feels like.
+
+Taylor's first week, the retail data challenge, and what learning to code feels like
 :::
+
 ::: {.card}
 [💻 Setting Up Your Python Environment]{.card-title}
-Where your code runs, and choosing between Colab, Anaconda and VS Code.
+
+How Colab works, and choosing between Anaconda and VS Code
 :::
+
 ::: {.card}
 [🐍 Python Basics]{.card-title}
-Values and types, what happens when types collide, variables, and comparisons.
+
+Values, types, variables and comparisons: this week's lab walks through it
 :::
+
 ::: {.card}
 [🤖 Working with an AI Assistant]{.card-title}
-Keeping data private, and checking AI-written code before you trust it.
+
+Keeping data private, and checking AI-written code before you trust it
 :::
 :::
+
+Read [Introduction](../../../paths/wrangling/intro-data-mining.qmd), [Setting Up Your Python Environment](../../../paths/wrangling/preparing-for-code.qmd), [Python Basics](../../../paths/wrangling/python-basics.qmd) and [Working with an AI Assistant](../../../paths/wrangling/working-with-ai.qmd).
 
 ::: {.notes}
-**Timing: ~1 minute.** Lessons: [Introduction](../../../paths/wrangling/intro-data-mining.qmd), [Setting Up Your Python Environment](../../../paths/wrangling/preparing-for-code.qmd), [Python Basics](../../../paths/wrangling/python-basics.qmd), [Working with an AI Assistant](../../../paths/wrangling/working-with-ai.qmd).
+**Timing: ~1 minute.** All four lessons are required reading, each with a companion notebook. Python Basics is the one the lab builds on, so read it before the lab if you can.
 
-**Transition:** "Here's what's coming in the lab."
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Here's what the lab looks like."
 :::
 
-## Thursday's Lab {.smaller}
+## This Week's Lab
 
 ::: {.callout-tip}
-## This Week's Lab Preview
-- Your **first Python code** in Google Colab
-- Practice with `print()`, data types, variables and comparisons
-- Collaborative problem-solving in small groups
+## Python Basics, hands-on
+- **Guided:** a tour of Colab, then values, variables and comparisons
+- **On your own:** short challenges in small groups, no AI
+- **Bring:** a laptop, signed in to Colab
 :::
 
-::: {.callout-important}
-See your course page for this week's homework.
-:::
+Write a program like the 5K one yourself, and know what every line does.
 
 ::: {.notes}
-**Timing: ~1 minute.** The lab notebook is linked on the "Lab Notebook" slide in Python Basics.
+**Timing: ~1 minute.** The lab is a notebook, no slides: we walk through it together, then they work in groups. The challenges are no-AI on purpose. The first one is the same shape as the 5K program the AI just wrote, so they'll see how far they've come in one week.
 
 **Transition:** "Before you go, any questions?"
 :::
 
-## Any Final Questions? {.smaller}
+## Any Final Questions?
 
-- What surprised you about the retail data activity?
-- What questions do you still have about Colab?
-- What questions do you still have about Python basics?
-- How do you plan to use AI while you learn?
+- What surprised you in the field guide?
+- Did your AI code match your neighbor's?
+- How will you check what AI writes for you?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Python Basics cheat sheet](../../../resources/cheatsheets/python-basics.qmd) has this week's syntax on one page.
+:::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Take one question per prompt if time allows.
-
-**Transition:** "See you in the lab."
+**Timing: ~1 minute.** Point out the cheat sheet first: it's the page to have open during the lab. Then use these questions if the room is quiet.
 :::

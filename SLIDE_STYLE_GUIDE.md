@@ -8,7 +8,7 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 
 - **A deck is the students' first look** at a stage's ideas. Most of the room hasn't read the lessons yet, so every idea starts from zero: why it matters, then one plain example, then a chance to predict and try. The lessons go deeper afterward, and the lab is where the ideas get fully applied.
 - **It doesn't re-teach the reading.** It covers the core idea of each lesson, lets students try it once, and a **More in Your Readings** slide lists what the lessons add.
-- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide.
+- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)).
 - **It fits a 75-minute session:** about 35 slides, because each Try It takes 5 minutes with its answer. Stage 6 runs 38: about 5 minutes of opening, 15–20 per lesson section, 12 for Putting It Together and 4 of wrap-up, with a minute of slack and two named cuts.
 - **When it runs long, cut detail, not practice.** Variations on an idea (`np.select()`, defaults, `.apply()`, comprehensions in stage 6) go to the notes and the More in Your Readings slide. The Try Its, Predict Its and Putting It Together stay.
 
@@ -19,7 +19,8 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 - **A deck that gets wrapped** keeps its slides in a file whose name starts with `_`, next to the deck: Getting Started's are in `paths/wrangling/slides/_getting-started.qmd`. Quarto doesn't render `_` files. The stand-alone deck (`getting-started.qmd`) is only front matter plus `{{< include _getting-started.qmd >}}`, and each wrapper (`courses/bana-4080/slides/getting-started.qmd`, `courses/bana-7025/slides/getting-started.qmd`) is its own front matter, its course intro, then `{{< include ../../../paths/wrangling/slides/_getting-started.qmd >}}`. Edit the slides once, in the `_` file.
   - **Links in the included file climb to the repo root** (`../../../paths/wrangling/python-basics.qmd`, `../../../slides/images/...`), because included text resolves links from the deck that includes it, and `paths/<path>/slides/` and `courses/<course>/slides/` are both three folders down.
   - **Nothing goes above the first heading**, not even an HTML comment: it becomes an empty slide. Put explanatory comments in the front matter, or after the first slide's heading.
-  - **A course intro** is a few slides with the look D title slide (no picture), naming the course and week in the kicker and footer, which a shared deck can't. It covers what the course is for, its projects and how a week runs, with full speaker notes and "[your example: …]" placeholders for the instructor's own story. Grades, policies, TAs and office hours stay in Canvas.
+  - **A course intro** opens with the look D title slide (no picture), naming the course and week in the kicker and footer, which a shared deck can't. Week 1's runs about 30 minutes, in this order: who the instructor is, why the course matters and what students will learn, how a week runs (Tuesday lecture, the readings, Thursday lab) and the semester's phases, the projects and how grading works, then Canvas and the course page. It has full speaker notes and "[your example: …]" placeholders for the instructor's own story. Grading names the parts (reading quizzes, assignments, projects) and one line on AI; weights, due dates, policies, TAs and office hours stay in Canvas.
+  - **Slides the same in every course** live once, in `courses/_intro-*.qmd` (`_intro-you`, `_intro-week`, `_intro-canvas`), and each wrapper includes them between its own slides. They're included from `courses/<course>/slides/`, so their links resolve from there: `../index.qmd` is the including course's own page.
   - **Wrappers run the shared deck's Python** in the wrangling environment: `make course-decks` renders them. Quarto's freeze hash covers only the wrapper file, so `make check-freeze` also checks that each included file's current text is in the frozen results. After editing the `_` file, re-render the stand-alone deck and every wrapper.
 - **Shared assets** live in `slides/` at the repo root: `styles.css`, which holds the deck look, and `images/`.
 - **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root, where every deck finds them.
@@ -82,6 +83,17 @@ include-after-body:
 | **One section per lesson** (~20 min each) | A navy lesson divider, then a **why it matters** slide (what goes wrong without the idea, before any syntax), then 3–5 concept and visual slides, 1–2 **Predict Its** and one **Try It** followed by its solution. |
 | **Putting It Together** (~12 min) | A navy divider (`.pit-divider`, every lesson marked in the strip), then **The Plan**: Today's Question again, over a picture of how the stage's ideas fit together to answer it, with the answer still hidden (stage 6: the files go through the loop into `check_month()` and its `> 12` test, and every "flagged" cell is a question mark). Then 3–4 slides that answer it, the way each lesson's Putting It Together section does: build it, run it on the real data, check it, then **The Answer** in the asker's terms with one caveat. |
 | **Wrap-up** (~5 min) | **Key Takeaways**, 3–5 bullets · **More in Your Readings**, a card grid of what the lessons cover beyond the deck, links to the lessons, and a callout naming one or two of the stage's optional extension lessons · **This Week's Lab** preview, if the stage has a lab · **Any Final Questions?**, one prompt per section, and a callout pointing to the stage's cheat sheet in `resources/cheatsheets/` |
+
+## Stage 1
+
+Stage 1's deck opens the path, and in a course it follows a 30-minute course intro in the same class. So it doesn't follow one section per lesson. Its four parts, behind `Part N of 4` dividers, are:
+
+1. **Introduction:** why code and why Python, about 5 minutes. Taylor and the retail data challenge stay in the lesson.
+2. **Setting Up Your Python Environment:** Colab, then two Try Its in the lecture notebook: Hello, World (5 minutes, a hard stop for sign-in trouble), and asking Colab's AI assistant to write a small program from a fixed prompt, then comparing with a neighbor.
+3. **Find Your Way Around:** a live tour of the field guide (paths, stages and lessons; the shape of a lesson, ending on its AI challenge; Resources and extensions), with a fallback slide for each stop.
+4. **Working with an AI Assistant:** the instructor's view, why it matters now, checking the AI's program from Try It 2, and how AI is used in the lessons and labs.
+
+Python Basics isn't in the deck: the lab teaches it hands-on, from its notebook, with no slides. Stage 1 has no Last Time, no Today's Question and no Putting It Together, and it embeds no widget. `tests/wrangling_stages.py` records both exceptions (`DECK_SECTIONS`, `NO_WIDGETS`), so the template tests still cover everything else.
 
 ## Slide types
 

@@ -14,3 +14,4 @@ Because a deck is shared, it never names a week number or a weekday ("Last Time"
 
 - A stage whose deck is wrapped renders twice, once on the path and once per wrapping course, so its Python runs (and is frozen) more than once.
 - The shared deck's content has to be written so it can be pulled into a wrapper: its title slide and front matter stay outside the part that gets included.
+- Course intro slides that are the same in every course (who the instructor is, how a week runs, Canvas and the course page) are kept once, in `courses/_intro-*.qmd`, and each wrapper includes them between its own slides, for the same reason: copies drift.

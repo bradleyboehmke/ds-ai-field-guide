@@ -23,7 +23,7 @@ datasets:
 # Python in the wrangling environment. Re-render them after editing the shared slides
 # they include (make check-freeze tells you when).
 course-decks:
-	for deck in courses/*/slides/*.qmd; do uv run --project paths/wrangling quarto render $$deck || exit 1; done
+	for deck in courses/*/slides/[!_]*.qmd; do uv run --project paths/wrangling quarto render $$deck || exit 1; done
 
 site:
 	quarto render
