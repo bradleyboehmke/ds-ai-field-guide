@@ -9,6 +9,9 @@ extends:
   href: libraries.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/numpy-arrays.ipynb"
+resources:
+  - widgets/array-explorer.js
+  - widgets/array-explorer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -229,6 +232,20 @@ print(cheap.sum())     # 3
 print(prices[cheap])   # 105000, 244000 and 189900
 ```
 :::
+:::
+
+The explorer below lays the six houses out in lanes, one column per position, with a line from each house's price to its square footage. Pick a threshold and a line to run: the cells the line touches light up, and below them are the code and what NumPy prints. Then press "Shuffle sqft", which types the same six square footages in a different order, and run `(prices / sqft).round(2)` and `sqft[mask]` again.
+
+After the shuffle, will NumPy raise an error?
+
+```{=html}
+<link rel="stylesheet" href="widgets/array-explorer.css">
+<div class="array-explorer"></div>
+<script src="widgets/array-explorer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has an array explorer that lines up the six houses' arrays, shuffles `sqft` and shows what NumPy prints. Open it in the lesson to try it.
 :::
 
 ## One label per value with `np.where()`

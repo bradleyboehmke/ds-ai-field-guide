@@ -1,0 +1,60 @@
+/* Array explorer (widgets/array-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. The cells a line
+   touches are orange, the lesson's colour for what the code touches; a link
+   from a house to another house's square footage is the theme's danger red. */
+.array-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+  container-type: inline-size;
+}
+.array-explorer .ax-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .45rem; }
+.array-explorer .ax-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.array-explorer button {
+  font: inherit; font-size: .78rem; text-align: left; overflow-wrap: anywhere;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .65rem;
+}
+.array-explorer button.ax-code-btn { font-family: var(--bs-font-monospace, monospace); font-size: .76rem; }
+.array-explorer button:hover,
+.array-explorer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.array-explorer button[aria-pressed="true"] { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); font-weight: 600; }
+
+.array-explorer .ax-lanes {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: .3rem;
+  margin: .9rem 0 .6rem; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+}
+.array-explorer .ax-pos { text-align: center; font-size: .7rem; color: var(--bs-secondary-color); }
+.array-explorer .ax-lane-label { grid-column: 1 / -1; font-size: .75rem; font-weight: 600; color: var(--bs-secondary-color); margin-top: .35rem; }
+.array-explorer .ax-cell {
+  text-align: center; padding: .25rem .1rem; border: 1px solid var(--bs-border-color); border-radius: 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
+.array-explorer .ax-empty { border-style: dashed; }
+.array-explorer .ax-mark { background: rgba(232, 89, 12, .16); font-weight: 600; }
+body.quarto-dark .array-explorer .ax-mark { background: rgba(232, 89, 12, .3); }
+.array-explorer .ax-fade { opacity: .4; }
+.array-explorer .ax-stray { border-color: var(--bs-danger); }
+.array-explorer .ax-true { color: var(--bs-success); border-color: var(--bs-success); }
+.array-explorer .ax-false { color: var(--bs-secondary-color); }
+.array-explorer .ax-links { grid-column: 1 / -1; width: 100%; height: 24px; display: block; }
+.array-explorer .ax-link { stroke: var(--bs-secondary-color); stroke-width: 1.5; }
+.array-explorer .ax-link.ax-crossed { stroke: var(--bs-danger); stroke-width: 2; }
+
+.array-explorer .ax-code,
+.array-explorer .ax-out {
+  margin: .4rem 0 0; padding: .45rem .7rem; font-size: .8rem; border: 0; border-radius: 6px;
+  white-space: pre; overflow-x: auto;
+}
+.array-explorer .ax-code { background: rgba(134, 142, 150, .15); }
+.array-explorer .ax-out { background: transparent; border-left: 3px solid var(--bs-border-color); border-radius: 0; }
+.array-explorer .ax-out.ax-error { color: var(--bs-danger); border-left-color: var(--bs-danger); white-space: pre-wrap; overflow-wrap: anywhere; }
+.array-explorer .ax-live { margin: .5rem 0 0; font-size: .85rem; color: var(--bs-secondary-color); }
+
+/* Narrow (a phone): smaller lanes, and the mask lane drops its ✓ and ✗ so
+   True and False fit. Sized by the widget's own width, not the screen's. */
+@media (max-width: 420px) { .array-explorer { padding: .8rem .7rem; } }
+@container (max-width: 600px) { .array-explorer .ax-tick { display: none; } }
+@container (max-width: 400px) { .array-explorer .ax-lanes { column-gap: .15rem; font-size: .66rem; } }
