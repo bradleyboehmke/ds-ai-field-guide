@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Boundary Explainer: what rounding before comparing does to a flag (#94)
+
+Scale-out Explainer for Testing Your Functions (#87), built to the triage comment on #94 and scoped to that lesson only. The presets for Repeating Work with Loops, More Control Flow, Functions Other People Can Use and From Notebook to Script are #119.
+
+- **`paths/wrangling/widgets/boundary-explainer.js` and `.css` (new).** The 11 months' decline rates are dots on a number line with faint 0.1-wide rounding bins and an orange flag zone from the threshold, matching the lesson's boundary illustration. "Round, then compare" slides each dot to its bin's centre (a dashed ghost stays at the raw rate), so February (12.008) and October (11.981) land on 12.0 together. The threshold's point is open for `>` and filled for `>=`. A month flagged differently from the lesson's version gets a dashed ring. Two views: all 11 months, or close to the line. A test panel shows pytest's result for the January, February and October tests and a fourth that checks only the result's keys, which stays green whatever the comparison.
+- **Controls** are buttons with `aria-pressed` (compare raw or round first; `>` or `>=`; the view; reset). Threshold buttons appear only when a preset has more than one, so #119 adds 11.9 as data. `data-preset="testing"` opens on threshold 12, raw, `>`, close to the line.
+- **Exactness.** `tests/widgets/boundary_reference.py` runs the lesson's own `check_month()` on the 11 files, writes each version (raw or rounded, `>` or `>=`) to `monthly_checks.py` as the lesson does with `%%writefile`, and runs pytest on the four tests. It records each month's rate, `round(rate, 1)`, every flag, each test's pass or fail, pytest's summary line, the code strip (the lesson's loop over the boundary pair) with what it prints, and the live text. It's wired into `make widget-fixtures`, and `scripts/build_widget_data.py` writes the data line. Re-recording reproduces the fixture byte for byte. `tests/widgets/boundary-explainer.test.js` checks all of it.
+- **Lesson.** "Breaking it on purpose" gets, after the break illustration, a paragraph on what a rounding bin is, the predict-first prompt ("With rounding on and `>=`, which month is wrongly flagged?"), the embed and a notebook-only line. The lesson is re-rendered and its companion notebook rebuilt.
+
 ## 2026-12-05: Equations go in a math callout; Correlation and Linear Regression gets an intro and its equations
 
 - **New callout type, `callout-math`** ("Reading the equation: …"): the equation, a bold **Take it a piece at a time.** walk through its symbols, and a **Go deeper:** line naming the math extension that derives it. `filters/ai-callouts.lua` builds it as a note callout; `styles/field-guide.css` gives it an amber border and header and a Σ icon, so it doesn't read as an ordinary note. STYLE_GUIDE.md's Callouts section has the rule. The companion notebook skips it like any callout, so the setup sentence and any "In words" line stay outside the box.
