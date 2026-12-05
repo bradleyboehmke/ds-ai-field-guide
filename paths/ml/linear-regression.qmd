@@ -18,9 +18,19 @@ resources:
 By the end you can measure how closely two columns move together, fit a line that predicts one from others, and say what each coefficient means in dollars, including for a category such as a neighborhood. You'll also know when a number can't carry the weight people put on it: a curve that a correlation misses, a coefficient that rests on a handful of rows, and a pattern read as cause and effect.
 :::
 
+Every quarter, a marketing director has to split the advertising budget, and someone always asks whether the ads are working. "Sales went up when we spent more" leaves open the three questions that set the budget:
+
+- **Do sales really move with ad spend?** A few good weeks can make a pattern look stronger than it is.
+- **How much does an extra dollar buy?** A budget is set in dollars, so the director needs "each additional \$1,000 is associated with about this much more in sales", not "more ads, more sales".
+- **Which channel earns its keep?** Markets buy TV, radio and newspaper ads together, so each channel's credit has to be worked out with the others counted.
+
+This lesson answers them in order. **Correlation** answers the first, with one number for how closely two columns move together. **Linear regression** answers the second: it fits a line through the data that turns "more" into dollars and predicts sales for a budget you haven't tried. Fitting it with several columns at once answers the third. In the terms of [Introduction to ML and AI](intro-ml-ai.qmd), this is a supervised regression problem, and the label you're trying to predict is weekly sales.
+
+These are the oldest tools on this path and still among the most used, because their answers come in the business's own units: "each additional ad dollar suggests about an additional \$1.65 in sales" is something a director can repeat in a budget meeting. On most teams a linear regression is the first model to try, and anything fancier has to beat it.
+
 ## How two columns move together
 
-A regional grocery chain has raised its advertising budget week by week, and its marketing director wants to know whether sales rose with it. Here are eight of those weeks, small enough to see whole:
+Start with the first question, whether sales really move with ad spend, on data small enough to see whole: eight weeks of ad spend and sales from one regional grocery chain.
 
 ```{python}
 #| label: weeks-data
@@ -45,7 +55,7 @@ plt.ylabel('Weekly sales ($)')
 plt.show()
 ```
 
-The dots climb from lower left to upper right, with some zigzag. **Correlation** puts a number on that: how closely two columns follow a straight line together. It's usually written *r*, and pandas computes it with `.corr()`. Wrapping it in `round(..., 2)` keeps two decimals:
+The dots climb from lower left to upper right, with some zigzag. The plot shows the pattern, but it can't say how strong it is. "Rises fairly tightly" is a judgment two people can read differently, and nobody can rank twenty scatter plots by eye. **Correlation** is the number that settles it: it measures the direction and the strength of the straight-line relationship between two columns. It's usually written *r*, and pandas computes it with `.corr()`. Wrapping it in `round(..., 2)` keeps two decimals:
 
 ```{python}
 #| label: weeks-corr
@@ -54,6 +64,20 @@ print(round(weeks['ad_spend'].corr(weeks['weekly_sales']), 2))
 
 ::: {.notebook-only}
 **Try it:** change the last week's sales from `7800` to `4000` and rerun both cells. Predict whether *r* goes up or down first.
+:::
+
+Here's the formula `.corr()` computes:
+
+::: {.callout-math title="Reading the equation: correlation"}
+$$r = \frac{1}{n-1}\sum_{i=1}^{n} \left(\frac{x_i - \bar{x}}{s_x}\right)\left(\frac{y_i - \bar{y}}{s_y}\right)$$
+
+**Take it a piece at a time.** *x* and *y* are the two columns, here ad spend and sales, and *n* is the number of rows, 8. $\bar{x}$ ("x-bar") is the average of *x*, and $s_x$ is its standard deviation, so each bracket says how many standard deviations one week sits above or below its column's average.
+
+A week above average on both columns, or below on both, gives a positive product. A week above on one and below on the other gives a negative one. The Σ adds the products over every week, and dividing by *n* − 1 makes the total nearly an average. Here seven weeks give positive products and the eighth gives only −0.06, so *r* comes out strongly positive.
+
+You won't compute *r* by hand. The formula shows what it rewards: rows on the same side of average on both columns.
+
+**Go deeper:** each product is one point's signed rectangle in the Correlation Explainer from [Exploring Many Variables at Once](../wrangling/many-variables.qmd). Drag a point there and watch its rectangle, and *r*, change.
 :::
 
 *r* always lands between −1 and 1. Its sign gives the direction: positive when one column rises with the other, negative when one falls as the other rises. Its size says how tightly the dots hug a line. At 1 or −1 every dot sits on the line; near 0 there's no straight-line pattern at all. Here 0.91 says ad spend and sales rose together, and closely.
@@ -109,11 +133,34 @@ A correlation says two columns move together. It doesn't say why. Ice cream sale
 
 A correlation of 0.91 says sales rose with ad spend. It doesn't say by how much. **Linear regression** answers that: it fits a straight line through the dots, and the line becomes a formula you can predict with:
 
-$$\text{weekly sales} = \text{intercept} + \text{slope} \times \text{ad spend}$$
+::: {.callout-math title="Reading the equation: the fitted line"}
+$$\hat{y} = b_0 + b_1 x$$
 
-The **intercept** is where the line crosses zero ad spend. The **slope** is how much predicted sales rise for each extra dollar. Out of all the lines you could draw, regression picks the one whose misses, squared and added up, are smallest. That's why you'll hear it called **least squares**. The next lesson measures those misses.
+**Take it a piece at a time.**
+
+- $\hat{y}$ ("y-hat") is the predicted target, here weekly sales. The hat marks it as the line's prediction, not a recorded value.
+- *x* is the feature you predict from, here ad spend.
+- $b_0$ is the **intercept**: the prediction when *x* is 0, where the line crosses zero ad spend.
+- $b_1$ is the **slope**: how much the prediction rises for each one-unit rise in *x*, here each additional dollar of ad spend.
+
+**Go deeper:** The Math Behind Linear Regression, an extension lesson, shows where the best $b_0$ and $b_1$ come from.
+:::
+
+In words: weekly sales = intercept + slope × ad spend.
 
 ![](images/linear-regression-line.svg){fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per extra dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars."}
+
+Out of all the lines you could draw, regression picks the $b_0$ and $b_1$ that make this total as small as possible:
+
+::: {.callout-math title="Reading the equation: least squares"}
+$$\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
+
+**Take it a piece at a time.** $y_i$ is week *i*'s real sales and $\hat{y}_i$ is the line's prediction for that week, so each $y_i - \hat{y}_i$ is one week's miss. Squaring makes misses above and below the line both count, and makes a big miss count far more than a small one. The Σ adds the squared misses over all *n* weeks into one total for the line.
+
+**Go deeper:** The Math Behind Linear Regression shows how the line with the smallest total is found without trying every line.
+:::
+
+The smallest total of squared misses is why you'll hear it called **least squares**. The next lesson measures those misses.
 
 scikit-learn, the library most Python data teams use for machine learning, fits it in three lines. `X` holds the **features**, the columns you predict from, as a table (hence the double brackets). `y` holds the **target**, the column you predict:
 
@@ -133,7 +180,7 @@ print('Slope:', round(model.coef_[0], 2))
 
 `.fit()` finds the line. Afterward, the model stores the intercept in `.intercept_` and the slopes in `.coef_`, short for coefficients, one per feature. The trailing underscore is scikit-learn's mark for something the model learned from the data.
 
-Put the numbers back into the formula: weekly sales = 3,605 + 1.65 × ad spend. The slope is the number the marketing director wants. Each extra dollar of ad spend goes with about \$1.65 more in weekly sales, across the weeks you have. The intercept is the line's value at \$0 of ad spend, and no week came close to that: the lowest was \$500. Treat it as where the line starts, not as a forecast for a week with no ads.
+Put the numbers back into the formula: weekly sales = 3,605 + 1.65 × ad spend. The slope is the number the marketing director wants. Each additional dollar of ad spend suggests about \$1.65 more in weekly sales, across the weeks you have. The intercept is the line's value at \$0 of ad spend, and no week came close to that: the lowest was \$500. Treat it as where the line starts, not as a forecast for a week with no ads.
 
 To predict, hand `.predict()` a table with the same column name:
 
@@ -163,7 +210,7 @@ print('Intercept:', round(tv_model.intercept_, 2))   # 7.03
 print('Slope:', round(tv_model.coef_[0], 4))         # 0.0475
 ```
 
-Each extra \$1,000 of TV budget goes with about 47.5 more units sold (0.0475 thousand units).
+Each additional \$1,000 of TV budget is associated with about 47.5 more units sold (0.0475 thousand units).
 :::
 :::
 
@@ -178,6 +225,16 @@ You can't beat it. Any other line has a bigger total of squared misses, and that
 ## More than one feature
 
 Sales rarely depend on one thing. **Multiple regression** fits one coefficient per feature, and each one answers a sharper question: how much does the target change with this feature, *holding the other features constant*?
+
+The equation grows by one term per feature:
+
+::: {.callout-math title="Reading the equation: multiple regression"}
+$$\hat{y} = b_0 + b_1 x_1 + b_2 x_2 + \dots + b_p x_p$$
+
+**Take it a piece at a time.** *p* is the number of features, and each feature $x_j$ gets its own slope $b_j$: the change in the prediction when that feature rises by one unit and every other *x* stays put. You can see the "holding constant" in the equation itself: raising $x_1$ changes only the $b_1 x_1$ term and leaves every other term alone.
+
+**Go deeper:** The Math Behind Linear Regression solves for all the slopes at once.
+:::
 
 That phrase can change a coefficient a lot. To see how, use the [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path, 2,930 home sales in Ames, Iowa. Fit sale price on living area alone first:
 
@@ -201,7 +258,7 @@ both_model.fit(ames[features], ames['SalePrice'])
 pd.Series(both_model.coef_, index=features).round(2)
 ```
 
-Living area dropped to about \$59 a square foot. Each quality point adds about \$33,241, holding size fixed.
+Living area dropped to about \$59 a square foot. Each quality point adds about \$33,241, holding size fixed. Written out with the intercept, the model is: predicted price = −109,919 + 59 × living area + 33,241 × quality. The intercept is negative because no home has 0 square feet and a quality of 0; like the ad spend intercept, it's where the equation starts, not a price.
 
 Why did the area coefficient fall by half? Because bigger homes in Ames also tend to be better built: living area and quality have a correlation of 0.57. With area alone, the model had no way to tell size from quality, so the area coefficient took credit for both. With quality in the model, the \$59 compares homes of the *same* quality that differ only in size.
 
@@ -230,7 +287,7 @@ Living area falls from about \$112 to \$96 a square foot. Each year newer adds a
 
 ## Categories as features
 
-Regression only does arithmetic with numbers, so a column of text such as `Central Air`, with values `Y` and `N`, has to become numbers first. The usual way is a **dummy column**: a 0 or 1 for each category, saying whether the row has it. `pd.get_dummies()` builds them:
+Look back at the regression equation: every feature enters as $b_j x_j$, a slope times a value. That only works when $x_j$ is a number, since a slope times "Y" means nothing. So a column of text such as `Central Air`, with values `Y` and `N`, has to become numbers before regression can use it. The most common way is a **dummy column**: a 0 or 1 for each category, saying whether the row has it. `pd.get_dummies()` builds them:
 
 ```{python}
 #| label: dummies
@@ -249,7 +306,7 @@ air_model.fit(air, ames['SalePrice'])
 pd.Series(air_model.coef_, index=air.columns).round(2)
 ```
 
-Read the dummy coefficient against the baseline: a home with central air sells for about \$57,595 more than one of the same size without it. In the picture that's two parallel lines, the same slope for living area, one shifted up by the dummy's coefficient.
+Read the dummy coefficient against the baseline: a home with central air sells for about \$57,595 more than one of the same size without it. In the equation, the dummy is one more *x*: predicted price = $b_0$ + $b_1$ × living area + 57,595 × `Central Air_Y`. For a home without central air, `Central Air_Y` is 0 and that last term disappears; with central air it's 1, and the prediction rises by exactly \$57,595. In the picture that's two parallel lines, the same slope for living area, one shifted up by the dummy's coefficient.
 
 A column with many categories works the same way. `Neighborhood` has 28 codes, so it becomes 27 dummy columns, and each coefficient compares that neighborhood with whichever one was dropped. Which one is dropped matters for reading the numbers, and AI in practice below shows how it can go wrong.
 
@@ -313,7 +370,7 @@ print('Newspaper and TV:', round(advertising['newspaper'].corr(advertising['TV']
 
 Markets with big newspaper budgets also tended to have big radio budgets (0.35). On its own, newspaper got credit for radio's sales, the same way living area took credit for quality.
 
-**The answer:** in these 200 markets, newspaper spending added nothing to sales once TV and radio are accounted for, while each extra \$1,000 of radio went with about 189 more units. Moving the newspaper budget to radio is worth testing. The caveat for the director: this data records what markets happened to spend, not the result of an experiment. Cut newspaper in a few markets first, and compare their sales with markets that kept it.
+**The answer:** in these 200 markets, newspaper spending added nothing to sales once TV and radio are accounted for, while each additional \$1,000 of radio suggests about 189 more units. Moving the newspaper budget to radio is worth testing. The caveat for the director: this data records what markets happened to spend, not the result of an experiment. Cut newspaper in a few markets first, and compare their sales with markets that kept it.
 
 ## AI in practice
 
@@ -580,7 +637,7 @@ pd.DataFrame({'coefficient': effects.round(), 'sales': counts[effects.index]}).s
 - **[Evaluating Regression Models](regression-evaluation.qmd)**: the next lesson, on how far off a model's predictions are, and why you score it on data it hasn't seen.
 - **The Math Behind Linear Regression**: least squares, the normal equation and gradient descent, for readers who want the mechanics behind `.fit()`.
 - **Residuals and Regression Assumptions**: what a straight-line model assumes about its misses, and how to check from a plot of them.
-- **[Feature Engineering](feature-engineering.qmd)**: the stage 5 lesson on encoding categories and scaling inside a scikit-learn pipeline, the tools AI assistants often reach for first.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: the stage 5 lesson on encoding categories and scaling inside a scikit-learn pipeline, the tools AI assistants often reach for first.
 - **[Exploratory Data Analysis](../wrangling/exploratory-data-analysis.qmd)**: the plots to make before any model.
 - **[Regression cheat sheet](../../resources/cheatsheets/regression.qmd)**: correlation, fitting, dummies and the metrics from the next lesson on one page.
 

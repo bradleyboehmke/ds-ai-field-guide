@@ -1,0 +1,40 @@
+I'm learning machine learning in Python. An AI assistant gave me this code to get a 5-fold cross-validated RMSE for a k-nearest neighbors model on the Ames housing data (loaded as `ames`):
+
+```python
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.model_selection import cross_val_score
+
+# 1. Select the columns we need and shuffle the rows
+#    (cross_val_score doesn't shuffle, and Ames rows can be ordered by neighborhood)
+cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built',
+        'Overall Qual', 'Garage Type', 'Neighborhood']
+data = ames[cols + ['SalePrice']].sample(frac=1, random_state=42)
+
+y = data['SalePrice']
+X = data[cols].copy()
+
+# 2. Fill missing values
+# Lot Frontage: use the median (robust to a few very large lots)
+X['Lot Frontage'] = X['Lot Frontage'].fillna(X['Lot Frontage'].median())
+# Garage Type: in Ames, missing means "no garage", so make that its own category
+X['Garage Type'] = X['Garage Type'].fillna('No Garage')
+
+# 3. Encode the text columns as 0/1 columns
+X = pd.get_dummies(X, columns=['Garage Type', 'Neighborhood'], dtype=int)
+
+# 4. Scale the numeric columns (KNN is distance-based, so scale matters a lot)
+num_cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual']
+scaler = StandardScaler()
+X[num_cols] = scaler.fit_transform(X[num_cols])
+
+# 5. 5-fold cross-validated RMSE for KNN
+knn = KNeighborsRegressor(n_neighbors=5)
+scores = cross_val_score(knn, X, y, cv=5, scoring='neg_root_mean_squared_error')
+rmse = -scores   # scikit-learn returns negative errors, so flip the sign
+
+print("RMSE per fold:", rmse.round(0))
+print(f"Mean RMSE: ${rmse.mean():,.0f}")```
+
+It said the median and the scaler are computed on all rows before the cross-validation splits, but that "the effect on RMSE is tiny". It prints a mean RMSE of $33,410. I've now learned Pipeline, ColumnTransformer, SimpleImputer and OneHotEncoder. Can you rewrite it so all the preprocessing happens inside each fold, using the same shuffled rows, and so I can use the fitted model later to price new listings?

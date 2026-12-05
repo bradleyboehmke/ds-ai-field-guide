@@ -6,9 +6,128 @@ Structural decisions for the Data Science & AI Field Guide, newest first. Terms 
 
 The field guide now cites only with the hand-written `## Sources` section the style guide specifies. This undoes the 2026-11 migration note that moved 4080's `references.bib` to the repo root.
 
-- **Hyperparameter Tuning:** its two `[@key]` citations (`bergstra12a`, `bergstra2011algorithms`) become inline links to the papers, and the lesson gains a `## Sources` section listing both with what each was used for. Papers don't change, so neither has a "read" date. The frozen results are re-rendered; no code output changed.
-- **Random Forests** already cited through `## Sources` on main, so nothing changes there.
-- **Removed:** `references.bib` and the `bibliography:` line (and its comment) in `paths/ml/_metadata.yml`. No other page sets `bibliography:`, and the rendered lesson has no unresolved `?@` citations.
+- **Lessons:** nothing left to convert. Random Forests already cited through `## Sources`, and the stage 5 rewrite (#101) replaced Hyperparameter Tuning's two `[@key]` citations with a `## Sources` section.
+- **Removed:** `references.bib` and the `bibliography:` line (and its comment) in `paths/ml/_metadata.yml`. No page sets `bibliography:` or uses `[@key]` citations any more.
+
+## 2026-12-05: Regularized Regression brought up to the updated style guide (#17)
+
+The Regularized Regression draft (#107) was written before the style guide's business-problem, math-callout, coefficient-wording, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
+
+- **Opening:** the home-pricing startup from Putting it together asks three questions (can the coefficients be trusted, can the model keep every column and still price new homes well, which columns does it really need), answered by spotting wild coefficients, ridge, and lasso, with alpha chosen by Hyperparameter Tuning's grid search. The intro ties overfitting back to Evaluating Regression Models' 36 columns fit to 40 homes (\$12,700 against \$56,000). Each topic section picks up its question, and Putting it together answers the same startup and drops its own setup.
+- **Math callouts:** ridge (squared misses plus alpha times the squared coefficients, with the intercept left out) and lasso (scikit-learn's averaged and halved misses plus alpha times the sizes). The scaling paragraph and the alpha-scale paragraph now tie back to them. The alpha-scale paragraph also had the wrong reason: it put lasso's big alpha down to the averaged misses, which work the other way. It now says the two equations put alpha on different scales.
+- **Coefficient wording:** "each extra garage space *lowers* the price by \$122,038" becomes "each additional garage space suggests a price about \$122,038 *lower*", here, in Check yourself and in a Practice answer.
+- **Callbacks:** Preprocessing with Pipelines is now linked (it merged in #101), with what it scaled for (KNN's distances). Alpha is tied to Hyperparameter Tuning's *k* by name (*k* = 1 and *k* = 200), and the test-set peek to Cross-validation's forty trees.
+- **Cutting tells:** four results get their because: why ridge's coefficients calm down (two moderate ones cost less than two that cancel), why none reaches zero (the squared pull fades near zero: 2 to 1 saves 3, 0.1 to 0 saves 0.01), why lasso's do, and why training RMSE only climbs. Elastic net says why it helps. "A zero says 'redundant here', not 'worthless'" and a note on why a section has no widget are cut.
+- **Modern ML Algorithms** is re-rendered with Quarto 1.8.26, replacing the hand-edited frozen results; only cell ids changed.
+- **Length:** 3,180 to 4,093 words of prose, about 29%, most of it the opening and the two math callouts. Not split: it's under the 4,500-word threshold and close to Correlation and Linear Regression (4,121), and the math extension already takes the derivations.
+- **Not done:** an Explainer for the lesson's hardest idea, why a penalty picks among near-equal fits and why lasso's lands on zero, is a follow-up.
+
+## 2026-12-05: Feature Importance brought up to the updated style guide
+
+The Feature Importance rewrite (#74) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
+
+- **Opening:** the appraisal office from Decision Trees, now pricing with a forest, asks three questions (which features the forest credits, which it needs for unseen homes, whether the ranking can be trusted), answered by impurity-based importance, permutation importance, and where the two disagree. Putting it together answers the same office and drops its own setup.
+- **Math callouts:** impurity-based importance (the sum of each split's error before minus after, tied to Decision Trees' split-error callout) and permutation importance (the score minus the average shuffled score).
+- **Callbacks:** the split credit uses Decision Trees' own numbers (39,371 million to 13,580 million), so the printed cuts and the split-credit SVG move from billions to millions. AI in practice ties one-hot encoding to Correlation and Linear Regression and Preprocessing Pipelines, replacing a note that linked the unwritten Feature Engineering lesson, and sets `Neighborhood`'s 16th place against the \$128,000 Stone Brook coefficient from Correlation and Linear Regression.
+- **Cutting tells:** year built's gap between the two rankings now gives its reasons (118 years to cut on, a 0.59 correlation with quality), with a Try it that refits without quality. "A ranking is only worth reading if the model predicts well" gets its because, and a fragment becomes a sentence.
+- **Smaller fixes:** "bar chart" becomes "bar plot" or "horizontal bars"; the small tree's `feature_importances_` prints as a labelled Series. The Resources page no longer lists feature importance under the tree-models cheat sheet.
+- **Length:** 3,092 to 3,786 words of prose, about 22%, most of it the opening and the two math callouts. Not split: PDP and ICE, and SHAP, are already their own wave 2 lessons.
+- **Not done:** an Explainer for why noise columns with many values earn split credit is a follow-up, not part of this pass.
+
+## 2026-12-04: Feature Importance rewritten (ML stage 8, wave 1, #74)
+
+Phase 2b rewrite of Feature Importance, the one wave 1 lesson in stage 8, to `STYLE_GUIDE.md` (7,766 to 3,092 words of prose). Its companion notebook is rebuilt from the lesson with `make notebook`.
+
+- **Topic sections:**
+  - **Importance from the splits:** the depth 2 tree on the ten Ames homes, with each split's cut in squared error printed from `tree_` (25,790, 6,281 and 4,267 million), which adds up to `feature_importances_` (71% living area, 29% quality). Then the five-feature Ames forest from Random Forests.
+  - **Importance from shuffling:** the same tree scored on ten new homes, one shuffle of living area by hand (RMSE \$33,945 to \$48,552), then `permutation_importance()` on the Ames forest's test homes. Year built earns 17% of the split credit but costs only 0.07 of R² when shuffled.
+  - **When the two disagree:** two noise columns (`random_number` earns 4% of the split credit, six times `coin_flip`, and nothing when shuffled), and `Garage Cars` sharing its credit with `Garage Area` (0.091 alone, 0.071 and 0.031 together).
+  - **Putting it together:** an appraisal office asks which features its price estimate leans on. Permutation importance on ten features, a hand check of one shuffle, and the two garage columns shuffled together (0.11, more than both alone).
+  - **AI in practice:** an assistant's numeric-only forest runs and ranks sensibly, but 43 of the 82 columns never reached it, including `Neighborhood`. The recorded follow-up one-hot encodes them; `Neighborhood` then ranks 16th of 79, and dropping it costs 0.003 of test R², because quality, size and age carry most of what location adds.
+- **Moved out:** partial dependence plots go to the wave 2 lesson How Features Drive Predictions: PDP and ICE (seed in `notes/ml/pdp-ice/`). The accuracy-interpretability trade-off, the business-meeting dialogue, the "why it matters" material and the SHAP, LIME, counterfactual and Anchors overview go to Explaining Predictions with SHAP (seed in `notes/ml/shap/`) and Going deeper. The ISLP Default data and the Hitters, Default and Weekly exercises are gone; Practice uses `ames_raw.csv` only.
+- **Widget:** `shuffle-explorer` shuffles one column of the ten new homes, shows which predictions change, and keeps each shuffle's increase in RMSE and their average. Its code shows the shuffle as an explicit order, so it's what Python would run, and `tests/widgets/shuffle_reference.py` checks its predictions and printed lines against scikit-learn (`make widget-fixtures`).
+- **Illustrations:** three SVGs (split credit, one shuffle, shared credit), checked in light and dark mode. The old frozen figures are removed.
+- **Cheat sheet:** new `model-interpretation`, listed on the Resources page. `tree-models` still has a feature importance section on `main`; #86 removes it.
+- **Course page:** BANA 4080 week 11's three feature importance objectives become two that match the lesson; the PDP objective goes with the PDP material.
+- **Recorded exchanges:** `notes/ml/feature-importance/`.
+- **Stage:** the lesson sits in stage 8, order 1, and the Stage 8 sidebar section, both from #77.
+
+## 2026-12-05: Stage 4 lessons get business-problem intros and math callouts
+
+- **Decision Trees** opens with an appraisal office that has to defend each price, and two questions (which rules, and why those; how many rules), answered by the tree's split search and its depth. The intro also says why the lesson tries a tree on heart patients: a tree handles classification too, in the terms of Introduction to ML and AI. Two math callouts, a split's squared error and Gini impurity, tie the split search back to least squares from Correlation and Linear Regression. The depth section uses the squared-error equation to show why an unlimited tree splits until its training error is zero. Putting it together now continues with the same office. The lesson is 3,841 words.
+- **Random Forests** opens with the listing website from its Putting it together and two questions (will the estimate hold still, which homes shouldn't get one), answered by the forest and by looking at the training homes near a prediction. One math callout, the forest's average, comes after the bagging widget, so its "In words" line leads into the bagging loop in the companion notebook. Random features, the classifier's probability and the large-home failure are tied back to that average. The lesson is 3,404 words.
+
+## 2026-12-05: Boundary Explainer: what rounding before comparing does to a flag (#94)
+
+Scale-out Explainer for Testing Your Functions (#87), built to the triage comment on #94 and scoped to that lesson only. The presets for Repeating Work with Loops, More Control Flow, Functions Other People Can Use and From Notebook to Script are #119.
+
+- **`paths/wrangling/widgets/boundary-explainer.js` and `.css` (new).** The 11 months' decline rates are dots on a number line with faint 0.1-wide rounding bins and an orange flag zone from the threshold, matching the lesson's boundary illustration. "Round, then compare" slides each dot to its bin's centre (a dashed ghost stays at the raw rate), so February (12.008) and October (11.981) land on 12.0 together. The threshold's point is open for `>` and filled for `>=`. A month flagged differently from the lesson's version gets a dashed ring. Two views: all 11 months, or close to the line. A test panel shows pytest's result for the January, February and October tests and a fourth that checks only the result's keys, which stays green whatever the comparison.
+- **Controls** are buttons with `aria-pressed` (compare raw or round first; `>` or `>=`; the view; reset). Threshold buttons appear only when a preset has more than one, so #119 adds 11.9 as data. `data-preset="testing"` opens on threshold 12, raw, `>`, close to the line.
+- **Exactness.** `tests/widgets/boundary_reference.py` runs the lesson's own `check_month()` on the 11 files, writes each version (raw or rounded, `>` or `>=`) to `monthly_checks.py` as the lesson does with `%%writefile`, and runs pytest on the four tests. It records each month's rate, `round(rate, 1)`, every flag, each test's pass or fail, pytest's summary line, the code strip (the lesson's loop over the boundary pair) with what it prints, and the live text. It's wired into `make widget-fixtures`, and `scripts/build_widget_data.py` writes the data line. Re-recording reproduces the fixture byte for byte. `tests/widgets/boundary-explainer.test.js` checks all of it.
+- **Lesson.** "Breaking it on purpose" gets, after the break illustration, a paragraph on what a rounding bin is, the predict-first prompt ("With rounding on and `>=`, which month is wrongly flagged?"), the embed and a notebook-only line. The lesson is re-rendered and its companion notebook rebuilt.
+
+## 2026-12-05: Date Explainer, a date is a point, not a day (#100)
+
+A scale-out Explainer from #87, in Working with Dates and Times. No timezone slider, as the triage asked.
+
+- **`paths/wrangling/widgets/date-explainer.js` and `.css`** (new): a time line from January 5 to January 9 with one bar per hour of January's real transactions. Four buttons (`.between()`, `<= '2009-01-07'`, `< '2009-01-08'`, `.dt.day <= 7`) end the range different ways: the kept part is shaded and the end line slides to its place. "Zoom in on the end" narrows to the two hours around it, where every transaction is a dot and `'2009-01-07'` is one tick at 00:00:00. Zooming eases on a log scale, a change mid-animation carries on from what's on screen, and Reset returns to the opening state. `data-filter` picks the opening end and `data-zoom="true"` opens zoomed in.
+- **The rule lives in `end()`**: a date string with no time is midnight at the start of that day, `between()` and `<=` keep that instant, and `<` and `.dt.day <= 7` stop just before it. Every count is added up from the recorded hourly counts, so it can't disagree with the bars.
+- **Code strip:** the lesson's `len(january[when.between('2009-01-01', '2009-01-07')])` and what it prints (11357, or 13496 for the two filters that keep January 7).
+- **Accessibility:** every control is a button with `aria-pressed`, a polite live line restates the state ("...keeps 11,357 rows, everything up to and including 00:00:00 on January 7. January 7's 2,139 transactions are left out."), and reduced motion skips to the end state.
+- **Lesson:** "Filtering a date range" gains a paragraph on the canvas, the predict-first prompt ("does `.between('2009-01-05', '2009-01-07')` keep a sale at noon on January 7?"), the embed and a notebook-only line, after the range illustration. The companion notebook is rebuilt.
+- **Tests:** `tests/widgets/date_reference.py` reads January as the lesson does and records the hourly counts, January 1 to 4's count, the transactions within an hour of each midnight a range can end on, and for each filter the code strip, what it prints, where it ends, whether it keeps that instant, and the live text zoomed out and in. It's part of `make widget-fixtures`, which writes the data line through `scripts/build_widget_data.py`. `tests/widgets/date-explainer.test.js` runs under `make test-widgets`.
+
+## 2026-12-05: The resampling Explainer in Exploratory Data Analysis (#92)
+
+A scale-out Explainer from #87, done by reuse: the bootstrap mode embedded a second time, with no new mode.
+
+- **Exploratory Data Analysis, "Compare groups, and count them":** after the segment explorer and the under-30 rule of thumb, there's a pointer back to Advanced Data Visualization and a predict-first prompt that asks how much wider the flagged 5-household group's pile will be. Then comes the embed, a notebook-only line, and a short paragraph with the answer: the 5 households' middle 95% ($1,734 to $4,444) is nearly five times as wide as the 192 households' and covers all of it.
+- **Checking the data first:** this lesson builds its households through one row per trip, so `profiles` can differ from Advanced Data Visualization's `households` in the last bits of a float. It has the same households in the same order. `resampling_reference.py` now builds `profiles` as this lesson does, and asserts that every number the Explainer shows (household ids, draws, rounded means, live-text dollars, both whiskers) comes out the same from it. The data line is unchanged.
+- **`data-table`** (new) names the lesson's table in the code strip: `households` by default, `profiles` here. The fixture records each code-strip state for both tables, run against that table, and the tests check both.
+
+## 2026-12-05: Stage 5 lessons brought up to the updated style guide
+
+The stage 5 rewrite (#15) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them.
+
+- **Cross-validation** opens with a mortgage lender's three questions (how far off on unseen homes, which candidate, whether the winner is really better), answered by a test set used once, k-fold cross-validation, and the spread of the fold scores. One math callout covers the CV score and its standard deviation, worked on the ten homes (\$36,402 and \$9,791). The opening rule now points to the train/test split in Evaluating Regression Models rather than stage 1, and the heart data to Decision Trees. Putting it together asks the lender's sharper question, in percent. The lesson is 3,480 words.
+- **Preprocessing with Pipelines** opens with a listing website's four questions (what goes in a gap, how a model reads text, whether units matter, how the steps reach new listings without leaking), answered by imputers, encoders, scalers and the pipeline. A callback ties `SimpleImputer` to `.fillna()` in Manipulating Data. Two math callouts cover the distance KNN uses and standardizing, with the six homes' numbers. The one-hot callback names Correlation and Linear Regression. The lesson is 3,483 words.
+- **Hyperparameter Tuning** opens with the assessor's office and three questions about a model's settings (too rigid or too flexible, which are best, how good the tuned model really is), answered by training against CV scores, grid and random search, and the test set once. One math callout covers the KNN prediction as an average of the *k* nearest prices. The overfitting callback names Cross-validation's unlimited tree (\$2,693 against \$38,926). The lesson is 3,454 words.
+- **Cutting tells** fixed in all three: verdict lines such as "Your model will.", "a plateau, not one magic setting" and "The test score confirms a choice instead of making it" now give their reasons.
+- **Over 3,000 words:** each lesson grew about 16%, like the stage 3 lessons under the same rules. Most of the growth is the openings and math callouts.
+
+## 2026-12-05: Stage 3 lessons get business-problem intros and math callouts
+
+- **Logistic Regression** opens with the card issuer's risk team and three questions (how likely a customer is to default, which customers to act on, what raises the risk and by how much), answered by `predict_proba()`, the threshold, and odds multipliers. A callback names it a supervised classification problem in the terms of Introduction to ML and AI. Two math callouts, the logistic function and the log-odds, tie the score back to the fitted line from Correlation and Linear Regression. The odds multiplier and the student coefficient's flip are derived from the equation. Coefficients read "each additional \$100 of balance is associated with odds about 1.76 times as high", not "multiplies the odds". The lesson is 3,540 words.
+- **Evaluating Classification Models** opens with the collections team's three questions (does the model find defaulters, where the cutoff goes, whether the riskiest come first), answered by the confusion matrix with precision and recall, a cost-based threshold, and AUC. It ties the metrics back to Before You Build's model metric. One math callout covers accuracy, precision and recall in *TP*, *FP*, *FN* and *TN*, worked on the test set. The threshold trade-off and the AI section's cost are written in the same letters. The lesson is 3,487 words.
+
+## 2026-12-05: Equations go in a math callout; Correlation and Linear Regression gets an intro and its equations
+
+- **New callout type, `callout-math`** ("Reading the equation: …"): the equation, a bold **Take it a piece at a time.** walk through its symbols, and a **Go deeper:** line naming the math extension that derives it. `filters/ai-callouts.lua` builds it as a note callout; `styles/field-guide.css` gives it an amber border and header and a Σ icon, so it doesn't read as an ordinary note. STYLE_GUIDE.md's Callouts section has the rule. The companion notebook skips it like any callout, so the setup sentence and any "In words" line stay outside the box.
+- **Correlation and Linear Regression** opens with the business problem before any data: a marketing director's three budget questions, and which tool answers each (correlation, simple regression, multiple regression). It adds four math callouts (*r* as the sum of products of standardized values over n − 1; ŷ = b₀ + b₁x; the sum of squared misses; ŷ = b₀ + b₁x₁ + … + bₚxₚ), says that a plot shows a pattern while *r* measures its direction and strength, and ties dummy columns back to the equation. The line figure moves up to follow its equation. Coefficients are described as "each additional … suggests about …", never "goes with".
+- **Evaluating Regression Models** gets the same treatment. It opens with the director's line and three questions (how far off a typical week is, whether a few weeks are much worse, whether the line holds on weeks it hasn't seen), and names which tool answers each. It ties the measures back to Before You Build's model metric. Two math callouts, MAE with RMSE and R², tie back to the least-squares sum of squared errors. With one feature, R² is the correlation *r* squared. The callbacks name the lesson they point to, and the negative home prices are explained through the multiple regression equation. The lesson is 3,932 words.
+
+## 2026-12-05: Introduction to ML and AI drops the data-mining framing
+
+The lesson was first written for BANA 4080 (Data Mining), so it opened with AI, ML and data mining. The guide now has wrangling, ml and ai-engineering paths, so the lesson frames ML against those three instead.
+
+- **The first section is rewritten as "Machine learning finds patterns"**, with two subsections. It says what ML is (patterns that predict and patterns that group). "Where ML fits" places it beside data wrangling and AI, and "Why ML is worth it" says what ML adds that a summary can't: acting before the outcome, scale and patterns too tangled for rules, and consistent decisions at scale, along with its costs.
+- **`paths/ml/images/intro-ml-ai-fields.svg` is redrawn** as three overlapping circles (wrangling, ML, AI). The overlaps hold the shared work, and arrows around the outside show each feeding the next.
+- **The four expandable cards are removed** (generative AI, self-supervised learning, transfer learning and fine-tuning, reinforcement learning). The ai-engineering path covers them in depth, and later ml lessons may take up self-supervised and transfer learning.
+- **Knock-on edits:** Check yourself question 1, the front-matter description and objective, the ML framing cheat sheet's vocabulary block, and the BANA 4080 week 8 objectives. The week 1 slides' `ai_ml_dm.png` is course-specific and unchanged.
+
+## 2026-12-04: Explainers section of the style guide (#90)
+
+The gate between the two Explainer pilots and the scale-out in #87. It's written from what the merged pilots (#88, #89) actually do.
+
+- **STYLE_GUIDE.md, new "Explainers" subsection** under Visuals and interactives, after Widgets. It covers when to build an Explainer rather than a widget or an illustration, the canvas and the code strip, placement (illustration, how-it's-built paragraph, predict-first prompt, embed, notebook-only line), presets, exactness, randomness, look and motion, colour, the accessibility baseline, naming and modules, and testing.
+- **Where the pilots changed the #87 plan:**
+  - The code strip names the table the canvas really draws (`homes[...]` for a 60-home sample, not `ames[...]`).
+  - A bare number is wrapped in `print(round(..., n))`, since NumPy 2 echoes `np.float64(...)` at full precision. Numbers round half to even everywhere.
+  - A chart-matching palette uses the colours one step in from its ends, which survive low opacity in dark mode.
+  - Draggable points are `role="img"` with a "movable point" description, not buttons. Points are added on release within 8 px, so scrolling by touch adds nothing.
+  - Random steps record only what the canvas needs (rows for the first 20 resamples, means for 1,000), so "Resample once" stops at 20.
+  - Testing adds a headless-browser check on a static page before review, since the repo still has no browser-test seam.
+- **Elsewhere in the guide,** the topic-section order, the companion notebook's links, the length budget and the notebook note now name Explainers where they list widgets. Decision 22 records the section.
 
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
@@ -64,6 +183,18 @@ Decision Trees and Random Forests are rewritten to the style guide (#14), with n
 - **Course page:** week 11 of BANA 4080 reads trees as rules, limits depth, and spots forest predictions with too little data behind them. The feature importance objectives stay, since that lesson is still in the week.
 - **Cheat sheet:** `tree-models` matches the lessons and drops the feature importance section, which belongs to stage 8 (#74).
 - **Length:** Decision Trees goes from 4,797 to 3,145 words of prose, and Random Forests from 4,640 to 2,986.
+
+## 2026-12-04: Regularized Regression, the first new lesson in ML stage 7 (#17, wave 2)
+
+A new core lesson, Regularized Regression (`paths/ml/regularized-regression.qmd`), is stage 7's lesson 1, written to the style guide with its companion notebook built from the lesson. Gradient Boosting and Choosing a Model, the rest of wave 2, are still to come, so #17 stays open.
+
+- **Topic sections:** When coefficients go wild (12 Ames homes and five size and quality columns: plain least squares says each garage space lowers the price by \$122,038, because `Garage Cars` and `Garage Area` correlate 0.96, and it misses the other 2,917 homes by \$64,000), Ridge (the penalty, alpha, scaling inside a pipeline, and coefficients read back in each column's units: test RMSE falls to \$39,000 at alpha 3), Lasso (coefficients set to exactly zero, why lasso's alpha isn't on ridge's scale, and elastic net as a paragraph), and Choosing alpha with cross-validation (`GridSearchCV` over a ridge pipeline on 100 homes and all 36 numeric columns, with the U-shaped CV curve).
+- **Putting it together:** a home-pricing startup asks whether a penalty helps a model on every column of the Ames file (315 after preparing) and how many it needs. Lasso beats plain least squares under cross-validation (\$27,400 against \$30,600) and on the test set by about \$500, and keeps 68 of the 315 columns at alpha 300 with no loss against the plain model.
+- **AI in practice:** an assistant's lasso, with a careful pipeline and a 10-fold alpha search, says to stop collecting `TotRms AbvGrd` and `2nd Flr SF`. But `Gr Liv Area` is `1st Flr SF` + `2nd Flr SF` + `Low Qual Fin SF` in all 2,930 rows, and on five other splits lasso zeroes nothing. The recorded follow-up drops one column at a time and compares the change with the fold-to-fold spread. The prompts and replies are in `notes/ml/regularized-regression/`, recorded from Claude Sonnet.
+- **Widget:** `penalty-explorer` has ridge and lasso modes on the 12 homes: an alpha slider, each coefficient as a bar in standard deviations and a label in its own units, and the lesson's code with its training and test RMSE. It scores the other 2,917 homes from their means and covariance, so it doesn't carry them row by row. Every slider stop is tested against scikit-learn (`tests/widgets/penalty_reference.py`, run by `make widget-fixtures`).
+- **Illustrations:** three SVGs: the two garage coefficients fighting and then calmed by ridge, what least squares, ridge and lasso each make small, and the five coefficients' paths as alpha grows under ridge and lasso.
+- **Stage 7 order:** Modern ML Algorithms becomes lesson 2 and depends on Regularized Regression. Only its front matter changed: it couldn't be re-rendered here (its render downloads from a host cloud sessions can't reach), so its frozen results were updated by hand, with the new front matter and the file's new hash. Evaluating Regression Models links the new lesson in Going deeper.
+- **Length:** 3,180 words of prose, a little over the 3,000 target, like the stage 2 rewrites.
 
 ## 2026-12-04: ML stage 3 rewritten (Phase 2b)
 
@@ -150,6 +281,32 @@ BANA 7025's semester project and BANA 4080's midterm project are the same projec
 - **Who works on what:** checkpoints 1 to 3 come before teams form, so students do them alone; 4 to 6 are team work in one project notebook.
 - **Course pages:** both list the checkpoints in weeks 2 to 7 and link the brief from week 7 and their intros. A checkpoint names its notebook by repo path (`notebook:`), like a lab, and `filters/views.lua` builds the Colab link; `href:` still works. A project week shows its checkpoint under the project text, and a project `href:` to a `.qmd` page now links to the rendered `.html`.
 - **Tests:** `make test-notebooks` and the weekly notebook workflow run `courses/*/checkpoints` in the wrangling environment. `tests/test_course_pages.py` checks each week links its checkpoint in Colab, that week 7 links the brief, that the brief links every checkpoint, and that the filter handles checkpoints and `.qmd` briefs in project weeks. `tests/test_notebook_text.py` checks the checkpoints for em dashes.
+
+## 2026-12-04: ML stage 5 rewritten (Phase 2b)
+
+Cross-validation, Preprocessing with Pipelines and Hyperparameter Tuning are rewritten to the style guide (#15). Their companion notebooks are rebuilt with `make notebook`.
+
+- **Order and names:** pipelines now come before tuning, so tuning is a grid search over a whole pipeline. Feature Engineering is renamed **Preprocessing with Pipelines** (`preprocessing-pipelines`, stage 5 order 2), with an alias from `feature-engineering.html`. Hyperparameter Tuning is order 3. Links to Feature Engineering in Clustering with k-means, PCA, the regression and logistic regression lessons and the path page now point to the renamed lesson. The `model-tuning` cheat sheet becomes `modeling-workflow`, with an alias, and is rewritten to match the three lessons.
+- **Cross-validation** (4,726 → 2,995 words of prose):
+  - **Topic sections:** The test set can only answer once (40 trees picked by test score: 77.6% on the test set, 69.7% on new patients); k-fold cross-validation, on the ten Ames homes; Comparing models by their CV scores, then one refit and one test score.
+  - **Putting it together:** a mortgage lender compares four models on raw Ames, scored by RMSE and MAPE.
+  - **AI in practice:** the assistant's workflow is correct, but the number it hands the manager is a lucky 78.7% from 61 test patients, against a CV score of 69.4%.
+  - **What changed:** synthetic data and ISLP Default are replaced by `heart.csv` and Ames. `GridSearchCV` and pipelines are left to the next two lessons.
+- **Preprocessing with Pipelines** (7,321 → 2,990 words):
+  - **Topic sections:** filling gaps from training rows only; one-hot and ordinal encoding, including an unseen category; scaling, with KNN introduced in two sentences; pipelines inside cross-validation, where the leak is small (\$343) but a strict encoder fails on a neighborhood with one home.
+  - **Putting it together:** a listing site adds neighborhood and garage type to its estimate.
+  - **AI in practice:** the recorded code preprocesses before cross-validation, and its follow-up pipeline is correct but passes `None` for a missing value, which shifts a prediction by \$8,800.
+  - **What moved out:** "Creating new features" and "Beyond the basics" move to the planned **Creating New Features** extension; `notes/ml/creating-new-features/` lists what was cut.
+- **Hyperparameter Tuning** (3,792 → 2,994 words):
+  - **Topic sections:** underfitting and overfitting through KNN's *k* in a scaled pipeline; grid search over a whole pipeline with `step__param` names (the same grid without the scaler does far worse); forests and random search.
+  - **What moved in:** the tree and forest hyperparameters, from the stage 4 seed note.
+  - **What moved out:** Bayesian search and Optuna move to the planned **Smarter Search with Optuna** extension; `notes/ml/smarter-search-optuna/` lists what was cut. The lesson no longer cites `references.bib`; Bergstra and Bengio (2012) is linked in Sources.
+  - **Putting it together:** a city assessor's office picks a model and asks how far off it is.
+  - **AI in practice:** methodologically right code, but the reply calls one small test split "the number to trust". The recorded follow-up reports nested CV instead.
+- **Widgets:** `fold-explorer` (folds and compare modes, 58 tests against `KFold` and scikit-learn scores), `pipeline-explorer` (raw → impute → one-hot → scale, fit on training rows or on all rows, 17 tests), and `tuning-explorer` (a *k* slider with scaled and unscaled curves, and a 4×4 forest grid with random search, 34 tests). Their fixtures are in `make widget-fixtures`. The tuning explorer's data has to be refreshed in its script by hand after re-recording, since `scripts/build_widget_data.py` only handles wrangling widgets.
+- **Illustrations:** ten SVGs, checked in light and dark mode. Stale frozen PNGs are removed.
+- **Recorded exchanges:** in `notes/ml/cross-validation/`, `notes/ml/preprocessing-pipelines/` and `notes/ml/hyperparameter-tuning/`, all from Claude Sonnet 5.5 on 2026-12-04. Sonnet 5.5 wrote correct cross-validation and tuning code for every prompt tried, so two of the three examples are "correct but misleading" rather than broken code.
+- **Course page:** week 12 lists the lessons in their new order, with objectives rewritten to match the lessons and the stage intent from #15.
 
 ## 2026-12-03: ML stage 1 rewritten (Phase 2b)
 

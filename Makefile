@@ -83,6 +83,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/import_dtypes_reference.py tests/widgets/import-dtypes.cases.json > tests/widgets/import-dtypes.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/import_sheets_reference.py tests/widgets/import-sheets.cases.json > tests/widgets/import-sheets.expected.json
 	uv run --project paths/ml python -I tests/widgets/regression_reference.py tests/widgets/regression.cases.json > tests/widgets/regression.expected.json
+	uv run --project paths/ml python -I tests/widgets/penalty_reference.py tests/widgets/penalty-explorer.cases.json > tests/widgets/penalty-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/groupby_reference.py tests/widgets/groupby-explorer.cases.json > tests/widgets/groupby-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/summary_reference.py tests/widgets/summary-explorer.cases.json > tests/widgets/summary-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/chain_reference.py tests/widgets/chain-stepper.cases.json > tests/widgets/chain-stepper.expected.json
@@ -105,12 +106,20 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/if_reference.py tests/widgets/if-runner.cases.json > tests/widgets/if-runner.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/rolling_reference.py tests/widgets/rolling-explorer.cases.json > tests/widgets/rolling-explorer.expected.json
 	python3 scripts/build_widget_data.py rolling-explorer
+	uv run --project paths/ml python -I tests/widgets/fold_reference.py tests/widgets/fold-explorer.cases.json > tests/widgets/fold-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/pipeline_reference.py tests/widgets/pipeline-explorer.cases.json > tests/widgets/pipeline-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/tuning_reference.py tests/widgets/tuning-explorer.cases.json > tests/widgets/tuning-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/correlation_reference.py tests/widgets/correlation-explainer.cases.json > tests/widgets/correlation-explainer.expected.json
 	python3 scripts/build_widget_data.py correlation-explainer
 	uv run --project paths/wrangling python -I tests/widgets/resampling_reference.py tests/widgets/resampling-explainer.cases.json > tests/widgets/resampling-explainer.expected.json
 	python3 scripts/build_widget_data.py resampling-explainer
+	uv run --project paths/wrangling python -I tests/widgets/date_reference.py tests/widgets/date-explainer.cases.json > tests/widgets/date-explainer.expected.json
+	python3 scripts/build_widget_data.py date-explainer
+	uv run --project paths/wrangling python -I tests/widgets/boundary_reference.py tests/widgets/boundary-explainer.cases.json > tests/widgets/boundary-explainer.expected.json
+	python3 scripts/build_widget_data.py boundary-explainer
 	uv run --project paths/ml python -I tests/widgets/kmeans_reference.py tests/widgets/kmeans-explorer.cases.json > tests/widgets/kmeans-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/pca_reference.py tests/widgets/pca-explorer.cases.json > tests/widgets/pca-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/shuffle_reference.py tests/widgets/shuffle-explorer.cases.json > tests/widgets/shuffle-explorer.expected.json
 
 preview:
 	quarto preview
