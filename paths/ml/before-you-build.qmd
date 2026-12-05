@@ -50,7 +50,19 @@ Before building anything, agree on how you'll know it worked. There are two answ
 - **A model metric** says how often the predictions are right, measured on data held back from training so the model hasn't seen it (stage 2 shows how). "85% of the customers it flags really do cancel." Later lessons cover the common ones: error measures for regression, and accuracy, precision and recall for classification.
 - **A business metric** says whether using the predictions changed anything. "Cancellations fell 15% this quarter." This is the number that justifies the project: revenue, cost, time saved, customers kept.
 
-The two have to pull in the same direction. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are, and still catch no fraud at all. If the business goal is catching fraud, the model metric has to count the fraud it catches, not overall accuracy. Stage 3 covers the metrics that do this.
+The business metric comes first, and it isn't in the data. You get it by talking with the team that asked for the model, before anyone writes code. That discovery work can feel slow, but it's where you learn what "it worked" means to them, and their answers pick the model metric for you later. Ask questions like these:
+
+- **What number will tell you this worked?** Cancellations, revenue, hours saved. If nobody can name one, the project isn't ready to build.
+- **What happens today?** The current process, and how well it does, is the baseline the model has to beat.
+- **How many can you act on?** A team that can make 500 calls a week needs something different from one that can email everyone.
+- **Which mistake costs more?** Missing a case, or flagging one that wasn't real.
+
+Two examples show how the answers change the model metric:
+
+- **A retention team with limited calls.** A subscription company's retention team can call 500 of its 40,000 customers a week, so success means customers kept by those calls. The metric that matters is how many of the model's top 500 would really have canceled. Overall accuracy counts all 40,000 customers the same, including the 39,500 nobody will call, so it measures the wrong thing.
+- **A bakery forecast where running out costs more.** A grocery chain wants to predict how many loaves each store should bake tomorrow. Store managers know something the sales table doesn't show: a leftover loaf gets marked down and still sells, but running out loses the sale and sends some shoppers elsewhere. So a forecast 20 loaves short is worse than one 20 over. The usual regression metric, the average size of the miss, treats those two the same, so you'd pick a metric that counts being short more heavily.
+
+The two have to pull in the same direction, and overall accuracy is where they most often split. A fraud model can be 99% accurate by calling every transaction legitimate, because 99% of them are, and still catch no fraud at all. Stage 3 covers the metrics that count what the business cares about, such as the fraud a model catches.
 
 Then explain the model metric to the people who'll use it. A manager who hears "95% accurate" may not picture thousands of legitimate transactions a day flagged for review, and their team has to plan for that.
 
