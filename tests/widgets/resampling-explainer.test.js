@@ -172,8 +172,13 @@ test("subset: the overall, actual and left-out medians match pandas", () => {
 });
 
 test("subset: every random draw's median sits near the overall one, the actual 801's doesn't", () => {
-  // The aha: same count, same code, a very different answer.
-  for (let k = 0; k < sub.n_draws; k++) assert.ok(Math.abs(sub$.median(k) / sub$.allMedian() - 1) < 0.1, `k = ${k}`);
+  // What the lesson says: every random draw lands within about $100 of the
+  // overall median, and lights about a third of the light shoppers.
+  for (let k = 0; k < sub.n_draws; k++) {
+    assert.ok(Math.abs(sub$.median(k) - sub$.allMedian()) < 100, `median, k = ${k}`);
+    const share = sub$.lightCount(k) / 345;
+    assert.ok(share > 0.28 && share < 0.39, `light-shopper share, k = ${k}`);
+  }
   assert.ok(sub$.median(null) > 2 * sub$.allMedian());
 });
 

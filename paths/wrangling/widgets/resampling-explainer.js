@@ -6,7 +6,6 @@
 //   <div class="resampling-explainer" data-mode="bootstrap" data-group="50-74K"></div>
 //   <div class="resampling-explainer" data-mode="bootstrap" data-table="profiles"></div>
 //   <div class="resampling-explainer" data-mode="subset"></div>
-//   <div class="resampling-explainer" data-mode="subset" data-view="actual"></div>
 //
 // data-mode picks what it shows: "bootstrap" or "subset". "funnel" and
 // "balance" (Summarizing Data) are planned. Each mode has its own entry in
@@ -31,13 +30,13 @@
 //   steps through random_state=0, 1, ...): their median sits on the overall
 //   median every time. "The actual 801" lights the households with
 //   demographics: they crowd right, and none of the light shoppers is lit.
-//   data-view="actual" opens on the actual 801.
 //
 // No random numbers are made here. Every resample is a real pandas one,
 // group.sample(n, replace=True, random_state=k), recorded by
 // tests/widgets/resampling_reference.py: the rows drawn for k < 20 and the mean
 // for k < 1,000. Every subset draw is households.sample(801, random_state=k)
-// for k < 20, recorded the same way as a bitmask of the households it drew. The DATA line is written by scripts/build_widget_data.py from
+// for k < 20, recorded the same way, as a bitmask of the households it drew.
+// The DATA line is written by scripts/build_widget_data.py from
 // tests/widgets/resampling-explainer.expected.json (`make widget-fixtures`).
 // resample(), groupMean(), whisker(), seaborn(), percentile(), fixed(),
 // printed(), code(), output() and live() are exported, with the subset mode's
@@ -227,7 +226,7 @@
     const all = dollars(allMedian(), 0), n = commas(String(N_ALL));
     if (isActual(k)) {
       return "The actual " + S.n + ", the households with demographics: median " + dollars(subMedian(null), 0) +
-        ", against " + all + " for all " + n + ". 0 of the " + N_LIGHT + " light shoppers are in. The " +
+        ", against " + all + " for all " + n + ". " + lightCount(null) + " of the " + N_LIGHT + " light shoppers are in. The " +
         commas(String(N_ALL - S.n)) + " without: median " + dollars(missingMedian(), 0) + ".";
     }
     return S.n + " at random, random_state=" + k + ": median " + dollars(subMedian(k), 0) + ", against " + all +
@@ -632,7 +631,7 @@
 
   function mountSubset(root) {
     const id = ++mounted;
-    const state = { view: root.dataset.view === "actual" ? "actual" : "random", k: 0 };
+    const state = { view: "random", k: 0 };
     const key = function () { return state.view === "actual" ? null : state.k; };
     let anim = 0, shownX = null;
 

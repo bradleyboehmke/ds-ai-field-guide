@@ -246,6 +246,7 @@ overall = float(eda["spend"].median())
 actual = float(eda_profiles["spend"].median())
 missing = float(eda.loc[~eda["has_demographics"], "spend"].median())
 n_all, n_light = len(eda), int((eda["shopper_type"] == light).sum())
+actual_light = int((eda_profiles["shopper_type"] == light).sum())
 draws = []
 for k in range(n_draws):
     s = eda.sample(n_sub, random_state=k)
@@ -262,7 +263,7 @@ for k in list(range(n_draws)) + [None]:
     lines = sub_code(k)
     if k is None:
         live = (f"The actual {n_sub}, the households with demographics: median {dollars0(actual)}, "
-                f"against {dollars0(overall)} for all {n_all:,}. 0 of the {n_light} light shoppers are in. "
+                f"against {dollars0(overall)} for all {n_all:,}. {actual_light} of the {n_light} light shoppers are in. "
                 f"The {n_all - n_sub:,} without: median {dollars0(missing)}.")
     else:
         d = draws[k]
