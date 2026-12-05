@@ -60,10 +60,23 @@ def correlation_explainer(x):
 def resampling_explainer(x):
     b = x["bootstrap"]
     keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
-    return {"bootstrap": {
-        "groups": b["groups"], "tables": b["tables"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
-        "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
-    }}
+    bal, fun = x["balance"], x["funnel"]
+    return {
+        "bootstrap": {
+            "groups": b["groups"], "tables": b["tables"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
+            "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
+        },
+        "balance": {
+            "neighborhood": bal["data"]["neighborhood"], "price": bal["data"]["price"],
+            "presets": {k: v["prices"] for k, v in bal["preset_states"].items()},
+        },
+        "funnel": {
+            "sizes": fun["sizes"], "nGroups": fun["n_groups"], "total": fun["data"]["total"],
+            "market": fun["data"]["market"], "medians": fun["data"]["medians"],
+            "neighborhoods": fun["data"]["neighborhoods"],
+            "highlight": fun["neighborhoods"],
+        },
+    }
 
 
 def date_explainer(x):
