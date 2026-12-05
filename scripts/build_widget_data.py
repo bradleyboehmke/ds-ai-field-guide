@@ -8,6 +8,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py rolling-explorer
     python3 scripts/build_widget_data.py correlation-explainer
     python3 scripts/build_widget_data.py resampling-explainer
+    python3 scripts/build_widget_data.py date-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -64,10 +65,17 @@ def resampling_explainer(x):
     }}
 
 
+def date_explainer(x):
+    return {
+        "start": x["start"], "days": x["days"], "zoomMinutes": x["zoom_minutes"],
+        "filters": x["filters"], "before": x["before"], "hourly": x["hourly"], "zoom": x["zoom"],
+    }
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
-           "resampling-explainer": resampling_explainer}
+           "resampling-explainer": resampling_explainer, "date-explainer": date_explainer}
 
 
 def main(name):
