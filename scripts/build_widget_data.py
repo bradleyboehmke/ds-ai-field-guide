@@ -8,6 +8,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py rolling-explorer
     python3 scripts/build_widget_data.py correlation-explainer
     python3 scripts/build_widget_data.py resampling-explainer
+    python3 scripts/build_widget_data.py date-explainer
     python3 scripts/build_widget_data.py boundary-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
@@ -60,9 +61,16 @@ def resampling_explainer(x):
     b = x["bootstrap"]
     keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
     return {"bootstrap": {
-        "groups": b["groups"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
+        "groups": b["groups"], "tables": b["tables"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
         "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
     }}
+
+
+def date_explainer(x):
+    return {
+        "start": x["start"], "days": x["days"], "zoomMinutes": x["zoom_minutes"],
+        "filters": x["filters"], "before": x["before"], "hourly": x["hourly"], "zoom": x["zoom"],
+    }
 
 
 def boundary_explainer(x):
@@ -74,7 +82,8 @@ def boundary_explainer(x):
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
-           "resampling-explainer": resampling_explainer, "boundary-explainer": boundary_explainer}
+           "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
+           "boundary-explainer": boundary_explainer}
 
 
 def main(name):

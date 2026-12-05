@@ -4,6 +4,10 @@
    "200-249K",
    "50-74K"
   ],
+  "tables": [
+   "households",
+   "profiles"
+  ],
   "seed": 0,
   "n_boot": 1000,
   "n_picks": 20,
@@ -8476,6 +8480,7 @@
   },
   "states": [
    {
+    "table": "households",
     "group": "200-249K",
     "count": 0,
     "code": [
@@ -8486,6 +8491,7 @@
     "live": "200\u2013249K: 5 households, average spend $3,073.67. The pile is empty."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 1,
     "code": [
@@ -8496,6 +8502,7 @@
     "live": "Resample 1, random_state=0: 3 of 5 households picked, mean $3,349.59. Pile of 1 mean."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 2,
     "code": [
@@ -8506,6 +8513,7 @@
     "live": "Resample 2, random_state=1: 4 of 5 households picked, mean $3,649.68. Pile of 2 means."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 4,
     "code": [
@@ -8516,6 +8524,7 @@
     "live": "Resample 4, random_state=3: 4 of 5 households picked, mean $3,265.66. Pile of 4 means."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 13,
     "code": [
@@ -8526,6 +8535,7 @@
     "live": "Resample 13, random_state=12: 3 of 5 households picked, mean $3,809.84. Pile of 13 means."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 20,
     "code": [
@@ -8536,6 +8546,7 @@
     "live": "Resample 20, random_state=19: 4 of 5 households picked, mean $2,197.59. Pile of 20 means."
    },
    {
+    "table": "households",
     "group": "200-249K",
     "count": 1000,
     "code": [
@@ -8547,6 +8558,85 @@
     "live": "Pile of 1,000 means; middle 95%: $1,734 to $4,444. seaborn's run: $1,734 to $4,414."
    },
    {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 0,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group['spend'].mean(), 2))"
+    ],
+    "printed": "3073.67",
+    "live": "200\u2013249K: 5 households, average spend $3,073.67. The pile is empty."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 1,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group.sample(5, replace=True, random_state=0)['spend'].mean(), 2))"
+    ],
+    "printed": "3349.59",
+    "live": "Resample 1, random_state=0: 3 of 5 households picked, mean $3,349.59. Pile of 1 mean."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 2,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group.sample(5, replace=True, random_state=1)['spend'].mean(), 2))"
+    ],
+    "printed": "3649.68",
+    "live": "Resample 2, random_state=1: 4 of 5 households picked, mean $3,649.68. Pile of 2 means."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 4,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group.sample(5, replace=True, random_state=3)['spend'].mean(), 2))"
+    ],
+    "printed": "3265.66",
+    "live": "Resample 4, random_state=3: 4 of 5 households picked, mean $3,265.66. Pile of 4 means."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 13,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group.sample(5, replace=True, random_state=12)['spend'].mean(), 2))"
+    ],
+    "printed": "3809.84",
+    "live": "Resample 13, random_state=12: 3 of 5 households picked, mean $3,809.84. Pile of 13 means."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 20,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "print(round(group.sample(5, replace=True, random_state=19)['spend'].mean(), 2))"
+    ],
+    "printed": "2197.59",
+    "live": "Resample 20, random_state=19: 4 of 5 households picked, mean $2,197.59. Pile of 20 means."
+   },
+   {
+    "table": "profiles",
+    "group": "200-249K",
+    "count": 1000,
+    "code": [
+     "group = profiles[profiles['income'] == '200-249K']",
+     "means = pd.Series([group.sample(5, replace=True, random_state=k)['spend'].mean() for k in range(1000)])",
+     "print(round(means.quantile(0.025), 2), round(means.quantile(0.975), 2))"
+    ],
+    "printed": "1733.51 4443.84",
+    "live": "Pile of 1,000 means; middle 95%: $1,734 to $4,444. seaborn's run: $1,734 to $4,414."
+   },
+   {
+    "table": "households",
     "group": "50-74K",
     "count": 0,
     "code": [
@@ -8557,6 +8647,7 @@
     "live": "50\u201374K: 192 households, average spend $3,328.36. The pile is empty."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 1,
     "code": [
@@ -8567,6 +8658,7 @@
     "live": "Resample 1, random_state=0: 125 of 192 households picked, mean $3,620.37. Pile of 1 mean."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 2,
     "code": [
@@ -8577,6 +8669,7 @@
     "live": "Resample 2, random_state=1: 118 of 192 households picked, mean $3,175.23. Pile of 2 means."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 4,
     "code": [
@@ -8587,6 +8680,7 @@
     "live": "Resample 4, random_state=3: 114 of 192 households picked, mean $3,010.17. Pile of 4 means."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 13,
     "code": [
@@ -8597,6 +8691,7 @@
     "live": "Resample 13, random_state=12: 126 of 192 households picked, mean $3,467.56. Pile of 13 means."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 20,
     "code": [
@@ -8607,10 +8702,89 @@
     "live": "Resample 20, random_state=19: 123 of 192 households picked, mean $3,171.17. Pile of 20 means."
    },
    {
+    "table": "households",
     "group": "50-74K",
     "count": 1000,
     "code": [
      "group = households[households['income'] == '50-74K']",
+     "means = pd.Series([group.sample(192, replace=True, random_state=k)['spend'].mean() for k in range(1000)])",
+     "print(round(means.quantile(0.025), 2), round(means.quantile(0.975), 2))"
+    ],
+    "printed": "3047.92 3621.73",
+    "live": "Pile of 1,000 means; middle 95%: $3,048 to $3,622. seaborn's run: $3,054 to $3,604."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 0,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group['spend'].mean(), 2))"
+    ],
+    "printed": "3328.36",
+    "live": "50\u201374K: 192 households, average spend $3,328.36. The pile is empty."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 1,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group.sample(192, replace=True, random_state=0)['spend'].mean(), 2))"
+    ],
+    "printed": "3620.37",
+    "live": "Resample 1, random_state=0: 125 of 192 households picked, mean $3,620.37. Pile of 1 mean."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 2,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group.sample(192, replace=True, random_state=1)['spend'].mean(), 2))"
+    ],
+    "printed": "3175.23",
+    "live": "Resample 2, random_state=1: 118 of 192 households picked, mean $3,175.23. Pile of 2 means."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 4,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group.sample(192, replace=True, random_state=3)['spend'].mean(), 2))"
+    ],
+    "printed": "3010.17",
+    "live": "Resample 4, random_state=3: 114 of 192 households picked, mean $3,010.17. Pile of 4 means."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 13,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group.sample(192, replace=True, random_state=12)['spend'].mean(), 2))"
+    ],
+    "printed": "3467.56",
+    "live": "Resample 13, random_state=12: 126 of 192 households picked, mean $3,467.56. Pile of 13 means."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 20,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
+     "print(round(group.sample(192, replace=True, random_state=19)['spend'].mean(), 2))"
+    ],
+    "printed": "3171.17",
+    "live": "Resample 20, random_state=19: 123 of 192 households picked, mean $3,171.17. Pile of 20 means."
+   },
+   {
+    "table": "profiles",
+    "group": "50-74K",
+    "count": 1000,
+    "code": [
+     "group = profiles[profiles['income'] == '50-74K']",
      "means = pd.Series([group.sample(192, replace=True, random_state=k)['spend'].mean() for k in range(1000)])",
      "print(round(means.quantile(0.025), 2), round(means.quantile(0.975), 2))"
     ],

@@ -11,6 +11,25 @@ Scale-out Explainer for Testing Your Functions (#87), built to the triage commen
 - **Exactness.** `tests/widgets/boundary_reference.py` runs the lesson's own `check_month()` on the 11 files, writes each version (raw or rounded, `>` or `>=`) to `monthly_checks.py` as the lesson does with `%%writefile`, and runs pytest on the four tests. It records each month's rate, `round(rate, 1)`, every flag, each test's pass or fail, pytest's summary line, the code strip (the lesson's loop over the boundary pair) with what it prints, and the live text. It's wired into `make widget-fixtures`, and `scripts/build_widget_data.py` writes the data line. Re-recording reproduces the fixture byte for byte. `tests/widgets/boundary-explainer.test.js` checks all of it.
 - **Lesson.** "Breaking it on purpose" gets, after the break illustration, a paragraph on what a rounding bin is, the predict-first prompt ("With rounding on and `>=`, which month is wrongly flagged?"), the embed and a notebook-only line. The lesson is re-rendered and its companion notebook rebuilt.
 
+## 2026-12-05: Date Explainer, a date is a point, not a day (#100)
+
+A scale-out Explainer from #87, in Working with Dates and Times. No timezone slider, as the triage asked.
+
+- **`paths/wrangling/widgets/date-explainer.js` and `.css`** (new): a time line from January 5 to January 9 with one bar per hour of January's real transactions. Four buttons (`.between()`, `<= '2009-01-07'`, `< '2009-01-08'`, `.dt.day <= 7`) end the range different ways: the kept part is shaded and the end line slides to its place. "Zoom in on the end" narrows to the two hours around it, where every transaction is a dot and `'2009-01-07'` is one tick at 00:00:00. Zooming eases on a log scale, a change mid-animation carries on from what's on screen, and Reset returns to the opening state. `data-filter` picks the opening end and `data-zoom="true"` opens zoomed in.
+- **The rule lives in `end()`**: a date string with no time is midnight at the start of that day, `between()` and `<=` keep that instant, and `<` and `.dt.day <= 7` stop just before it. Every count is added up from the recorded hourly counts, so it can't disagree with the bars.
+- **Code strip:** the lesson's `len(january[when.between('2009-01-01', '2009-01-07')])` and what it prints (11357, or 13496 for the two filters that keep January 7).
+- **Accessibility:** every control is a button with `aria-pressed`, a polite live line restates the state ("...keeps 11,357 rows, everything up to and including 00:00:00 on January 7. January 7's 2,139 transactions are left out."), and reduced motion skips to the end state.
+- **Lesson:** "Filtering a date range" gains a paragraph on the canvas, the predict-first prompt ("does `.between('2009-01-05', '2009-01-07')` keep a sale at noon on January 7?"), the embed and a notebook-only line, after the range illustration. The companion notebook is rebuilt.
+- **Tests:** `tests/widgets/date_reference.py` reads January as the lesson does and records the hourly counts, January 1 to 4's count, the transactions within an hour of each midnight a range can end on, and for each filter the code strip, what it prints, where it ends, whether it keeps that instant, and the live text zoomed out and in. It's part of `make widget-fixtures`, which writes the data line through `scripts/build_widget_data.py`. `tests/widgets/date-explainer.test.js` runs under `make test-widgets`.
+
+## 2026-12-05: The resampling Explainer in Exploratory Data Analysis (#92)
+
+A scale-out Explainer from #87, done by reuse: the bootstrap mode embedded a second time, with no new mode.
+
+- **Exploratory Data Analysis, "Compare groups, and count them":** after the segment explorer and the under-30 rule of thumb, there's a pointer back to Advanced Data Visualization and a predict-first prompt that asks how much wider the flagged 5-household group's pile will be. Then comes the embed, a notebook-only line, and a short paragraph with the answer: the 5 households' middle 95% ($1,734 to $4,444) is nearly five times as wide as the 192 households' and covers all of it.
+- **Checking the data first:** this lesson builds its households through one row per trip, so `profiles` can differ from Advanced Data Visualization's `households` in the last bits of a float. It has the same households in the same order. `resampling_reference.py` now builds `profiles` as this lesson does, and asserts that every number the Explainer shows (household ids, draws, rounded means, live-text dollars, both whiskers) comes out the same from it. The data line is unchanged.
+- **`data-table`** (new) names the lesson's table in the code strip: `households` by default, `profiles` here. The fixture records each code-strip state for both tables, run against that table, and the tests check both.
+
 ## 2026-12-05: Stage 5 lessons brought up to the updated style guide
 
 The stage 5 rewrite (#15) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them.
