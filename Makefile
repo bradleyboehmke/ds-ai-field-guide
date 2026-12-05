@@ -118,6 +118,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py date-explainer
 	uv run --project paths/wrangling python -I tests/widgets/boundary_reference.py tests/widgets/boundary-explainer.cases.json > tests/widgets/boundary-explainer.expected.json
 	python3 scripts/build_widget_data.py boundary-explainer
+	uv run --project paths/wrangling python -I tests/widgets/venn_reference.py tests/widgets/venn-explainer.cases.json > tests/widgets/venn-explainer.expected.json
+	python3 scripts/build_widget_data.py venn-explainer
 	uv run --project paths/ml python -I tests/widgets/kmeans_reference.py tests/widgets/kmeans-explorer.cases.json > tests/widgets/kmeans-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/pca_reference.py tests/widgets/pca-explorer.cases.json > tests/widgets/pca-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/shuffle_reference.py tests/widgets/shuffle-explorer.cases.json > tests/widgets/shuffle-explorer.expected.json
