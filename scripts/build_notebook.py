@@ -53,6 +53,7 @@ WIDGET_NAMES = {
     "groupby-explorer": "groupby explorer",
     "summary-explorer": "summary explorer",
     "chain-stepper": "chain stepper",
+    "array-explorer": "array explorer",
     "missing-explorer": "missing-values explorer",
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
