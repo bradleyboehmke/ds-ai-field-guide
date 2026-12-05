@@ -10,6 +10,7 @@ Scale-out item from #87, built to the triage comment on #97: a widget, not an Ex
 - **Motion.** Tiles ease from where they are on screen to their new place (0.7 s, staggered), so a change mid-flight carries on; stacks collapse once they land. Reduced motion skips both. Controls are buttons with `aria-pressed` or checkboxes, and a polite live line restates each state.
 - **Exactness.** `pivot_reference.py` builds the tables in pandas and records each line's grid, dtypes, every cell as the notebook prints it (read from the repr), the rows behind each cell, the check, each melt row's source cell, and each error. Grouped sums use pandas' Kahan summation so cells match to the last bit. `pivot-explorer.test.js` checks all 14 lines; `make widget-fixtures` re-records the fixture byte for byte.
 - **Lesson.** The pivot embed follows the pivot-mean cell in "Long to wide with `pivot_table()`", the melt embed follows the no-`reset_index()` melt in "Wide to long with `melt()`". Each has a how-it's-built paragraph, a predict-first prompt, a notebook-only line and the answer. The lesson is 2,656 words (was 2,335). It's re-rendered and its notebook rebuilt; `build_notebook.py` names the pivot explorer in its link.
+
 ## 2026-12-05: The resampling Explainer's subset mode, random 801 vs the actual 801 (#93)
 
 A scale-out Explainer from #87 for Exploratory Data Analysis's "Ask who's missing", added as a mode of the resampling Explainer rather than a new script, since "who's missing" is a resampling idea shared across lessons.
