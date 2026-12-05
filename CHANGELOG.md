@@ -2,6 +2,19 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Regularized Regression brought up to the updated style guide (#17)
+
+The Regularized Regression draft (#107) was written before the style guide's business-problem, math-callout, coefficient-wording, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
+
+- **Opening:** the home-pricing startup from Putting it together asks three questions (can the coefficients be trusted, can the model keep every column and still price new homes well, which columns does it really need), answered by spotting wild coefficients, ridge, and lasso, with alpha chosen by Hyperparameter Tuning's grid search. The intro ties overfitting back to Evaluating Regression Models' 36 columns fit to 40 homes (\$12,700 against \$56,000). Each topic section picks up its question, and Putting it together answers the same startup and drops its own setup.
+- **Math callouts:** ridge (squared misses plus alpha times the squared coefficients, with the intercept left out) and lasso (scikit-learn's averaged and halved misses plus alpha times the sizes). The scaling paragraph and the alpha-scale paragraph now tie back to them. The alpha-scale paragraph also had the wrong reason: it put lasso's big alpha down to the averaged misses, which work the other way. It now says the two equations put alpha on different scales.
+- **Coefficient wording:** "each extra garage space *lowers* the price by \$122,038" becomes "each additional garage space suggests a price about \$122,038 *lower*", here, in Check yourself and in a Practice answer.
+- **Callbacks:** Preprocessing with Pipelines is now linked (it merged in #101), with what it scaled for (KNN's distances). Alpha is tied to Hyperparameter Tuning's *k* by name (*k* = 1 and *k* = 200), and the test-set peek to Cross-validation's forty trees.
+- **Cutting tells:** four results get their because: why ridge's coefficients calm down (two moderate ones cost less than two that cancel), why none reaches zero (the squared pull fades near zero: 2 to 1 saves 3, 0.1 to 0 saves 0.01), why lasso's do, and why training RMSE only climbs. Elastic net says why it helps. "A zero says 'redundant here', not 'worthless'" and a note on why a section has no widget are cut.
+- **Modern ML Algorithms** is re-rendered with Quarto 1.8.26, replacing the hand-edited frozen results; only cell ids changed.
+- **Length:** 3,180 to 4,093 words of prose, about 29%, most of it the opening and the two math callouts. Not split: it's under the 4,500-word threshold and close to Correlation and Linear Regression (4,121), and the math extension already takes the derivations.
+- **Not done:** an Explainer for the lesson's hardest idea, why a penalty picks among near-equal fits and why lasso's lands on zero, is a follow-up.
+
 ## 2026-12-05: Feature Importance brought up to the updated style guide
 
 The Feature Importance rewrite (#74) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them, on the same branch before merge.

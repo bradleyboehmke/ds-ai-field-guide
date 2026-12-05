@@ -20,9 +20,19 @@ resources:
 By the end you can spot a linear model whose coefficients have gone wild, shrink them with ridge or lasso so the model predicts new homes better, and pick the penalty strength with cross-validation. You'll also know why lasso setting a coefficient to zero doesn't mean that column is useless, and why the columns must be on one scale before any penalty.
 :::
 
+A home-pricing startup's listing tool feeds every column of the Ames file to a linear regression, the multiple regression from [Correlation and Linear Regression](linear-regression.qmd), because its coefficients read in dollars and a seller can follow them. Every column is also data someone has to collect for each new listing. Before the startup ships the tool, it has three questions:
+
+- **Can the coefficients be trusted?** When several columns measure nearly the same thing, a coefficient can come out with a sign no seller would believe, and a model like that prices new homes badly.
+- **Can the model keep every column and still price new homes well?** Dropping columns by hand means guessing which ones matter.
+- **Which columns does it really need?** A shorter model saves collecting data, as long as it keeps the accuracy.
+
+This lesson answers them in order. Looking for **wild coefficients**, related columns pulling hard in opposite directions, answers the first. **Ridge regression** answers the second: it adds a penalty for big coefficients, so the fit can't chase the quirks of its training rows. **Lasso** answers the third by setting some coefficients to exactly zero, with a caveat about what a zero means. How hard to penalize is a setting, chosen with the grid search and cross-validation from [Hyperparameter Tuning](hyperparameter-tuning.qmd).
+
+These penalties are worth learning because they keep what makes a linear model useful, coefficients in the business's units, and fix its biggest weakness: overfitting when there are many columns and few rows. You saw that weakness in [Evaluating Regression Models](regression-evaluation.qmd), where 36 numeric columns fit to 40 homes were off by \$12,700 on those homes and \$56,000 on new ones. Ridge or lasso is a common first move when a linear model has more columns than its rows can support.
+
 ## When coefficients go wild
 
-[Correlation and Linear Regression](linear-regression.qmd) fit a line by **least squares**: it picks the coefficients that make the squared misses on the training rows as small as possible, and cares about nothing else. With few rows, or columns that carry the same information twice, it can find coefficients that fit those rows and make no sense anywhere else.
+Start with the first question, whether the coefficients can be trusted. Correlation and Linear Regression fit its lines by **least squares**: it picks the coefficients that make the squared misses on the training rows as small as possible, and cares about nothing else. With few rows, or columns that carry the same information twice, it can find coefficients that fit those rows and make no sense anywhere else.
 
 Here's a case small enough to see whole: 12 Ames home sales, five columns about size and quality. The other 2,917 homes are held back to score the model.
 
@@ -52,7 +62,7 @@ plain = LinearRegression().fit(sample[features], sample['SalePrice'])
 pd.Series(plain.coef_, index=features).round()
 ```
 
-Read `Garage Cars` the way [Correlation and Linear Regression](linear-regression.qmd) taught: holding the other four columns fixed, each extra garage space *lowers* the price by \$122,038. Meanwhile each square foot of garage adds \$354, so a 2-car, 480-square-foot garage adds \$170,000 through one column and takes \$244,000 away through the other.
+Read `Garage Cars` the way Correlation and Linear Regression read multiple regression, holding the other four columns fixed: each additional garage space suggests a price about \$122,038 *lower*. Meanwhile each additional square foot of garage suggests about \$354 more. For a 2-car, 480-square-foot garage, the model adds about \$170,000 through one column and takes about \$244,000 away through the other.
 
 The two columns carry nearly the same information. In these 12 homes they correlate 0.96:
 
@@ -73,7 +83,7 @@ print('Training RMSE:', round(root_mean_squared_error(sample['SalePrice'], plain
 print('Test RMSE:    ', round(root_mean_squared_error(rest['SalePrice'], plain.predict(rest[features]))))
 ```
 
-About \$20,000 off on the 12 homes, and \$64,000 off on the rest. That gap is the overfitting [Evaluating Regression Models](regression-evaluation.qmd) warned about, and wild coefficients are what it looks like from the inside. When signs defy common sense and related columns pull hard in opposite directions, expect the model to do badly on new data.
+About \$20,000 off on the 12 homes, and \$64,000 off on the rest. That's the gap Evaluating Regression Models called **overfitting**, the same pattern as its 36 columns fit to 40 homes, and wild coefficients are what it looks like from the inside. When signs defy common sense and related columns pull hard in opposite directions, expect the model to do badly on new data, because those coefficients describe the quirks of the training rows rather than how prices work.
 
 ::: {.notebook-only}
 **Try it:** change `random_state=138` to `1` and rerun the three cells. Do the coefficients still make sense? Is the gap between training and test RMSE as big?
@@ -81,11 +91,23 @@ About \$20,000 off on the 12 homes, and \$64,000 off on the rest. That gap is th
 
 ## Ridge: making big coefficients cost something
 
-The fix is to change what the fit makes small. **Regularization** adds a penalty for big coefficients to the squared misses, so a big coefficient has to buy a real drop in the misses. **Ridge regression** adds the sum of the squared coefficients, times a number you choose called **alpha**. At alpha 0, ridge is plain least squares. The bigger alpha is, the more a big coefficient costs, and the more the fit shrinks every coefficient toward zero.
+The second question is whether the model can keep all its columns and still price new homes well. The fix is to change what the fit makes small. **Regularization** adds a penalty for big coefficients to the squared misses, so a big coefficient has to buy a real drop in the misses. **Ridge regression** adds the sum of the squared coefficients, times a number you choose called **alpha**. At alpha 0, ridge is plain least squares. The bigger alpha is, the more a big coefficient costs, and the more the fit shrinks every coefficient toward zero.
 
 ![](images/regularized-regression-penalty.svg){fig-alt="What each model makes as small as it can. Plain least squares: the squared misses on the training rows. Ridge: the squared misses plus alpha times the sum of the squared coefficients. Lasso: the squared misses plus alpha times the sum of the coefficients' sizes. Alpha sets how much a big coefficient costs."}
 
-The penalty adds up coefficients, so their units matter: a coefficient per square foot is small and one per quality point is big, for the same effect on price. So put every column on one scale first, with `StandardScaler` inside a pipeline, as Preprocessing with Pipelines in stage 5 does:
+Here's what `Ridge` makes as small as it can:
+
+::: {.callout-math title="Reading the equation: ridge"}
+$$\sum_{i=1}^{n} (y_i - \hat{y}_i)^2 + \alpha \sum_{j=1}^{p} b_j^2$$
+
+**Take it a piece at a time.** The first sum is least squares from Correlation and Linear Regression: $y_i$ is home *i*'s sale price, $\hat{y}_i$ is the model's prediction for it, and *n* is the number of homes, here 12. The second sum is the penalty: $b_j$ is feature *j*'s coefficient, *p* is the number of features, here 5, and squaring makes a coefficient cost the same whether it's positive or negative. α (alpha) sets how much the penalty counts against the misses. The intercept $b_0$ isn't in the penalty, so ridge never pulls the average price toward zero.
+
+The fit now has to trade the two sums off. A coefficient only gets big if it cuts the squared misses by more than it adds to the penalty, and the bigger α is, the bigger that cut has to be.
+
+**Go deeper:** The Math Behind Regularization, an extension lesson, solves for ridge's coefficients and shows why they shrink smoothly.
+:::
+
+In words: the squared misses, plus alpha times the sum of the squared coefficients. Because the penalty adds up each $b_j^2$, the coefficients' units matter: a coefficient per square foot is small and one per quality point is big, for the same effect on price. So put every column on one scale first, with `StandardScaler` inside a pipeline, as [Preprocessing with Pipelines](preprocessing-pipelines.qmd) did before measuring KNN's distances:
 
 ```{python}
 #| label: ridge-fit
@@ -108,9 +130,9 @@ The model's coefficients are now per standard deviation of each column. To read 
 pd.Series(ridge[-1].coef_ / ridge[0].scale_, index=features).round()
 ```
 
-The garage columns have calmed down: \$1,645 per space and \$49 per square foot. Ridge spread the credit across the two instead of letting them fight.
+The garage columns have calmed down: \$1,645 per space and \$49 per square foot. Ridge spread the credit across the two instead of letting them fight. Because the two columns carry the same information, two moderate coefficients fit the 12 homes nearly as well as a big positive one and a big negative one that cancel, and they cost far less in the penalty.
 
-Alpha is a **hyperparameter**, a setting you choose, like *k* in [Hyperparameter Tuning](hyperparameter-tuning.qmd). Too small and the model overfits; too big and it barely uses the features:
+Alpha is a **hyperparameter**, a setting you choose, like the number of neighbors *k* that Hyperparameter Tuning tuned for KNN. Too small and the model overfits; too big and it barely uses the features:
 
 ```{python}
 #| label: ridge-alphas
@@ -121,7 +143,7 @@ for alpha in [0.1, 1, 3, 10, 100]:
           '| test RMSE:', round(root_mean_squared_error(rest['SalePrice'], m.predict(rest[features]))))
 ```
 
-Training RMSE only climbs as alpha grows. Test RMSE falls, bottoms out near 3, then climbs again. That's the trade-off from Hyperparameter Tuning, with alpha as the dial.
+Training RMSE only climbs as alpha grows, because alpha 0 already fits the 12 homes as closely as a linear model can, and every penalty moves the fit away from that. Test RMSE falls, bottoms out near 3, then climbs again. That's the underfitting and overfitting trade-off Hyperparameter Tuning traced with *k*: a small alpha leaves the model free to memorize, like *k* = 1, and a big one makes it too rigid, like *k* = 200.
 
 Try it below. Drag alpha up from 0 and watch the `Garage Cars` bar. Before you move it, predict: does any coefficient reach exactly zero?
 
@@ -131,7 +153,7 @@ Try it below. Drag alpha up from 0 and watch the `Garage Cars` bar. Before you m
 <script src="widgets/penalty-explorer.js"></script>
 ```
 
-None does. Ridge shrinks every coefficient toward zero, but keeps them all.
+None does. Ridge shrinks every coefficient toward zero, but keeps them all. Because the penalty squares each coefficient, its pull weakens as the coefficient gets small: taking a coefficient from 2 to 1 saves 3 units of penalty, but taking it from 0.1 to 0 saves only 0.01. Near zero, almost any help with the misses is worth keeping.
 
 ::: {.notebook-only}
 The penalty explorer only runs on the site. Open it in the lesson's Ridge section to drag alpha and watch the coefficients shrink.
@@ -154,7 +176,19 @@ About \$45,500, against \$39,400 with the scaler. Unscaled, the penalty hits eac
 
 ## Lasso: shrinking some coefficients to exactly zero
 
-**Lasso** swaps ridge's squared coefficients for their sizes, ignoring the sign. The effect: as alpha grows, lasso sets coefficients to *exactly* zero, one column at a time, so it picks features as it fits.
+The third question is which columns the model really needs. **Lasso** answers it by swapping ridge's squared coefficients for their sizes, ignoring the sign. Here's what scikit-learn's `Lasso` makes as small as it can:
+
+::: {.callout-math title="Reading the equation: lasso"}
+$$\frac{1}{2n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2 + \alpha \sum_{j=1}^{p} |b_j|$$
+
+**Take it a piece at a time.** The squared misses are the same as ridge's, but divided by 2*n*, here 24, so they're averaged over the homes and halved. $|b_j|$ is the size of feature *j*'s coefficient with its sign dropped: −3 and 3 both count 3. α again sets how much the penalty counts.
+
+What changes is the pull near zero. Ridge's squared penalty saves almost nothing on a coefficient's last step to zero, but lasso's saves the same α for each unit of size, all the way down. So a coefficient that can't cut the misses by at least that much is set to exactly zero.
+
+**Go deeper:** The Math Behind Regularization shows why sizes land coefficients on exactly zero and squares don't.
+:::
+
+In words: the squared misses averaged and halved, plus alpha times the sum of the coefficients' sizes. So as alpha grows, lasso sets coefficients to *exactly* zero, one column at a time, and picks features as it fits.
 
 ```{python}
 #| label: lasso-fit
@@ -173,7 +207,7 @@ pd.Series(lasso[-1].coef_ / lasso[0].scale_, index=features).round()
 
 Two columns left, living area and quality, and the model still predicts the other homes far better than plain least squares did.
 
-Alpha 10,000 looks huge next to ridge's 3. They don't share a scale: `Lasso` averages the squared misses over the rows (and halves them), while `Ridge` adds them up. Search for each one's alpha separately.
+Alpha 10,000 looks huge next to ridge's 3, but the two equations don't put α on the same scale. Ridge's penalty squares coefficients that, after scaling, run to thousands or tens of thousands of dollars, and lasso's divides the misses by 2*n*. So the alphas that balance misses against penalty come out very different, and each needs its own search.
 
 ![](images/regularized-regression-shrink.svg){fig-alt="Each coefficient of the 12-home model as alpha grows. Ridge, left: all five shrink smoothly toward zero and none reaches it; Garage Cars swings from a big negative value up past zero. Lasso, right: Garage Cars and Garage Area hit exactly zero first, then rooms, leaving living area and quality."}
 
@@ -183,9 +217,9 @@ Switch the explorer to lasso. Before you drag, predict which column hits zero fi
 <div class="penalty-explorer" data-mode="lasso"></div>
 ```
 
-Both garage columns drop out together at 3,000. That doesn't mean garage size has nothing to do with price: in these 12 homes, each garage column correlates above 0.7 with it. It means that once living area and quality are in the model, these 12 homes can't show what the garage adds. When columns overlap, lasso keeps one and drops the others, and its pick can change with the sample. A zero says "redundant here", not "worthless".
+Both garage columns drop out together at 3,000. That doesn't mean garage size has nothing to do with price: in these 12 homes, each garage column correlates above 0.7 with it. It means that once living area and quality are in the model, these 12 homes can't show what the garage adds. When columns overlap, lasso keeps one and drops the others, and its pick can change with the sample.
 
-**Elastic net** mixes the two penalties: `ElasticNet(alpha=..., l1_ratio=...)`, where `l1_ratio` is the lasso share. It's worth trying when groups of related columns make lasso's picks arbitrary.
+**Elastic net** mixes the two penalties: `ElasticNet(alpha=..., l1_ratio=...)`, where `l1_ratio` is the lasso share. It's worth trying when groups of related columns make lasso's picks arbitrary, because its ridge part shares credit within a group, as it did for the garage columns, while its lasso part can still set coefficients to zero.
 
 ::: {.notebook-only}
 Open the penalty explorer's lasso mode in the lesson to watch columns drop out one at a time.
@@ -212,7 +246,7 @@ When you ask an assistant which features "matter", tell it which columns overlap
 
 ## Choosing alpha with cross-validation
 
-Picking alpha by test score, as the sections above did, is the peeking [Cross-validation](cross-validation.qmd) warned about. Choose it the way Hyperparameter Tuning chose *k*: a grid search with cross-validation on the training rows.
+Picking alpha by its test score, as the sections above did, is the peek [Cross-validation](cross-validation.qmd) opened with: of forty trees scored on one test set, the seven that tied for best did worse than most of the others on new patients. Choose alpha the way Hyperparameter Tuning chose *k*: a grid search with cross-validation on the training rows.
 
 Here's a bigger version of the problem: 100 training homes, all 36 numeric columns. `make_pipeline` names each step after its class in lowercase, so the grid key is `'ridge__alpha'`:
 
@@ -257,7 +291,7 @@ print('Plain test RMSE:', round(root_mean_squared_error(test['SalePrice'], plain
 print('Ridge test RMSE:', round(root_mean_squared_error(test['SalePrice'], search.predict(test[numeric]))))
 ```
 
-On 2,174 homes neither model saw, tuned ridge misses by about \$5,000 less. (`GridSearchCV` refits the best pipeline on all 100 training homes, so `search.predict()` uses it.) scikit-learn's `RidgeCV` and `LassoCV` run the same search faster, but `GridSearchCV` works for any model. The penalty explorer already shows this trade-off, so this section has no widget of its own.
+On 2,174 homes neither model saw, tuned ridge misses by about \$5,000 less. (`GridSearchCV` refits the best pipeline on all 100 training homes, so `search.predict()` uses it.) scikit-learn's `RidgeCV` and `LassoCV` run the same search faster, but `GridSearchCV` works for any model.
 
 ::: {.notebook-only}
 **Try it:** change `train_size=100` to `1000` and rerun the three cells. How much does ridge beat plain least squares by now? With plenty of rows, the penalty has less to fix.
@@ -265,7 +299,7 @@ On 2,174 homes neither model saw, tuned ridge misses by about \$5,000 less. (`Gr
 
 ## Putting it together
 
-**A home-pricing startup asks: our listing tool feeds every column of the Ames file to a linear model. Would a penalty make its prices more accurate, and how many columns does it really need?** Every column is data someone collects for each new listing, so a shorter model saves money if it keeps the accuracy.
+Now answer the startup on its tool's real input, every column of the Ames file. **Would a penalty make its prices more accurate, and how many columns does it really need?**
 
 Start from the raw file, with every column but the ID columns and the price, and hold back a test set:
 
@@ -279,7 +313,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 print(len(numeric_cols), 'number columns and', len(category_cols), 'text columns')
 ```
 
-Prepare them the way Preprocessing with Pipelines does: fill gaps, scale the numbers for the penalty's sake, and turn text categories into 0/1 columns.
+Prepare them the way [Preprocessing with Pipelines](preprocessing-pipelines.qmd) does: fill gaps, scale the numbers for the penalty's sake, and turn text categories into 0/1 columns.
 
 ```{python}
 #| label: pit-prep
@@ -424,7 +458,7 @@ Lasso is a good way to build a model with fewer columns, and a poor way to decid
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. A model says each extra garage space lowers a home's price by \$122,000. What's the likely cause?
+1. A model's coefficient says each additional garage space suggests a price about \$122,000 lower. What's the likely cause?
 
    - [x] A closely related column is pulling the other way
    - [ ] Garages really do lower home prices
@@ -503,7 +537,7 @@ print('Training RMSE:', round(root_mean_squared_error(sample_5['SalePrice'], pla
 print('Test RMSE:    ', round(root_mean_squared_error(rest_5['SalePrice'], plain_5.predict(rest_5[features]))))
 ```
 
-Each garage space lowers the price by about \$65,800 while each square foot of garage adds \$212: the garage columns are fighting again. Test RMSE, about \$55,800, is nearly three times the training RMSE.
+Each additional garage space suggests a price about \$65,800 lower, while each additional square foot of garage suggests about \$212 more: the garage columns are fighting again. Test RMSE, about \$55,800, is nearly three times the training RMSE.
 :::
 
 ::: {.answer}
