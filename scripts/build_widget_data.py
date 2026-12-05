@@ -59,7 +59,7 @@ def resampling_explainer(x):
     b = x["bootstrap"]
     keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
     return {"bootstrap": {
-        "groups": b["groups"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
+        "groups": b["groups"], "tables": b["tables"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
         "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
     }}
 
