@@ -121,7 +121,9 @@ print('14 days:', round(daily_sales.rolling(14).mean().diff().abs().mean()))
 
 Going from 5 days to 7 cuts the move from $622 to $240. Fourteen halves it again, but blurs short events such as a holiday week. Pick the window from the cycle in the data, not for the smoothest line.
 
-Here's why, one window at a time. The bars below are `daily_sales` from February 28 to March 26, with the weekend days in blue. The bracket is one trailing window of k days. At each stop it counts the weekend days inside it and leaves a dot: `daily_sales.rolling(k).mean()` for its last day.
+![](images/change-over-time-window.svg){fig-alt="Ten days, Monday to the next Wednesday, with Saturday and Sunday marked as weekend days. On top, two 5-day windows: Monday to Friday holds 0 weekend days, and Thursday to Monday holds 2. Below, two 7-day windows: Monday to Sunday holds 2 weekend days, and Wednesday to Tuesday also holds 2. Caption: a 5-day window holds 0, 1 or 2 weekend days depending on where it ends, so its average zigzags; a 7-day window always holds one of each weekday, so every average has the same two weekend days."}
+
+Here's the same count on real sales, one window at a time. The bars below are `daily_sales` from February 28 to March 26, with the weekend days in blue. The bracket is one trailing window of k days. At each stop it counts the weekend days inside it and leaves a dot: `daily_sales.rolling(k).mean()` for its last day.
 
 At k = 5, will the weekend count stay fixed as the bracket moves?
 
