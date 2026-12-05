@@ -350,6 +350,20 @@ households['has_demographics'] = household_has_demographics
 
 ![](images/exploratory-data-analysis-coverage.svg){fig-alt="Share of households with demographics, by how often they shop. Less than monthly: 0 of 345. Monthly: 171 of 1,065, or 16%. Weekly: 359 of 637, or 56%. Twice a week or more: 271 of 422, or 64%. The households with demographics are mostly frequent shoppers."}
 
+What would a coin have given? Below, all 2,469 households are dots along a spend axis, one strip per shopper type, with the median of all of them marked. "801 at random" lights 801 households that `households.sample(801, random_state=k)` picks; each Re-roll is the next `k`. "The actual 801" lights the ones the merge with `demographics` kept.
+
+Before you switch: will the 801 at random give the same median as the actual 801?
+
+```{=html}
+<div class="resampling-explainer" data-mode="subset"></div>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that lights 801 households at random, and then the actual 801, among all 2,469. Open it in the lesson to try it.
+:::
+
+Every random draw lands within about $100 of the overall median of $1,210, and lights about a third of the light shoppers. The actual 801 have a median of $2,635 and light none of them. Same count, same code, a very different answer.
+
 So the 801 aren't a sample of all customers. They're mostly the frequent ones. Any finding from `profiles` describes frequent shoppers, and it can't say what light shoppers look like, because the data has no light shoppers in it. The data doesn't say how the 801 were chosen, so the honest move is to state the gap, not to guess at a cause.
 
 This is the check most often skipped, because nothing in the code complains. The join ran, the averages are real, and the gap only shows when you compare who's in the table with who isn't.

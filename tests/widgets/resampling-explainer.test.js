@@ -7,8 +7,14 @@
 // and 97.5; and the bar and whisker sns.barplot draws with seed=0. For a sample
 // of pile sizes it holds the code strip's lines, what they print and the live
 // text, for each lesson's name for the table: `households` in Advanced Data
-// Visualization, `profiles` in Exploratory Data Analysis. Re-record it with `make widget-fixtures`, which also rewrites the
-// Explainer's data line.
+// Visualization, `profiles` in Exploratory Data Analysis. For the subset mode
+// it holds Exploratory Data Analysis's 2,469 households (spend, shopper type,
+// whether they have demographics); for random_state k < 20, the households
+// households.sample(801, random_state=k) draws, their median spend and how many
+// light shoppers they hold; the medians of all the households, of `profiles`
+// (the actual 801) and of the households left out; and the code strip, what it
+// prints and the live text for each draw and for the actual 801. Re-record it
+// with `make widget-fixtures`, which also rewrites the Explainer's data line.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const rx = require("../../paths/wrangling/widgets/resampling-explainer.js");
@@ -116,5 +122,65 @@ test("printed() matches str(round(np.float64(v), 2))", () => {
 });
 
 test("the Explainer offers the modes it has", () => {
-  assert.deepEqual(rx.MODES, ["bootstrap"]);
+  assert.deepEqual(rx.MODES, ["bootstrap", "subset"]);
 });
+
+// ---------- subset: who's missing ----------
+
+const sub = expected.subset;
+const sx = rx.subset;
+
+test("subset: the Explainer's households are what pandas recorded", () => {
+  const h = sx.households();
+  assert.deepEqual(h.spend, sub.households.spend);
+  assert.deepEqual(h.type, sub.households.type);
+  assert.deepEqual(h.has, sub.households.has);
+  assert.equal(h.spend.length, 2469);
+  assert.equal(h.has.filter(Boolean).length, sub.n);
+  assert.deepEqual(sx.TYPES, sub.types);
+  assert.equal(sx.N, sub.n);
+  assert.equal(sx.DRAWS, sub.n_draws);
+});
+
+test("subset: every recorded draw is the 801 households pandas sampled", () => {
+  for (let k = 0; k < sub.n_draws; k++) {
+    const m = sx.members(k);
+    assert.deepEqual(m, sub.draws[k].positions, `random_state=${k}`);
+    assert.equal(m.length, sub.n);
+  }
+});
+
+test("subset: the actual 801 are the households with demographics", () => {
+  const m = sx.members(null);
+  assert.equal(m.length, sub.n);
+  m.forEach((i) => assert.ok(sub.households.has[i]));
+});
+
+test("subset: each draw's median and light-shopper count match pandas", () => {
+  for (let k = 0; k < sub.n_draws; k++) {
+    assert.equal(sx.median(k), sub.draws[k].median, `median, random_state=${k}`);
+    assert.equal(rx.printed(sx.median(k)), sub.draws[k].printed, `printed, random_state=${k}`);
+    assert.equal(sx.light(k), sub.draws[k].light, `light shoppers, random_state=${k}`);
+  }
+});
+
+test("subset: the overall, actual and left-out medians match pandas", () => {
+  assert.equal(sx.median("all"), sub.medians.all);
+  assert.equal(sx.median(null), sub.medians.actual);
+  assert.equal(sx.median("missing"), sub.medians.missing);
+  assert.equal(sx.light(null), 0);
+});
+
+test("subset: every random draw's median sits near the overall one, the actual 801's doesn't", () => {
+  // The aha: same count, same code, a very different answer.
+  for (let k = 0; k < sub.n_draws; k++) assert.ok(Math.abs(sx.median(k) / sx.median("all") - 1) < 0.1, `k = ${k}`);
+  assert.ok(sx.median(null) > 2 * sx.median("all"));
+});
+
+for (const s of sub.states) {
+  test(`subset, ${s.view === "actual" ? "the actual 801" : `random_state=${s.k}`}: code strip and live text`, () => {
+    assert.deepEqual(sx.code(s.k), s.code);
+    assert.equal(sx.output(s.k), s.printed);
+    assert.equal(sx.live(s.k), s.live);
+  });
+}
