@@ -17,6 +17,20 @@ The lesson was first written for BANA 4080 (Data Mining), so it opened with AI, 
 - **The four expandable cards are removed** (generative AI, self-supervised learning, transfer learning and fine-tuning, reinforcement learning). The ai-engineering path covers them in depth, and later ml lessons may take up self-supervised and transfer learning.
 - **Knock-on edits:** Check yourself question 1, the front-matter description and objective, the ML framing cheat sheet's vocabulary block, and the BANA 4080 week 8 objectives. The week 1 slides' `ai_ml_dm.png` is course-specific and unchanged.
 
+## 2026-12-04: Explainers section of the style guide (#90)
+
+The gate between the two Explainer pilots and the scale-out in #87. It's written from what the merged pilots (#88, #89) actually do.
+
+- **STYLE_GUIDE.md, new "Explainers" subsection** under Visuals and interactives, after Widgets. It covers when to build an Explainer rather than a widget or an illustration, the canvas and the code strip, placement (illustration, how-it's-built paragraph, predict-first prompt, embed, notebook-only line), presets, exactness, randomness, look and motion, colour, the accessibility baseline, naming and modules, and testing.
+- **Where the pilots changed the #87 plan:**
+  - The code strip names the table the canvas really draws (`homes[...]` for a 60-home sample, not `ames[...]`).
+  - A bare number is wrapped in `print(round(..., n))`, since NumPy 2 echoes `np.float64(...)` at full precision. Numbers round half to even everywhere.
+  - A chart-matching palette uses the colours one step in from its ends, which survive low opacity in dark mode.
+  - Draggable points are `role="img"` with a "movable point" description, not buttons. Points are added on release within 8 px, so scrolling by touch adds nothing.
+  - Random steps record only what the canvas needs (rows for the first 20 resamples, means for 1,000), so "Resample once" stops at 20.
+  - Testing adds a headless-browser check on a static page before review, since the repo still has no browser-test seam.
+- **Elsewhere in the guide,** the topic-section order, the companion notebook's links, the length budget and the notebook note now name Explainers where they list widgets. Decision 22 records the section.
+
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
 The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization.
