@@ -88,6 +88,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/summary_reference.py tests/widgets/summary-explorer.cases.json > tests/widgets/summary-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/chain_reference.py tests/widgets/chain-stepper.cases.json > tests/widgets/chain-stepper.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/missing_reference.py tests/widgets/missing-explorer.cases.json > tests/widgets/missing-explorer.expected.json
+	uv run --project paths/wrangling python -I tests/widgets/array_reference.py tests/widgets/array-explorer.cases.json > tests/widgets/array-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/plot_reference.py tests/widgets/plot-explorer.cases.json > tests/widgets/plot-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/tree_reference.py tests/widgets/tree-explorer.cases.json > tests/widgets/tree-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/classification_reference.py tests/widgets/classification.cases.json > tests/widgets/classification.expected.json
