@@ -633,7 +633,7 @@ Several alternatives address these issues. Two popular ones include:
 ::: {.callout collapse="true"}
 ## Random search
 
-**Random search** randomly samples from the hyperparameter space rather than trying all combinations [@bergstra12a].
+**Random search** randomly samples from the hyperparameter space rather than trying all combinations. Bergstra and Bengio showed it [usually finds good settings in far fewer tries](https://jmlr.org/papers/v13/bergstra12a.html), because only a few hyperparameters tend to matter.
 
 **Advantages:**
 
@@ -687,7 +687,7 @@ print(f"Best CV ROC AUC: {random_search.best_score_:.4f}")
 ::: {.callout collapse="true"}
 ## Bayesian optimization approaches
 
-More advanced methods use **Bayesian optimization** or other "smart" search strategies [@bergstra2011algorithms]:
+More advanced methods use **Bayesian optimization** or other "smart" search strategies, such as the [tree-structured Parzen estimator from Bergstra and colleagues](https://proceedings.neurips.cc/paper/2011/hash/86e8f7ab32cfd12577bc2619bc635690-Abstract.html):
 
 **How they work:**
 
@@ -893,3 +893,7 @@ Perform comprehensive hyperparameter tuning for a random forest classifier on th
 - Would you recommend random search or grid search for this problem?
 :::
 
+## Sources
+
+- [Bergstra and Bengio, "Random Search for Hyper-Parameter Optimization" (JMLR, 2012)](https://jmlr.org/papers/v13/bergstra12a.html): random search beats grid search when only a few hyperparameters matter.
+- [Bergstra, Bardenet, Bengio and Kégl, "Algorithms for Hyper-Parameter Optimization" (NeurIPS, 2011)](https://proceedings.neurips.cc/paper/2011/hash/86e8f7ab32cfd12577bc2619bc635690-Abstract.html): model-based search, including the tree-structured Parzen estimator, that picks the next settings to try from past results.

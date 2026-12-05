@@ -2,6 +2,14 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: One citation system, the ML path's `.bib` retired (#28)
+
+The field guide now cites only with the hand-written `## Sources` section the style guide specifies. This undoes the 2026-11 migration note that moved 4080's `references.bib` to the repo root.
+
+- **Hyperparameter Tuning:** its two `[@key]` citations (`bergstra12a`, `bergstra2011algorithms`) become inline links to the papers, and the lesson gains a `## Sources` section listing both with what each was used for. Papers don't change, so neither has a "read" date. The frozen results are re-rendered; no code output changed.
+- **Random Forests** already cited through `## Sources` on main, so nothing changes there.
+- **Removed:** `references.bib` and the `bibliography:` line (and its comment) in `paths/ml/_metadata.yml`. No other page sets `bibliography:`, and the rendered lesson has no unresolved `?@` citations.
+
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
 The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization.
