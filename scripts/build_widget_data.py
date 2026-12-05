@@ -10,6 +10,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py resampling-explainer
     python3 scripts/build_widget_data.py date-explainer
     python3 scripts/build_widget_data.py boundary-explainer
+    python3 scripts/build_widget_data.py venn-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -108,11 +109,16 @@ def boundary_explainer(x):
             "rounded": d["rounded"], "presets": x["presets"], "pair": x["pair"]}
 
 
+def venn_explainer(x):
+    return {"week9": x["week_9"], "onFile": x["on_file"], "mover": x["mover"],
+            "households": x["data"]["households"], "counts": x["data"]["counts"]}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
-           "boundary-explainer": boundary_explainer}
+           "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer}
 
 
 def main(name):
