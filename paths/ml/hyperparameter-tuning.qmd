@@ -27,17 +27,39 @@ import warnings
 warnings.filterwarnings('ignore')
 ```
 
+A city assessor's office drafts a value for every home each year, and a model could draft them. Every model on this path came with settings someone typed in: a tree's `max_depth=8`, a forest's 300 trees, KNN's five neighbors. Before the office trusts a model's drafts, it has three questions about those settings:
+
+- **Is the model too rigid or too flexible?** A rigid model misses real patterns, and a flexible one memorizes odd sales.
+- **Which settings are best?** A model with three settings and a handful of values each has dozens of combinations to compare.
+- **How good is the tuned model really?** The settings were picked for their score, so that score is a little flattering.
+
+This lesson answers them in order. Comparing **training and cross-validated scores** answers the first. **Grid search** and **random search** answer the second, by scoring every combination, or a sample of them, with the k-fold cross-validation from [Cross-validation](cross-validation.qmd). The test set, used once on the winner, answers the third.
+
+Tuning is worth the computer time because defaults are a guess about your data, made by someone who has never seen it. A search turns that guess into evidence, and it often costs one line of code around the pipeline you already have.
+
 ## Underfitting, overfitting, and one setting
 
-A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns from the data. A tree learns its split points; you choose its `max_depth`. **Tuning** means choosing those settings with evidence instead of a guess.
+Start with the first question, whether a model is too rigid or too flexible. A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns from the data. A tree learns its split points; you choose its `max_depth`. **Tuning** means choosing those settings with evidence instead of a guess.
 
-The cleanest example is the *k* in k-nearest neighbors (KNN), from [Preprocessing with Pipelines](preprocessing-pipelines.qmd): it prices a home as the average of the *k* training homes most like it. Here are the ten homes from [Decision Trees](decision-trees.qmd), priced on living area alone:
+The cleanest example is the *k* in k-nearest neighbors (KNN), from [Preprocessing with Pipelines](preprocessing-pipelines.qmd#put-numbers-on-one-scale): it prices a home as the average of the *k* training homes most like it. Here are the ten homes from [Decision Trees](decision-trees.qmd), priced on living area alone:
 
 ![](images/hyperparameter-tuning-k.svg){fig-alt="Three plots of the same ten homes, sale price against living area, each with a KNN prediction line. With k = 1 the line jumps to pass through every home. With k = 3 it follows the upward trend in steps. With k = 10 it is a flat line at the average price of all ten homes."}
 
+::: {.callout-math title="Reading the equation: a KNN prediction"}
+$$\hat{y} = \frac{1}{k}\sum_{i \in N_k} y_i$$
+
+**Take it a piece at a time.** $\hat{y}$ is the predicted price for a home, $N_k$ is the set of its *k* nearest training homes, measured with the distance from Preprocessing with Pipelines, and $y_i$ is what each of those homes sold for. The Σ adds their prices, and dividing by *k* makes it an average.
+
+*k* is the only thing you choose. At *k* = 1 the average has one price in it, the nearest home's, odd sale or not. At *k* = 10, with ten training homes, every home's $N_k$ is all ten, so every prediction is the same \$150,093.
+
+**Go deeper:** `weights='distance'`, used later in this lesson, swaps the plain average for a weighted one, so closer homes count for more.
+:::
+
+In words: KNN's prediction is the average price of the *k* nearest training homes.
+
 With *k* = 1, each home is priced by its nearest neighbor, odd sales included. That model **overfits**: it memorizes the training data, noise and all. Statisticians call this **high variance**, because a slightly different training set would give very different predictions. With *k* = 10, every home gets the same average. That model **underfits**: it's too rigid to see the pattern, which statisticians call **high bias**. The **bias-variance tradeoff** is the hunt for the balance between the two.
 
-Training error can't find the balance between the two, because it always rewards memorizing. Cross-validation can. Let's score KNN on the four Ames columns from the last lesson, with the scaler inside the pipeline.
+Training error can't find the balance between the two, because it always rewards memorizing. You saw that in [Cross-validation](cross-validation.qmd), where a tree with no depth limit missed its training homes by \$2,693 and new ones by \$38,926. Cross-validation can find it. Let's score KNN on the four Ames columns that the scaling section of Preprocessing with Pipelines used, with the scaler inside the pipeline.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -102,7 +124,7 @@ Slide *k* below. First predict which way the CV line bends at each end, then swi
 <script src="widgets/tuning-explorer.js"></script>
 ```
 
-The CV line is the shape to remember: high on the left from variance, high on the right from bias, lowest somewhere between.
+The CV line is high on the left because of variance and high on the right because of bias, so its lowest point sits somewhere between. Every tuning curve in this lesson has that shape, which is why the search looks for a minimum rather than an extreme.
 
 ## Grid search over a whole pipeline
 
@@ -134,7 +156,7 @@ results[['param_knn__n_neighbors', 'param_knn__weights', 'mean_test_score']].sor
     'mean_test_score', ascending=False).head()
 ```
 
-The top five are within about \$700 of each other: a plateau, not one magic setting.
+The top five are within about \$700 of each other, so the search found a plateau of good settings rather than one right answer, and a different cut of the folds could reorder them.
 
 The search refits the whole pipeline in every fold, so the scaler learns its means and standard deviations from that fold's training rows only. Keeping it a step also lets you test whether it earns its place. Here's the same grid without it:
 
@@ -233,7 +255,7 @@ Unlimited depth with leaves of one home: about \$11,700, almost \$19,000 below i
 :::
 :::
 
-Depth 3 underfits everywhere, at about \$37,000 or worse, and so do leaves of 50 homes. The winner, depth 10 with leaves of one home, beats unlimited depth by under \$400. Unlimited depth has a training RMSE of about \$11,700 against a CV RMSE of about \$30,500: a big gap, and still nearly the best. A gap alone doesn't rule a model out; the CV score decides.
+Depth 3 underfits everywhere, at about \$37,000 or worse, and so do leaves of 50 homes. The winner, depth 10 with leaves of one home, beats unlimited depth by under \$400. Unlimited depth has a training RMSE of about \$11,700 against a CV RMSE of about \$30,500: a big gap, and still nearly the best. So a gap alone doesn't rule a model out: what predicts new homes is the CV score, and this one's is nearly the best.
 
 Pick the winning cell yourself before you reveal the scores:
 
@@ -270,7 +292,7 @@ Ten draws is 50 fits, about a tenth of the full grid's work, and the best lands 
 
 ## Putting it together
 
-**A city assessor's office asks: which model should draft next year's home values, and how far off should staff expect a draft to be?** Staff review every draft by hand, and the typical miss tells them how many need a second look.
+**The assessor's office asks: with more columns, three of them text, which tuned model should draft next year's values, and how far off should staff expect a draft to be?** Staff review every draft by hand, and the typical miss tells them how many need a second look.
 
 Start from the raw file, with more columns this time, three of them text. Count the gaps the preprocessing will fill:
 

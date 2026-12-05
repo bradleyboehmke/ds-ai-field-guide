@@ -2,6 +2,16 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Stage 5 lessons brought up to the updated style guide
+
+The stage 5 rewrite (#15) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them.
+
+- **Cross-validation** opens with a mortgage lender's three questions (how far off on unseen homes, which candidate, whether the winner is really better), answered by a test set used once, k-fold cross-validation, and the spread of the fold scores. One math callout covers the CV score and its standard deviation, worked on the ten homes (\$36,402 and \$9,791). The opening rule now points to the train/test split in Evaluating Regression Models rather than stage 1, and the heart data to Decision Trees. Putting it together asks the lender's sharper question, in percent. The lesson is 3,480 words.
+- **Preprocessing with Pipelines** opens with a listing website's four questions (what goes in a gap, how a model reads text, whether units matter, how the steps reach new listings without leaking), answered by imputers, encoders, scalers and the pipeline. A callback ties `SimpleImputer` to `.fillna()` in Manipulating Data. Two math callouts cover the distance KNN uses and standardizing, with the six homes' numbers. The one-hot callback names Correlation and Linear Regression. The lesson is 3,483 words.
+- **Hyperparameter Tuning** opens with the assessor's office and three questions about a model's settings (too rigid or too flexible, which are best, how good the tuned model really is), answered by training against CV scores, grid and random search, and the test set once. One math callout covers the KNN prediction as an average of the *k* nearest prices. The overfitting callback names Cross-validation's unlimited tree (\$2,693 against \$38,926). The lesson is 3,454 words.
+- **Cutting tells** fixed in all three: verdict lines such as "Your model will.", "a plateau, not one magic setting" and "The test score confirms a choice instead of making it" now give their reasons.
+- **Over 3,000 words:** each lesson grew about 16%, like the stage 3 lessons under the same rules. Most of the growth is the openings and math callouts.
+
 ## 2026-12-05: Stage 3 lessons get business-problem intros and math callouts
 
 - **Logistic Regression** opens with the card issuer's risk team and three questions (how likely a customer is to default, which customers to act on, what raises the risk and by how much), answered by `predict_proba()`, the threshold, and odds multipliers. A callback names it a supervised classification problem in the terms of Introduction to ML and AI. Two math callouts, the logistic function and the log-odds, tie the score back to the fitted line from Correlation and Linear Regression. The odds multiplier and the student coefficient's flip are derived from the equation. Coefficients read "each additional \$100 of balance is associated with odds about 1.76 times as high", not "multiplies the odds". The lesson is 3,540 words.

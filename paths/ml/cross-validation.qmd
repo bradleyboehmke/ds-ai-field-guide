@@ -25,13 +25,23 @@ import warnings
 warnings.filterwarnings('ignore')
 ```
 
+A mortgage lender wants a model to price homes for its automated valuations, and the analyst has three candidates: a linear regression, a decision tree and a random forest. Before anyone signs off, three questions have to be answered:
+
+- **How far off will it be on homes it hasn't seen?** The lender will act on next month's prices, not on the homes the model learned from.
+- **Which candidate should it be?** Choosing means scoring every candidate, and each score you use to choose is a score you can no longer trust as an estimate.
+- **Is the winner really better, or lucky?** Two models a few hundred dollars apart may be tied.
+
+This lesson answers them in turn. A **test set**, used once at the very end, answers the first. **k-fold cross-validation** answers the second: it scores every candidate on the training rows alone, so choosing never touches the test set. And the **spread of its fold scores** answers the third, by showing how much a score moves when only the rows change.
+
+It's worth learning well, because nearly every model comparison in scikit-learn runs on cross-validation, including the tuning tools in [Hyperparameter Tuning](hyperparameter-tuning.qmd). And it keeps the test set clean, so its score is one you can promise a manager.
+
 ## The test set can only answer once
 
-The rule from [stage 1](before-you-build.qmd): split off a test set, and don't touch it until you've chosen your model. The [Decision Trees](decision-trees.qmd) lesson bent it, comparing several depths by their test scores. That's the natural thing to do, and it quietly breaks the test set.
+Start with the first question, and the rule from the train/test split in [Evaluating Regression Models](regression-evaluation.qmd#scoring-on-data-the-model-hasnt-seen): split off a test set, and don't touch it until you've chosen your model. [Decision Trees](decision-trees.qmd#how-deep-to-grow) bent that rule, picking a depth by its test score, and said so. Picking by test score is the natural thing to do, and it quietly breaks the test set.
 
 Every test score is part skill and part luck: some test rows happen to suit a model. Keep the model with the best test score, and you keep the most luck along with the skill. Its score is no longer an estimate for new data. It's the winner of a contest held on that data.
 
-Let's measure it. That takes a third group the models never see: patients standing in for next month's. The data is the [heart disease file](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/heart.csv) from stage 3 ([about the data](../../resources/datasets.qmd#heart-disease)): 303 patients, and whether each has heart disease.
+Let's measure it. That takes a third group the models never see: patients standing in for next month's. The data is the [heart disease file](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/heart.csv) you classified in [Decision Trees](decision-trees.qmd#trees-for-yes-or-no-questions) ([about the data](../../resources/datasets.qmd#heart-disease)): 303 patients, and whether each has heart disease.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/heart.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -143,7 +153,21 @@ print('Std:', round(scores.std()))
 
 The fold RMSEs match the loop. Notice the minus sign in front of `cross_val_score`. scikit-learn treats every score as "higher is better", so it reports errors as negative numbers (`'neg_root_mean_squared_error'`), and the minus flips them back to dollars.
 
-The five RMSEs run from \$18,247 to \$47,437, for the same model on the same ten homes. Only the homes held out changed. The **standard deviation** (`std`) measures that spread: about how far a typical fold lands from the mean. Think of each fold as a practice exam the model hasn't studied for. One exam can be lucky. Five tell you more, and how much their grades vary tells you how far to trust the average.
+The five RMSEs run from \$18,247 to \$47,437, for the same model on the same ten homes. Only the homes held out changed. The **standard deviation** (`std`) measures that spread: about how far a typical fold lands from the mean.
+
+::: {.callout-math title="Reading the equations: the CV score and its spread"}
+$$\text{CV score} = \bar{s} = \frac{1}{k}\sum_{j=1}^{k} s_j \qquad\qquad \text{std} = \sqrt{\frac{1}{k}\sum_{j=1}^{k} (s_j - \bar{s})^2}$$
+
+**Take it a piece at a time.** *k* is the number of folds, here 5, and $s_j$ is fold *j*'s score: the RMSE from [Evaluating Regression Models](regression-evaluation.qmd), computed on that fold's two validation homes only. The CV score $\bar{s}$ adds the five and divides by five: \$36,402. The std takes each fold's distance from that mean, squares it so misses above and below both count, averages, and takes the square root to get back to dollars: \$9,791.
+
+Most of that \$9,791 comes from one fold: the fourth sits \$18,155 below the mean, and squaring makes it count for more than the other four together. NumPy's `.std()` divides by *k*, as here; Excel's `STDEV` divides by *k* − 1, so it prints a slightly larger number.
+
+**Go deeper:** the fold explorer below shows each $s_j$ as its own bar, so you can watch one odd fold pull the mean.
+:::
+
+In words: the CV score is the average fold score, and the std is about how far a typical fold lands from it.
+
+Think of each fold as a practice exam the model hasn't studied for. One exam can be lucky. Five tell you more, and how much their grades vary tells you how far to trust the average.
 
 Two settings change the folds. `KFold` doesn't shuffle by default, so rows sorted by size or date give folds that aren't alike. `KFold(n_splits=5, shuffle=True, random_state=42)` mixes them first (rows from `train_test_split` are already mixed). And for a classifier, `cv=5` uses **stratified** folds (`StratifiedKFold`), which keep each class's share about the same in every fold.
 
@@ -214,7 +238,7 @@ for name, model in models.items():
 
 `cv=5` on a regressor means `KFold(5)` without shuffling, so all three models get the same five folds, and you can compare them fold by fold.
 
-The forest's mean is \$5,600 below linear regression's, and it wins all five folds: a real difference. Linear regression's mean is \$1,600 below the tree's, but its own folds range from \$29,889 to \$40,189, and the tree wins one fold. A gap that's small next to the fold-to-fold spread is a tie. Choose between those two on something else, such as which is easier to explain.
+The forest's mean is \$5,600 below linear regression's, and it wins all five folds: a real difference. Linear regression's mean is \$1,600 below the tree's, but its own folds range from \$29,889 to \$40,189, and the tree wins one fold. A gap that's small next to the fold-to-fold spread is a tie, because a different cut of the same homes could reverse it. Choose between those two on something else, such as which is easier to explain.
 
 The widget below scores two feature sets for the ten homes on the same folds. Predict before you click: does the better model win every round?
 
@@ -246,7 +270,7 @@ forest = models['Random forest'].fit(X_train, y_train)
 print('Test RMSE, once:', round(root_mean_squared_error(y_test, forest.predict(X_test))))
 ```
 
-CV said about \$30,100, and the test set says \$28,500, inside the spread of the forest's folds. The test score confirms a choice instead of making it. [Hyperparameter Tuning](hyperparameter-tuning.qmd) automates this search over many settings.
+CV said about \$30,100, and the test set says \$28,500, inside the spread of the forest's folds. Because cross-validation already made the choice, the test set had no part in it, so \$28,500 is still an honest estimate for new homes. [Hyperparameter Tuning](hyperparameter-tuning.qmd) automates this search over many settings.
 
 ::: {.callout-ai title="Using AI to compare models"}
 Ask for "5-fold cross-validation on the training set only, the same folds for every model, with the fold scores". Then check that `X_test` appears only in the last step, and that the winner comes from CV scores. Assistants often print every model's test score "for reference": the peek from the first section.
@@ -274,7 +298,7 @@ Each metric gets its own key, `test_` plus its name. The RMSE matches the \$35,7
 
 ## Putting it together
 
-**A mortgage lender asks: which model should price homes for our automated valuations, and how far off will it be?** They'll flag loans whose appraisal looks out of line, so they need the typical miss as a share of the price.
+**The mortgage lender asks: using every feature the file can give us, which model should price homes, and how far off will it be as a share of the price?** They'll flag loans whose appraisal looks out of line, so they need the typical miss in percent, not dollars.
 
 Start from the raw file, with more features this time. Rows missing any of them are dropped:
 
@@ -412,7 +436,7 @@ best_model = models[best_name].fit(X_train, y_train)
 print('Test accuracy with random_state=0:', round(best_model.score(X_test, y_test), 3))
 ```
 
-70.5%, or 43 of 61. The "one number" fell eight points. (Logistic regression still wins the CV comparison on that split.)
+This time 43 of 61 patients are right, 70.5%, so the "one number" fell eight points with the same model and the same code; only the patients in the test set changed. (Logistic regression still wins the CV comparison on that split.)
 
 **The fix.** The follow-up asked which number to report:
 

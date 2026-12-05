@@ -28,11 +28,20 @@ By the end you can get a messy table ready for a model: fill in missing values i
 %xmode Minimal
 ```
 
+A listing website prices homes with a model that uses numbers only. Buyers ask about the neighborhood first, but that column is text, and other useful columns have gaps. To use them, the team needs four answers:
+
+- **What goes in a gap?** Some gaps are unknown values; a missing garage type means "no garage".
+- **How does a model read text?** `'NAmes'` has to become numbers, even for a category the model never saw.
+- **Do units matter?** Square feet run into the thousands and quality from 1 to 10, and some models add those differences up.
+- **How do the same steps reach next week's listings without leaking into the scores?** Every fill value and scale is learned from rows, so which rows matters.
+
+**Preprocessing** is everything you do to the columns before the model sees them, and this lesson answers the questions in order. An **imputer** fills the gaps, an **encoder** turns categories into numbers, a **scaler** puts numbers on one scale, and a **pipeline** bundles them with the model, so one `.fit()` learns every step from the training rows and one `.predict()` prices a new listing.
+
+You've filled gaps with `.fillna()` in [Manipulating Data](../wrangling/manipulating-data.qmd#missing-values). A pipeline is worth the extra code because it remembers what it learned, so the same fills reach every new listing, and it keeps the rule from [Cross-validation](cross-validation.qmd): learn only from the training rows.
+
 ## Fill in the gaps, learning only from training rows
 
-Most scikit-learn models refuse a table with gaps or text in it. **Preprocessing** is everything you do to the columns before the model sees them. This lesson covers three steps: filling in missing values, turning categories into numbers, and scaling numbers. Each step learns something from the data, so each one follows the rule from [Cross-validation](cross-validation.qmd): learn only from the training rows.
-
-Let's start with six Ames homes to train on, and two new homes to price. `set_config()` makes scikit-learn return DataFrames, with column names, instead of bare arrays:
+Start with the first question, what goes in a gap. Most scikit-learn models refuse a table with gaps or text in it. Take six Ames homes to train on, and two new homes to price. `set_config()` makes scikit-learn return DataFrames, with column names, instead of bare arrays:
 
 ```{python}
 #| label: homes
@@ -115,7 +124,7 @@ A new home might arrive with its living area missing, and the imputer will be re
 
 ## Turn categories into numbers
 
-Models do arithmetic, so a category like `'Attchd'` has to become numbers. **One-hot encoding** makes one column per category, with a 1 where the home has that category and a 0 elsewhere. You met it in [Linear Regression](linear-regression.qmd) as `pd.get_dummies()`, which makes columns from whatever rows you hand it. The training homes and the new homes get different columns:
+Models do arithmetic, so a category like `'Attchd'` has to become numbers. **One-hot encoding** makes one column per category, with a 1 where the home has that category and a 0 elsewhere. You met it in [Correlation and Linear Regression](linear-regression.qmd), where `pd.get_dummies()` turned each neighborhood into a dummy column. `get_dummies()` makes columns from whatever rows you hand it. The training homes and the new homes get different columns:
 
 ```{python}
 #| label: get-dummies
@@ -181,11 +190,31 @@ Tell your AI assistant which columns have an order and what the codes mean, past
 
 Some models compare homes by distance. **k-nearest neighbors (KNN)** predicts a home's price as the average price of the *k* training homes most like it: the ones at the smallest distance across all the columns. ([Hyperparameter Tuning](hyperparameter-tuning.qmd) picks *k*.) Distance adds up each column's differences in its own units, so a column measured in big numbers drowns out the rest.
 
+::: {.callout-math title="Reading the equation: distance"}
+$$d(a, b) = \sqrt{\sum_{j=1}^{p} (a_j - b_j)^2}$$
+
+**Take it a piece at a time.** *a* and *b* are two homes, and $a_j - b_j$ is how far apart they are on column *j*: 2 square feet of living area, or 15 feet of frontage. Squaring makes every gap positive, the Σ adds them over all *p* columns, and the square root brings the total back to the columns' units. It's the straight-line distance you'd measure with a ruler on a scatter plot of the two columns. Nothing in the sum knows what a unit is: 32 square feet adds 1,024, and 10 feet of frontage adds 100.
+
+**Go deeper:** the same distance groups customers in [Clustering with k-means](k-means-clustering.qmd), which runs into the same problem with units.
+:::
+
 Which training home is most like home 1? Home 3 has almost the same living area but 15 feet less frontage. Home 4 is 32 square feet smaller, with 10 feet less frontage:
 
 ![](images/preprocessing-pipelines-scaling.svg){fig-alt="Which home is most like home 1, with 896 square feet and 80 feet of frontage? Home 3 is 2 square feet and 15 feet of frontage away; home 4 is 32 square feet and 10 feet away. In raw units the distances are 15.1 and 33.5, so home 3 is nearest. Scaled to standard deviations they are 0.60 and 0.41, so home 4 is nearest."}
 
-In raw units, a square foot counts as much as a foot of frontage, so home 3 wins. But 15 feet is a big gap in frontage, while 32 square feet is a small one in living area. **Standardizing** fixes the units: subtract the column's mean, then divide by its standard deviation, so every value says how many standard deviations it sits from the average. `StandardScaler` learns each mean and standard deviation at fit time:
+In raw units, a square foot counts as much as a foot of frontage, so home 3 wins. But 15 feet is a big gap in frontage, while 32 square feet is a small one in living area. **Standardizing** fixes the units:
+
+::: {.callout-math title="Reading the equation: standardizing"}
+$$z = \frac{x - \bar{x}}{s}$$
+
+**Take it a piece at a time.** *x* is one home's value in a column, $\bar{x}$ is that column's mean, and *s* its standard deviation, both learned from the training homes. Subtracting the mean centers the column on 0, and dividing by *s* turns its units into standard deviations. Living area's *s* is 277 square feet and frontage's is 25 feet, so the 32 square feet between homes 1 and 4 becomes 0.12, and the 15 feet of frontage between homes 1 and 3 becomes 0.60.
+
+After that, a one-unit gap means the same thing in every column, so each column gets a fair say in the distance.
+
+**Go deeper:** standardized values like these are what correlation multiplies together in [Correlation and Linear Regression](linear-regression.qmd).
+:::
+
+In words: subtract the column's mean, then divide by its standard deviation, so every value says how many standard deviations it sits from the average. `StandardScaler` learns each mean and standard deviation at fit time:
 
 ```{python}
 #| label: scaler
@@ -198,7 +227,7 @@ print('Standard deviations:', scaler.scale_.round(1))
 scaler.transform(numbers).round(2)
 ```
 
-Home 1 and home 4 are now 0.41 apart, and home 3 is 0.60 away. Scaling changed which home is nearest.
+Home 1 and home 4 are now 0.41 apart, and home 3 is 0.60 away, so scaling changed which home is nearest: the 15-foot frontage gap now counts for what it is, a big one.
 
 On real data the effect is large. Here's KNN on four Ames columns, without and with scaling. `Lot Area` has a standard deviation near 7,900 square feet, while `Overall Qual` runs from 1 to 10.
 
@@ -308,7 +337,7 @@ honest = cross_val_score(pipeline, X_train, y_train, cv=5, scoring='neg_root_mea
 print('Pipeline in CV, RMSE:', round(-honest.mean()))
 ```
 
-The leaky score looks \$343 better. That's small, about 1%, because a median and a scaler learn little from any one fold. Steps that learn more leak more, and the fix is the same: put every step that learns inside the pipeline.
+The leaky score looks \$343 better. That's small, about 1%, because a median and a scaler learn little from any one fold. A step that learns more from the rows, such as a feature built from the sale prices themselves, can leak far more, so put every step that learns inside the pipeline.
 
 The leaky version also hid a problem. One neighborhood, `Landmrk`, has a single home in the training rows. In the fold where that home is a validation row, the pipeline's encoder has never seen `Landmrk`, the same as a listing from a neighborhood with no past sales. Switch the encoder back to its default to see it. `clone()` copies the pipeline, unfitted, and `set_params()` reaches inside it with step names joined by double underscores. (`make_pipeline` names each step after its class, in lowercase.) Hyperparameter Tuning uses the same names:
 
@@ -321,7 +350,7 @@ strict = clone(pipeline).set_params(preprocess__categories__onehotencoder__handl
 cross_val_score(strict, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error', error_score='raise')
 ```
 
-Fitted up front, the encoder knew every neighborhood, so cross-validation never met this case. Your model will.
+Fitted up front, the encoder knew every neighborhood, so cross-validation never met this case. A live pricing tool will, the first time a listing comes from a neighborhood with no past sales.
 
 ::: {.notebook-only}
 **Your turn:** build `Pipeline([('preprocess', preprocess), ('model', LinearRegression())])` and get its 5-fold cross-validated RMSE on `X_train`. Does it beat KNN?
@@ -343,7 +372,7 @@ About \$33,100, a little worse than KNN's \$32,300.
 
 ## Putting it together
 
-**A listing website asks: does adding a home's neighborhood and garage type make its price estimate better?** Its estimate is a linear regression on numbers only, because the text columns and their gaps were hard to use. Buyers ask about neighborhood first, so the team wants to know what it's worth.
+**The listing website asks: now that the text columns can be used, does adding neighborhood and garage type make the price estimate better?** Its current estimate is a linear regression on numbers only, and the team wants to know what the extra columns are worth before changing it.
 
 Start from the raw file and count the gaps in the columns the estimate would use. They're why the pipeline needs imputers:
 
