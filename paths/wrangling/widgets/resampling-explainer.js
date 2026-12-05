@@ -194,48 +194,48 @@
 
   // The positions, sorted, of the 801 on show: households.sample(801,
   // random_state=k) for a number k, or the ones with demographics for null.
+  // A draw k, or null (or nothing) for the actual 801.
+  function isActual(k) { return k === null || k === undefined; }
   function members(k) {
-    if (k === null || k === undefined) return SUB.spend.map(function (v, i) { return i; }).filter(function (i) { return SUB.has[i]; });
+    if (isActual(k)) return SUB.spend.map(function (v, i) { return i; }).filter(function (i) { return SUB.has[i]; });
     return SUB.draws[k].slice();
   }
 
   // pandas' median: the middle value, or the mean of the middle two.
-  function middle(values) {
+  function median(values) {
     const v = values.slice().sort(function (a, b) { return a - b; }), m = v.length >> 1;
     return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   }
 
-  // The median spend of a draw k, of the actual 801 (null), of all the
-  // households ("all") or of those without demographics ("missing").
-  function subMedian(k) {
-    if (k === "all") return middle(SUB.spend);
-    if (k === "missing") return middle(SUB.spend.filter(function (v, i) { return !SUB.has[i]; }));
-    return middle(members(k).map(function (i) { return SUB.spend[i]; }));
-  }
+  // The median spend of the 801 on show (a draw k, or null for the actual
+  // 801), of all the households, and of those without demographics.
+  function subMedian(k) { return median(members(k).map(function (i) { return SUB.spend[i]; })); }
+  function allMedian() { return median(SUB.spend); }
+  function missingMedian() { return median(SUB.spend.filter(function (v, i) { return !SUB.has[i]; })); }
 
   // How many light shoppers (less than monthly) are among the 801 on show.
-  function light(k) { return members(k).filter(function (i) { return SUB.type[i] === 0; }).length; }
+  function lightCount(k) { return members(k).filter(function (i) { return SUB.type[i] === 0; }).length; }
 
   // The code strip: the draw and its median, or the actual 801's median.
   function subCode(k) {
-    if (k === null || k === undefined) return ["print(round(profiles['spend'].median(), 2))"];
+    if (isActual(k)) return ["print(round(profiles['spend'].median(), 2))"];
     return ["sample = households.sample(" + S.n + ", random_state=" + k + ")", "print(round(sample['spend'].median(), 2))"];
   }
-  function subOutput(k) { return printed(subMedian(k === undefined ? null : k)); }
+  function subOutput(k) { return printed(subMedian(k)); }
 
   function subLive(k) {
-    const all = dollars(subMedian("all"), 0), n = commas(String(N_ALL));
-    if (k === null || k === undefined) {
+    const all = dollars(allMedian(), 0), n = commas(String(N_ALL));
+    if (isActual(k)) {
       return "The actual " + S.n + ", the households with demographics: median " + dollars(subMedian(null), 0) +
         ", against " + all + " for all " + n + ". 0 of the " + N_LIGHT + " light shoppers are in. The " +
-        commas(String(N_ALL - S.n)) + " without: median " + dollars(subMedian("missing"), 0) + ".";
+        commas(String(N_ALL - S.n)) + " without: median " + dollars(missingMedian(), 0) + ".";
     }
     return S.n + " at random, random_state=" + k + ": median " + dollars(subMedian(k), 0) + ", against " + all +
-      " for all " + n + ". " + light(k) + " of the " + N_LIGHT + " light shoppers are in.";
+      " for all " + n + ". " + lightCount(k) + " of the " + N_LIGHT + " light shoppers are in.";
   }
 
   const subset = { TYPES: S.types, N: S.n, DRAWS: S.draws.length, households: subHouseholds, members: members,
-                   median: subMedian, light: light, code: subCode, output: subOutput, live: subLive };
+                   median: subMedian, allMedian: allMedian, missingMedian: missingMedian, lightCount: lightCount, code: subCode, output: subOutput, live: subLive };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { DATA: DATA, MODES: MODES, resample: resample, groupMean: groupMean, percentile: percentile,
@@ -623,10 +623,12 @@
 
   // Every household is a dot on a log spend axis, in a strip for its shopper
   // type, lightest shoppers at the top. The 801 on show are lit.
-  const SW = 640, SH = 300, SL = 16, SR = 624, STOP = 26, ROW = 58, SR_DOT = 1.7;
+  const SW = 640, SH = 300, SL = 16, SRIGHT = 624, STOP = 26, ROW = 58, DOT_R = 1.7;
   const SMAX = 30000;
-  const sx = function (v) { return SL + (Math.log10(Math.max(1, v)) / Math.log10(SMAX)) * (SR - SL); };
+  const sx = function (v) { return SL + (Math.log10(Math.max(1, v)) / Math.log10(SMAX)) * (SRIGHT - SL); };
   const SBOTTOM = STOP + ROW * S.types.length;
+  // Where a label centred over x stays inside the canvas.
+  const labelX = function (x) { return Math.min(SRIGHT - 70, Math.max(SL + 70, x)); };
 
   function mountSubset(root) {
     const id = ++mounted;
@@ -649,14 +651,14 @@
     const counts = [];
     S.types.forEach(function (name, t) {
       const top = STOP + t * ROW, n = SUB.type.filter(function (x) { return x === t; }).length;
-      if (t === 0) grid.appendChild(svg("rect", { x: SL - 6, y: top + 1, width: SR - SL + 12, height: ROW - 2, rx: 6, class: "rx-lightband" }));
+      if (t === 0) grid.appendChild(svg("rect", { x: SL - 6, y: top + 1, width: SRIGHT - SL + 12, height: ROW - 2, rx: 6, class: "rx-lightband" }));
       grid.appendChild(svg("text", { x: SL, y: top + 13, class: "rx-head" }, name + (t === 0 ? " (light shoppers)" : "") + " · " + commas(String(n))));
-      const c = svg("text", { x: SR, y: top + 13, "text-anchor": "end", class: "rx-count" });
+      const c = svg("text", { x: SRIGHT, y: top + 13, "text-anchor": "end", class: "rx-count" });
       grid.appendChild(c);
       counts.push({ el: c, n: n });
-      if (t > 0) grid.appendChild(svg("line", { x1: SL, x2: SR, y1: top, y2: top, class: "rx-grid" }));
+      if (t > 0) grid.appendChild(svg("line", { x1: SL, x2: SRIGHT, y1: top, y2: top, class: "rx-grid" }));
     });
-    grid.appendChild(svg("line", { x1: SL, x2: SR, y1: SBOTTOM, y2: SBOTTOM, class: "rx-base" }));
+    grid.appendChild(svg("line", { x1: SL, x2: SRIGHT, y1: SBOTTOM, y2: SBOTTOM, class: "rx-base" }));
     for (let v = 1; v <= SMAX; v *= 10) {
       grid.appendChild(svg("line", { x1: sx(v), x2: sx(v), y1: SBOTTOM, y2: SBOTTOM + 4, class: "rx-base" }));
       grid.appendChild(svg("text", { x: sx(v), y: SBOTTOM + 15, "text-anchor": "middle", class: "rx-tick" }, dollars(v, 0)));
@@ -668,17 +670,17 @@
     const dots = SUB.spend.map(function (v, i) {
       const top = STOP + SUB.type[i] * ROW + 19, h = ROW - 24;
       const f = ((i + 1) * 0.6180339887498949) % 1;
-      const dot = svg("circle", { cx: sx(v), cy: top + f * h, r: SR_DOT, class: "rx-sdot" });
+      const dot = svg("circle", { cx: sx(v), cy: top + f * h, r: DOT_R, class: "rx-sdot" });
       dotLayer.appendChild(dot);
       return dot;
     });
 
     // The two medians: all the households (grey, labelled below the axis) and
     // the 801 on show (primary, labelled above the strips).
-    const allX = sx(subMedian("all"));
+    const allX = sx(allMedian());
     overlay.appendChild(svg("line", { x1: allX, x2: allX, y1: STOP - 4, y2: SBOTTOM, class: "rx-allmed" }));
-    overlay.appendChild(svg("text", { x: Math.min(SR - 70, Math.max(SL + 70, allX)), y: SBOTTOM + 30, "text-anchor": "middle", class: "rx-alltext" },
-      "all " + commas(String(N_ALL)) + ": median " + dollars(subMedian("all"), 0)));
+    overlay.appendChild(svg("text", { x: labelX(allX), y: SBOTTOM + 30, "text-anchor": "middle", class: "rx-alltext" },
+      "all " + commas(String(N_ALL)) + ": median " + dollars(allMedian(), 0)));
     const subLine = svg("line", { y1: STOP - 4, y2: SBOTTOM, class: "rx-submed" });
     const subText = svg("text", { y: STOP - 8, "text-anchor": "middle", class: "rx-subtext" });
     overlay.appendChild(subLine);
@@ -700,17 +702,14 @@
     function paintMedian(x) {
       shownX = x;
       set(subLine, { x1: x, x2: x });
-      subText.setAttribute("x", Math.min(SR - 70, Math.max(SL + 70, x)));
+      subText.setAttribute("x", labelX(x));
     }
 
     function readout() {
-      const k = key(), lit = {};
-      members(k).forEach(function (i) { lit[i] = true; });
+      const k = key(), lit = {}, perType = S.types.map(function () { return 0; });
+      members(k).forEach(function (i) { lit[i] = true; perType[SUB.type[i]]++; });
       dots.forEach(function (dot, i) { dot.classList.toggle("rx-lit", !!lit[i]); });
-      counts.forEach(function (c, t) {
-        const m = members(k).filter(function (i) { return SUB.type[i] === t; }).length;
-        c.el.textContent = m + " lit";
-      });
+      counts.forEach(function (c, t) { c.el.textContent = perType[t] + " lit"; });
       subText.textContent = (k === null ? "the actual " : "random ") + S.n + ": median " + dollars(subMedian(k), 0);
       codeBox.textContent = subCode(k).join("\n") + "\n" + subOutput(k);
       status.textContent = subLive(k);

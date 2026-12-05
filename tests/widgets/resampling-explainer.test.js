@@ -128,59 +128,59 @@ test("the Explainer offers the modes it has", () => {
 // ---------- subset: who's missing ----------
 
 const sub = expected.subset;
-const sx = rx.subset;
+const sub$ = rx.subset;
 
 test("subset: the Explainer's households are what pandas recorded", () => {
-  const h = sx.households();
+  const h = sub$.households();
   assert.deepEqual(h.spend, sub.households.spend);
   assert.deepEqual(h.type, sub.households.type);
   assert.deepEqual(h.has, sub.households.has);
   assert.equal(h.spend.length, 2469);
   assert.equal(h.has.filter(Boolean).length, sub.n);
-  assert.deepEqual(sx.TYPES, sub.types);
-  assert.equal(sx.N, sub.n);
-  assert.equal(sx.DRAWS, sub.n_draws);
+  assert.deepEqual(sub$.TYPES, sub.types);
+  assert.equal(sub$.N, sub.n);
+  assert.equal(sub$.DRAWS, sub.n_draws);
 });
 
 test("subset: every recorded draw is the 801 households pandas sampled", () => {
   for (let k = 0; k < sub.n_draws; k++) {
-    const m = sx.members(k);
+    const m = sub$.members(k);
     assert.deepEqual(m, sub.draws[k].positions, `random_state=${k}`);
     assert.equal(m.length, sub.n);
   }
 });
 
 test("subset: the actual 801 are the households with demographics", () => {
-  const m = sx.members(null);
+  const m = sub$.members(null);
   assert.equal(m.length, sub.n);
   m.forEach((i) => assert.ok(sub.households.has[i]));
 });
 
 test("subset: each draw's median and light-shopper count match pandas", () => {
   for (let k = 0; k < sub.n_draws; k++) {
-    assert.equal(sx.median(k), sub.draws[k].median, `median, random_state=${k}`);
-    assert.equal(rx.printed(sx.median(k)), sub.draws[k].printed, `printed, random_state=${k}`);
-    assert.equal(sx.light(k), sub.draws[k].light, `light shoppers, random_state=${k}`);
+    assert.equal(sub$.median(k), sub.draws[k].median, `median, random_state=${k}`);
+    assert.equal(rx.printed(sub$.median(k)), sub.draws[k].printed, `printed, random_state=${k}`);
+    assert.equal(sub$.lightCount(k), sub.draws[k].light, `light shoppers, random_state=${k}`);
   }
 });
 
 test("subset: the overall, actual and left-out medians match pandas", () => {
-  assert.equal(sx.median("all"), sub.medians.all);
-  assert.equal(sx.median(null), sub.medians.actual);
-  assert.equal(sx.median("missing"), sub.medians.missing);
-  assert.equal(sx.light(null), 0);
+  assert.equal(sub$.allMedian(), sub.medians.all);
+  assert.equal(sub$.median(null), sub.medians.actual);
+  assert.equal(sub$.missingMedian(), sub.medians.missing);
+  assert.equal(sub$.lightCount(null), 0);
 });
 
 test("subset: every random draw's median sits near the overall one, the actual 801's doesn't", () => {
   // The aha: same count, same code, a very different answer.
-  for (let k = 0; k < sub.n_draws; k++) assert.ok(Math.abs(sx.median(k) / sx.median("all") - 1) < 0.1, `k = ${k}`);
-  assert.ok(sx.median(null) > 2 * sx.median("all"));
+  for (let k = 0; k < sub.n_draws; k++) assert.ok(Math.abs(sub$.median(k) / sub$.allMedian() - 1) < 0.1, `k = ${k}`);
+  assert.ok(sub$.median(null) > 2 * sub$.allMedian());
 });
 
 for (const s of sub.states) {
   test(`subset, ${s.view === "actual" ? "the actual 801" : `random_state=${s.k}`}: code strip and live text`, () => {
-    assert.deepEqual(sx.code(s.k), s.code);
-    assert.equal(sx.output(s.k), s.printed);
-    assert.equal(sx.live(s.k), s.live);
+    assert.deepEqual(sub$.code(s.k), s.code);
+    assert.equal(sub$.output(s.k), s.printed);
+    assert.equal(sub$.live(s.k), s.live);
   });
 }
