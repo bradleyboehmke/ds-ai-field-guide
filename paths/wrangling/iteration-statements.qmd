@@ -14,6 +14,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/loop-stepper.js
   - widgets/loop-stepper.css
+  - widgets/boundary-explainer.js
+  - widgets/boundary-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -286,6 +288,20 @@ for file_name in ['Month-02.csv', 'Month-03.csv', 'Month-10.csv']:
 ```
 
 February is over the line at 12.008, and October is under it at 11.981. The flags are right. A report showing only the rounded column would look like a mistake. [Testing Your Functions](testing-functions.qmd#which-cases-to-test) turns this pair into two tests, so a later change can't quietly flip either flag.
+
+Rounding to one decimal puts every rate in a bin 0.1 wide and shows it as the bin's middle. Below, the 11 months sit on a number line, bins shaded. "Round, then compare" flags by the rounded number the report shows.
+
+Before you round: which months lose their flag?
+
+```{=html}
+<link rel="stylesheet" href="widgets/boundary-explainer.css">
+<div class="boundary-explainer" data-preset="loops"></div>
+<script src="widgets/boundary-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a boundary Explainer that slides each month's rate to its rounded value and redraws the flags. Open it in the lesson to try it.
+:::
 
 **The answer:** February, March and November, with November highest at 12.1%. The caveat: October also shows 12.0, a few hundredths under the line. If she looks at February, she should look at October too.
 

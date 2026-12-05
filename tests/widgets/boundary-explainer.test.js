@@ -3,9 +3,10 @@
 // month's transactions, its decline rate unrounded and round(rate, 1), as the
 // Testing Your Functions lesson's check_month() computes them; and, for each
 // preset's thresholds and each version of check_month() (compare raw or round
-// first, with > or >=): every month's flag, the code strip's lines and what
-// they print, whether pytest passes each of the four tests, pytest's summary
-// line and the live text. Re-record it with `make widget-fixtures`, which also
+// first, with > or >=): every month's flag, the code strip's lines (in that
+// preset's lesson's own names) and what they print, the live text, and, for a
+// preset that shows the test panel, whether pytest passes each of the four
+// tests and pytest's summary line. Re-record it with `make widget-fixtures`, which also
 // rewrites the Explainer's data line.
 const assert = require("node:assert/strict");
 const test = require("node:test");
@@ -18,7 +19,6 @@ test("the Explainer's data is what pandas recorded", () => {
   assert.deepEqual(bx.DATA.pct, expected.data.pct);
   assert.deepEqual(bx.DATA.rounded, expected.data.rounded);
   assert.deepEqual(bx.DATA.presets, expected.presets);
-  assert.deepEqual(bx.DATA.pair, expected.pair);
   assert.equal(bx.DATA.months.length, 11);
 });
 
@@ -53,20 +53,46 @@ for (const s of expected.states) {
     assert.deepEqual(bx.flags(...args), s.flags);
   });
 
-  test(`${name}: tests pass and fail as pytest says`, () => {
-    assert.deepEqual(bx.tests(...args), s.tests);
-    assert.equal(bx.summary(...args), s.summary);
-  });
+  if (s.tests) {
+    test(`${name}: tests pass and fail as pytest says`, () => {
+      assert.deepEqual(bx.tests(...args), s.tests);
+      assert.equal(bx.summary(...args), s.summary);
+    });
+  }
 
   test(`${name}: code strip, what it prints, and live text`, () => {
-    assert.deepEqual(bx.code(...args), s.code);
-    assert.equal(bx.output(...args), s.printed);
-    assert.equal(bx.live(...args), s.live);
+    assert.deepEqual(bx.code(...args, s.preset), s.code);
+    assert.equal(bx.output(...args, s.preset), s.printed);
+    assert.equal(bx.live(...args, s.preset), s.live);
   });
 }
 
+test("only Testing Your Functions shows the test panel; the lessons before it haven't met pytest", () => {
+  assert.equal(bx.showsTests("testing"), true);
+  assert.equal(bx.showsTests("loops"), false);
+  assert.equal(bx.showsTests("control-flow"), false);
+  for (const s of expected.states) assert.equal("tests" in s, bx.showsTests(s.preset), s.preset);
+});
+
+test("Repeating Work with Loops opens on the lesson's check, with every flag right", () => {
+  const o = bx.opening("loops");
+  assert.deepEqual(o, { threshold: 12, mode: "raw", op: ">" });
+  assert.deepEqual(bx.wrong(o.threshold, o.mode, o.op), { flagged: [], unflagged: [] });
+});
+
+test("More Control Flow opens on the assistant's round-first loop, which misses February and March", () => {
+  const o = bx.opening("control-flow");
+  assert.deepEqual(o, { threshold: 12, mode: "round", op: ">" });
+  assert.deepEqual(bx.wrong(o.threshold, o.mode, o.op), { flagged: [], unflagged: ["Feb", "Mar"] });
+});
+
+test("an unknown preset falls back to Testing Your Functions", () => {
+  assert.deepEqual(bx.opening("nope"), bx.opening("testing"));
+  assert.deepEqual(bx.code(12, "raw", ">"), bx.code(12, "raw", ">", "testing"));
+});
+
 test("the shape-only test stays green whatever the comparison", () => {
-  for (const s of expected.states) {
+  for (const s of expected.states.filter((x) => x.tests)) {
     assert.ok(s.tests.find((t) => t.name === "test_returns_the_four_keys").passed);
   }
 });

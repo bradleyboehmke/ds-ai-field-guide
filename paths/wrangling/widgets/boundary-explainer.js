@@ -2,6 +2,8 @@
 //
 // Markup (load the stylesheet and script once, at the first embed):
 //   <div class="boundary-explainer" data-preset="testing"></div>
+// data-preset is "testing" (Testing Your Functions), "loops" (Repeating Work
+// with Loops) or "control-flow" (More Control Flow).
 //
 // What rounding before comparing does to a flag. The 11 months' decline rates
 // are dots on a number line, with faint 0.1-wide bins: every rate in a bin
@@ -12,20 +14,23 @@
 // lesson's tests for January, February and October, and a test that checks
 // only the shape of the result, which stays green either way.
 //
-// data-preset picks the opening state. Only "testing" exists so far (threshold
-// 12). Presets for Repeating Work with Loops, More Control Flow, Functions
-// Other People Can Use and From Notebook to Script (threshold 11.9) are
-// planned: each adds an entry to PRESETS here and to the cases file, not code.
+// data-preset picks the lesson. Each preset, in the cases file, gives its
+// thresholds, its opening rate and comparison (More Control Flow opens on the
+// assistant's round-first loop), the code strip in that lesson's own names,
+// and whether to show the test panel: only Testing Your Functions does, since
+// the lessons before it haven't met pytest. A new lesson adds a preset there,
+// not code. Functions Other People Can Use and From Notebook to Script link to
+// the Testing Your Functions embed instead of having their own.
 //
 // Every number comes from real pandas and pytest. tests/widgets/
 // boundary_reference.py runs the lesson's own check_month() on the 11 files,
 // and pytest on each version of it. The DATA line is written by
 // scripts/build_widget_data.py from tests/widgets/boundary-explainer.expected.json
 // (`make widget-fixtures`). shown(), flags(), wrong(), tests(), summary(),
-// fixed(), code(), output() and live() are exported and tested in
+// fixed(), opening(), showsTests(), code(), output() and live() are exported and tested in
 // tests/widgets/boundary-explainer.test.js.
 (function () {
-  const DATA = {"months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"],"transactions":[54535,44380,53259,51033,55079,59666,64268,69492,71855,80277,94315],"pct":[11.79059319702943,12.007661108607481,12.037402129217597,11.441616209119589,11.225694003159099,11.12861596218952,11.234206759195867,11.326483624014275,10.789784983647625,11.981015733024403,12.133806923607061],"rounded":[11.8,12.0,12.0,11.4,11.2,11.1,11.2,11.3,10.8,12.0,12.1],"presets":{"testing":{"thresholds":[12]}},"pair":["data/monthly_data/Month-02.csv","data/monthly_data/Month-10.csv"]};
+  const DATA = {"months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"],"transactions":[54535,44380,53259,51033,55079,59666,64268,69492,71855,80277,94315],"pct":[11.79059319702943,12.007661108607481,12.037402129217597,11.441616209119589,11.225694003159099,11.12861596218952,11.234206759195867,11.326483624014275,10.789784983647625,11.981015733024403,12.133806923607061],"rounded":[11.8,12.0,12.0,11.4,11.2,11.1,11.2,11.3,10.8,12.0,12.1],"presets":{"testing":{"thresholds":[12],"open":{"mode":"raw","op":">"},"tests":true,"files":["data/monthly_data/Month-02.csv","data/monthly_data/Month-10.csv"],"label":"file","given":{},"code":["for path in {files}:","    data = pd.read_csv(path)","    decline_pct = {rate}","    print(path[-12:], decline_pct {op} {threshold})"]},"loops":{"thresholds":[12],"open":{"mode":"raw","op":">"},"tests":false,"files":["Month-02.csv","Month-03.csv","Month-10.csv"],"label":"month","given":{"folder":"data/monthly_data/"},"code":["for file_name in {files}:","    data = pd.read_csv(folder + file_name)","    decline_pct = {rate}","    print(data['Month'].iloc[0], decline_pct {op} {threshold})"]},"control-flow":{"thresholds":[12],"open":{"mode":"round","op":">"},"tests":false,"files":["data/monthly_data/Month-02.csv","data/monthly_data/Month-03.csv","data/monthly_data/Month-10.csv"],"label":"month","given":{},"code":["for path in {files}:","    data = pd.read_csv(path)","    rate = {rate}","    print(data['Month'].iloc[0], rate {op} {threshold})"]}}};
 
   const MODES = ["raw", "round"], OPS = [">", ">="];
   const PRESETS = DATA.presets;
@@ -107,23 +112,37 @@
   const RAW = "100 * (data['Transaction_Status'] == 'Declined').mean()";
   const ROUNDED = "round(" + RAW + ", 1)";
 
-  // The code strip: the lesson's loop over the boundary pair, with this
-  // version's rate and comparison.
-  function code(threshold, mode, op) {
-    return [
-      "for path in ['" + DATA.pair.join("', '") + "']:",
-      "    data = pd.read_csv(path)",
-      "    decline_pct = " + (mode === "round" ? ROUNDED : RAW),
-      "    print(path[-12:], decline_pct " + op + " " + num(threshold) + ")",
-    ];
+  // A preset by name; an unknown name gets the first, Testing Your Functions.
+  function preset(name) { return PRESETS[name] || PRESETS[Object.keys(PRESETS)[0]]; }
+
+  // What a preset opens on: its first threshold, and its rate and comparison.
+  function opening(name) {
+    const P = preset(name);
+    return { threshold: P.thresholds[0], mode: P.open.mode, op: P.open.op };
   }
 
-  // What it prints.
-  function output(threshold, mode, op) {
-    const f = flags(threshold, mode, op);
-    return DATA.pair.map(function (p) {
-      const name = p.slice(-12), i = Number(name.slice(6, 8)) - 1;
-      return name + " " + (f[i] ? "True" : "False");
+  // Whether a preset shows the test panel.
+  function showsTests(name) { return preset(name).tests; }
+
+  // The code strip: the preset's lesson's own loop over a few months, with
+  // this version's rate and comparison filled in.
+  function code(threshold, mode, op, name) {
+    const P = preset(name);
+    const fill = { "{files}": "['" + P.files.join("', '") + "']", "{rate}": mode === "round" ? ROUNDED : RAW,
+                   "{op}": op, "{threshold}": num(threshold) };
+    return P.code.map(function (line) {
+      Object.keys(fill).forEach(function (k) { line = line.split(k).join(fill[k]); });
+      return line;
+    });
+  }
+
+  // What it prints: each file's month name, or its last 12 characters, and
+  // its flag.
+  function output(threshold, mode, op, name) {
+    const P = preset(name), f = flags(threshold, mode, op);
+    return P.files.map(function (p) {
+      const i = Number(/Month-(\d\d)\.csv$/.exec(p)[1]) - 1;
+      return (P.label === "month" ? DATA.months[i] : p.slice(-12)) + " " + (f[i] ? "True" : "False");
     }).join("\n");
   }
 
@@ -132,7 +151,7 @@
   }
 
   // The live text line, which restates the state after each change.
-  function live(threshold, mode, op) {
+  function live(threshold, mode, op, name) {
     const f = flags(threshold, mode, op), w = wrong(threshold, mode, op);
     const count = f.filter(Boolean).length;
     let s = (mode === "round" ? "Round, then compare" : "Compare raw") + " with " + op + " " + num(threshold) + ": " +
@@ -141,6 +160,7 @@
     if (w.flagged.length) parts.push(listed(w.flagged) + " wrongly flagged");
     if (w.unflagged.length) parts.push(listed(w.unflagged) + " wrongly unflagged");
     s += parts.length ? "; " + parts.join(" and ") + "." : ", every flag right.";
+    if (!showsTests(name)) return s;
     s += " Tests: " + summary(threshold, mode, op) + ".";
     const failed = tests(threshold, mode, op).filter(function (t) { return !t.passed; }).map(function (t) { return t.name; });
     if (failed.length) s += " Failing: " + listed(failed) + ".";
@@ -150,7 +170,8 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { DATA: DATA, MODES: MODES, OPS: OPS, PRESETS: PRESETS, TESTS: TESTS, round1: round1,
                        shown: shown, flags: flags, wrong: wrong, tests: tests, summary: summary,
-                       fixed: fixed, code: code, output: output, live: live };
+                       fixed: fixed, opening: opening, showsTests: showsTests,
+                       code: code, output: output, live: live };
     return;
   }
 
@@ -192,10 +213,11 @@
   let mounted = 0;
   function mount(root) {
     const id = ++mounted;
-    const preset = PRESETS[root.dataset.preset] ? root.dataset.preset : Object.keys(PRESETS)[0];
-    const P = PRESETS[preset];
-    const opening = { threshold: P.thresholds[0], mode: "raw", op: ">", zoom: "near" };
-    const state = Object.assign({}, opening);
+    // preset() and the functions above fall back to the first preset for an unknown name.
+    const name = root.dataset.preset;
+    const P = preset(name), withTests = showsTests(name);
+    const first = Object.assign(opening(name), { zoom: "near" });
+    const state = Object.assign({}, first);
     // What's on screen, so a change mid-animation carries on from there.
     let screen = null, anim = 0;
 
@@ -239,7 +261,7 @@
       viewRow.appendChild(b);
       return b;
     });
-    viewRow.appendChild(button("Reset", function () { change(opening); }));
+    viewRow.appendChild(button("Reset", function () { change(first); }));
 
     // Canvas
     const chart = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "bx-chart", role: "img", "aria-describedby": "bx-live-" + id });
@@ -298,7 +320,7 @@
       return { li: li, mark: mark, verdict: verdict };
     });
     panel.appendChild(testList);
-    root.appendChild(panel);
+    if (withTests) root.appendChild(panel);
     const hint = el("p", "bx-hint");
     root.appendChild(hint);
     const status = el("p", "bx-live");
@@ -382,7 +404,7 @@
       opButtons.forEach(function (b) { press(b, b.dataset.value === op); });
       zoomButtons.forEach(function (b) { press(b, b.dataset.value === state.zoom); });
       root.classList.toggle("bx-rounding", m === "round");
-      codeBox.textContent = code(t, m, op).join("\n") + "\n" + output(t, m, op);
+      codeBox.textContent = code(t, m, op, name).join("\n") + "\n" + output(t, m, op, name);
       panelHead.textContent = "pytest: " + summary(t, m, op);
       tests(t, m, op).forEach(function (r, i) {
         testItems[i].li.className = r.passed ? "bx-pass" : "bx-fail";
@@ -393,9 +415,9 @@
       hint.textContent = m === "raw"
         ? "Each shaded band is one bin: every rate inside it displays as the band's centre. Round, then compare, to see what the report's numbers would flag."
         : w.flagged.length || w.unflagged.length
-          ? "A ringed month is flagged wrongly. The test that checks only the shape stays green either way."
+          ? "A ringed month has the wrong flag." + (withTests ? " The test that checks only the shape stays green either way." : "")
           : "Every flag is right here. Try the other comparison.";
-      status.textContent = live(t, m, op);
+      status.textContent = live(t, m, op, name);
       chart.setAttribute("aria-label", "The 11 months' decline rates on a number line, with the flag line at " + num(t));
     }
 

@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/loop-stepper.js
   - widgets/loop-stepper.css
+  - widgets/boundary-explainer.js
+  - widgets/boundary-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -430,7 +432,21 @@ for month in range(1, 12):  # 1 through 11
 
 It runs, and it names the wrong month. February and March round to 12.0, which isn't over 12, so the loop stops at November. The reply had warned that rounding first "can change which month the loop stops on", and offered the other reading: compare the unrounded rate and print two decimals. It also guessed February was "probably something like 12.04%"; the file says 12.008.
 
-The manager asked for "over 12%", so take that option, written here with this lesson's `paths`:
+Rounding to one decimal sorts every rate into a bin 0.1 wide: anything from 11.95 up to, but not including, 12.05 shows as 12.0. Below, the 11 months' rates sit on a number line with those bins shaded. It opens on the assistant's version, with each month slid to the middle of its bin before the comparison. A ringed month has the wrong flag.
+
+Before you switch to comparing raw: which months cross into the flag zone?
+
+```{=html}
+<link rel="stylesheet" href="widgets/boundary-explainer.css">
+<div class="boundary-explainer" data-preset="control-flow"></div>
+<script src="widgets/boundary-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a boundary Explainer that slides each month's rate to its rounded value and redraws the flags. Open it in the lesson to try it.
+:::
+
+The manager asked for "over 12%", so take the reply's other option, the unrounded rate with two decimals, written here with this lesson's `paths`:
 
 ```{python}
 #| label: ai-fix-final
