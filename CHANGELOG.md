@@ -2,6 +2,11 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Stage 3 lessons get business-problem intros and math callouts
+
+- **Logistic Regression** opens with the card issuer's risk team and three questions (how likely a customer is to default, which customers to act on, what raises the risk and by how much), answered by `predict_proba()`, the threshold, and odds multipliers. A callback names it a supervised classification problem in the terms of Introduction to ML and AI. Two math callouts, the logistic function and the log-odds, tie the score back to the fitted line from Correlation and Linear Regression. The odds multiplier and the student coefficient's flip are derived from the equation. Coefficients read "each additional \$100 of balance is associated with odds about 1.76 times as high", not "multiplies the odds". The lesson is 3,540 words.
+- **Evaluating Classification Models** opens with the collections team's three questions (does the model find defaulters, where the cutoff goes, whether the riskiest come first), answered by the confusion matrix with precision and recall, a cost-based threshold, and AUC. It ties the metrics back to Before You Build's model metric. One math callout covers accuracy, precision and recall in *TP*, *FP*, *FN* and *TN*, worked on the test set. The threshold trade-off and the AI section's cost are written in the same letters. The lesson is 3,487 words.
+
 ## 2026-12-05: Equations go in a math callout; Correlation and Linear Regression gets an intro and its equations
 
 - **New callout type, `callout-math`** ("Reading the equation: …"): the equation, a bold **Take it a piece at a time.** walk through its symbols, and a **Go deeper:** line naming the math extension that derives it. `filters/ai-callouts.lua` builds it as a note callout; `styles/field-guide.css` gives it an amber border and header and a Σ icon, so it doesn't read as an ordinary note. STYLE_GUIDE.md's Callouts section has the rule. The companion notebook skips it like any callout, so the setup sentence and any "In words" line stay outside the box.
