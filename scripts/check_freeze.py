@@ -7,7 +7,7 @@ to run the code, and the publish build fails. This check catches that on the PR.
 
 Quarto's hash covers only the file it renders, not files pulled in with
 {{< include >}}. A deck that includes shared slides (the week 1 course decks include
-paths/wrangling/slides/_getting-started.qmd) would publish old slides after the shared
+paths/wrangling/slides/_getting-started-*.qmd) would publish old slides after the shared
 file changed, with no error. So for each included file, this also checks that its
 current text is in the frozen markdown, which Quarto stores with includes expanded:
 every block of text, and the code of every cell that shows its code, in the same order.

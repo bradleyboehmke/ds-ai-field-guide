@@ -9,10 +9,10 @@ STAGES = {1: "getting-started", 2: "data-science-ecosystem", 3: "dataframes-and-
 REDESIGNED = {1, 6}
 
 # Stage 1 opens the path, so its deck isn't one section per lesson (SLIDE_STYLE_GUIDE.md
-# § Stage 1): it covers why code, Colab, a tour of the field guide and AI, and Python Basics
-# is taught hands-on in the lab. Its section dividers follow this list instead of the lessons.
-DECK_SECTIONS = {1: ["Introduction", "Setting Up Your Python Environment",
-                     "Find Your Way Around", "Working with an AI Assistant"]}
+# § Stage 1): it tours the field guide, sets up Colab, and covers AI, and Python Basics is
+# taught hands-on in the lab. Its section dividers follow this list instead of the lessons.
+DECK_SECTIONS = {1: ["Find Your Way Around", "Our Environment",
+                     "Working with an AI Assistant", "Wrapping Up"]}
 
 # Stages whose decks embed no lesson widget: stage 1's Try Its happen in Colab itself.
 NO_WIDGETS = {1}

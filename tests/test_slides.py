@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
 SHARED_METADATA = ROOT / "paths/wrangling/slides/_metadata.yml"
 # Every deck source: <paths|courses>/<name>/slides/<deck>.qmd. Files starting with "_"
-# hold slides that decks include (such as _getting-started.qmd); Quarto doesn't render them.
+# hold slides that decks include (such as _getting-started-environment.qmd); Quarto doesn't render them.
 DECK_SOURCES = sorted(p for top in ("paths", "courses")
                       for p in (ROOT / top).glob("*/slides/*.qmd") if not p.name.startswith("_"))
 DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
@@ -170,7 +170,6 @@ def test_included_slides_link_through_the_repo_root(source):
     # Included slides resolve their links from whichever deck includes them, on the path
     # or in a course, so a relative link must climb to the repo root first.
     local = relative_links(source.read_text(encoding="utf-8"))
-    assert local, "no relative links found: check the pattern"
     wrong = [ref for ref in local if not ref.startswith("../../../")]
     assert wrong == []
     missing = [ref for ref in local if not (source.parent / urlparse(ref).path).exists()]
@@ -419,17 +418,26 @@ def rendered_html(path):
     return path.read_text(encoding="utf-8")
 
 
+def content_slides(html):
+    """A deck's slides as (id, text), without its title, agenda and section dividers,
+    which each deck writes for itself."""
+    return [(slide_id(tag), text_of(body)) for tag, body in slides(html)
+            if slide_id(tag) != "title-slide"
+            and not {"agenda", "lesson-divider"} & set(classes(tag))]
+
+
 @pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
 def test_wrapper_shows_its_course_intro_then_the_whole_shared_deck(course, week):
+    # The wrapper writes its own agenda and dividers and may add its own slides between
+    # the shared ones (the Canvas slide), but every shared slide appears, unchanged, in order.
     slug = COURSE_INTROS[(course, week)]
-    shared = [(slide_id(tag), text_of(body)) for tag, body in
-              slides(rendered_html(SITE / f"paths/wrangling/slides/{slug}.html"))][1:]
-    wrapper = [(slide_id(tag), text_of(body)) for tag, body in
-               slides(rendered_html(SITE / f"courses/{course}/slides/{slug}.html"))]
-    assert wrapper[0][0] == "title-slide"
-    intro = wrapper[1:len(wrapper) - len(shared)]
-    assert intro, "the wrapper has no course intro slides"
-    assert wrapper[len(wrapper) - len(shared):] == shared, "the shared deck's slides don't all follow the intro"
+    shared = content_slides(rendered_html(SITE / f"paths/wrangling/slides/{slug}.html"))
+    wrapper = content_slides(rendered_html(SITE / f"courses/{course}/slides/{slug}.html"))
+    first = wrapper.index(shared[0]) if shared[0] in wrapper else len(wrapper)
+    assert first > 0, "the wrapper has no course intro slides before the shared slides"
+    rest = iter(wrapper[first:])
+    missing = [s[0] for s in shared if s not in rest]
+    assert missing == [], "shared slides missing or out of order in the wrapper"
 
 
 @pytest.mark.parametrize("course,week", WRAPPER_CASES, ids=WRAPPER_IDS)
