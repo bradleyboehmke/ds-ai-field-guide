@@ -7,8 +7,13 @@
 // and 97.5; and the bar and whisker sns.barplot draws with seed=0. For a sample
 // of pile sizes it holds the code strip's lines, what they print and the live
 // text, for each lesson's name for the table: `households` in Advanced Data
-// Visualization, `profiles` in Exploratory Data Analysis. Re-record it with `make widget-fixtures`, which also rewrites the
-// Explainer's data line.
+// Visualization, `profiles` in Exploratory Data Analysis. For the balance mode
+// it holds the eight homes' prices and, for each preset and edit, pandas' mean
+// and median, the two middle rows, the distance below the mean, the code strip,
+// what it prints and the live text. For the funnel mode it holds each recorded
+// group's median and, for each group size and count, the code strip, what it
+// prints and the live text. Re-record it with `make widget-fixtures`, which
+// also rewrites the Explainer's data line.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const rx = require("../../paths/wrangling/widgets/resampling-explainer.js");
@@ -115,6 +120,74 @@ test("printed() matches str(round(np.float64(v), 2))", () => {
   assert.equal(rx.printed(0.125), "0.12");
 });
 
+// ---------- balance ----------
+
+const bal = expected.balance;
+const balStates = [
+  ...Object.entries(bal.preset_states).map(([name, s]) => [`preset ${name}`, s]),
+  ...bal.edit_states.map((s, i) => [`edit ${i} (${JSON.stringify(bal.edits[i])})`, s]),
+];
+
+test("balance: the eight prices and the presets are the lesson's homes, as pandas recorded them", () => {
+  const b = rx.DATA.balance;
+  assert.deepEqual(b.price, bal.data.price);
+  assert.deepEqual(b.neighborhood, bal.data.neighborhood);
+  assert.deepEqual(Object.keys(b.presets), Object.keys(bal.presets));
+  for (const [name, s] of Object.entries(bal.preset_states)) assert.deepEqual(b.presets[name], s.prices, name);
+});
+
+for (const [name, s] of balStates) {
+  test(`balance, ${name}: mean, median and the two middle prices are pandas'`, () => {
+    close(rx.balance.mean(s.prices), s.mean, "mean");
+    close(rx.balance.median(s.prices), s.median, "median");
+    assert.deepEqual(rx.balance.middle(s.prices), s.middle);
+  });
+
+  test(`balance, ${name}: the distances below the mean balance the ones above`, () => {
+    const p = rx.balance.pull(s.prices);
+    close(p.below, s.pull, "below", 1e-6);
+    close(p.above, s.pull, "above", 1e-6);
+  });
+
+  test(`balance, ${name}: code strip, what it prints, and live text`, () => {
+    assert.deepEqual(rx.balance.code(s.prices), s.code);
+    assert.equal(rx.balance.output(s.prices), s.printed);
+    assert.equal(rx.balance.live(s.prices), s.live);
+  });
+}
+
+// ---------- funnel ----------
+
+const fun = expected.funnel;
+
+test("funnel: the medians are the ones pandas' ames.sample(n, random_state=k) gave", () => {
+  const f = rx.DATA.funnel;
+  assert.deepEqual(f.sizes, fun.sizes);
+  assert.equal(f.nGroups, fun.n_groups);
+  assert.equal(f.total, fun.data.total);
+  assert.equal(f.market, fun.data.market);
+  assert.deepEqual(f.medians, fun.data.medians);
+  assert.deepEqual(f.neighborhoods, fun.data.neighborhoods);
+  assert.deepEqual(f.highlight, fun.neighborhoods);
+  for (const n of fun.sizes) assert.equal(f.medians[n].length, fun.n_groups);
+  assert.deepEqual(f.neighborhoods.GrnHill.prices.length, 2);
+});
+
+for (const s of fun.states) {
+  test(`funnel, n = ${s.n}, ${s.count} groups: code strip, what it prints, and live text`, () => {
+    assert.deepEqual(rx.funnel.code(s.n, s.count), s.code);
+    assert.equal(rx.funnel.output(s.n, s.count), s.printed);
+    assert.equal(rx.funnel.live(s.n, s.count), s.live);
+  });
+}
+
+test("funnel: the range of the medians drawn so far", () => {
+  // From the fixture's live text for 100 groups of 2: $111,000 to $380,963.
+  assert.deepEqual(rx.funnel.range(2, 100), [111000, 380963]);
+  assert.deepEqual(rx.funnel.range(443, 100), [152000, 172500]);
+  assert.equal(rx.funnel.range(2, 0), null);
+});
+
 test("the Explainer offers the modes it has", () => {
-  assert.deepEqual(rx.MODES, ["bootstrap"]);
+  assert.deepEqual(rx.MODES, ["bootstrap", "balance", "funnel"]);
 });
