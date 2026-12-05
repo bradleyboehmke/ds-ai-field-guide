@@ -9,8 +9,9 @@
 --   :::                     page's `groups:` front matter, items shown as cards
 --   ::: {.course-weeks}     course page: one expandable row per entry in the page's
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
---                           the lesson files themselves; lecture.notebook and
---                           lab.notebook are repo paths, linked in Colab
+--                           the lesson files themselves; lecture.notebook,
+--                           lab.notebook, homework.notebook and checkpoint.notebook
+--                           are repo paths, linked in Colab
 --
 -- `field-guide.views` picks the look, "panels" or "timeline": either one string
 -- for every view, or a map {landing, paths, courses}.
@@ -142,9 +143,11 @@ local function course_weeks()
     local lecture = w.lecture or {}
     local lab = w.lab
     local checkpoint = w.checkpoint
+    local homework = w.homework
     local slides = lecture.slides and to_html(str(lecture.slides))
     local notebook = lecture.notebook and colab(str(lecture.notebook))
     local lab_href = lab and colab(str(lab.notebook))
+    local homework_href = homework and colab(str(homework.notebook))
     -- A checkpoint names its notebook by repo path, like a lab, and opens in Colab.
     local checkpoint_href = checkpoint and (checkpoint.notebook and colab(str(checkpoint.notebook)) or str(checkpoint.href))
     -- A project brief can be a page in the site (a .qmd path), like a cheat sheet.
@@ -153,10 +156,11 @@ local function course_weeks()
     if slides then table.insert(quick, link(slides, "Slides")) end
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
+    if homework then table.insert(quick, link(homework_href, "Homework")) end
     if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
     if project_href then table.insert(quick, link(project_href, "Project brief")) end
 
-    local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
+    local empty = not (w.project or w.lessons or w.lecture or lab or homework or checkpoint)
     local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
     table.insert(out, '<details class="fg-row' .. cls .. '" id="week-' .. esc(num) .. '">')
     table.insert(out, '<summary><span class="fg-num fg-week">Week ' .. esc(num) .. '</span><span class="fg-head">' ..
@@ -206,6 +210,12 @@ local function course_weeks()
         table.insert(out, '<section><p class="fg-label">' .. (lab and "Lab" or "Reference") .. '</p><ul class="fg-links">')
         if lab then table.insert(out, '<li>' .. link(lab_href, str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
+        table.insert(out, '</ul></section>')
+      end
+      -- Homework (graded through a Canvas quiz, so not marked optional)
+      if homework then
+        table.insert(out, '<section><p class="fg-label">Homework</p><ul class="fg-links">')
+        table.insert(out, '<li>' .. link(homework_href, str(homework.title)) .. ' <span class="fg-sub">Colab</span></li>')
         table.insert(out, '</ul></section>')
       end
       -- Project checkpoint (optional and ungraded, separate from the lab)

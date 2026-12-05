@@ -34,6 +34,12 @@ REGORK = {
 CHECKPOINTS = {"bana-4080": REGORK, "bana-7025": REGORK}
 PROJECT_WEEK = 7
 
+# Homework notebooks, by week. Both courses set the same homework, in courses/homework/.
+HOMEWORK = {
+    2: "week-02-homework",
+    4: "week-04-homework",
+}
+
 
 def page(course):
     path = SITE / f"courses/{course}/index.html"
@@ -104,6 +110,18 @@ def test_week_links_its_checkpoint(course, week):
     assert (ROOT / expected).exists()
 
 
+@pytest.mark.parametrize("course,week", [(c, w) for c in COURSES for w in STAGES])
+def test_week_links_its_homework(course, week):
+    body = week_body(page(course).read_text(encoding="utf-8"), week)
+    homework = [href for href, _ in section(body, "Homework")]
+    if week not in HOMEWORK:
+        assert homework == []
+        return
+    expected = f"courses/homework/{HOMEWORK[week]}.ipynb"
+    assert homework == [COLAB + expected]
+    assert (ROOT / expected).exists()
+
+
 @pytest.mark.parametrize("course", COURSES)
 def test_project_week_links_the_regork_brief(course):
     body = week_body(page(course).read_text(encoding="utf-8"), PROJECT_WEEK)
@@ -132,7 +150,8 @@ def test_course_page_names_notebooks_by_repo_path(course):
     source = (ROOT / f"courses/{course}/index.qmd").read_text(encoding="utf-8")
     assert "colab.research.google.com" not in source
     notebooks = re.findall(r"^\s+notebook: (\S+)$", source, re.M)
-    assert len(notebooks) == len(STAGES) - len(NO_LECTURE) + len(LABS) + len(CHECKPOINTS[course])
+    assert len(notebooks) == (len(STAGES) - len(NO_LECTURE) + len(LABS) + len(CHECKPOINTS[course])
+                              + len(HOMEWORK))
     missing = [n for n in notebooks if not (ROOT / n).exists()]
     assert missing == []
 
@@ -194,6 +213,25 @@ def test_views_filter_links_checkpoints_in_colab():
     assert f'<a href="{first}">The checkpoint</a> <span class="fg-sub">optional</span>' in html
     # A project brief named as a .qmd page links to its rendered .html
     assert '<a href="../regork-project/index.html">Project brief</a>' in html
+
+
+HOMEWORK_PAGE = ("---\nweeks:\n  - week: 2\n    title: T\n"
+                 "    lessons:\n      - ../../paths/wrangling/libraries.qmd\n"
+                 "    homework:\n      title: The homework\n"
+                 "      notebook: courses/homework/week-02-homework.ipynb\n"
+                 "---\n\n::: {.course-weeks}\n:::\n")
+
+
+def test_views_filter_links_homework_in_colab():
+    # Homework names its notebook by repo path, like a lab, and gets its own column.
+    html = run_views_filter(HOMEWORK_PAGE)
+    href = f"{COLAB}courses/homework/week-02-homework.ipynb"
+    assert '<p class="fg-label">Homework</p>' in html
+    assert f'<a href="{href}">The homework</a> <span class="fg-sub">Colab</span>' in html
+    assert f'<a href="{href}">Homework</a>' in html  # quick link
+    # Homework alone is enough for a week not to read "Coming soon"
+    assert "Coming soon" not in run_views_filter(HOMEWORK_PAGE.replace(
+        "    lessons:\n      - ../../paths/wrangling/libraries.qmd\n", ""))
 
 
 def test_extension_lessons_are_marked_optional():

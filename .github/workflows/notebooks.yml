@@ -1,5 +1,5 @@
 # Runs every companion notebook, lecture notebook and lab top to bottom in its
-# path's environment, and the course project checkpoints in the wrangling one.
+# path's environment, and the course project checkpoints and homework in the wrangling one.
 #
 # Weekly, to catch what breaks without any change here: a data link that moved,
 # a package that stopped installing. Also on any change to a notebook or an
@@ -22,6 +22,7 @@ on:
       - "paths/*/lectures/**"
       - "paths/*/labs/**"
       - "courses/*/checkpoints/**"
+      - "courses/homework/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
@@ -83,10 +84,10 @@ jobs:
       - name: Run notebooks
         run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)
 
-      # Course project checkpoints use the wrangling data, so they run in its environment.
-      - name: Run course project checkpoints
+      # Course project checkpoints and homework use the wrangling data, so they run in its environment.
+      - name: Run course project checkpoints and homework
         if: matrix.path == 'wrangling'
-        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints
+        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints courses/homework
 
   # The record-and-replay wrapper the AI Engineering experiments call Claude through.
   llm-replay:
