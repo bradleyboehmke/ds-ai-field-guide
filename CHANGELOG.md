@@ -2,6 +2,17 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Week 1 course intros wrap the Getting Started deck (#70)
+
+Piece 3 of #70: BANA 4080 and BANA 7025 each get a week 1 deck that opens with their own course intro and then runs the whole shared Getting Started deck, so the instructor teaches from one deck ([ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md)). The Getting Started slides themselves are unchanged; stage 1's rebuild on the template is a later piece.
+
+- **Shared slides in one file.** The Getting Started slides move to `paths/wrangling/slides/_getting-started.qmd`, which Quarto doesn't render. `getting-started.qmd` on the path is now front matter plus an include of that file, so the stand-alone deck renders as before. Its five lesson links (one on a slide, four in notes) now go through the repo root, so they resolve from a course folder too.
+- **Wrapper decks:** `courses/bana-4080/slides/getting-started.qmd` and `courses/bana-7025/slides/getting-started.qmd`, each with the look D title slide (course name, "Week 1 · Getting started", no picture) and three course intro slides: what the course covers by week, its projects (4080: the Regork midterm and a final project in the machine learning weeks, whose details come later; 7025: the Regork semester project), and how a week runs (deck, lessons, lab; lecture notebook; course page; Canvas for grades, policies and deadlines). Facts come from the course pages and the Regork brief. Speaker notes carry timing (about 8 minutes, with the shared deck's cuts named) and "[your example: …]" placeholders for the instructor's introduction, a past team's project and, for 4080, this term's final project. TAs and office hours stay in Canvas.
+- **Course pages:** week 1 of both courses links its wrapper deck; weeks 2 to 6 still link the shared decks.
+- **Freezing:** the wrappers run the shared deck's Python, so they're frozen in `_freeze/courses/`. New `make course-decks` renders them in the wrangling environment, and `make all` runs it. Quarto's freeze hash covers only the file it renders, not its includes, so `scripts/check_freeze.py` now also checks that each included file's current text is in the frozen markdown, and skips `_` files, which are never rendered.
+- **Tests:** `tests/test_slides.py` skips `_` files as decks, checks that included slides link through the repo root to files that exist, that each wrapper shows its title slide, at least one course intro slide, then every slide of the shared deck in order, that the intro names its course and has speaker notes, that neither the wrapper nor the stand-alone deck has an empty slide, and that the stand-alone deck names no course. `tests/test_course_pages.py` checks week 1 links the wrapper. The weeks with a course intro are listed once, in `COURSE_INTROS` in `tests/wrangling_stages.py`.
+- **SLIDE_STYLE_GUIDE.md § Where decks live** describes the pattern for later wrappers.
+
 ## 2026-12-05: Boundary Explainer presets for Loops and More Control Flow (#119)
 
 Follow-up to #94. Of the four other Stage 6 lessons with the decline-rate check, the two that teach the round-then-compare boundary now embed the boundary Explainer; the two that only use the check as a running example link to the Testing Your Functions embed.

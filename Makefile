@@ -8,9 +8,9 @@ PATHS_WITH_CODE := wrangling ml
 # .github/workflows/notebooks.yml lists the same folders.
 NOTEBOOK_DIRS := notebooks lectures labs
 
-.PHONY: all site preview datasets notebook test-notebooks test-slow-notebooks test-widgets test-llm-replay test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
+.PHONY: all site preview datasets course-decks notebook test-notebooks test-slow-notebooks test-widgets test-llm-replay test-slides check-freeze word-count widget-fixtures $(PATHS_WITH_CODE)
 
-all: $(PATHS_WITH_CODE) datasets site
+all: $(PATHS_WITH_CODE) datasets course-decks site
 
 $(PATHS_WITH_CODE):
 	uv run --project paths/$@ quarto render paths/$@
@@ -18,6 +18,12 @@ $(PATHS_WITH_CODE):
 # The Resources datasets page previews the data with pandas, so it uses the wrangling environment.
 datasets:
 	uv run --project paths/wrangling quarto render resources/datasets.qmd
+
+# A course's week 1 deck wraps a wrangling deck (ADR 0003), so it runs that deck's
+# Python in the wrangling environment. Re-render them after editing the shared slides
+# they include (make check-freeze tells you when).
+course-decks:
+	for deck in courses/*/slides/*.qmd; do uv run --project paths/wrangling quarto render $$deck || exit 1; done
 
 site:
 	quarto render
