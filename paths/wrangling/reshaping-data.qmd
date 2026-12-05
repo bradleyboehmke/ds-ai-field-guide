@@ -9,6 +9,9 @@ extends:
   href: aggregating-data.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/reshaping-data.ipynb"
+resources:
+  - widgets/pivot-explorer.js
+  - widgets/pivot-explorer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -128,6 +131,22 @@ fresh.pivot_table(index='department', columns='month', values='sales_value').rou
 
 PRODUCE in January shows 2.24 dollars. Say what you want in the cells every time.
 
+The explorer below runs the same calls on `items`, eight things bought in two departments over two months, small enough to see whole. Each sales value is a tile. Pick a call and every tile goes to the cell for its department and month, then `aggfunc` turns each stack into one number. `totals` holds the same sales already added up, one row per cell. Under the grid, the check from [Checking a reshape](#checking-a-reshape): do the cells add up to the data?
+
+Before you click: which cells will `.pivot()` complain about, and what will the check say once you leave out `aggfunc`?
+
+```{=html}
+<link rel="stylesheet" href="widgets/pivot-explorer.css">
+<div class="pivot-explorer" data-mode="pivot"></div>
+<script src="widgets/pivot-explorer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a pivot explorer that sends eight items to their department-and-month cells with `.pivot()` and each `aggfunc`. Open it in the lesson to try it.
+:::
+
+Three of the four cells hold more than one row, and one is enough to stop `.pivot()`. Without `aggfunc` the cells add up to $16.54, not $27.10, because averages don't add up to a total. Switch to `totals` and `.pivot()` works. Every `aggfunc` but `'size'` then gives the same grid, since the sum and the mean of one number are that number.
+
 ### `.unstack()` is the same move
 
 You can also group first, then move the inner group to the columns. `.unstack()` does that last part. It's how [Advanced Data Visualization](advanced-data-viz.qmd#putting-it-together) builds its day-by-hour grid:
@@ -179,6 +198,20 @@ grid.melt(var_name='month', value_name='sales').head(3)
 ```
 
 Still 48 rows, but whose sales are they? No error says.
+
+The explorer below melts the six totals from the start of the lesson, pivoted into `wide` with the departments as its index. Each cell is a tile that goes to its own row. It opens on the line that works, with `.reset_index()` and `id_vars`.
+
+Before you untick `.reset_index()`: if you keep `id_vars='department'`, what will pandas do?
+
+```{=html}
+<div class="pivot-explorer" data-mode="melt"></div>
+```
+
+::: {.notebook-only}
+The lesson has a pivot explorer that melts a small grid with and without `.reset_index()` and `id_vars`. Open it in the lesson to try it.
+:::
+
+It stops with a `KeyError`. `id_vars` names columns, and without `.reset_index()` the departments are the index, so pandas can't find them. Untick `id_vars` too and you get the quiet version above. Tick `.reset_index()` with no `id_vars`, and the department names get melted like a month, into the `sales` column.
 
 ::: {.notebook-only}
 **Your turn:** melt `grid` again, but name the value column `revenue`. How many rows does the result have, and why that many?
