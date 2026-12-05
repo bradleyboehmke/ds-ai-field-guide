@@ -66,6 +66,9 @@ WIDGET_NAMES = {
     "fold-explorer": "fold explorer",
     "pipeline-explorer": "pipeline explorer",
     "tuning-explorer": "tuning explorer",
+    "kmeans-explorer": "k-means explorer",
+    "pca-explorer": "PCA explorer",
+    "tree-explorer": "tree explorer",
 }
 
 

@@ -1,6 +1,6 @@
 ---
 title: "Random Forests"
-description: "Combine many decision trees with bootstrap samples and feature randomness, and tune a random forest for business problems."
+description: "Grow many decision trees on reshuffled data, average them into a forest that predicts better than any one tree, and know where a forest's predictions stop being trustworthy."
 tier: core
 stage: 4
 order: 2
@@ -9,1387 +9,529 @@ prerequisites:
     href: decision-trees.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/random-forests.ipynb"
+resources:
+  - widgets/tree-explorer.js
+  - widgets/tree-explorer.css
 ---
 
-In business, critical decisions rarely rely on a single perspective. When making important choices, successful organizations typically:
-
-- *Consult multiple experts rather than trusting one person's judgment*
-- *Gather diverse viewpoints to reduce the risk of blind spots*
-- *Combine different data sources to get a complete picture*
-- *Use committee decisions for high-stakes choices like hiring or investments*
-
-::: {.callout-note}
-## Experiential Learning
-
-Think about a time when you made an important decision by gathering multiple opinions. Maybe you chose a restaurant by reading several review sites, selected a job offer after talking to multiple people, or made a purchase after comparing recommendations from different sources.
-
-Write down one example where combining multiple perspectives led to a better decision than relying on a single source. What made the combined approach more reliable? By the end of this chapter, you'll understand how random forests apply this same principle to machine learning.
+::: {.callout-tip title="Objective"}
+By the end you can build a random forest that predicts a price or a yes or no, and explain how bootstrap samples and a random choice of features make its trees disagree, and why averaging them beats any one tree. You'll also know where a forest can't be trusted: on homes unlike any it was trained on, where it can only average prices it has already seen.
 :::
-
-This chapter introduces **random forests**, one of the most popular and effective machine learning algorithms in practice. Random forests apply the "wisdom of crowds" principle to machine learning: instead of relying on a single decision tree (which can be unstable and prone to overfitting), they build hundreds of trees on different samples of data and combine their predictions. Through two sources of randomness—bootstrap sampling and feature selection—random forests create diverse trees whose errors cancel out when averaged, resulting in models that are more accurate, stable, and robust than individual trees.
-
-By the end of this chapter, you will be able to:
-
-- Explain how bootstrap aggregating (bagging) creates diverse decision trees
-- Understand how feature randomness decorrelates trees and improves performance
-- Build classification and regression models using `RandomForestClassifier` and `RandomForestRegressor`
-- Explain how random forests aggregate predictions through majority voting (classification) and averaging (regression)
-- Understand key hyperparameters (`n_estimators`, `max_features`, `max_depth`, `min_samples_split/leaf`)
-- Compare default vs. tuned random forest performance
-- Recognize advantages, limitations, and appropriate business applications for random forests
-
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/random-forests.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
-
-👉 Open the [Random Forests Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/random-forests.ipynb).
-:::
-
-## From Single Trees to Forest Wisdom
-
-In the previous chapter, you learned that decision trees are highly interpretable but can suffer from **instability**—small changes in the data can lead to very different trees. Additionally, complex trees tend to **overfit**, memorizing training data patterns that don't generalize to new situations.
-
-### The Problem with Single Trees
-
-While decision trees offer the advantage of interpretability (we can visualize and understand exactly how they make decisions), they suffer from a critical weakness: **high variance**. This means that small changes in the training data can produce dramatically different trees.
-
-Think of it this way: if you asked three different analysts to build a decision tree using slightly different samples from the same dataset, you might get three very different models. One tree might split first on feature A, another on feature B, and a third on feature C—even though they're all trying to solve the same problem with the same data!
-
-This instability has serious business implications:
-
-- **Unreliable predictions**: A model that changes drastically with minor data variations is hard to trust
-- **Poor generalization**: Trees that are too sensitive to training data often overfit and perform poorly on new data
-- **Inconsistent insights**: Different trees might suggest different business strategies, making it unclear which features truly matter
-
-Let's demonstrate this instability with a concrete example. In the code below, we'll create three different **bootstrap samples** (random samples with replacement) from the same dataset and train a decision tree on each. Even though all three samples come from the same underlying data, watch how the resulting trees have different structures:
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Show code: Tree instability demonstration"
+#| label: site-only
+#| echo: false
+import warnings
+warnings.filterwarnings('ignore')
+```
 
-# Show how small data changes create different trees
+## One tree is unstable
+
+A single [decision tree](decision-trees.qmd) has a weakness you met at the end of that lesson: its splits are greedy, so a few different training rows can change its first question, and every question below it. Let's see how much that matters for one prediction.
+
+Here's the Ames setup from the Decision Trees lesson: five features, and the same train/test split.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: ames-setup
 import pandas as pd
 import numpy as np
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
+import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
-from sklearn import tree
-import matplotlib.pyplot as plt
-
-# Load a sample dataset (using the iris dataset as an example)
-from sklearn.datasets import load_iris
-iris = load_iris()
-X = pd.DataFrame(iris.data, columns=iris.feature_names)
-y = pd.Series(iris.target)
-
-# Set random seed for reproducibility
-np.random.seed(42)
-
-# Create three different bootstrap samples (sampling with replacement)
-n_samples = len(X)
-fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-
-for i in range(3):
-    # Create bootstrap sample
-    bootstrap_indices = np.random.choice(n_samples, size=n_samples, replace=True)
-    X_bootstrap = X.iloc[bootstrap_indices]
-    y_bootstrap = y.iloc[bootstrap_indices]
-
-    # Train a decision tree on this bootstrap sample
-    dt = DecisionTreeClassifier(max_depth=3, random_state=42)
-    dt.fit(X_bootstrap, y_bootstrap)
-
-    # Visualize the tree
-    tree.plot_tree(dt,
-                   feature_names=iris.feature_names,
-                   class_names=iris.target_names,
-                   filled=True,
-                   ax=axes[i],
-                   fontsize=8)
-    axes[i].set_title(f'Decision Tree from Bootstrap Sample {i+1}', fontsize=12, fontweight='bold')
-
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-important}
-Notice how the trees have different structures despite being trained on the same underlying dataset! This instability is a key weakness of individual decision trees that random forests address.
-:::
-
-### The Ensemble Solution
-
-Random forests solve these problems by combining multiple trees that are each trained on slightly different versions of the data. The key insight is that while individual trees might make errors, their collective wisdom tends to be more reliable.
-
-**Two sources of diversity:**
-
-1. **Bootstrap sampling**: Each tree sees a different random sample of the training data
-2. **Feature randomness**: Each split considers only a random subset of features
-
-## How Random Forests Work
-
-Now that we've seen the instability problem with individual decision trees, let's understand how random forests solve it. The core idea is surprisingly simple: **instead of relying on a single tree, build many trees and let them vote**.
-
-This approach is called **ensemble learning**—combining multiple models to create a more powerful predictor. Think of it like consulting a panel of experts rather than trusting a single opinion. While any individual expert might be wrong, the collective wisdom of the group tends to be more reliable.
-
-Random forests specifically use a technique called **bootstrap aggregating** (or "bagging") combined with **random feature selection**. Here's the three-step process:
-
-1. **Create diversity**: Build each tree on a different random sample of the data
-2. **Add more randomness**: At each split, consider only a random subset of features
-3. **Aggregate predictions**: Combine all tree predictions through voting (classification) or averaging (regression)
-
-The beauty of this approach is that while individual trees might be unstable and overfit to their particular training sample, the forest as a whole becomes stable and generalizes well. The errors of individual trees tend to cancel out, leaving more accurate predictions.
-
-Let's break down each component to understand how this works in practice.
-
-### Bootstrap Aggregating (Bagging)
-
-**Bootstrap aggregating**, commonly called **bagging**, is the foundation of random forests. The technique involves two key steps:
-
-1. **Bootstrap**: Create multiple random samples from your training data
-2. **Aggregate**: Combine predictions from models trained on each sample
-
-#### What is Bootstrap Sampling?
-
-Bootstrap sampling is a statistical technique where you create a new dataset by randomly selecting observations from the original data **with replacement**. This means:
-
-- The new sample has the same size as the original dataset
-- Some observations appear multiple times (because of replacement)
-- Some observations don't appear at all (approximately 37% are left out)
-
-Here's a simple analogy: Imagine you have a jar with 20 numbered balls (your training data). To create a bootstrap sample, you:
-
-1. Randomly pick a ball, record its number, and **put it back** in the jar
-2. Repeat this 20 times
-3. You now have a new sample of 20 numbers—some will be duplicates, some won't appear at all
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Bootstrap sampling visualization"
-
-import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-
-# Set random seed for reproducibility
-np.random.seed(42)
-
-# Create a simplified example with 10 data points for clarity
-original_data = np.arange(1, 21)
-
-# Create 3 bootstrap samples
-n_samples = 3
-fig, axes = plt.subplots(n_samples + 1, 1, figsize=(6, 6))
-
-# Plot original data
-axes[0].bar(original_data, [1]*len(original_data), color='steelblue', edgecolor='black', linewidth=1.5)
-axes[0].set_xlim(0, 21)
-axes[0].set_ylim(0, 5)
-axes[0].set_ylabel('Count', fontsize=8)
-axes[0].set_title('Original Data: 10 Unique Observations', fontsize=9, fontweight='bold')
-axes[0].set_xticks(original_data)
-axes[0].grid(axis='y', alpha=0.3)
-
-# Create and plot bootstrap samples
-for i in range(n_samples):
-    # Create bootstrap sample (sample with replacement)
-    bootstrap_sample = np.random.choice(original_data, size=len(original_data), replace=True)
-
-    # Count occurrences
-    unique, counts = np.unique(bootstrap_sample, return_counts=True)
-
-    # Identify which observations are missing
-    missing = set(original_data) - set(unique)
-    n_missing = len(missing)
-
-    # Create bar plot
-    axes[i+1].bar(unique, counts, color='coral', edgecolor='black', linewidth=1.5)
-
-    # Mark missing values with light gray at bottom
-    if missing:
-        axes[i+1].bar(list(missing), [0.1]*len(missing), color='lightgray',
-                     edgecolor='red', linewidth=2, linestyle='--', alpha=0.5)
-
-    axes[i+1].set_xlim(0, 21)
-    axes[i+1].set_ylim(0, 5)
-    axes[i+1].set_ylabel('Count', fontsize=8)
-    axes[i+1].set_title(f'Bootstrap Sample {i+1}: {len(unique)} unique ({n_missing} missing, some duplicated)',
-                       fontsize=9, fontweight='bold')
-    axes[i+1].set_xticks(original_data)
-    axes[i+1].grid(axis='y', alpha=0.3)
-
-axes[n_samples].set_xlabel('Observation Number', fontsize=9)
-
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-tip}
-## Understanding the Visualization
-
-In this simplified example with 20 observations:
-
-- **Top panel**: The original dataset contains observations 1-20, each appearing exactly once
-- **Bottom three panels**: Three different bootstrap samples, each created by randomly selecting 20 observations *with replacement*
-
-Notice in each bootstrap sample:
-
-- Some observations appear **multiple times** (taller bars) - these were randomly selected more than once
-- Some observations are **missing entirely** (shown in gray with dashed outline) - they were never selected
-- Each sample is different, creating the diversity we need for random forests
-:::
-
-#### How Bagging Creates Diversity
-
-When you create multiple bootstrap samples and train a decision tree on each one, you get trees that:
-
-- **See different data**: Each tree trains on a unique random sample
-- **Make different splits**: Different data leads to different optimal split points
-- **Capture different patterns**: Some trees might focus on certain relationships, others on different ones
-
-This diversity is precisely what we want! Remember the instability problem from earlier? Bagging **embraces** that instability and uses it to our advantage.
-
-#### Why Averaging Helps
-
-Here's the key insight: if you have multiple models that each make somewhat independent errors, averaging their predictions reduces the overall error. This works because:
-
-- **Errors cancel outt**: When one tree overestimates, another might underestimate
-- **Signal reinforces**: True patterns appear across most trees
-- **Noise diminishes**: Random fluctuations don't consistently appear
-
-Mathematically, if you have *n* models with uncorrelated errors, the variance of the average prediction is approximately **1/n** times the variance of a single model. This is why more trees generally lead to better performance.
-
-#### Bagging in Practice
-
-Let's see bagging in action with a simple example:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Bagging demonstration"
-
-import numpy as np
-import matplotlib.pyplot as plt
 from sklearn.tree import DecisionTreeRegressor
-
-# Set random seed for reproducibility
-np.random.seed(42)
-
-# Create data following a sin wave pattern with noise
-X = np.linspace(0, 4*np.pi, 100).reshape(-1, 1)
-y_true = np.sin(X).ravel()  # True underlying pattern
-y = y_true + np.random.normal(0, 0.3, len(X))  # Add noise
-
-# Create a fine grid for smooth predictions
-X_grid = np.linspace(0, 4*np.pi, 300).reshape(-1, 1)
-y_grid_true = np.sin(X_grid).ravel()  # True pattern on grid
-
-# Train 10 trees on bootstrap samples
-n_trees = 10
-predictions = []
-
-fig, ax = plt.subplots(figsize=(8, 4))
-
-# Plot the true underlying pattern
-ax.plot(X_grid, y_grid_true, 'g--', linewidth=2, label='True pattern', alpha=0.7)
-
-# Plot training data
-ax.scatter(X, y, alpha=0.3, s=20, color='gray', label='Training data (with noise)')
-
-# Train trees and plot predictions
-for i in range(n_trees):
-    # Create bootstrap sample
-    indices = np.random.choice(len(X), size=len(X), replace=True)
-    X_bootstrap = X[indices]
-    y_bootstrap = y[indices]
-
-    # Train tree on bootstrap sample
-    tree = DecisionTreeRegressor(max_depth=5, random_state=i)
-    tree.fit(X_bootstrap, y_bootstrap)
-
-    # Predict on grid
-    y_pred = tree.predict(X_grid)
-    predictions.append(y_pred)
-
-    # Plot individual tree prediction
-    ax.plot(X_grid, y_pred, alpha=0.4, linewidth=1.5, color='cornflowerblue',
-            label='Individual tree' if i == 0 else '')
-
-# Calculate and plot the average prediction
-avg_prediction = np.mean(predictions, axis=0)
-ax.plot(X_grid, avg_prediction, color='red', linewidth=3, label='Bagged prediction (average)', zorder=10)
-
-ax.set_xlabel('X', fontsize=12)
-ax.set_ylabel('Y', fontsize=12)
-ax.set_title('Bagging: Individual Trees vs. Averaged Prediction', fontsize=14, fontweight='bold')
-ax.legend(loc='upper right', fontsize=8)
-ax.grid(alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-note}
-## Key Observation
-
-This visualization powerfully demonstrates the value of bagging:
-
-- **True pattern (green dashed line)**: The underlying sin wave pattern we're trying to learn
-- **Training data (gray points)**: Noisy observations that obscure the true pattern
-- **Individual trees (blue lines)**: Each tree makes large errors and fits the noise differently, creating erratic predictions
-- **Bagged prediction (red line)**: The average of all 10 trees smooths out individual errors and closely follows the true pattern
-
-Notice how the individual trees have high variance—some overshoot, others undershoot, and they all capture noise from their particular bootstrap sample. But when we average their predictions, these errors cancel out, leaving a smooth prediction that captures the true underlying pattern. This is the power of bagging!
-:::
-
-#### The Power of More Trees
-
-A natural question emerges: **how many trees should we use?** The beauty of bagging is that as we add more trees and average their predictions, we typically see a sharp decrease in overall prediction error. However, this improvement eventually levels off—after a certain point, adding more trees provides diminishing returns.
-
-This happens because the first few trees capture the major patterns and reduce variance substantially. As we add more trees, we continue to smooth out errors, but the incremental improvement becomes smaller. In practice, random forests often use anywhere from 100 to 500 trees, though the optimal number depends on your specific problem.
-
-Let's visualize this relationship using our sin wave example:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Error reduction with increasing trees"
-
-import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.metrics import mean_squared_error
-
-# Set random seed for reproducibility
-np.random.seed(42)
-
-# Create the same sin wave data
-X = np.linspace(0, 4*np.pi, 100).reshape(-1, 1)
-y_true = np.sin(X).ravel()
-y = y_true + np.random.normal(0, 0.3, len(X))
-
-# Create test grid to evaluate predictions
-X_test = np.linspace(0, 4*np.pi, 200).reshape(-1, 1)
-y_test_true = np.sin(X_test).ravel()
-
-# Track errors as we add more trees
-max_trees = 50
-errors = []
-tree_counts = range(1, max_trees + 1)
-
-# Store all tree predictions
-all_predictions = []
-
-# Train trees one at a time
-for i in range(max_trees):
-    # Create bootstrap sample
-    indices = np.random.choice(len(X), size=len(X), replace=True)
-    X_bootstrap = X[indices]
-    y_bootstrap = y[indices]
-
-    # Train tree
-    tree = DecisionTreeRegressor(max_depth=5, random_state=i)
-    tree.fit(X_bootstrap, y_bootstrap)
-
-    # Predict on test set
-    y_pred = tree.predict(X_test)
-    all_predictions.append(y_pred)
-
-    # Calculate error using average of all trees so far
-    avg_prediction = np.mean(all_predictions, axis=0)
-    mse = mean_squared_error(y_test_true, avg_prediction)
-    errors.append(mse)
-
-# Plot error vs number of trees
-fig, ax = plt.subplots(figsize=(7, 4))
-
-ax.plot(tree_counts, errors, linewidth=2.5, color='darkblue')
-ax.axhline(y=errors[-1], color='red', linestyle='--', linewidth=1.5,
-           label=f'Final error with {max_trees} trees', alpha=0.7)
-
-ax.set_xlabel('Number of Trees', fontsize=12)
-ax.set_ylabel('Mean Squared Error', fontsize=12)
-ax.set_title('Prediction Error Decreases as More Trees Are Added', fontsize=14, fontweight='bold')
-ax.grid(alpha=0.3)
-ax.legend(fontsize=10)
-
-# Annotate the sharp decrease
-ax.annotate('Sharp decrease\nwith first few trees',
-            xy=(5, errors[4]), xytext=(15, errors[4] + 0.01),
-            arrowprops=dict(arrowstyle='->', color='red', lw=1.5),
-            fontsize=10, color='red')
-
-# Annotate the leveling off
-ax.annotate('Leveling off:\ndiminishing returns',
-            xy=(35, errors[34]), xytext=(28, errors[34] + 0.01),
-            arrowprops=dict(arrowstyle='->', color='red', lw=1.5),
-            fontsize=10, color='red')
-
-plt.tight_layout()
-plt.show()
-
-print(f"Error with 1 tree: {errors[0]:.4f}")
-print(f"Error with 10 trees: {errors[9]:.4f} (reduction: {(1 - errors[9]/errors[0])*100:.1f}%)")
-print(f"Error with 50 trees: {errors[49]:.4f} (reduction: {(1 - errors[49]/errors[0])*100:.1f}%)")
-```
-
-::: {.callout-important}
-## The Power of Averaging Across Diverse Bootstrap Samples
-
-This plot beautifully illustrates why random forests are so effective:
-
-- **Initial sharp decrease**: The first 10-15 trees provide dramatic error reduction as diverse perspectives average out individual mistakes
-- **Diminishing returns**: After ~20 trees, each additional tree provides smaller improvements
-- **Stability**: With enough trees, prediction error stabilizes at a low level
-
-The key insight: **diversity through bootstrap sampling** allows individual noisy predictions to cancel out when averaged, revealing the true underlying pattern. More trees mean more diverse perspectives, which means more accurate collective wisdom—at least up to a point!
-
-In practice, random forests typically use 100-500 trees to ensure stable predictions while balancing computational cost.
-:::
-
-What we've described so far—building multiple decision trees on bootstrap samples and averaging their predictions—is actually a complete machine learning technique called **bagged trees** (or **bootstrap aggregated decision trees**). Bagged trees are effective and widely used in practice.
-
-However, they have a limitation: because all trees consider the same features when making splits, the trees can still be somewhat correlated, especially if there are a few very strong predictive features in the dataset. For example, if one feature is far more predictive than others, most trees will split on that feature first, making their predictions somewhat similar despite using different bootstrap samples.
-
-Random forests address this limitation by adding one more crucial source of diversity: **feature randomness**.
-
-### Feature Randomness
-
-Feature randomness is the key innovation that distinguishes random forests from simple bagged trees. Here's how it works:
-
-::: {.callout-important}
-At each split in each tree, only consider a random subset of features (rather than all features).
-:::
-
-This seemingly small change has a profound impact. By forcing each tree to work with different feature subsets, we ensure that trees develop different structures and capture different patterns—even when they're trained on similar bootstrap samples.
-
-#### How Feature Randomness Works
-
-For a dataset with *p* total features, at each node when the tree needs to make a split:
-
-1. **Randomly select** a subset of features (typically √p for classification, p/3 for regression)
-2. **Find the best split** using only these randomly selected features
-3. **Repeat** this process at every node in every tree
-
-This means:
-
-- Different trees will split on different features at the same depth
-- A strong predictive feature won't dominate every tree
-- Weaker features get a chance to contribute in some trees
-- Trees become more diverse and less correlated
-
-#### The Impact of Feature Randomness
-
-Consider a dataset where one or two features are very strong predictors. Without feature randomness:
-
-- Most trees would split on these dominant features first
-- Trees would have similar structures despite bootstrap sampling
-- Predictions would be correlated, limiting the benefit of averaging
-
-With feature randomness:
-
-- Some trees split on dominant features, others on different ones
-- Trees explore different feature combinations
-- Predictions are more diverse, so averaging provides greater error reduction
-
-Let's visualize this concept:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Feature randomness visualization"
-
-import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
-import matplotlib.patches as mpatches
-
-# Create a visualization showing feature selection at different nodes
-np.random.seed(42)
-
-n_features = 8
-n_trees = 3
-n_nodes_per_tree = 3
-
-fig, axes = plt.subplots(1, n_trees, figsize=(12, 4))
-feature_names = [f'F{i+1}' for i in range(n_features)]
-colors = plt.cm.Set3(np.linspace(0, 1, n_features))
-
-for tree_idx in range(n_trees):
-    ax = axes[tree_idx]
-
-    # For each node in this tree, randomly select features to consider
-    for node_idx in range(n_nodes_per_tree):
-        # Random subset of features (using sqrt(p) ~ 3 features for this example)
-        n_selected = 3
-        selected_features = np.random.choice(n_features, size=n_selected, replace=False)
-
-        y_pos = n_nodes_per_tree - node_idx - 1
-
-        # Draw all features as light gray (not selected)
-        for feat_idx in range(n_features):
-            x_pos = feat_idx * 0.12
-            if feat_idx in selected_features:
-                # Selected features are colored
-                rect = Rectangle((x_pos, y_pos*0.3), 0.1, 0.25,
-                               facecolor=colors[feat_idx], edgecolor='black', linewidth=2)
-            else:
-                # Not selected features are gray and faded
-                rect = Rectangle((x_pos, y_pos*0.3), 0.1, 0.25,
-                               facecolor='lightgray', edgecolor='gray',
-                               linewidth=0.5, alpha=0.3)
-            ax.add_patch(rect)
-
-            # Add feature labels only on bottom row
-            if node_idx == n_nodes_per_tree - 1:
-                ax.text(x_pos + 0.05, -0.15, feature_names[feat_idx],
-                       ha='center', fontsize=9)
-
-        # Add node label
-        ax.text(-0.15, y_pos*0.3 + 0.125, f'Node {node_idx+1}',
-               ha='right', va='center', fontsize=9, fontweight='bold')
-
-    ax.set_xlim(-0.2, n_features * 0.12)
-    ax.set_ylim(-0.25, n_nodes_per_tree * 0.3 + 0.1)
-    ax.axis('off')
-    ax.set_title(f'Tree {tree_idx + 1}', fontsize=12, fontweight='bold')
-
-# Add legend
-legend_elements = [
-    mpatches.Patch(facecolor='lightblue', edgecolor='black', label='Selected for consideration'),
-    mpatches.Patch(facecolor='lightgray', edgecolor='gray', label='Not selected', alpha=0.3)
-]
-fig.legend(handles=legend_elements, loc='lower center', ncol=2, fontsize=10,
-          bbox_to_anchor=(0.5, -0.05))
-
-plt.suptitle('Feature Randomness: Different Trees Consider Different Features at Each Node',
-            fontsize=13, fontweight='bold', y=0.98)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-tip}
-## Understanding Feature Selection
-
-This visualization shows three trees, each with three decision nodes. The eight features (F1-F8) are shown for each node:
-
-- **Colored boxes**: Features randomly selected for consideration at this node
-- **Gray boxes**: Features not available for this split
-
-Notice how:
-
-- Each tree considers different random subsets of features at each node
-- No single feature dominates across all trees
-- The diversity of feature combinations leads to diverse tree structures
-:::
-
-#### Bagged Trees vs. Random Forest Performance
-
-Now let's demonstrate the performance improvement that feature randomness provides. We'll compare bagged trees (bootstrap only) against random forests (bootstrap + feature randomness) using the Boston housing data—a classic dataset for predicting median home values:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Bagged trees vs random forest comparison on housing data"
-
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_squared_error
-from ISLP import load_data
-
-# Set random seed
-np.random.seed(42)
-
-# Load Boston housing data
-Boston = load_data('Boston')
-
-# Separate features and target
-X = Boston.drop('medv', axis=1).values
-y = Boston['medv'].values
-feature_names = Boston.drop('medv', axis=1).columns.tolist()
-
-# Split data
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
-
-print(f"Dataset: {len(X_train)} training samples, {X.shape[1]} features")
-print(f"Features: {feature_names}")
-print(f"Target: Median home value (in $1000s)\n")
-
-# Track performance as we add trees
-max_trees = 100
-tree_range = range(1, max_trees + 1)
-
-# Bagged trees (all features at each split)
-# Using deeper trees (max_depth=None) to allow more overfitting, which makes
-# feature randomness more beneficial
-bagged_predictions = []
-bagged_mse = []
-
-for i in range(max_trees):
-    # Bootstrap sample
-    indices = np.random.choice(len(X_train), size=len(X_train), replace=True)
-    X_bootstrap = X_train[indices]
-    y_bootstrap = y_train[indices]
-
-    # Train tree with ALL features at each split - no depth limit
-    tree = DecisionTreeRegressor(min_samples_split=10, min_samples_leaf=4, random_state=i)
-    tree.fit(X_bootstrap, y_bootstrap)
-
-    # Predict on test set
-    y_pred = tree.predict(X_test)
-    bagged_predictions.append(y_pred)
-
-    # Calculate ensemble MSE (average predictions)
-    avg_prediction = np.mean(bagged_predictions, axis=0)
-    mse = mean_squared_error(y_test, avg_prediction)
-    bagged_mse.append(mse)
-
-# Random forest (random feature subset at each split)
-rf_predictions = []
-rf_mse = []
-max_features = X_train.shape[1] // 3  # p/3 for regression
-
-for i in range(max_trees):
-    # Bootstrap sample
-    indices = np.random.choice(len(X_train), size=len(X_train), replace=True)
-    X_bootstrap = X_train[indices]
-    y_bootstrap = y_train[indices]
-
-    # Train tree with RANDOM SUBSET of features at each split - no depth limit
-    tree = DecisionTreeRegressor(max_features=max_features, min_samples_split=10,
-                                 min_samples_leaf=4, random_state=i)
-    tree.fit(X_bootstrap, y_bootstrap)
-
-    # Predict on test set
-    y_pred = tree.predict(X_test)
-    rf_predictions.append(y_pred)
-
-    # Calculate ensemble MSE (average predictions)
-    avg_prediction = np.mean(rf_predictions, axis=0)
-    mse = mean_squared_error(y_test, avg_prediction)
-    rf_mse.append(mse)
-
-# Plot comparison
-fig, ax = plt.subplots(figsize=(10, 5))
-
-ax.plot(tree_range, bagged_mse, linewidth=2.5, color='orange',
-        label='Bagged Trees (all features)', alpha=0.8)
-ax.plot(tree_range, rf_mse, linewidth=2.5, color='darkgreen',
-        label='Random Forest (feature randomness)', alpha=0.8)
-
-ax.set_xlabel('Number of Trees', fontsize=12)
-ax.set_ylabel('Test MSE', fontsize=12)
-ax.set_title('Random Forest vs. Bagged Trees: Boston Housing Data',
-            fontsize=14, fontweight='bold')
-ax.legend(fontsize=11)
-ax.grid(alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-
-print(f"\nFinal Performance Comparison ({max_trees} trees):")
-print(f"Bagged Trees MSE:  {bagged_mse[-1]:.4f}")
-print(f"Random Forest MSE: {rf_mse[-1]:.4f}")
-print(f"Improvement: {((bagged_mse[-1] - rf_mse[-1]) / bagged_mse[-1] * 100):.1f}%")
-print(f"\nRMSE (in $1000s):")
-print(f"Bagged Trees:  ${np.sqrt(bagged_mse[-1]):.3f}k")
-print(f"Random Forest: ${np.sqrt(rf_mse[-1]):.3f}k")
-```
-
-::: {.callout-important}
-## The Power of Feature Randomness
-
-This real-world example demonstrates why random forests outperform simple bagged trees:
-
-- **Bagged trees (orange)**: Achieve good performance through bootstrap sampling alone
-- **Random forests (green)**: Achieve consistently better performance by adding feature randomness
-
-The improvement comes from **decorrelating the trees**. When trees are forced to consider different feature subsets, they:
-
-- Explore different feature combinations and interactions
-- Make more independent errors that cancel out when averaged
-- Discover useful patterns that might be masked by dominant features
-- Provide more stable and accurate predictions
-
-This is especially powerful in datasets with:
-
-- Strong dominant features that would otherwise control all trees
-- Many correlated or redundant features
-- Complex interactions between features that different trees can explore differently
-
-The combination of bootstrap sampling AND feature randomness is what makes random forests one of the most effective machine learning algorithms available.
-:::
-
-## Building Random Forest Models
-
-Now that you understand how random forests work conceptually—combining bootstrap sampling and feature randomness to create diverse trees—let's put this into practice. In this section, we'll use scikit-learn's `RandomForestClassifier` and `RandomForestRegressor` to build models for both classification and regression problems. You'll see how simple it is to implement random forests in practice, and how to understand what's happening under the hood when the algorithm makes predictions.
-
-### Classification with Random Forests
-
-Let's start with a classification example using the Default dataset from ISLP, which predicts whether credit card customers will default on their payments.
-
-```{python}
-import numpy as np
-import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import confusion_matrix, classification_report
-from ISLP import load_data
-
-# Set random seed
-np.random.seed(42)
-
-# Load Default dataset
-Default = load_data('Default')
-
-# Prepare features and target
-X_default = pd.get_dummies(Default[['balance', 'income', 'student']], drop_first=True)
-y_default = (Default['default'] == 'Yes').astype(int)
-
-# Split data
-X_train_default, X_test_default, y_train_default, y_test_default = train_test_split(
-    X_default, y_default, test_size=0.3, random_state=42
-)
-
-# Build and train random forest classifier with 100 trees
-rf_classifier = RandomForestClassifier(n_estimators=100, random_state=42)
-rf_classifier.fit(X_train_default, y_train_default)
-
-# Make predictions
-y_pred_default = rf_classifier.predict(X_test_default)
-
-# Evaluate performance
-cm = confusion_matrix(y_test_default, y_pred_default)
-
-print("Confusion Matrix:")
-print(cm)
-print("\nClassification Report:")
-print(classification_report(y_test_default, y_pred_default, target_names=['No Default', 'Default']))
-```
-
-::: {.callout-note}
-## How Classification Predictions Work: Majority Voting
-
-Random forests make classification predictions through **majority voting**:
-
-1. **Each tree votes**: All 100 trees independently predict a class (0 or 1)
-2. **Count the votes**: Tally how many trees predict each class
-3. **Majority wins**: The class with the most votes becomes the final prediction
-4. **Probabilities**: The predicted probability is the proportion of votes (e.g., 73/100 = 0.73)
-
-This voting mechanism makes random forests robust—even if some individual trees make mistakes, the collective wisdom of the majority typically gets it right!
-:::
-
-### Regression with Random Forests
-
-Now let's see a regression example using the College dataset from ISLP, which predicts the number of applications received by colleges.
-
-```{python}
-from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import root_mean_squared_error
 
-# Set random seed
-np.random.seed(42)
-
-# Load College dataset
-College = load_data('College')
-
-# Select features and target
-# We'll predict number of applications (Apps) using other college characteristics
-feature_cols = ['Accept', 'Enroll', 'Top10perc', 'Top25perc', 'F.Undergrad',
-                'P.Undergrad', 'Outstate', 'Room.Board', 'Books', 'Personal',
-                'PhD', 'Terminal', 'S.F.Ratio', 'perc.alumni', 'Expend', 'Grad.Rate']
-X_college = College[feature_cols]
-y_college = College['Apps']
-
-# Split data
-X_train_college, X_test_college, y_train_college, y_test_college = train_test_split(
-    X_college, y_college, test_size=0.3, random_state=42
-)
-
-# Build and train random forest regressor with 100 trees
-rf_regressor = RandomForestRegressor(n_estimators=100, random_state=42)
-rf_regressor.fit(X_train_college, y_train_college)
-
-# Make predictions
-y_pred_college = rf_regressor.predict(X_test_college)
-
-# Evaluate performance
-rmse = root_mean_squared_error(y_test_college, y_pred_college)
-
-print("Model Performance:")
-print(f"RMSE: {rmse:,.0f} applications")
-print(f"Mean actual applications: {y_test_college.mean():,.0f}")
-print(f"RMSE as % of mean: {(rmse / y_test_college.mean() * 100):.1f}%")
-```
-
-::: {.callout-note}
-## How Regression Predictions Work: Averaging
-
-Random forests make regression predictions through **averaging**:
-
-1. **Each tree predicts**: All 100 trees independently predict a numeric value
-2. **Calculate the mean**: Average all predictions: (tree₁ + tree₂ + ... + tree₁₀₀) / 100
-3. **Average is the final prediction**: This becomes the model's prediction
-
-This averaging mechanism reduces prediction variance. While individual trees might over or underestimate based on their specific bootstrap sample, the average smooths out these fluctuations, resulting in more stable and accurate predictions!
-:::
-
-### Key Hyperparameters
-
-Random forests have several important hyperparameters that control how the forest is built and how individual trees behave. Understanding these parameters helps you build effective models. Let's explore the most critical ones and see how they impact model performance. We'll cover hyperparameter tuning strategies in a later chapter, but for now, let's understand what each parameter does.
-
-#### n_estimators: Number of Trees in the Forest
-
-The `n_estimators` parameter controls how many decision trees are built in the forest. More trees generally lead to better performance, but with diminishing returns.
-
-- **More trees = better performance** (up to a point)
-- **Diminishing returns** after ~100-500 trees
-- **Computational tradeoff**: more trees = longer training time
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Impact of n_estimators"
-
-import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_squared_error
-
-# Load data
-Boston = load_data('Boston')
-X = Boston.drop('medv', axis=1)
-y = Boston['medv']
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
-
-# Test different numbers of trees
-tree_counts = [1, 5, 10, 25, 50, 100, 200, 300, 500]
-train_errors = []
-test_errors = []
-
-for n_trees in tree_counts:
-    rf = RandomForestRegressor(n_estimators=n_trees, random_state=42, max_features='sqrt')
-    rf.fit(X_train, y_train)
-
-    train_pred = rf.predict(X_train)
-    test_pred = rf.predict(X_test)
-
-    train_errors.append(mean_squared_error(y_train, train_pred))
-    test_errors.append(mean_squared_error(y_test, test_pred))
-
-# Plot
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.plot(tree_counts, train_errors, 'o-', label='Training Error', linewidth=2)
-ax.plot(tree_counts, test_errors, 's-', label='Test Error', linewidth=2)
-ax.set_xlabel('Number of Trees (n_estimators)', fontsize=12)
-ax.set_ylabel('Mean Squared Error', fontsize=12)
-ax.set_title('Impact of Number of Trees on Performance', fontsize=14, fontweight='bold')
-ax.legend(fontsize=11)
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.show()
-
-print(f"Test MSE with 10 trees:  {test_errors[2]:.4f}")
-print(f"Test MSE with 100 trees: {test_errors[5]:.4f}")
-print(f"Test MSE with 500 trees: {test_errors[8]:.4f}")
-print(f"\nImprovement from 10 to 100 trees: {((test_errors[2] - test_errors[5])/test_errors[2]*100):.1f}%")
-print(f"Improvement from 100 to 500 trees: {((test_errors[5] - test_errors[8])/test_errors[5]*100):.1f}%")
-```
-
-#### max_depth: Maximum Depth of Individual Trees
-
-The `max_depth` parameter limits how deep each tree can grow. Deeper trees can capture more complex patterns but risk overfitting.
-
-- **Shallow trees (depth 3-10)**: Simple patterns, less overfitting, faster training
-- **Medium trees (depth 10-20)**: Balance complexity and generalization
-- **Deep trees (no limit)**: Maximum flexibility, relies on ensemble averaging to prevent overfitting
-
-Random forests can handle deeper trees than individual decision trees because the ensemble averaging reduces overfitting.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Impact of max_depth"
-
-# Test different maximum depths
-depths = [3, 5, 10, 15, 20, None]  # None means no limit
-depth_labels = ['3', '5', '10', '15', '20', 'No Limit']
-train_errors = []
-test_errors = []
-
-for depth in depths:
-    rf = RandomForestRegressor(n_estimators=100, max_depth=depth, random_state=42, max_features='sqrt')
-    rf.fit(X_train, y_train)
-
-    train_pred = rf.predict(X_train)
-    test_pred = rf.predict(X_test)
-
-    train_errors.append(mean_squared_error(y_train, train_pred))
-    test_errors.append(mean_squared_error(y_test, test_pred))
-
-# Plot
-fig, ax = plt.subplots(figsize=(7, 5))
-x_pos = np.arange(len(depths))
-ax.plot(x_pos, train_errors, 'o-', label='Training Error', linewidth=2, markersize=8)
-ax.plot(x_pos, test_errors, 's-', label='Test Error', linewidth=2, markersize=8)
-ax.set_xticks(x_pos)
-ax.set_xticklabels(depth_labels)
-ax.set_xlabel('Maximum Tree Depth (max_depth)', fontsize=12)
-ax.set_ylabel('Mean Squared Error', fontsize=12)
-ax.set_title('Impact of Tree Depth on Performance', fontsize=14, fontweight='bold')
-ax.legend(fontsize=11)
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.show()
-
-print(f"Best test MSE achieved with max_depth = {depth_labels[np.argmin(test_errors)]}")
-print(f"Test MSE: {min(test_errors):.4f}")
-```
-
-#### max_features: Features Considered at Each Split
-
-The `max_features` parameter controls how many features are randomly selected at each split. This is the key parameter for controlling tree diversity!
-
-- **'sqrt'** or √p: Common choice for classification - good default, high diversity
-- **p/3**: Common choice for regression - provides good balance of diversity and performance
-- **'log2'**: Consider log₂(p) features - even more diversity, useful for high-dimensional data
-- **None or p**: Consider all p features - equivalent to bagged trees, less diversity
-- **Integer or float**: Specific number or fraction of features to consider
-
-Note: Sklearn's default is 'sqrt' for RandomForestClassifier and 1.0 (all features) for RandomForestRegressor, but p/3 is often recommended for regression in practice.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Impact of max_features"
-
-# Test different max_features settings
-n_features = X_train.shape[1]
-max_features_options = [1, int(np.sqrt(n_features)), n_features // 3, n_features // 2, n_features]
-feature_labels = ['1', f'√p ({int(np.sqrt(n_features))})', f'p/3 ({n_features // 3})',
-                  f'p/2 ({n_features // 2})', f'All ({n_features})']
-train_errors = []
-test_errors = []
-
-for max_feat in max_features_options:
-    rf = RandomForestRegressor(n_estimators=100, max_features=max_feat, random_state=42)
-    rf.fit(X_train, y_train)
-
-    train_pred = rf.predict(X_train)
-    test_pred = rf.predict(X_test)
-
-    train_errors.append(mean_squared_error(y_train, train_pred))
-    test_errors.append(mean_squared_error(y_test, test_pred))
-
-# Plot
-fig, ax = plt.subplots(figsize=(7, 5))
-x_pos = np.arange(len(max_features_options))
-ax.plot(x_pos, train_errors, 'o-', label='Training Error', linewidth=2, markersize=8)
-ax.plot(x_pos, test_errors, 's-', label='Test Error', linewidth=2, markersize=8)
-ax.set_xticks(x_pos)
-ax.set_xticklabels(feature_labels, rotation=0)
-ax.set_xlabel('Features Considered at Each Split (max_features)', fontsize=12)
-ax.set_ylabel('Mean Squared Error', fontsize=12)
-ax.set_title('Impact of Feature Randomness on Performance', fontsize=14, fontweight='bold')
-ax.legend(fontsize=11)
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.show()
-
-print(f"\nBest test MSE achieved with max_features = {feature_labels[np.argmin(test_errors)]}")
-```
-
-#### min_samples_split and min_samples_leaf: Controlling Tree Complexity
-
-These parameters prevent trees from making splits on very small groups of samples:
-
-- **min_samples_split**: Minimum samples required to split a node (default: 2)
-- **min_samples_leaf**: Minimum samples required in a leaf node (default: 1)
-
-Increasing these values creates simpler, more regularized trees that are less likely to overfit but are also less accurate.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Impact of min_samples_split"
-
-# Test different min_samples_split values
-min_samples_options = [2, 5, 10, 20, 50, 100]
-train_errors = []
-test_errors = []
-
-for min_samp in min_samples_options:
-    rf = RandomForestRegressor(n_estimators=100, min_samples_split=min_samp,
-                               random_state=42, max_features='sqrt')
-    rf.fit(X_train, y_train)
-
-    train_pred = rf.predict(X_train)
-    test_pred = rf.predict(X_test)
-
-    train_errors.append(mean_squared_error(y_train, train_pred))
-    test_errors.append(mean_squared_error(y_test, test_pred))
-
-# Plot
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.plot(min_samples_options, train_errors, 'o-', label='Training Error', linewidth=2, markersize=8)
-ax.plot(min_samples_options, test_errors, 's-', label='Test Error', linewidth=2, markersize=8)
-ax.set_xlabel('Minimum Samples to Split (min_samples_split)', fontsize=12)
-ax.set_ylabel('Mean Squared Error', fontsize=12)
-ax.set_title('Impact of Minimum Sample Requirements on Performance', fontsize=14, fontweight='bold')
-ax.legend(fontsize=11)
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.show()
-
-print(f"Best test MSE achieved with min_samples_split = {min_samples_options[np.argmin(test_errors)]}")
-```
-
-::: {.callout-tip}
-## Practical Guidelines for Hyperparameter Selection
-
-Based on these demonstrations, here are some practical starting points:
-
-| Hyperparameter | Classification | Regression | Purpose |
-|---------------|----------|---------|--------------------|
-| `n_estimators` | 100-200 | 100-200 | Number of trees (more = better, but diminishing returns) |
-| `max_features` | 'sqrt' | p/3 or 'sqrt' | Features to consider at each split (controls diversity) |
-| `max_depth` | None | None | Maximum tree depth (None = no limit) |
-| `min_samples_split` | 2 | 2 | Minimum samples to split a node (increase if overfitting) |
-| `min_samples_leaf` | 1 | 1 | Minimum samples in leaf node (increase if overfitting) |
-
-**The beauty of random forests** is that they work well "out of the box" with default parameters. The ensemble averaging makes them robust to overfitting, so you often don't need extensive tuning. That said, systematic hyperparameter tuning (covered in a later chapter) can squeeze out additional performance when needed.
-:::
-
-### Default vs. Tuned Random Forests
-
-In a later chapter, we'll discuss efficient ways to find the optimal combination of hyperparameters using techniques like grid search and randomized search. For now, let's see how a default random forest compares to one with manually tuned hyperparameters on the Ames housing dataset.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code: Prepare Ames data"
-
-import pandas as pd
-import numpy as np
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_squared_error
-
-# Load and prepare Ames data
-ames = pd.read_csv('data/ames_clean.csv')
-
-# Select only numeric features
-numeric_features = ames.select_dtypes(include=[np.number]).columns.tolist()
-numeric_features.remove('SalePrice')
-
-X_ames = ames[numeric_features]
-y_ames = ames['SalePrice']
-
-# Split data
-X_train_ames, X_test_ames, y_train_ames, y_test_ames = train_test_split(
-    X_ames, y_ames, test_size=0.3, random_state=42
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
 )
 ```
 
+Pick one home from the test set. It sold for \$344,133:
+
 ```{python}
+#| label: one-home
+one_home = X_test.iloc[[0]]
+one_home
+```
+
+Now grow three full trees, each on a different random half of the training homes, and ask each one for this home's price. `.sample(frac=0.5, random_state=...)` picks the half:
+
+```{python}
+#| label: three-trees
+for seed in [1, 2, 3]:
+    half = X_train.sample(frac=0.5, random_state=seed)
+    tree = DecisionTreeRegressor(random_state=42).fit(half, y_train[half.index])
+    print('Tree', seed, 'predicts:', round(tree.predict(one_home)[0]))
+```
+
+The three trees price the same home \$72,500 apart. None of them is clearly wrong: each learned real patterns from 1,171 real sales. Statisticians call this **high variance**: the model changes a lot when the training data changes a little. A tree grown to full depth has a lot of it, because each leaf rests on one or two homes.
+
+But notice that the trees err in different directions. One guesses high, another low. That's the opening a random forest uses: if the errors partly cancel, the average of many trees should land closer than most of them.
+
+::: {.notebook-only}
+**Try it:** change the seeds to `[4, 5, 6]`. Predict whether the three prices will agree any better.
+:::
+
+## Bagging: many samples, one average
+
+To average many trees, you need many different training sets, and you only have one. The trick is the **bootstrap sample**: draw rows from your data *with replacement*, as many as it has. Some rows get drawn twice or three times, and some not at all. Each draw is a slightly different version of the data you have.
+
+Here's one bootstrap sample of the ten homes from the Decision Trees lesson. `replace=True` is what allows repeats:
+
+```{python}
+#| label: homes-bootstrap
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+sample = homes.sample(frac=1, replace=True, random_state=1)
+sample
+```
+
+Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2, 3 and 4 not at all. That's ten draws, but only seven different homes. On average, a bootstrap sample includes about 63% of the rows, and leaves out the rest.
+
+![](images/random-forests-bootstrap.svg){fig-alt="Ten homes on the left, numbered 0 to 9. Three bootstrap samples on the right, each ten draws with replacement. Sample 1 draws homes 0, 5 and 9 twice and leaves out 2, 3 and 4. Each sample trains its own tree, and the forest's prediction is the average of the trees' predictions."}
+
+**Bagging**, short for bootstrap aggregating, does this over and over: draw a bootstrap sample, grow a full tree on it, and repeat. To predict, it averages every tree's prediction. Add trees one at a time below. Each faint line is one tree, grown on its own sample, and the bold line is their average:
+
+```{=html}
+<link rel="stylesheet" href="widgets/tree-explorer.css">
+<div class="tree-explorer" data-mode="forest"></div>
+<script src="widgets/tree-explorer.js"></script>
+```
+
+One tree jumps to hit every home it drew. With ten or more, the average smooths out: no single odd sale can drag it far, because most trees didn't train on that sale, or saw it next to different neighbors.
+
+Now try it on Ames, by hand, so you can see every step. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:
+
+```{python}
+#| label: bagging-loop
+predictions = []
+for seed in range(100):
+    boot = X_train.sample(frac=1, replace=True, random_state=seed)
+    tree = DecisionTreeRegressor(random_state=42).fit(boot, y_train[boot.index])
+    predictions.append(tree.predict(X_test))
+
+predictions = np.array(predictions)
+print('Average single tree RMSE:', round(np.mean([root_mean_squared_error(y_test, p) for p in predictions])))
+print('Bagged RMSE:', round(root_mean_squared_error(y_test, predictions.mean(axis=0))))
+```
+
+`predictions` has one row per tree and one column per test home, so `.mean(axis=0)` averages down each column: one averaged prediction per home. The average tree misses by about \$41,900. Their average misses by about \$28,700, nearly a third less, with no new data and no new features.
+
+::: {.notebook-only}
+**Your turn:** the bagged prediction for `one_home` is the first column of `predictions`. Print its average, and the lowest and highest single-tree predictions.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print('Average:', round(predictions[:, 0].mean()))
+print('Lowest tree:', round(predictions[:, 0].min()))
+print('Highest tree:', round(predictions[:, 0].max()))
+```
+
+The trees range from about \$228,500 to \$369,900. Their average, about \$277,700, is closer to the \$344,133 sale price than many of them, though still well short.
+:::
+:::
+
+## Random features at each split
+
+Bagging has a blind spot. Every tree sees a different sample, but they all look at the same features, and in Ames one feature dominates: overall quality. If quality is the best first question on nearly any sample, every tree asks it first, and the trees end up alike. Trees that make the same mistakes don't cancel each other's mistakes.
+
+A **random forest** adds one more source of variety. At each split, a tree may only consider a random subset of the features, drawn fresh for every split. Sometimes quality isn't on the list, and the tree has to find the next best question. scikit-learn's `max_features` sets the subset's size. `'sqrt'` means the square root of the number of features: with five, two per split.
+
+![](images/random-forests-features.svg){fig-alt="Two trees' first splits. Bagged tree: all five features are on offer, so it picks Overall Qual, as every bagged tree does. Random forest tree: only two random features are on offer, Year Built and Garage Cars, so it splits on Garage Cars, and a different tree starts from a different question."}
+
+`RandomForestRegressor` does the bootstrap samples, the random features, and the averaging. `n_estimators` is the number of trees, and `n_jobs=-1` grows them on every processor core at once. Let's fit two forests, one with every feature on offer and one with `'sqrt'`, and count which feature each tree splits on first. A fitted forest keeps its trees in `.estimators_`, and `tree_.feature[0]` is the column number of a tree's root split:
+
+```{python}
+#| label: root-features
 from sklearn.ensemble import RandomForestRegressor
 
-# Default random forest (using sklearn defaults)
-rf_default = RandomForestRegressor(random_state=42)
-rf_default.fit(X_train_ames, y_train_ames)
-
-# Predict and evaluate
-y_pred_default = rf_default.predict(X_test_ames)
-rmse_default = root_mean_squared_error(y_test_ames, y_pred_default)
-
-print("Default Random Forest Performance:")
-print(f"  RMSE: ${rmse_default:,.0f}")
-print(f"  RMSE as % of mean: {(rmse_default / y_test_ames.mean() * 100):.1f}%")
-print(f"\nDefault hyperparameters used:")
-print(f"  n_estimators: {rf_default.n_estimators}")
-print(f"  max_features: {rf_default.max_features}")
-print(f"  max_depth: {rf_default.max_depth}")
-print(f"  min_samples_split: {rf_default.min_samples_split}")
-print(f"  min_samples_leaf: {rf_default.min_samples_leaf}")
+for max_features in [1.0, 'sqrt']:
+    forest = RandomForestRegressor(n_estimators=100, max_features=max_features, random_state=42, n_jobs=-1)
+    forest.fit(X_train, y_train)
+    roots = pd.Series([features[t.tree_.feature[0]] for t in forest.estimators_])
+    print('max_features =', max_features)
+    print('Test RMSE:', round(root_mean_squared_error(y_test, forest.predict(X_test))))
+    print(roots.value_counts().to_dict(), '\n')
 ```
 
-```{python}
-# Tuned random forest (using optimal hyperparameters from grid search)
-rf_tuned = RandomForestRegressor(
-    n_estimators=300,              # vs. default 100 - more trees improve performance
-    max_features=18,                # vs. default all features - p/3 increases tree diversity
-    max_depth=20,                   # vs. default None - limits overfitting
-    min_samples_split=2,            # same as default - no change needed
-    min_samples_leaf=1,             # same as default - no change needed
-    random_state=42
-)
-rf_tuned.fit(X_train_ames, y_train_ames)
+With every feature on offer, all 100 trees open with overall quality: that's bagging. With two at a time, quality opens 41 trees, and garage size, year built and the rest open the others. The test RMSE improves a little, from about \$28,400 to \$28,100. With five features, there's not much room for variety. With dozens of features, several of them strong, the gain is usually larger.
 
-# Predict and evaluate
-y_pred_tuned = rf_tuned.predict(X_test_ames)
-rmse_tuned = root_mean_squared_error(y_test_ames, y_pred_tuned)
+One default to know: for `RandomForestRegressor`, `max_features` defaults to `1.0`, every feature, which makes it bagging unless you change it. `RandomForestClassifier` defaults to `'sqrt'`. Set it yourself, so your code says which one you meant.
 
-print("\nTuned Random Forest Performance:")
-print(f"  RMSE: ${rmse_tuned:,.0f}")
-print(f"  RMSE as % of mean: {(rmse_tuned / y_test_ames.mean() * 100):.1f}%")
-print(f"\nTuned hyperparameters used:")
-print(f"  n_estimators: {rf_tuned.n_estimators}")
-print(f"  max_features: {rf_tuned.max_features}")
-print(f"  max_depth: {rf_tuned.max_depth}")
-print(f"  min_samples_split: {rf_tuned.min_samples_split}")
-print(f"  min_samples_leaf: {rf_tuned.min_samples_leaf}")
-```
-
-```{python}
-# Compare the two models
-improvement = ((rmse_default - rmse_tuned) / rmse_default) * 100
-
-print("\n" + "="*60)
-print("Performance Comparison")
-print("="*60)
-print(f"Default RMSE:  ${rmse_default:,.0f}")
-print(f"Tuned RMSE:    ${rmse_tuned:,.0f}")
-print(f"Improvement:   {improvement:.1f}%")
-```
-
-::: {.callout-note}
-## Key Takeaways
-
-- **Default random forests work well**: Even with default settings, random forests achieve strong performance
-- **Tuning can help**: Thoughtful hyperparameter selection can improve performance, though gains are often modest
-- **Diminishing returns**: The improvement from tuning is typically smaller than the jump from a single tree to a random forest
-- **Efficient tuning matters**: In later chapters, we'll learn systematic approaches (grid search, random search) to efficiently explore the hyperparameter space rather than manual trial-and-error
+::: {.notebook-only}
+**Try it:** add `0.6` to the list of `max_features` values (60% of the features, so three). Predict how many trees it opens with overall quality before you run it.
 :::
 
-## Random Forests in Business Context
+## Building and using a forest
 
-Random forests have become one of the most widely used machine learning algorithms in practice due to their strong performance, robustness, and ease of use. Understanding when and where to apply them is crucial for business analytics.
-
-### Advantages Over Other Methods
-
-**Why random forests are popular in business applications:**
-
-- **Robust performance**: Handle outliers, noisy data, and missing values without extensive preprocessing
-- **Minimal tuning required**: Work well with default parameters, reducing time from development to deployment
-- **Versatile**: Effective for both classification and regression across diverse problem types
-- **Reduce overfitting**: Ensemble averaging makes them more reliable than single decision trees
-- **Handle mixed data**: Work naturally with both numeric and categorical features
-- **Provide insights**: Built-in feature importance (covered in next chapter) helps identify key drivers
-
-### Limitations to Consider
-
-**When random forests may not be the best choice:**
-
-- **Interpretability**: Harder to explain predictions than a single decision tree (though feature importance helps—see next chapter)
-- **Computational cost**: Training hundreds of trees requires more time and memory than simpler models
-- **Large datasets**: Can become memory-intensive with millions of observations
-- **Real-time predictions**: Slower prediction time than linear models due to querying many trees
-- **Extrapolation**: Like all tree-based methods, struggle to predict beyond the range of training data
-
-### Industry Applications
-
-Random forests excel in business environments where decisions need to balance accuracy with interpretability and where data is often messy or incomplete. Here are some common applications across industries:
-
-- **Finance**: Banks and financial institutions use random forests to assess credit risk by predicting loan default probability and detect fraudulent transactions in real-time by identifying unusual patterns [@li2021weightedrf; @khan2024islamicrf]. Random forests have proven particularly effective for these applications due to their ability to handle imbalanced datasets and capture complex nonlinear relationships in financial data.
-- **Healthcare**: Hospitals deploy random forests to predict which patients are at high risk for readmission (helping allocate resources), assist in disease diagnosis by analyzing patient symptoms and test results, and forecast treatment outcomes to personalize care plans [@hussain2024heartfailure; @kim2021readmission]. The algorithm's robustness to missing data makes it especially valuable in healthcare settings.
-- **Marketing & Retail**: Marketing teams rely on random forests to predict customer churn (identifying at-risk customers before they leave), score leads for sales prioritization, segment customers into actionable groups, and model response rates for targeted campaigns [@wang2023churnrf; @calvo2024retention]. The ability to handle large numbers of customer behavior features makes random forests ideal for these applications.
-- **E-commerce**: Online retailers use random forests to power recommendation engines (predicting what customers might purchase next), optimize pricing strategies based on demand and competition, and forecast product demand across different regions and time periods.
-- **Operations & Manufacturing**: Companies implement random forests for predictive maintenance (forecasting equipment failures before they occur) and quality control (identifying defective products) [@schmidt2023qualitycontrol; @zhao2024predictivemaint]. The algorithm's capacity to learn from historical sensor data and equipment logs helps prevent costly downtime.
-- **Human Resources**: HR departments apply random forests to predict employee attrition (helping retain valuable talent), score job candidates to improve hiring decisions, and forecast employee performance to guide development programs.
-
-::: {.callout-tip}
-## Why Random Forests Work Well in Business
-
-Random forests' ability to handle complex, messy real-world data with minimal preprocessing makes them a go-to algorithm for many business analytics teams. While they may not always achieve the absolute highest accuracy (gradient boosting methods sometimes edge them out), their reliability, ease of use, and ability to provide feature importance insights often make them the practical choice for production systems.
-:::
-
-
-## Summary
-
-Random forests transform the instability of individual decision trees into a strength by combining hundreds of trees trained on different data samples. The key insight: while any single tree might overfit or make errors, the collective wisdom of diverse trees averages out mistakes, producing accurate and stable predictions.
-
-Random forests create diversity through two mechanisms: **bootstrap aggregating** (each tree trains on a random sample with replacement) and **feature randomness** (each split considers only a random subset of features—typically √p for classification, p/3 for regression). These mechanisms decorrelate trees and prevent dominant features from controlling the forest. Predictions aggregate through majority voting (classification) or averaging (regression).
-
-We explored key hyperparameters including `n_estimators`, `max_features`, `max_depth`, and minimum sample requirements. An important practical finding: random forests work remarkably well with default settings, requiring minimal tuning. This "out-of-the-box" effectiveness makes them ideal for business applications across industries—from credit risk assessment and fraud detection to customer churn prediction and predictive maintenance.
-
-However, one question remains: **which features actually matter?** In the next chapter, we'll explore **feature importance**—a built-in mechanism for quantifying each feature's contribution to predictions and identifying the key drivers behind your outcomes.
-
-
-## End of Chapter Exercise
-
-For these exercises, you'll compare decision trees to random forests across real business scenarios. Each exercise will help you understand how ensemble methods improve upon individual trees and how hyperparameter tuning can further enhance performance.
-
-::: {.callout collapse="true"}
-## Exercise 1: Baseball Salary Prediction (Regression)
-
-- **Company:** Professional baseball team
-- **Goal:** Improve salary predictions by comparing individual decision trees to random forest ensembles
-- **Dataset:** Hitters dataset from ISLP package
+The more trees, the steadier the average, up to a point. Each tree is grown the same way, so more of them can't make the forest overfit. They cost time, though. Here's test RMSE as the forest grows:
 
 ```{python}
-from ISLP import load_data
-import pandas as pd
-import numpy as np
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-import matplotlib.pyplot as plt
+#| label: n-trees
+#| fig-alt: "Line plot of test RMSE against the number of trees, from 1 to 500. RMSE falls from about 43,600 dollars with one tree to about 29,200 with ten, and stays between about 28,000 and 28,600 from 25 trees on."
+tree_counts = [1, 5, 10, 25, 50, 100, 200, 500]
+rmse = []
+for n in tree_counts:
+    forest = RandomForestRegressor(n_estimators=n, max_features='sqrt', random_state=42, n_jobs=-1)
+    forest.fit(X_train, y_train)
+    rmse.append(root_mean_squared_error(y_test, forest.predict(X_test)))
 
-# Load and prepare the data
-Hitters = load_data('Hitters')
-
-# Remove missing salary values
-Hitters_clean = Hitters.dropna(subset=['Salary'])
-
-# Select numeric features for our models
-features = ['Years', 'Hits', 'RBI', 'Walks', 'PutOuts']
-X_hitters = Hitters_clean[features]
-y_hitters = Hitters_clean['Salary']
-
-print(f"Dataset size: {len(Hitters_clean)} players")
-print(f"Features used: {features}")
-print(f"\nFirst few rows:")
-print(Hitters_clean[features + ['Salary']].head())
+plt.plot(tree_counts, rmse, marker='o')
+plt.xscale('log')
+plt.xlabel('Number of trees (n_estimators)')
+plt.ylabel('Test RMSE ($)')
+plt.show()
 ```
 
-**Your Tasks:**
+Most of the gain comes in the first 25 trees. After that, the line wobbles by a few hundred dollars, which is noise from which trees happened to be drawn. A few hundred trees is a common, safe choice. The other settings, such as `max_depth` and `min_samples_leaf`, work the way they did for one tree, and [Hyperparameter Tuning](hyperparameter-tuning.qmd) searches over them properly.
 
-1. **Build three models and compare performance:**
-   - **Model A:** `DecisionTreeRegressor` with `max_depth=4`
-   - **Model B:** `RandomForestRegressor` with default parameters
-   - **Model C:** `RandomForestRegressor` with tuned parameters (try `n_estimators=200`, `max_depth=6`, `min_samples_split=10`)
-
-2. **Evaluate and compare:** Split data (70/30 train/test) and for each model calculate:
-   - Training R² and test R²
-   - Mean Absolute Error on test set
-   - Root Mean Squared Error on test set
-   - Overfitting gap (training R² - test R²)
-
-3. **Performance analysis:**
-   - Which model generalizes best to the test set?
-   - How much improvement did the default random forest provide over the single tree?
-   - Did tuning the hyperparameters further improve performance?
-
-4. **Trade-offs:**
-   - Compare model interpretability: Can you still extract clear business rules from the random forest?
-   - Consider computational cost: How much longer did the random forest take to train?
-   - Which model would you recommend to the team's management? Why?
-
-5. **Business reflection:**
-   - How confident would you be using each model for actual salary negotiations?
-   - What are the risks of relying on the more complex random forest vs. the simpler tree?
-
-:::
-
-::: {.callout collapse="true"}
-## Exercise 2: Credit Default Classification
-
-- **Company:** Regional bank
-- **Goal:** Improve default prediction accuracy while understanding the performance gains from ensemble methods
-- **Dataset:** Default dataset from ISLP package
+A forest answers yes-or-no questions too. `RandomForestClassifier` grows classification trees, and its probability is the average of each tree's leaf share. Here it is on the heart disease patients from the Decision Trees lesson, with `min_samples_leaf=5` so no leaf rests on one or two patients:
 
 ```{python}
-from sklearn.tree import DecisionTreeClassifier
+#| label: heart-forest
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+from sklearn.metrics import accuracy_score
 
-# Load the Default dataset
-Default = load_data('Default')
+heart = pd.read_csv('data/heart.csv')
+heart_features = ['Age', 'max-hr', 'old_peak']
+Xh_train, Xh_test, yh_train, yh_test = train_test_split(
+    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+)
+heart_forest = RandomForestClassifier(n_estimators=500, min_samples_leaf=5, random_state=42, n_jobs=-1)
+heart_forest.fit(Xh_train, yh_train)
+print('Test accuracy:', round(accuracy_score(yh_test, heart_forest.predict(Xh_test)), 3))
 
-# Prepare features - encode student as binary
-Default_encoded = pd.get_dummies(Default, columns=['student'], drop_first=True)
-Default_encoded['default_binary'] = (Default_encoded['default'] == 'Yes').astype(int)
-
-# Select features
-X_default = Default_encoded[['balance', 'income', 'student_Yes']]
-y_default = Default_encoded['default_binary']
-
-print(f"Dataset size: {len(Default)} customers")
-print(f"Default rate: {y_default.mean():.1%}")
-print(f"\nFeatures prepared:")
-print(X_default.head())
+patient = pd.DataFrame({'Age': [60], 'max-hr': [130], 'old_peak': [1.5]})
+heart_forest.predict_proba(patient)
 ```
 
-**Your Tasks:**
+The single depth 3 tree in the Decision Trees lesson scored the same 0.763. With 227 training patients and three features, there isn't much a forest can add. Forests pull ahead with more rows and more features. The probability is steadier, though: 0.76 is an average over 500 trees, where the single tree's 0.81 came from one leaf of 69 patients.
 
-1. **Build and compare three classification models:**
-   - **Model A:** `DecisionTreeClassifier` with `max_depth=3`, `min_samples_split=50`
-   - **Model B:** `RandomForestClassifier` with default parameters
-   - **Model C:** `RandomForestClassifier` with tuned parameters (try `n_estimators=200`, `max_depth=10`, `min_samples_split=20`, `max_features='sqrt'`)
+## Putting it together
 
-2. **Evaluate on the imbalanced data:** Split data (70/30) and for each model examine:
-   - Training vs. test accuracy
-   - Precision and recall for the "default" class specifically
-   - Confusion matrix on test set
-   - Which model has the best balance of precision and recall?
+**A listing website asks: how close can an automatic price estimate get?** They want to show sellers an estimate when they list a home, and they'll call it accurate if it lands within 10% of the sale price for most homes.
 
-3. **Understand the ensemble advantage:**
-   - Calculate the overfitting gap for each model
-   - How did random forests reduce overfitting compared to the single tree?
-   - Did the tuned random forest improve further on precision/recall for defaults?
-
-4. **Feature importance (Random Forest only):**
-   - Use `.feature_importances_` on your best random forest model
-   - Which feature is most important for predicting defaults?
-   - How does this align with business intuition?
-
-5. **Business application:**
-   - The bank loses $10,000 on each default but gains $500 in interest from good customers
-   - Using the confusion matrices, calculate the expected profit/loss for each model
-   - Which model would you deploy in production? Why?
-   - What threshold adjustments might you make given the cost structure?
-
-:::
-
-::: {.callout collapse="true"}
-## Exercise 3: Stock Market Direction Prediction (Optional Challenge)
-
-- **Company:** Investment management firm
-- **Goal:** Test whether random forests can capture market patterns better than single decision trees
-- **Dataset:** Weekly dataset from ISLP package
+Start from the raw file and split it:
 
 ```{python}
-# Load Weekly stock market data
-Weekly = load_data('Weekly')
+#| label: pit-load
+from sklearn.linear_model import LinearRegression
 
-# Prepare features and target
-Weekly_encoded = Weekly.copy()
-Weekly_encoded['Direction_binary'] = (Weekly_encoded['Direction'] == 'Up').astype(int)
-
-# Use lag variables as features
-lag_features = ['Lag1', 'Lag2', 'Lag3', 'Lag4', 'Lag5']
-X_weekly = Weekly_encoded[lag_features]
-y_weekly = Weekly_encoded['Direction_binary']
-
-print(f"Dataset size: {len(Weekly)} weeks")
-print(f"Up weeks: {y_weekly.mean():.1%}")
-print(f"\nLag features:")
-print(X_weekly.head())
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
 ```
 
-**Your Tasks:**
+Compare the three models this path has built so far, on the website's terms: the share of test homes predicted within 10% of their sale price, alongside RMSE.
 
-1. **Build three models for market prediction:**
-   - **Model A:** `DecisionTreeClassifier` with `max_depth=3`
-   - **Model B:** `RandomForestClassifier` with default parameters
-   - **Model C:** `RandomForestClassifier` with tuned parameters of your choice
+```{python}
+#| label: pit-compare
+models = {
+    'Linear regression': LinearRegression(),
+    'Decision tree, depth 8': DecisionTreeRegressor(max_depth=8, random_state=42),
+    'Random forest': RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1),
+}
+for name, model in models.items():
+    model.fit(X_train, y_train)
+    pred = model.predict(X_test)
+    within = (abs(pred - y_test) / y_test <= 0.10).mean()
+    print(name, '| RMSE:', round(root_mean_squared_error(y_test, pred)), '| within 10%:', round(within, 2))
+```
 
-2. **Time-series evaluation:**
-   - Split data chronologically (first 80% train, last 20% test)
-   - Calculate test accuracy for each model
-   - Compare to baseline: what's the accuracy of always predicting "Up"?
+Check the share by hand for one model, so the number means what you think it does. Count the forest's test homes within 10%, and divide by the number of test homes:
 
-3. **Performance comparison:**
-   - Did random forests improve over the single tree?
-   - Are any of the models beating the baseline?
-   - What does this tell you about market predictability?
+```{python}
+#| label: pit-check
+forest = models['Random forest']
+errors = abs(forest.predict(X_test) - y_test) / y_test
+print('Within 10%:', (errors <= 0.10).sum(), 'of', len(y_test))
+```
 
-4. **Feature importance analysis:**
-   - Examine feature importance from your best random forest
-   - Which lag periods matter most?
-   - Do these patterns make financial sense?
+375 of 586 is 0.64, matching the comparison.
 
-5. **Challenge questions:**
-   - Why might even random forests struggle with financial market prediction?
-   - What characteristics of stock market data make it fundamentally difficult for tree-based methods?
-   - Would you recommend using any of these models for actual trading? What would be the risks?
-   - How might you modify the approach to make it more suitable for financial prediction?
+**The answer:** with five features, a random forest prices about 64% of homes within 10% of what they sold for, against 56% for a single tree and 46% for linear regression. That's "most homes", but barely: about one seller in three would see an estimate more than 10% off. The caveat for the website: the forest's estimates are only as good as the homes behind them. For a home unlike most of the sales it learned from, such as a very large luxury home, it has little to average, as the next section shows.
 
+## AI in practice
+
+Let's ask an AI assistant to fit a forest and price one home, then check the price. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning random forests in Python. So far I know pandas, train_test_split, and scikit-learn's LinearRegression, DecisionTreeRegressor and RandomForestRegressor. I have the Ames housing data loaded as `ames`, with one row per home sold. It has columns including 'Overall Qual' (a 1 to 10 quality rating), 'Gr Liv Area' (living area in square feet), 'Year Built', 'Total Bsmt SF', 'Garage Cars' and 'SalePrice' (dollars). Write code that fits a random forest to predict SalePrice from those columns, then predicts the price of a home we're about to list: Overall Qual 10, 5,000 square feet of living area, built in 2009, a 2,500 square foot basement and a 3-car garage.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet on 2026-12-04:
+
+```{python}
+#| label: ai-code
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
+
+ames = pd.read_csv('data/ames_raw.csv')
+
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+target = 'SalePrice'
+
+# Ames has a couple of missing values in Total Bsmt SF and Garage Cars
+data = ames[features + [target]].dropna()
+
+X = data[features]
+y = data[target]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+rf = RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1)
+rf.fit(X_train, y_train)
+
+# Check how well the model does on homes it hasn't seen
+test_pred = rf.predict(X_test)
+print(f"Test R^2: {r2_score(y_test, test_pred):.3f}")
+print(f"Test MAE: ${mean_absolute_error(y_test, test_pred):,.0f}")
+
+# The home we're about to list (column names must match the training data)
+new_home = pd.DataFrame([{
+    'Overall Qual': 10,
+    'Gr Liv Area': 5000,
+    'Year Built': 2009,
+    'Total Bsmt SF': 2500,
+    'Garage Cars': 3,
+}])
+
+predicted_price = rf.predict(new_home)[0]
+print(f"Predicted SalePrice: ${predicted_price:,.0f}")
+```
+
+The `ames = pd.read_csv(...)` line is added here so the cell runs on its own. The `f"..."` strings, covered in [Working with Text](../wrangling/working-with-text.qmd), format the numbers. The response also warned that the home "is at the extreme edge of the Ames data", that a forest "can never predict above the prices it saw", and that it "will likely underestimate a home this large and high-end." It suggested comparing with a linear model.
+
+The code runs, and the forest looks good on the test homes: R² of 0.90, and a typical miss of about \$18,900. It prices the new home at \$468,484.
+
+**The check.** A bigger home should be worth at least as much as a smaller one, all else equal. Ask the same forest about the same home at 3,000, 4,000 and 5,000 square feet:
+
+```{python}
+#| label: ai-check
+for area in [3000, 4000, 5000]:
+    home = new_home.assign(**{'Gr Liv Area': area})
+    print(area, 'sq ft:', round(rf.predict(home)[0]))
+```
+
+The 5,000 square foot home is priced about \$105,000 *below* the 4,000 square foot one. No seller would believe that, and the test-set MAE gave no hint of it. The assistant's warning pointed the right way, but it guessed the wrong problem: the issue isn't only a cap on prices, it's what's in the data near this home.
+
+::: {.callout-note title="Try it: find the biggest homes"}
+Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and sort by `Gr Liv Area`, largest first. Look at the top five homes' `SalePrice` and `Sale Condition`.
 :::
 
+**The fix.** The follow-up asked why:
 
+> I ran it. Test MAE is \$18,901 and the home's predicted price is \$468,484. Then I changed 'Gr Liv Area' to 4000 to see what happens, and the prediction went UP to \$573,852. Why would a smaller home be worth \$105,000 more? Can I give the \$468,484 to the listing agent?
+
+From the same conversation: "Don't hand \$468,484 to the listing agent yet. The \$105,000 swing is a sign the model has almost no data to go on for this kind of home." It explained that a forest "has no built-in rule that more square feet means a higher price", said it recalled that Ames has a few huge homes that sold for "roughly \$160K-\$185K", and gave code to look at them. That recollection is checkable, so check it:
+
+```{python}
+#| label: ai-fix
+big = ames[(ames['Gr Liv Area'] > 3500)][features + ['SalePrice', 'Sale Condition']].sort_values('Gr Liv Area')
+big
+```
+
+The `Sale Condition` column is added to the reply's code, and it explains the prices. The three largest homes, all over 4,600 square feet, sold for \$160,000 to \$185,000, and each sale is marked `Partial`: the home wasn't finished when it was assessed. Two of them are in the training set. Any tree question that isolates "more than about 4,500 square feet" puts the new home in a leaf with those cheap partial sales, and the forest averages them in. The forest isn't broken. For a home this large, the only prices it has to average are the wrong ones. The reply's advice for a home this unusual was a comparable-sales analysis or an appraiser, which is the honest answer.
+
+::: {.callout-note title="My take"}
+A test score tells you how a model does on homes like the test homes. It tells you nothing about the one home your manager asks about, if that home is unlike the rest. Before I quote a prediction for an unusual case, I look at the rows nearest to it.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Three full trees, each grown on a different half of the data, price the same home \$72,500 apart. What does that show?
+
+   - [x] A single deep tree changes a lot with its data
+   - [ ] Two of the three trees have a bug in them
+   - [ ] The home's sale price was recorded wrong
+   - [ ] Half the data is too little to fit a tree
+
+   That's high variance. Each tree learned real patterns, but which rows it saw changed its splits and its prediction.
+
+2. What is a bootstrap sample of 10 rows?
+
+   - [x] 10 draws with replacement, so some rows repeat
+   - [ ] A random 10% of the rows, without repeats
+   - [ ] The 10 rows closest to the average row
+   - [ ] The original 10 rows in a shuffled order
+
+   Drawing with replacement means some rows appear twice or more and others not at all: about 63% of the rows on average.
+
+3. Why does a random forest consider only some features at each split?
+
+   - [x] So the trees differ and their errors cancel
+   - [ ] So each tree trains faster than a full tree
+   - [ ] So weak features get dropped from the model
+   - [ ] So the forest can't overfit the training data
+
+   With every feature on offer, all 100 Ames trees opened with overall quality. Trees that look alike make the same mistakes, which averaging can't cancel.
+
+4. `RandomForestRegressor()` with its default settings, and no `max_features`, is the same as what?
+
+   - [x] Bagged trees, since every feature is considered
+   - [ ] A forest with two features per split
+   - [ ] A single tree grown to full depth
+   - [ ] A forest of depth 1 trees
+
+   The regressor's default is `max_features=1.0`, every feature. The classifier's default is `'sqrt'`.
+
+5. A forest with an MAE of \$18,900 prices a 5,000 square foot home below a 4,000 square foot one. What's the best reading?
+
+   - [x] Few similar homes are behind that prediction
+   - [ ] The forest found that big homes lose value
+   - [ ] An MAE that low means the price is right
+   - [ ] The forest needs more trees to fix it
+
+   The largest homes in Ames are three unfinished partial sales. The forest averaged them in. MAE describes typical test homes, not unusual ones.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Draw bootstrap samples.** Build the ten-home `homes` table from the lesson. Draw bootstrap samples with `homes.sample(frac=1, replace=True, random_state=seed)` for seeds 0 to 999, and count the different homes in each with `.index.nunique()`. What's the average share of homes included?
+2. **Bag by hand.** Load `data/ames_raw.csv`, keep the five features from the lesson, drop missing rows, and split with `test_size=0.2, random_state=42`. Using the bagging loop from the lesson, compare the test RMSE of the average of the first 5, 25 and 100 trees.
+3. **Count the root splits.** Fit `RandomForestRegressor(n_estimators=100, max_features=1, random_state=42)` on the same split. With one random feature per split, which feature opens the most trees, and what's the test RMSE? Is it better or worse than `'sqrt'`?
+4. **A forest for a yes or no.** Load `data/heart.csv` and split `Age`, `max-hr`, `old_peak` and `disease` with `test_size=0.25, random_state=42`. Fit a `RandomForestClassifier(n_estimators=500, random_state=42)` with `min_samples_leaf` of 1, then 5. Print both test accuracies. Why might the leaf limit help here?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+counts = [homes.sample(frac=1, replace=True, random_state=seed).index.nunique() for seed in range(1000)]
+print('Average share included:', round(np.mean(counts) / len(homes), 3))
+```
+
+About 0.65. With ten rows the share is a little above 63%; with thousands of rows it settles at about 63.2%.
+:::
+
+::: {.answer}
+```python
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+predictions = []
+for seed in range(100):
+    boot = X_train.sample(frac=1, replace=True, random_state=seed)
+    tree = DecisionTreeRegressor(random_state=42).fit(boot, y_train[boot.index])
+    predictions.append(tree.predict(X_test))
+predictions = np.array(predictions)
+
+for n in [5, 25, 100]:
+    print(n, 'trees:', round(root_mean_squared_error(y_test, predictions[:n].mean(axis=0))))
+```
+
+Most of the improvement comes between 5 and 25 trees. From 25 to 100, it's small.
+:::
+
+::: {.answer}
+```python
+from sklearn.ensemble import RandomForestRegressor
+
+one = RandomForestRegressor(n_estimators=100, max_features=1, random_state=42, n_jobs=-1)
+one.fit(X_train, y_train)
+roots = pd.Series([features[t.tree_.feature[0]] for t in one.estimators_])
+print(roots.value_counts())
+print('Test RMSE:', round(root_mean_squared_error(y_test, one.predict(X_test))))
+```
+
+With one random feature per split, each feature opens about a fifth of the trees (15 to 23 each): the root is whichever feature was drawn. Test RMSE is about \$28,952, worse than the lesson's \$28,104 for `'sqrt'`. Too much randomness forces trees to split on weak features.
+:::
+
+::: {.answer}
+```python
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+
+heart = pd.read_csv('data/heart.csv')
+heart_features = ['Age', 'max-hr', 'old_peak']
+Xh_train, Xh_test, yh_train, yh_test = train_test_split(
+    heart[heart_features], heart['disease'], test_size=0.25, random_state=42
+)
+for leaf in [1, 5]:
+    clf = RandomForestClassifier(n_estimators=500, min_samples_leaf=leaf, random_state=42, n_jobs=-1)
+    clf.fit(Xh_train, yh_train)
+    print(leaf, round(accuracy_score(yh_test, clf.predict(Xh_test)), 3))
+```
+
+About 0.671 with leaves of one patient, and 0.763 with at least five. With 227 noisy training patients, full-depth trees memorize individual patients, and even averaging 500 of them can't fully undo it.
+:::
+:::
+
+Once your forest code from AI in practice runs, ask your assistant to show you where its predictions are thin.
+
+::: {.callout-ai-challenge title="AI challenge: how many homes are like this one?"}
+Ask your AI assistant for code that takes the forest `rf` and `new_home` from AI in practice, predicts the price at every living area from 3,000 to 5,500 square feet in steps of 250, and next to each price prints how many training homes have a `Gr Liv Area` within 250 square feet of it. Run it, then check:
+
+- [ ] There are 11 rows, from 3,000 to 5,500.
+- [ ] The prices at 4,000 and 5,000 square feet match the lesson: about \$573,852 and \$468,484.
+- [ ] The count at 5,000 square feet is small enough to list by hand. Check it with `X_train[(X_train['Gr Liv Area'] - 5000).abs() <= 250]`.
+- [ ] The counts come from `X_train`, not all of `ames`: the forest only learned from the training homes.
+
+Watch which rows get counted. Code that counts homes in all of `ames`, or in `X_test`, answers a different question than "what did the forest learn from?", and the numbers will be close enough to look right.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+rows = []
+for area in range(3000, 5501, 250):
+    home = new_home.assign(**{'Gr Liv Area': area})
+    nearby = ((X_train['Gr Liv Area'] - area).abs() <= 250).sum()
+    rows.append({'living_area': area, 'predicted': round(rf.predict(home)[0]), 'training_homes_nearby': nearby})
+pd.DataFrame(rows)
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"More trees will eventually fix a forest's mistakes."* Test RMSE stopped improving after about 25 trees. More trees steady the average, but they can't add information the data doesn't have.
+- *"`RandomForestRegressor()` with defaults is a random forest."* Its default, `max_features=1.0`, considers every feature, which is bagging. All 100 Ames trees opened with the same question.
+- *"A good test score means I can trust any prediction."* The forest's \$18,900 MAE said nothing about a 5,000 square foot home, priced below a 4,000 square foot one.
+- *"A forest always beats a single tree."* On 227 heart patients with three features, it tied the depth 3 tree. Forests gain most with plenty of rows and features.
+
+## Going deeper
+
+- **[Feature Importance](feature-importance.qmd)**: a forest has no rules to read, so this lesson shows how to measure which features drive its predictions.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: searching over `max_features`, `min_samples_leaf` and the forest's other settings with cross-validation.
+- **Gradient Boosting**: another way to combine trees, where each new tree fixes the errors of the ones before it. It often beats a random forest on tables like Ames.
+- **Out-of-bag scores**: each tree skips about a third of the rows, so the forest can score itself on them. `oob_score=True` turns it on.
+- **[Tree-based models cheat sheet](../../resources/cheatsheets/tree-models.qmd)**: trees and forests, their settings and their limits, on one page.
+
+## Sources
+
+- [scikit-learn `RandomForestRegressor`](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html): `max_features` defaults to 1.0, which the docs call "equivalent to bagged trees", read 2026-12-04.
+- [scikit-learn `RandomForestClassifier`](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html): `max_features` defaults to `'sqrt'`, and `predict_proba` averages the trees' leaf shares, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.

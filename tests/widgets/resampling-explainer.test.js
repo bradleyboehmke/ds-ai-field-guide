@@ -1,0 +1,111 @@
+// The resampling Explainer (paths/wrangling/widgets/resampling-explainer.js)
+// against real pandas, NumPy and seaborn. resampling-explainer.expected.json
+// holds, for each income group in the bootstrap mode: the households and their
+// spend as the lesson builds them; the rows group.sample(n, replace=True,
+// random_state=k) draws for k < 20 and the mean for k < 1,000; what
+// print(round(mean, 2)) shows for each; numpy.percentile of the means at 2.5
+// and 97.5; and the bar and whisker sns.barplot draws with seed=0. For a sample
+// of pile sizes it holds the code strip's lines, what they print and the live
+// text. Re-record it with `make widget-fixtures`, which also rewrites the
+// Explainer's data line.
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const rx = require("../../paths/wrangling/widgets/resampling-explainer.js");
+const expected = require("./resampling-explainer.expected.json");
+
+const boot = expected.bootstrap;
+const close = (a, b, msg, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
+
+test("the Explainer's data is what pandas and seaborn recorded", () => {
+  const b = rx.DATA.bootstrap;
+  assert.deepEqual(b.groups, boot.groups);
+  assert.equal(b.seed, boot.seed);
+  assert.equal(b.nBoot, boot.n_boot);
+  assert.equal(b.nPicks, boot.n_picks);
+  for (const g of boot.groups) {
+    const got = b.data[g], want = boot.data[g];
+    assert.deepEqual(got.household_id, want.household_id);
+    assert.deepEqual(got.spend, want.spend);
+    assert.deepEqual(got.picks, want.picks);
+    assert.deepEqual(got.means, want.means);
+    assert.deepEqual(got.seaborn, want.seaborn);
+    assert.equal(got.bar, want.bar);
+    assert.equal(got.means.length, boot.n_boot);
+    assert.equal(got.picks.length, boot.n_picks);
+  }
+  assert.equal(b.data["200-249K"].spend.length, 5);
+  assert.equal(b.data["50-74K"].spend.length, 192);
+});
+
+for (const g of boot.groups) {
+  const want = boot.data[g];
+
+  test(`${g}: each recorded resample's rows give pandas' mean`, () => {
+    for (let k = 0; k < boot.n_picks; k++) {
+      const r = rx.resample(g, k);
+      assert.deepEqual(r.rows, want.picks[k]);
+      assert.equal(r.rows.length, want.spend.length);
+      close(r.mean, want.means[k], `mean of resample ${k}`);
+      // How many times each household was drawn, the stacks the page draws.
+      const counts = r.counts;
+      assert.equal(counts.length, want.spend.length);
+      assert.equal(counts.reduce((a, b) => a + b, 0), want.spend.length);
+      want.picks[k].forEach((i) => assert.ok(counts[i] > 0));
+      assert.equal(r.picked, new Set(want.picks[k]).size);
+    }
+  });
+
+  test(`${g}: the group's mean is seaborn's bar`, () => {
+    close(rx.groupMean(g), want.bar, "bar");
+  });
+
+  test(`${g}: the pile's middle 95% is numpy.percentile of the 1,000 means`, () => {
+    const [lo, hi] = rx.whisker(g);
+    close(lo, want.percentiles[0], "2.5th percentile");
+    close(hi, want.percentiles[1], "97.5th percentile");
+  });
+
+  test(`${g}: seaborn's whisker is the recorded run`, () => {
+    assert.deepEqual(rx.seaborn(g), want.seaborn);
+  });
+
+  test(`${g}: round(mean, 2) prints as Python prints it, for all 1,000 means`, () => {
+    want.means.forEach((m, k) => assert.equal(rx.printed(m), want.rounded[k], `k = ${k}`));
+  });
+}
+
+for (const s of boot.states) {
+  test(`${s.group}, pile of ${s.count}: code strip and live text`, () => {
+    assert.deepEqual(rx.code(s.group, s.count), s.code);
+    assert.equal(rx.output(s.group, s.count), s.printed);
+    assert.equal(rx.live(s.group, s.count), s.live);
+  });
+}
+
+test("percentile() interpolates as numpy.percentile does", () => {
+  // From NumPy: np.percentile([1, 2, 3, 4], [2.5, 97.5]) is [1.075, 3.925].
+  close(rx.percentile([4, 1, 3, 2], 2.5), 1.075, "2.5th");
+  close(rx.percentile([4, 1, 3, 2], 97.5), 3.925, "97.5th");
+  assert.equal(rx.percentile([7], 50), 7);
+});
+
+test("fixed() matches Python's f'{v:.{d}f}', ties included", () => {
+  // From Python: f"{0.125:.2f}" is '0.12', f"{2.5:.0f}" is '2', f"{3.5:.0f}" is '4'.
+  assert.equal(rx.fixed(0.125, 2), "0.12");
+  assert.equal(rx.fixed(0.375, 2), "0.38");
+  assert.equal(rx.fixed(2.5, 0), "2");
+  assert.equal(rx.fixed(3.5, 0), "4");
+  assert.equal(rx.fixed(0.145, 2), "0.14");
+});
+
+test("printed() matches str(round(np.float64(v), 2))", () => {
+  // From NumPy: round(np.float64(v), 2) for each, then str().
+  assert.equal(rx.printed(3000.5), "3000.5");
+  assert.equal(rx.printed(3000), "3000.0");
+  assert.equal(rx.printed(1733.508), "1733.51");
+  assert.equal(rx.printed(0.125), "0.12");
+});
+
+test("the Explainer offers the modes it has", () => {
+  assert.deepEqual(rx.MODES, ["bootstrap"]);
+});

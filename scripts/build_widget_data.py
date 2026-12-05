@@ -6,8 +6,10 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py segment-explorer
     python3 scripts/build_widget_data.py call-binder
     python3 scripts/build_widget_data.py rolling-explorer
+    python3 scripts/build_widget_data.py correlation-explainer
+    python3 scripts/build_widget_data.py resampling-explainer
 
-Some widgets draw the lesson's real data, summarized. Each holds that data on
+Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
 pandas, seaborn or Matplotlib recorded in tests/widgets/<widget>.expected.json,
 so the widget and its tests can't drift apart. Standard library only.
@@ -49,9 +51,23 @@ def rolling_explorer(x):
     return {"dailyStart": x["daily_start"], "dailyCents": x["daily_cents"]}
 
 
+def correlation_explainer(x):
+    return {"shapes": x["shapes"], "ames": x["ames"]}
+
+
+def resampling_explainer(x):
+    b = x["bootstrap"]
+    keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
+    return {"bootstrap": {
+        "groups": b["groups"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
+        "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
+    }}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
-           "rolling-explorer": rolling_explorer}
+           "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
+           "resampling-explainer": resampling_explainer}
 
 
 def main(name):
