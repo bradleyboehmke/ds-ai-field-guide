@@ -105,6 +105,9 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/if_reference.py tests/widgets/if-runner.cases.json > tests/widgets/if-runner.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/rolling_reference.py tests/widgets/rolling-explorer.cases.json > tests/widgets/rolling-explorer.expected.json
 	python3 scripts/build_widget_data.py rolling-explorer
+	uv run --project paths/ml python -I tests/widgets/fold_reference.py tests/widgets/fold-explorer.cases.json > tests/widgets/fold-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/pipeline_reference.py tests/widgets/pipeline-explorer.cases.json > tests/widgets/pipeline-explorer.expected.json
+	uv run --project paths/ml python -I tests/widgets/tuning_reference.py tests/widgets/tuning-explorer.cases.json > tests/widgets/tuning-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/correlation_reference.py tests/widgets/correlation-explainer.cases.json > tests/widgets/correlation-explainer.expected.json
 	python3 scripts/build_widget_data.py correlation-explainer
 	uv run --project paths/wrangling python -I tests/widgets/resampling_reference.py tests/widgets/resampling-explainer.cases.json > tests/widgets/resampling-explainer.expected.json
