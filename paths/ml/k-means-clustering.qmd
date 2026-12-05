@@ -9,8 +9,8 @@ aliases:
 prerequisites:
   - text: "Evaluating Regression Models"
     href: regression-evaluation.qmd
-  - text: "Feature Engineering"
-    href: feature-engineering.qmd
+  - text: "Preprocessing with Pipelines"
+    href: preprocessing-pipelines.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/k-means-clustering.ipynb"
 resources:
@@ -65,7 +65,7 @@ print('A to E:', round(np.linalg.norm(X_raw[0] - X_raw[4]), 1))
 
 By these numbers A is more like E than B, though A shops 14 times a month, B 12 and E only 3. The trouble is units: B's basket is \$25 bigger, and 25 dollars counts as much as 25 visits. Basket dollars run from 20 to 135 while visits only run from 1 to 15, so the dollars drown the visits out.
 
-The fix is to put every column on the same scale first. [Feature Engineering](feature-engineering.qmd) introduced `StandardScaler`, which turns each column into **standard deviations from its mean**, so a typical gap in visits and a typical gap in basket size count the same:
+The fix is to put every column on the same scale first. [Preprocessing with Pipelines](preprocessing-pipelines.qmd) introduced `StandardScaler`, which turns each column into **standard deviations from its mean**, so a typical gap in visits and a typical gap in basket size count the same:
 
 ```{python}
 #| label: scaled-distance
@@ -504,7 +504,7 @@ profile4
 
 - **[Dimension Reduction with PCA](dimension-reduction.qmd)**: the next lesson compresses many columns into a few, which can help when clustering wide data.
 - **Hierarchical Clustering and DBSCAN**: two methods that don't need *k* up front, and find groups that aren't round.
-- **[Feature Engineering](feature-engineering.qmd)**: scaling inside a `Pipeline`, so the scaler and k-means travel together.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: scaling inside a `Pipeline`, so the scaler and k-means travel together.
 - **[Introduction to ML and AI](intro-ml-ai.qmd)**: where clustering first appeared, as the problem with no recorded answer.
 - **[Unsupervised learning cheat sheet](../../resources/cheatsheets/unsupervised.qmd)**: the k-means and PCA code from this stage on one page.
 

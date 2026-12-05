@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" role="img" aria-label="Grid search in four steps. A grid of settings, three values of k by two weightings, gives six candidate pipelines. Each candidate is scored by 5-fold cross-validation on the training set, with the scaler refit inside every fold. The candidate with the lowest CV RMSE wins and is refit on all the training data. The test set stays locked until that one final model is scored on it once." font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14">
+<title>Grid search: score every combination of settings with cross-validation on the training set, refit the best on all of it, and touch the test set once.</title>
+<text x="10" y="22" fill="#868e96" font-size="13" font-weight="700">1. THE GRID</text>
+<text x="10" y="44" fill="#868e96" font-size="12">knn__n_neighbors × knn__weights</text>
+<g font-weight="600" text-anchor="middle" fill="#fff" font-size="13">
+<rect x="10" y="58" width="56" height="34" rx="5" fill="#e8590c"/><text x="38" y="80">5, u</text>
+<rect x="70" y="58" width="56" height="34" rx="5" fill="#e8590c"/><text x="98" y="80">10, u</text>
+<rect x="130" y="58" width="56" height="34" rx="5" fill="#e8590c"/><text x="158" y="80">20, u</text>
+<rect x="10" y="96" width="56" height="34" rx="5" fill="#e8590c"/><text x="38" y="118">5, d</text>
+<rect x="70" y="96" width="56" height="34" rx="5" fill="#e8590c"/><text x="98" y="118">10, d</text>
+<rect x="130" y="96" width="56" height="34" rx="5" fill="#e8590c"/><text x="158" y="118">20, d</text>
+</g>
+<text x="98" y="152" fill="#868e96" font-size="12" text-anchor="middle">6 candidate pipelines</text>
+<text x="98" y="168" fill="#868e96" font-size="12" text-anchor="middle">u = uniform, d = distance</text>
+<path d="M196 95 L226 95" stroke="#868e96" stroke-width="2" fill="none"/><path d="M226 95 l-8 -5 v10 z" fill="#868e96"/>
+<text x="236" y="22" fill="#868e96" font-size="13" font-weight="700">2. SCORE EACH WITH 5-FOLD CV</text>
+<g font-size="12" fill="#fff" text-anchor="middle" font-weight="600">
+<rect x="236" y="40" width="40" height="22" rx="4" fill="#d6336c"/><text x="256" y="55">fold</text>
+<rect x="280" y="40" width="160" height="22" rx="4" fill="#198754"/><text x="360" y="55">fit scaler + KNN here</text>
+<rect x="236" y="66" width="40" height="22" rx="4" fill="#198754"/>
+<rect x="280" y="66" width="40" height="22" rx="4" fill="#d6336c"/><text x="300" y="81">fold</text>
+<rect x="324" y="66" width="116" height="22" rx="4" fill="#198754"/>
+<rect x="236" y="92" width="84" height="22" rx="4" fill="#198754"/>
+<rect x="324" y="92" width="40" height="22" rx="4" fill="#d6336c"/><text x="344" y="107">fold</text>
+<rect x="368" y="92" width="72" height="22" rx="4" fill="#198754"/>
+</g>
+<text x="338" y="134" fill="#868e96" font-size="12" text-anchor="middle">… 5 times per candidate: 30 fits</text>
+<text x="338" y="152" fill="#868e96" font-size="12" text-anchor="middle">CV RMSE = average of the 5 folds</text>
+<path d="M450 95 L480 95" stroke="#868e96" stroke-width="2" fill="none"/><path d="M480 95 l-8 -5 v10 z" fill="#868e96"/>
+<text x="490" y="22" fill="#868e96" font-size="13" font-weight="700">3. KEEP THE BEST</text>
+<rect x="490" y="58" width="130" height="72" rx="6" fill="#e8590c"/>
+<text x="555" y="84" fill="#fff" font-weight="700" text-anchor="middle">10, d</text>
+<text x="555" y="104" fill="#fff" font-size="12" text-anchor="middle">lowest CV RMSE</text>
+<text x="555" y="120" fill="#fff" font-size="12" text-anchor="middle">refit on all training</text>
+<text x="555" y="152" fill="#868e96" font-size="12" text-anchor="middle">best_estimator_</text>
+<path d="M630 95 L660 95" stroke="#868e96" stroke-width="2" fill="none"/><path d="M660 95 l-8 -5 v10 z" fill="#868e96"/>
+<text x="670" y="22" fill="#868e96" font-size="13" font-weight="700">4. TEST ONCE</text>
+<rect x="670" y="58" width="120" height="72" rx="6" fill="#868e96"/>
+<text x="730" y="90" fill="#fff" font-weight="700" text-anchor="middle">test set</text>
+<text x="730" y="110" fill="#fff" font-size="12" text-anchor="middle">scored one time</text>
+<rect x="10" y="200" width="780" height="40" rx="6" fill="#198754"/>
+<text x="400" y="225" fill="#fff" font-weight="600" text-anchor="middle">Steps 1 to 3 use only the training set. The test set waits, locked, until step 4.</text>
+<text x="400" y="272" fill="#868e96" font-size="13" text-anchor="middle">The scaler sits inside the pipeline, so every fold fits it on that fold's training rows only.</text>
+</svg>
