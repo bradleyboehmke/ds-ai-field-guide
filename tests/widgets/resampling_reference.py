@@ -3,8 +3,8 @@
 Usage: python tests/widgets/resampling_reference.py tests/widgets/resampling-explainer.cases.json
 `make widget-fixtures` runs it from the repo root and saves resampling-explainer.expected.json.
 
-Loads the Complete Journey data with completejourney_py and builds `households`
-as the Advanced Data Visualization lesson does. For the bootstrap mode, records
+For the bootstrap mode, loads the Complete Journey data with completejourney_py
+and builds `households` as the Advanced Data Visualization lesson does. Records
 for each income group:
 
 - households: each household's id and total spend, in the lesson's row order.
@@ -30,6 +30,22 @@ different way, through one row per trip, and calls the table with demographics
 the Explainer shows, from the household ids to the rounded means and the
 whisker ends, comes out the same from `profiles`, and records the `profiles`
 code strip by running it against `profiles`.
+
+For the balance mode (Summarizing Data), builds `homes` as that lesson does and
+records its eight prices, then for each preset and edit (rows given new prices):
+the prices, mean and median from pandas, the distance of the prices below the
+mean (asserted equal to the distance above: that's the balance), the rows of
+the two middle prices, the code strip, what it prints run against `homes`, and
+the live text. The code strip uses .replace() with a dict, which pandas applies
+all at once, so a swap of two prices is recorded correctly.
+
+For the funnel mode, reads data/ames_raw.csv as that lesson does and records,
+for each group size n, the median SalePrice of ames.sample(n, random_state=k)
+for k < n_groups; the market median and the row count; and the sales and
+median of each highlighted neighborhood (asserted to have exactly n sales),
+with its prices when it has 10 or fewer, which the canvas draws. Then, for
+each size and count of groups drawn, the code strip, what it prints run against
+`ames`, and the live text.
 
 For the subset mode, records Exploratory Data Analysis's own `households`
 (built through trips, with its shopper types) and:
@@ -208,6 +224,141 @@ for gi, g in enumerate(groups):
             out["bootstrap"]["states"].append({"table": table, "group": g, "count": count, "code": lines,
                                                "printed": run(table, lines), "live": live})
 
+# ---------- balance: the eight homes of Summarizing Data ----------
+
+# As Summarizing Data builds it.
+homes = pd.DataFrame({
+    'neighborhood': ['NAmes', 'NAmes', 'NAmes', 'NAmes', 'Gilbert', 'Gilbert', 'StoneBr', 'StoneBr'],
+    'bedrooms': [3, 2, 3, 3, 3, 3, 2, 2],
+    'sqft': [1656, 896, 1329, 2110, 1629, 1604, 1338, 1280],
+    'price': [215000, 105000, 172000, 244000, 189900, 195500, 213500, 191500],
+})
+original = [int(v) for v in homes["price"]]
+# The code strip's .replace({old: new}) picks a row by its price, so it needs
+# every price to be different.
+assert len(set(original)) == len(original)
+
+
+def balance_code(moves):
+    """The code strip for prices with moves ({row: new price}) applied."""
+    if not moves:
+        return ["print(round(homes['price'].mean(), 2), round(homes['price'].median(), 2))"]
+    pairs = ", ".join(f"{original[i]}: {v}" for i, v in sorted(moves.items()))
+    return [f"prices = homes['price'].replace({{{pairs}}})",
+            "print(round(prices.mean(), 2), round(prices.median(), 2))"]
+
+
+def change(v, v0):
+    d = v - v0
+    if d == 0:
+        return "unchanged"
+    return ("up " if d > 0 else "down ") + dollars(abs(d), 0)
+
+
+base_mean, base_median = homes["price"].mean(), homes["price"].median()
+
+
+def balance_state(raw):
+    # A row set to its own price isn't a move.
+    moves = {int(i): int(v) for i, v in raw.items() if int(v) != original[int(i)]}
+    prices = homes["price"].replace({original[i]: v for i, v in moves.items()})
+    assert [int(v) for v in prices] == [moves.get(i, p) for i, p in enumerate(original)]
+    mean, median = float(prices.mean()), float(prices.median())
+    # The balance: the distances below the mean add up to the distances above.
+    below = float((mean - prices[prices < mean]).sum())
+    above = float((prices[prices > mean] - mean).sum())
+    assert abs(below - above) < 1e-6
+    # The two prices the median sits halfway between, ties in row order.
+    middle = [int(i) for i in prices.sort_values(kind="stable").index[3:5]]
+    assert median == (prices[middle[0]] + prices[middle[1]]) / 2
+    if not moves:
+        live = (f"Eight prices. Mean {dollars(mean, 0)}, the balance point. "
+                f"Median {dollars(median, 0)}, halfway between the 4th and 5th prices.")
+    else:
+        if len(moves) == 1:
+            (i, v), = moves.items()
+            lead = f"Row {i}: {dollars(original[i], 0)} to {dollars(v, 0)}."
+        else:
+            lead = f"{len(moves)} prices changed."
+        live = (f"{lead} Mean {dollars(mean, 0)}, {change(mean, base_mean)}. "
+                f"Median {dollars(median, 0)}, {change(median, base_median)}.")
+    lines = balance_code(moves)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        space = {"homes": homes}
+        for line in lines:
+            exec(line, space)
+    return {"prices": [int(v) for v in prices], "mean": mean, "median": median, "pull": below,
+            "middle": middle, "code": lines, "printed": buf.getvalue().rstrip("\n"), "live": live}
+
+
+bal = cases["balance"]
+out["balance"]["data"] = {"neighborhood": list(homes["neighborhood"]), "price": original}
+out["balance"]["preset_states"] = {k: balance_state(v) for k, v in bal["presets"].items()}
+out["balance"]["edit_states"] = [balance_state(e) for e in bal["edits"]]
+
+# ---------- funnel: medians of random groups of Ames sales ----------
+
+# As Summarizing Data reads it, in Putting it together.
+ames = pd.read_csv("data/ames_raw.csv")
+fun = cases["funnel"]
+sizes, n_groups = fun["sizes"], fun["n_groups"]
+market = float(ames["SalePrice"].median())
+medians = {str(n): [float(ames.sample(n, random_state=k)["SalePrice"].median()) for k in range(n_groups)]
+           for n in sizes}
+by_neighborhood = ames.groupby("Neighborhood")["SalePrice"]
+neighborhoods = {}
+for n, name in fun["neighborhoods"].items():
+    prices = by_neighborhood.get_group(name)
+    # Each highlighted neighborhood has exactly one of the group sizes' sales.
+    assert len(prices) == int(n), name
+    neighborhoods[name] = {"sales": len(prices), "median": float(prices.median())}
+    # The canvas draws a small neighborhood's sales one by one.
+    if len(prices) <= 10:
+        neighborhoods[name]["prices"] = [int(v) for v in prices]
+
+
+def funnel_code(n, count):
+    if count == 0:
+        return ["print(round(ames['SalePrice'].median(), 2))"]
+    if count < n_groups:
+        return [f"print(round(ames.sample({n}, random_state={count - 1})['SalePrice'].median(), 2))"]
+    return [f"medians = pd.Series([ames.sample({n}, random_state=k)['SalePrice'].median() for k in range({n_groups})])",
+            "print(round(medians.min(), 2), round(medians.max(), 2))"]
+
+
+def funnel_live(n, count):
+    m = medians[str(n)][:count]
+    if count == 0:
+        return (f"n = {n}: no groups drawn yet. Market median {dollars(market, 0)}, "
+                f"from {len(ames):,} sales.")
+    lo, hi = min(m), max(m)
+    if count < n_groups:
+        drawn = (f"1 of {n_groups} groups drawn." if count == 1 else
+                 f"{count} of {n_groups} groups drawn, medians from {dollars(lo, 0)} to {dollars(hi, 0)}.")
+        return f"n = {n}, group {count}, random_state={count - 1}: median {dollars(m[-1], 0)}. {drawn}"
+    text = (f"{n_groups} groups of {n} sales: medians from {dollars(lo, 0)} to {dollars(hi, 0)}. "
+            f"Market median {dollars(market, 0)}.")
+    name = fun["neighborhoods"].get(str(n))
+    if name:
+        h = neighborhoods[name]
+        where = "inside" if lo <= h["median"] <= hi else "below" if h["median"] < lo else "above"
+        text += f" {name} ({h['sales']} sales, median {dollars(h['median'], 0)}) is {where} that range."
+    return text
+
+
+out["funnel"]["data"] = {"total": len(ames), "market": market, "medians": medians, "neighborhoods": neighborhoods}
+out["funnel"]["states"] = []
+for n in sizes:
+    for count in fun["counts"]:
+        lines = funnel_code(n, count)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            space = {"pd": pd, "ames": ames}
+            for line in lines:
+                exec(line, space)
+        out["funnel"]["states"].append({"n": n, "count": count, "code": lines,
+                                        "printed": buf.getvalue().rstrip("\n"), "live": funnel_live(n, count)})
 
 # ---------- subset: who's missing ----------
 sub = cases["subset"]
