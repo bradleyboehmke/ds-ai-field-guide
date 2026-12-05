@@ -6,7 +6,8 @@
 // print(round(mean, 2)) shows for each; numpy.percentile of the means at 2.5
 // and 97.5; and the bar and whisker sns.barplot draws with seed=0. For a sample
 // of pile sizes it holds the code strip's lines, what they print and the live
-// text. Re-record it with `make widget-fixtures`, which also rewrites the
+// text, for each lesson's name for the table: `households` in Advanced Data
+// Visualization, `profiles` in Exploratory Data Analysis. Re-record it with `make widget-fixtures`, which also rewrites the
 // Explainer's data line.
 const assert = require("node:assert/strict");
 const test = require("node:test");
@@ -19,6 +20,7 @@ const close = (a, b, msg, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${msg
 test("the Explainer's data is what pandas and seaborn recorded", () => {
   const b = rx.DATA.bootstrap;
   assert.deepEqual(b.groups, boot.groups);
+  assert.deepEqual(b.tables, boot.tables);
   assert.equal(b.seed, boot.seed);
   assert.equal(b.nBoot, boot.n_boot);
   assert.equal(b.nPicks, boot.n_picks);
@@ -75,12 +77,19 @@ for (const g of boot.groups) {
 }
 
 for (const s of boot.states) {
-  test(`${s.group}, pile of ${s.count}: code strip and live text`, () => {
-    assert.deepEqual(rx.code(s.group, s.count), s.code);
+  test(`${s.table}, ${s.group}, pile of ${s.count}: code strip and live text`, () => {
+    assert.deepEqual(rx.code(s.group, s.count, s.table), s.code);
     assert.equal(rx.output(s.group, s.count), s.printed);
     assert.equal(rx.live(s.group, s.count), s.live);
   });
 }
+
+test("the code strip names households unless the markup names another table", () => {
+  assert.deepEqual(rx.code("50-74K", 0), rx.code("50-74K", 0, "households"));
+  assert.deepEqual(rx.code("50-74K", 0, "transactions"), rx.code("50-74K", 0, "households"));
+  assert.equal(rx.code("50-74K", 0, "profiles")[0], "group = profiles[profiles['income'] == '50-74K']");
+  assert.ok(boot.states.some((s) => s.table === "profiles"));
+});
 
 test("percentile() interpolates as numpy.percentile does", () => {
   // From NumPy: np.percentile([1, 2, 3, 4], [2.5, 97.5]) is [1.075, 3.925].
