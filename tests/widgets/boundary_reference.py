@@ -5,7 +5,9 @@ Usage: python tests/widgets/boundary_reference.py tests/widgets/boundary-explain
 
 Runs the Testing Your Functions lesson's own check_month() on the 11 monthly
 files and records, for each month: its name, how many transactions it has, its
-decline rate unrounded, and round(rate, 1), the value the report shows.
+decline rate unrounded, and round(rate, 1), the value the report shows. The
+earlier lessons with a preset (Repeating Work with Loops, More Control Flow)
+compute the rate and the flag the same way, without the threshold check.
 
 Then, for each preset's thresholds and each way of writing the flag (compare the
 raw rate, or round first, as the lesson's "Breaking it on purpose" does; with >
@@ -13,12 +15,14 @@ or >=), it saves that version of check_month() to monthly_checks.py, as the
 lesson does with %%writefile, and records:
 
 - flags: what check_month() returns as 'flagged' for each month.
-- code and printed: the code strip's lines for the boundary pair (February and
-  October), and what they print.
-- tests: whether each of four tests passes under pytest. Three are the lesson's
-  own (January's known answer, February just over the line, October shows 12
-  but isn't flagged); the fourth checks only the shape of the result, as an
-  assistant that can't see the files might write.
+- code and printed: the code strip's lines, filled in from the preset's own
+  template (the lesson's loop over a few months, in its own names), and what
+  they print when run with the names the lesson has set up (`given`).
+- tests: whether each of four tests passes under pytest, for presets that show
+  the test panel (Testing Your Functions; the lessons before it haven't met
+  pytest). Three are the lesson's own (January's known answer, February just
+  over the line, October shows 12 but isn't flagged); the fourth checks only
+  the shape of the result, as an assistant that can't see the files might write.
 - summary: the last line pytest -q prints, without the time.
 - live: the Explainer's live text line.
 """
@@ -93,20 +97,24 @@ def test_returns_the_four_keys():
 TEST_NAMES = re.findall(r"^def (test_\w+)", TESTS, re.M)
 
 
-def code(threshold, mode, op):
-    rate = RAW if mode == "raw" else ROUNDED
-    return [
-        "for path in " + repr(cases["pair"]) + ":",
-        "    data = pd.read_csv(path)",
-        "    decline_pct = " + rate,
-        f"    print(path[-12:], decline_pct {op} {threshold!r})",
-    ]
+def code(preset, threshold, mode, op):
+    """The preset's code strip: the lesson's own loop over a few files, with this version's rate and comparison."""
+    p = cases["presets"][preset]
+    fill = {"{files}": repr(p["files"]), "{rate}": RAW if mode == "raw" else ROUNDED,
+            "{op}": op, "{threshold}": repr(threshold)}
+    lines = []
+    for line in p["code"]:
+        for token, value in fill.items():
+            line = line.replace(token, value)
+        lines.append(line)
+    return lines
 
 
-def run(lines):
+def run(preset, lines):
+    """Run the code strip with the names the lesson has already set up (such as folder)."""
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        exec("\n".join(lines), {"pd": pd})
+        exec("\n".join(lines), {"pd": pd, **cases["presets"][preset]["given"]})
     return buf.getvalue().rstrip("\n")
 
 
@@ -152,8 +160,7 @@ for preset, p in cases["presets"].items():
                 space = {}
                 exec(source(threshold, mode, op), space)
                 flags = [bool(space["check_month"](ROOT / path)["flagged"]) for path in cases["paths"]]
-                tests, summary = pytest(threshold, mode, op)
-                lines = code(threshold, mode, op)
+                lines = code(preset, threshold, mode, op)
                 wrongly_flagged = [m for m, f, r in zip(months, flags, right) if f and not r]
                 wrongly_unflagged = [m for m, f, r in zip(months, flags, right) if r and not f]
                 how = "Compare raw" if mode == "raw" else "Round, then compare"
@@ -164,15 +171,26 @@ for preset, p in cases["presets"].items():
                 if wrongly_unflagged:
                     wrong.append(listed(wrongly_unflagged) + " wrongly unflagged")
                 live += ("; " + " and ".join(wrong) + "." if wrong else ", every flag right.")
-                failed = [t["name"] for t in tests if not t["passed"]]
-                live += " Tests: " + summary + "."
-                if failed:
-                    live += " Failing: " + listed(failed) + "."
-                out["states"].append({
-                    "preset": preset, "threshold": threshold, "mode": mode, "op": op,
-                    "flags": flags, "code": lines, "printed": run(lines),
-                    "tests": tests, "summary": summary, "live": live,
-                })
+                printed = run(preset, lines)
+                # The lesson's own code strip must agree with check_month()'s
+                # flag for every month it prints.
+                for shown_line in printed.splitlines():
+                    label, flag = shown_line.rsplit(" ", 1)
+                    i = months.index(label) if label in months else int(label[6:8]) - 1
+                    assert flag == str(flags[i]), (preset, mode, op, shown_line)
+                state = {"preset": preset, "threshold": threshold, "mode": mode, "op": op,
+                         "flags": flags, "code": lines, "printed": printed}
+                # Lessons before Testing Your Functions haven't met pytest, so
+                # their presets show no test panel and run no tests.
+                if p["tests"]:
+                    tests, summary = pytest(threshold, mode, op)
+                    failed = [t["name"] for t in tests if not t["passed"]]
+                    live += " Tests: " + summary + "."
+                    if failed:
+                        live += " Failing: " + listed(failed) + "."
+                    state.update(tests=tests, summary=summary)
+                state["live"] = live
+                out["states"].append(state)
 
 json.dump(out, sys.stdout, indent=1)
 sys.stdout.write("\n")

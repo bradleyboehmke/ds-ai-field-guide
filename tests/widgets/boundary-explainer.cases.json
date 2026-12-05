@@ -5,9 +5,40 @@
   "data/monthly_data/Month-07.csv", "data/monthly_data/Month-08.csv", "data/monthly_data/Month-09.csv",
   "data/monthly_data/Month-10.csv", "data/monthly_data/Month-11.csv"
  ],
- "pair": ["data/monthly_data/Month-02.csv", "data/monthly_data/Month-10.csv"],
  "presets": {
-  "testing": {"thresholds": [12]}
+  "testing": {
+   "thresholds": [12], "open": {"mode": "raw", "op": ">"}, "tests": true,
+   "files": ["data/monthly_data/Month-02.csv", "data/monthly_data/Month-10.csv"], "label": "file",
+   "given": {},
+   "code": [
+    "for path in {files}:",
+    "    data = pd.read_csv(path)",
+    "    decline_pct = {rate}",
+    "    print(path[-12:], decline_pct {op} {threshold})"
+   ]
+  },
+  "loops": {
+   "thresholds": [12], "open": {"mode": "raw", "op": ">"}, "tests": false,
+   "files": ["Month-02.csv", "Month-03.csv", "Month-10.csv"], "label": "month",
+   "given": {"folder": "data/monthly_data/"},
+   "code": [
+    "for file_name in {files}:",
+    "    data = pd.read_csv(folder + file_name)",
+    "    decline_pct = {rate}",
+    "    print(data['Month'].iloc[0], decline_pct {op} {threshold})"
+   ]
+  },
+  "control-flow": {
+   "thresholds": [12], "open": {"mode": "round", "op": ">"}, "tests": false,
+   "files": ["data/monthly_data/Month-02.csv", "data/monthly_data/Month-03.csv", "data/monthly_data/Month-10.csv"],
+   "label": "month", "given": {},
+   "code": [
+    "for path in {files}:",
+    "    data = pd.read_csv(path)",
+    "    rate = {rate}",
+    "    print(data['Month'].iloc[0], rate {op} {threshold})"
+   ]
+  }
  },
  "modes": ["raw", "round"],
  "ops": [">", ">="]

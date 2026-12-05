@@ -106,7 +106,7 @@ def date_explainer(x):
 def boundary_explainer(x):
     d = x["data"]
     return {"months": d["months"], "transactions": d["transactions"], "pct": d["pct"],
-            "rounded": d["rounded"], "presets": x["presets"], "pair": x["pair"]}
+            "rounded": d["rounded"], "presets": x["presets"]}
 
 
 def venn_explainer(x):
