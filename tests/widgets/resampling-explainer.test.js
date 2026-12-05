@@ -12,8 +12,14 @@
 // and median, the two middle rows, the distance below the mean, the code strip,
 // what it prints and the live text. For the funnel mode it holds each recorded
 // group's median and, for each group size and count, the code strip, what it
-// prints and the live text. Re-record it with `make widget-fixtures`, which
-// also rewrites the Explainer's data line.
+// prints and the live text. For the subset mode it holds Exploratory Data
+// Analysis's 2,469 households (spend, shopper type, whether they have
+// demographics); for random_state k < 20, the households
+// households.sample(801, random_state=k) draws, their median spend and how many
+// light shoppers they hold; the medians of all the households, of `profiles`
+// (the actual 801) and of the households left out; and the code strip, what it
+// prints and the live text for each draw and for the actual 801. Re-record it
+// with `make widget-fixtures`, which also rewrites the Explainer's data line.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const rx = require("../../paths/wrangling/widgets/resampling-explainer.js");
@@ -189,5 +195,70 @@ test("funnel: the range of the medians drawn so far", () => {
 });
 
 test("the Explainer offers the modes it has", () => {
-  assert.deepEqual(rx.MODES, ["bootstrap", "balance", "funnel"]);
+  assert.deepEqual(rx.MODES, ["bootstrap", "balance", "funnel", "subset"]);
 });
+
+// ---------- subset: who's missing ----------
+
+const sub = expected.subset;
+const sub$ = rx.subset;
+
+test("subset: the Explainer's households are what pandas recorded", () => {
+  const h = sub$.households();
+  assert.deepEqual(h.spend, sub.households.spend);
+  assert.deepEqual(h.type, sub.households.type);
+  assert.deepEqual(h.has, sub.households.has);
+  assert.equal(h.spend.length, 2469);
+  assert.equal(h.has.filter(Boolean).length, sub.n);
+  assert.deepEqual(sub$.TYPES, sub.types);
+  assert.equal(sub$.N, sub.n);
+  assert.equal(sub$.DRAWS, sub.n_draws);
+});
+
+test("subset: every recorded draw is the 801 households pandas sampled", () => {
+  for (let k = 0; k < sub.n_draws; k++) {
+    const m = sub$.members(k);
+    assert.deepEqual(m, sub.draws[k].positions, `random_state=${k}`);
+    assert.equal(m.length, sub.n);
+  }
+});
+
+test("subset: the actual 801 are the households with demographics", () => {
+  const m = sub$.members(null);
+  assert.equal(m.length, sub.n);
+  m.forEach((i) => assert.ok(sub.households.has[i]));
+});
+
+test("subset: each draw's median and light-shopper count match pandas", () => {
+  for (let k = 0; k < sub.n_draws; k++) {
+    assert.equal(sub$.median(k), sub.draws[k].median, `median, random_state=${k}`);
+    assert.equal(rx.printed(sub$.median(k)), sub.draws[k].printed, `printed, random_state=${k}`);
+    assert.equal(sub$.lightCount(k), sub.draws[k].light, `light shoppers, random_state=${k}`);
+  }
+});
+
+test("subset: the overall, actual and left-out medians match pandas", () => {
+  assert.equal(sub$.allMedian(), sub.medians.all);
+  assert.equal(sub$.median(null), sub.medians.actual);
+  assert.equal(sub$.missingMedian(), sub.medians.missing);
+  assert.equal(sub$.lightCount(null), 0);
+});
+
+test("subset: every random draw's median sits near the overall one, the actual 801's doesn't", () => {
+  // What the lesson says: every random draw lands within about $100 of the
+  // overall median, and lights about a third of the light shoppers.
+  for (let k = 0; k < sub.n_draws; k++) {
+    assert.ok(Math.abs(sub$.median(k) - sub$.allMedian()) < 100, `median, k = ${k}`);
+    const share = sub$.lightCount(k) / 345;
+    assert.ok(share > 0.28 && share < 0.39, `light-shopper share, k = ${k}`);
+  }
+  assert.ok(sub$.median(null) > 2 * sub$.allMedian());
+});
+
+for (const s of sub.states) {
+  test(`subset, ${s.view === "actual" ? "the actual 801" : `random_state=${s.k}`}: code strip and live text`, () => {
+    assert.deepEqual(sub$.code(s.k), s.code);
+    assert.equal(sub$.output(s.k), s.printed);
+    assert.equal(sub$.live(s.k), s.live);
+  });
+}

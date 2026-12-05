@@ -2,6 +2,15 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: The resampling Explainer's subset mode, random 801 vs the actual 801 (#93)
+
+A scale-out Explainer from #87 for Exploratory Data Analysis's "Ask who's missing", added as a mode of the resampling Explainer rather than a new script, since "who's missing" is a resampling idea shared across lessons.
+
+- **`data-mode="subset"`** (new): all 2,469 households are dots on a log spend axis (spend runs from $2 to $24,880, and a linear axis crushes the light shoppers into the first few pixels), one strip per shopper type with the light shoppers (less than monthly) shaded on top, and the overall median ($1,210) marked as a dashed line. "801 at random" lights the 801 households `households.sample(801, random_state=k)` draws, and Re-roll steps k through the 20 recorded draws, wrapping back to 0. "The actual 801" lights the households the merge with `demographics` kept. Each strip says how many of its households are lit, and the 801's median slides to its new place (0.7 seconds, skipped under reduced motion). The code strip shows the sample and its median, or `profiles['spend'].median()`. The live line restates both medians and how many of the 345 light shoppers are in, and for the actual 801 the median of the 1,668 left out ($711).
+- **Lesson:** after the coverage illustration, a paragraph on how the canvas is built, the predict-first prompt "will the 801 at random give the same median as the actual 801?", the embed, a notebook-only line, and a short paragraph with the answer: every random draw lands within about $100 of $1,210 and lights about a third of the light shoppers; the actual 801's median is $2,635 and they light none. It also says the axis is a log scale. The answer paragraph leaves out the $711, which the Your turn below it asks for. The lesson is re-rendered and its notebook rebuilt. It was already over the 3,000-word target (3,802) and this adds 145 words.
+- **Data:** `scripts/build_widget_data.py` writes the subset mode's spend, shopper types and demographics flag for the 2,469 households, and each draw as a hex bitmask of the households drawn (about 12 KB for 20 draws, against 80 KB as lists).
+- **Tests:** `resampling_reference.py` builds `households` as this lesson does (through trips, with its shopper types) and records each draw's positions, median, printed median and light-shopper count, the three medians, and the code strip, its output and the live text for each draw and for the actual 801. `resampling-explainer.test.js` checks the decoded draws against pandas' positions, the medians, the light-shopper counts, and every state's code strip, output and live text. The bootstrap fixture is unchanged.
+
 ## 2026-12-05: Balance and funnel Explainers in Summarizing Data (#91)
 
 Scale-out Explainer from #87, built to the triage comment on #91: two new modes of the resampling Explainer, not a new script.

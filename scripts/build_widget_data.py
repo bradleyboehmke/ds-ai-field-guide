@@ -57,9 +57,19 @@ def correlation_explainer(x):
     return {"shapes": x["shapes"], "ames": x["ames"]}
 
 
+def mask(positions, n):
+    """Positions out of n as a hex bitmask, four households a digit, the first
+    household in the lowest bit of the first digit."""
+    bits = [0] * n
+    for i in positions:
+        bits[i] = 1
+    return "".join("%x" % sum(bits[j + b] << b for b in range(4) if j + b < n) for j in range(0, n, 4))
+
+
 def resampling_explainer(x):
-    b = x["bootstrap"]
+    b, s = x["bootstrap"], x["subset"]
     keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
+    h, n = s["households"], len(s["households"]["spend"])
     bal, fun = x["balance"], x["funnel"]
     return {
         "bootstrap": {
@@ -75,6 +85,12 @@ def resampling_explainer(x):
             "market": fun["data"]["market"], "medians": fun["data"]["medians"],
             "neighborhoods": fun["data"]["neighborhoods"],
             "highlight": fun["neighborhoods"],
+        },
+        "subset": {
+            "n": s["n"], "types": s["types"], "spend": h["spend"],
+            "type": "".join(str(t) for t in h["type"]),
+            "has": mask([i for i, v in enumerate(h["has"]) if v], n),
+            "draws": [mask(d["positions"], n) for d in s["draws"]],
         },
     }
 

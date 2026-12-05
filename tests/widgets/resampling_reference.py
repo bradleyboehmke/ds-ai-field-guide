@@ -46,6 +46,22 @@ median of each highlighted neighborhood (asserted to have exactly n sales),
 with its prices when it has 10 or fewer, which the canvas draws. Then, for
 each size and count of groups drawn, the code strip, what it prints run against
 `ames`, and the live text.
+
+For the subset mode, records Exploratory Data Analysis's own `households`
+(built through trips, with its shopper types) and:
+
+- households: each household's id, total spend, shopper type (an index into
+  types, as the lesson's pd.cut gives it) and whether it has demographics, in
+  the lesson's row order.
+- draws: for random_state k < n_draws, the households
+  households.sample(n, random_state=k) draws, as positions, sorted; that
+  sample's median spend, what print(round(median, 2)) shows, and how many light
+  shoppers (the first type) it holds.
+- the median spend of all the households, of `profiles` (the actual 801, from
+  the lesson's merge with demographics) and of the households left out.
+
+and for each draw and for the actual 801: the code strip's lines, what they
+print when run against the lesson's tables, and the live text line.
 """
 import contextlib
 import io
@@ -343,6 +359,79 @@ for n in sizes:
                 exec(line, space)
         out["funnel"]["states"].append({"n": n, "count": count, "code": lines,
                                         "printed": buf.getvalue().rstrip("\n"), "live": funnel_live(n, count)})
+
+# ---------- subset: who's missing ----------
+sub = cases["subset"]
+n_sub, n_draws, types = sub["n"], sub["n_draws"], sub["types"]
+# As Exploratory Data Analysis builds them, up to its "Ask who's missing" section.
+eda = trips.groupby("household_id", as_index=False).agg(trips=("basket_id", "count"), spend=("spend", "sum"))
+eda["shopper_type"] = pd.cut(eda["trips"], bins=sub["bins"] + [eda["trips"].max()], labels=types)
+eda["spend_per_trip"] = eda["spend"] / eda["trips"]
+eda_profiles = eda.merge(demographics, on="household_id")
+eda["has_demographics"] = eda["household_id"].isin(demographics["household_id"])
+light = types[0]
+assert len(eda_profiles) == n_sub == int(eda["has_demographics"].sum())
+assert eda["shopper_type"].notna().all()
+
+
+def dollars0(v):
+    return dollars(v, 0)
+
+
+def sub_code(k):
+    if k is None:
+        return ["print(round(profiles['spend'].median(), 2))"]
+    return [f"sample = households.sample({n_sub}, random_state={k})", "print(round(sample['spend'].median(), 2))"]
+
+
+def sub_run(lines):
+    buf = io.StringIO()
+    space = {"pd": pd, "households": eda, "profiles": eda_profiles}
+    with contextlib.redirect_stdout(buf):
+        for line in lines:
+            exec(line, space)
+    return buf.getvalue().rstrip("\n")
+
+
+overall = float(eda["spend"].median())
+actual = float(eda_profiles["spend"].median())
+missing = float(eda.loc[~eda["has_demographics"], "spend"].median())
+n_all, n_light = len(eda), int((eda["shopper_type"] == light).sum())
+actual_light = int((eda_profiles["shopper_type"] == light).sum())
+draws = []
+for k in range(n_draws):
+    s = eda.sample(n_sub, random_state=k)
+    med = s["spend"].median()
+    draws.append({
+        "positions": sorted(int(i) for i in eda.index.get_indexer(s.index)),
+        "median": float(med),
+        "printed": str(round(med, 2)),
+        "light": int((s["shopper_type"] == light).sum()),
+    })
+
+states = []
+for k in list(range(n_draws)) + [None]:
+    lines = sub_code(k)
+    if k is None:
+        live = (f"The actual {n_sub}, the households with demographics: median {dollars0(actual)}, "
+                f"against {dollars0(overall)} for all {n_all:,}. {actual_light} of the {n_light} light shoppers are in. "
+                f"The {n_all - n_sub:,} without: median {dollars0(missing)}.")
+    else:
+        d = draws[k]
+        live = (f"{n_sub} at random, random_state={k}: median {dollars0(d['median'])}, "
+                f"against {dollars0(overall)} for all {n_all:,}. {d['light']} of the {n_light} light shoppers are in.")
+    states.append({"view": "actual" if k is None else "random", "k": k, "code": lines,
+                   "printed": sub_run(lines), "live": live})
+
+out["subset"]["households"] = {
+    "household_id": [int(v) for v in eda["household_id"]],
+    "spend": [float(v) for v in eda["spend"]],
+    "type": [int(c) for c in eda["shopper_type"].cat.codes],
+    "has": [bool(v) for v in eda["has_demographics"]],
+}
+out["subset"]["draws"] = draws
+out["subset"]["medians"] = {"all": overall, "actual": actual, "missing": missing}
+out["subset"]["states"] = states
 
 json.dump(out, sys.stdout, indent=1)
 sys.stdout.write("\n")
