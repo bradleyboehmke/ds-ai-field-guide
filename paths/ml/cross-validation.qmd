@@ -1,6 +1,6 @@
 ---
 title: "Cross-validation"
-description: "Keep the test set honest by comparing and selecting models with k-fold cross-validation."
+description: "Score models honestly with k-fold cross-validation, compare them by their CV scores, and save the test set for one final check."
 tier: core
 stage: 5
 order: 1
@@ -9,1209 +9,651 @@ prerequisites:
     href: random-forests.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/cross-validation.ipynb"
+resources:
+  - widgets/fold-explorer.js
+  - widgets/fold-explorer.css
 ---
 
-Let's start with an uncomfortable truth: **we've been breaking a fundamental rule of machine learning** throughout the [tree-based models](index.qmd#stage-4) lessons. Remember back in [stage 1](index.qmd#stage-1) when you learned the golden rule: "Don't touch the test set until you've selected your final model"? Well, every time you compared different `max_depth` values, tuned hyperparameters, or selected between models based on test set performance, you were peeking at the test set—and each peek made your test scores less trustworthy.
-
-This isn't a criticism of what you've learned so far. In fact, understanding the simple train/test split was an essential foundation. But now you're ready for the professional approach that data scientists use in production: **cross-validation**. This technique solves a critical problem: how do you honestly compare models and tune hyperparameters without contaminating your test set?
-
-::: {.callout-note}
-## Experiential learning
-
-Imagine you're studying for an exam. Your professor gives you a practice test to help you prepare. You take it, see which questions you got wrong, study those topics more, and take the practice test again. You repeat this several times, adjusting your studying based on the practice test results.
-
-Now imagine your professor uses that same practice test as the actual exam. Your score would be artificially inflated—it wouldn't reflect how well you'd perform on truly new questions. You've essentially "overfit" to that specific practice test.
-
-This is exactly what happens when you repeatedly use test set performance to guide modeling decisions. By the end of this chapter, you'll learn how cross-validation gives you unlimited "practice tests" while keeping your final exam (test set) pristine and trustworthy.
+::: {.callout-tip title="Objective"}
+By the end you can score a model with k-fold cross-validation, read how much its score moves from fold to fold, and choose between models by their cross-validation scores, so the test set answers one question, once. You'll also know why a model picked for its best test score looks better than it is, and why one small test set can't settle a close race.
 :::
-
-This chapter addresses a crucial gap between textbook theory and real-world practice. You'll learn why the simple workflows from previous chapters were pedagogically useful but need refinement for production work, and more importantly, you'll learn the proper workflow that ensures your model performance estimates are honest and reliable.
-
-By the end of this chapter, you will be able to:
-
-- Explain why repeatedly evaluating models on the test set leads to **test set contamination** and optimistically biased performance estimates
-- Describe how cross-validation solves the validation problem by rotating through different subsets of the training data
-- Visualize and explain how k-fold cross-validation works, including how data is split and how models are trained/validated across folds
-- Implement cross-validation in scikit-learn using `cross_val_score()` for single metrics and `cross_validate()` for multiple metrics
-- Compare multiple models using cross-validation scores instead of test set performance
-- Choose appropriate values for k (number of folds) based on dataset size and computational constraints
-- Interpret cross-validation results, including mean scores and standard deviations across folds
-- Understand when and why to use stratified cross-validation for classification problems
-- Apply the **five-stage proper workflow**: (1) train/test split, (2) CV for model comparison, (3) select best model, (4) retrain on full training set, (5) test set evaluation ONCE
-- Articulate why this workflow produces trustworthy performance estimates that stakeholders can rely on
-
-::: {.callout-note}
-## Follow along in Colab
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/cross-validation.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
-
-👉 Open the [Cross-Validation Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/cross-validation.ipynb).
-:::
-
-## The test set dilemma: What we've been doing
-
-Let's trace back through what you've learned and practiced over the past few chapters. In [stage 1](index.qmd#stage-1), you learned the fundamental train/test split workflow:
-
-```python
-# Example workflow pattern (X, y, and model would need to be defined)
-from sklearn.model_selection import train_test_split
-
-# Split data into train and test sets
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.3, random_state=42
-)
-
-# Train on training set
-model.fit(X_train, y_train)
-
-# Evaluate on test set ONCE at the end
-test_score = model.score(X_test, y_test)
-```
-
-The logic was clear and sensible:
-
-- **Training set**: Where your model learns patterns
-- **Test set**: Completely held-out data to evaluate how well patterns generalize
-- **Critical rule**: Don't touch the test set until you've made all your modeling decisions
-
-This test set acts as a proxy for future, unseen data. If your model performs well on the test set, you can be confident it will perform well in production.
-
-### The peeking problem
-
-But then in the [regression](index.qmd#stage-2), [classification](index.qmd#stage-3) and [tree-based models](index.qmd#stage-4) lessons, you started building real models and facing real decisions. And here's where theory met practice:
-
-**[Decision Trees](decision-trees.qmd)**: You needed to choose a good value for `max_depth`. So naturally, you tried several options:
-
-```python
-######################################
-# Psuedocode: For demonstration only #
-######################################
-
-# Try shallow tree
-dt_shallow = DecisionTreeClassifier(max_depth=3)
-dt_shallow.fit(X_train, y_train)
-score_shallow = dt_shallow.score(X_test, y_test)  # ← First peek!
-
-# Try deeper tree
-dt_deep = DecisionTreeClassifier(max_depth=10)
-dt_deep.fit(X_train, y_train)
-score_deep = dt_deep.score(X_test, y_test)  # ← Second peek!
-
-# Compare and choose the winner
-if score_deep > score_shallow:
-    best_model = dt_deep  # Chose based on test set performance
-```
-
-**[Random Forests](random-forests.qmd)**: You wanted to tune hyperparameters, so you evaluated different configurations:
-
-```python
-######################################
-# Psuedocode: For demonstration only #
-######################################
-
-# Try default Random Forest
-rf_default = RandomForestClassifier()
-rf_default.fit(X_train, y_train)
-score_default = rf_default.score(X_test, y_test)  # ← Another peek
-
-# Try tuned version
-rf_tuned = RandomForestClassifier(n_estimators=300, max_depth=20)
-rf_tuned.fit(X_train, y_train)
-score_tuned = rf_tuned.score(X_test, y_test)  # ← Yet another peek
-
-# Keep the better one
-best_model = rf_tuned if score_tuned > score_default else rf_default
-```
-
-Each evaluation felt necessary—how else would you make informed decisions?
-
-::: {.callout-important}
-## The core problem
-
-But here's the problem: **every time you used test set performance to make a decision, you implicitly incorporated information from the test set into your model selection process**.
-:::
-
-### Why peeking matters
-
-Think about what's really happening when you repeatedly evaluate on the test set:
-
-1. Try model A → test accuracy = 85%
-2. Try model B → test accuracy = 87%
-3. Try model C → test accuracy = 86%
-4. **Choose model B because it scored highest on the test set**
-5. Report "test accuracy" = 87%
-
-But is that 87% an honest estimate of performance on truly new data? No! You selected model B specifically because it happened to perform best on this particular test set. Model B might have just gotten lucky with these specific test observations.
-
-::: {.callout-important}
-## Test set contamination
-
-Once you've used test set performance to make decisions, that test set is "contaminated"—it's no longer a pure measure of generalization. You've essentially tuned your model selection to this specific test set, which is a subtle form of overfitting.
-
-**The consequence**: Your reported test performance is optimistically biased. It will likely be higher than the true performance you'll see on genuinely new data in production.
-:::
-
-This is similar to the studying-for-an-exam analogy: if you see the exam questions beforehand and adjust your studying accordingly, your exam score won't accurately reflect your knowledge—it'll be inflated by your exposure to those specific questions.
-
-### A realistic scenario
-
-Let's make this concrete with a realistic example that demonstrates exactly how test set contamination happens in practice.
-
-Imagine you're building a customer churn prediction model for a subscription-based business. You have 1,000 customers in your dataset, and you want to find the best random forest configuration by trying different combinations of `n_estimators` and `max_depth`. This is a completely normal modeling task—you need to explore the hyperparameter space to find what works best.
-
-The problem is, if you evaluate each of these 20 configurations on your test set to decide which is "best," you're peeking at the test set 20 times. By the end of this process, you've selected a configuration specifically because it performed well on these particular test observations. Some of that performance is genuine model quality, but some is just random luck—the model happened to align well with the quirks of this specific test set.
-
-Let's see this in action:
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Data preparation: Create customer churn dataset"
-
-from sklearn.datasets import make_classification
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-
-# Create synthetic customer churn dataset
-X, y = make_classification(
-    n_samples=1000,
-    n_features=10,
-    n_informative=8,
-    n_redundant=2,
-    n_classes=2,
-    weights=[0.8, 0.2],  # 20% churn rate
-    random_state=42
-)
-
-# Train/test split
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.3, random_state=42, stratify=y
-)
-```
-
-```{python}
-# You're building a customer churn prediction model
-# You try 20 different hyperparameter combinations
-best_test_score = 0
-best_config = None
-
-for n_estimators in [50, 100, 200, 300]:
-    for max_depth in [5, 10, 15, 20, None]:
-        rf = RandomForestClassifier(
-            n_estimators=n_estimators,
-            max_depth=max_depth,
-            random_state=42
-        )
-        rf.fit(X_train, y_train)
-        test_score = rf.score(X_test, y_test)  # Peeking 20 times!
-
-        if test_score > best_test_score:
-            best_test_score = test_score
-            best_config = (n_estimators, max_depth)
-
-print(f"Best config: {best_config}")
-print(f"Test accuracy: {best_test_score:.3f}")  # Is this trustworthy?
-```
-
-**The result**: When you deploy this model in production, you might see something like:
-
-- Test set accuracy (during development): 91%
-- Production accuracy (on new customers): 85%
-
-That 6-percentage-point drop is partly because you overfit to the test set through repeated evaluation. Your test score gave you false confidence.
-
-### But we had to make decisions somehow
-
-This might feel frustrating. You had legitimate questions that needed answers:
-
-- Which `max_depth` value works best?
-- Should I use 100 or 300 trees in my Random Forest?
-- Does adding this feature improve performance?
-- Which model architecture performs best?
-
-You couldn't answer these questions without evaluating somewhere. So what's the solution?
-
-::: {.callout-tip}
-## Cross-validation to the rescue!
-
-**This is precisely the dilemma that cross-validation solves.** It gives you a way to answer all these questions—to compare, tune, and select—without ever touching your test set. Let's see how.
-:::
-
-
-## The ideal solution: A three-way split
-
-Before we get to cross-validation, let's understand the ideal (but not always practical) solution: splitting your data into three parts instead of two.
-
-### Train, validation, and test sets
-
-The proper workflow should look like this:
-
-```
-Full Dataset
-    ↓
-    ├─── Training Set (60%)      ← Build models here
-    ├─── Validation Set (20%)    ← Compare models here
-    └─── Test Set (20%)          ← Final evaluation ONCE
-```
-
-Each portion has a distinct purpose:
-
-- **Training set**: This is where your models learn. You fit models using only this data.
-
-- **Validation set**: This is your "practice exam"—you can look at it as many times as you want during development. Use it to:
-   - Compare different models
-   - Tune hyperparameters
-   - Select features
-   - Make any other modeling decisions
-
-- **Test set**: This remains completely locked away until the very end. You evaluate your final chosen model on it exactly once to get an honest estimate of production performance.
-
-### The workflow in practice
-
-Here's how the three-way split workflow operates:
-
-```{mermaid}
-%%| fig-width: 8
-%%| fig-height: 6
-flowchart TD
-    A["📊 Complete Dataset<br/>(1000 observations)"] --> B["Split into 3 parts"]
-
-    B --> C["🎯 Training Set<br/>60% (600 obs)<br/><br/>Purpose: Build models"]
-    B --> D["🔍 Validation Set<br/>20% (200 obs)<br/><br/>Purpose: Compare & tune"]
-    B --> E["🔒 Test Set<br/>20% (200 obs)<br/><br/>Purpose: Final evaluation"]
-
-    C --> F["Model Development Phase"]
-
-    F --> G["Try Model 1<br/>Train on Training Set"]
-    F --> H["Try Model 2<br/>Train on Training Set"]
-    F --> I["Try Model 3<br/>Train on Training Set"]
-    F --> J["Try Model 4<br/>Train on Training Set"]
-
-    G --> K["Evaluate on<br/>Validation Set"]
-    D --> K
-    H --> K
-    I --> K
-    J --> K
-
-    K --> L["Select Best Model<br/>based on validation scores"]
-
-    L --> M["Retrain best model<br/>on full Training Set"]
-
-    E --> N["Final Evaluation Phase"]
-    M --> N
-
-    N --> O["🎉 Evaluate ONCE on Test Set<br/>Get trustworthy performance estimate"]
-
-    style A fill:#e1f5fe
-    style C fill:#c8e6c9
-    style D fill:#fff9c4
-    style E fill:#ffccbc
-    style F fill:#f3e5f5
-    style K fill:#fff9c4
-    style L fill:#c8e6c9
-    style O fill:#c8e6c9
-```
-
-**Key points illustrated above:**
-
-1. **Training set (60%)**: Used repeatedly to train different model candidates
-2. **Validation set (20%)**: Used repeatedly to compare and select among models—this prevents test set contamination
-3. **Test set (20%)**: Locked away and used exactly once at the end for final, honest evaluation
-
-This solves the contamination problem perfectly. You can peek at the validation set as many times as you want—try hundreds of models if you like—without compromising the integrity of your test set.
-
-### The catch: Data efficiency
-
-This approach is conceptually perfect but has a practical problem: **it requires splitting your data into three parts, which can leave you with insufficient data for each purpose**.
-
-Consider a medium-sized dataset with 1,000 observations:
-
-```
-1,000 total observations
-    ├─── Training: 600 observations
-    ├─── Validation: 200 observations
-    └─── Test: 200 observations
-```
-
-Now you're only training on 600 observations when you could have used 800 (if you didn't need a separate validation set). For many real-world problems, especially with limited data, this sacrifice is significant:
-
-- **Fewer training examples** can hurt model performance—you're not giving your model enough data to learn patterns effectively
-- **Smaller validation set** might give unreliable estimates—200 observations might not be representative, leading to poor model selection
-- **Smaller test set** also reduces reliability of your final evaluation
-
-::: {.callout-warning}
-## When data is scarce
-
-With small-to-medium datasets (thousands of observations, not millions), the three-way split can be wasteful. You want to use as much data as possible for training while still maintaining honest evaluation.
-
-This tension—needing validation without sacrificing training data—is what makes cross-validation so valuable.
-:::
-
-The question becomes: **Is there a way to get the benefits of a validation set without actually reserving a separate portion of data?** The answer is yes, and it's called cross-validation.
-
-## Cross-validation: The clever solution
-
-Cross-validation is one of the most elegant ideas in machine learning. It solves both problems at once: it gives you honest performance estimates (like a validation set) while using your data efficiently (not wasting observations on a separate validation set).
-
-### The big idea
-
-Here's the key insight: what if, instead of holding out one fixed validation set, we rotate which portion of the training data acts as validation? With cross-validation, you never create a separate validation set. Instead, you:
-
-1. Keep your test set completely separate (just like before)
-2. Within your training set, temporarily designate different portions as "validation" in rotation
-3. Each observation gets used for both training and validation (just at different times)
-
-The workflow looks like this:
-
-```
-Full Dataset
-    ↓
-    ├─── Training Set (80%)    ← Use for BOTH training AND validation via CV
-    └─── Test Set (20%)        ← Keep locked away until the end
-```
-
-Notice you only split once (train/test), not twice (train/val/test). The magic happens within the training set through a process called **k-fold cross-validation**.
-
-### How k-fold cross-validation works
-
-The term "k-fold" refers to dividing your training data into **k** equal-sized pieces (called "folds"). The letter **k** is simply a number you choose—typically 5 or 10—that determines how many pieces to split your training data into.
-
-Here's the brilliant part: instead of setting aside one fixed portion of your training data as a validation set (which you'd never use for training), k-fold cross-validation **rotates** which fold acts as the validation set. Each fold gets a turn being the validation set while the remaining folds are used for training. This means:
-
-- Every observation in your training set gets used for validation exactly once
-- Every observation gets used for training in k-1 iterations
-- You end up with k different performance estimates that you can average together
-
-This rotation strategy maximizes data efficiency (you're using more data for training than with a fixed validation set) while still providing honest performance estimates (each validation fold is held out during its evaluation).
-
-Let's walk through a concrete example using **5-fold CV** (k=5), which is the most common choice:
-
-```{python}
+#| label: site-only
 #| echo: false
-#| fig-cap: "Visual representation of 5-fold cross-validation showing how each fold takes a turn as the validation set"
-
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-import numpy as np
-
-# Create figure
-fig, ax = plt.subplots(figsize=(8, 5))
-
-# Define colors
-train_color = '#4CAF50'  # Green for training
-val_color = '#FFC107'     # Amber for validation
-
-# Number of folds
-k = 5
-fold_labels = ['Fold 1', 'Fold 2', 'Fold 3', 'Fold 4', 'Fold 5']
-
-# Create visualization for each iteration
-for iteration in range(k):
-    y_pos = k - iteration - 1  # Reverse order so iteration 1 is at top
-
-    for fold in range(k):
-        # Determine if this fold is training or validation in this iteration
-        if fold == iteration:
-            color = val_color
-            label = 'Validate'
-        else:
-            color = train_color
-            label = 'Train'
-
-        # Draw rectangle for this fold
-        rect = mpatches.Rectangle((fold, y_pos), 1, 0.8,
-                                   facecolor=color,
-                                   edgecolor='black',
-                                   linewidth=2)
-        ax.add_patch(rect)
-
-        # Add text label
-        ax.text(fold + 0.5, y_pos + 0.4, label,
-                ha='center', va='center',
-                fontsize=10, fontweight='bold')
-
-    # Add iteration label and score arrow
-    ax.text(-0.5, y_pos + 0.4, f'Iteration {iteration + 1}',
-            ha='right', va='center', fontsize=11, fontweight='bold')
-    ax.text(5.5, y_pos + 0.4, f'→ Score {iteration + 1}',
-            ha='left', va='center', fontsize=10, style='italic')
-
-# Add fold labels at top
-for fold in range(k):
-    ax.text(fold + 0.5, k + 0.2, fold_labels[fold],
-            ha='center', va='bottom', fontsize=11, fontweight='bold')
-
-# Add final averaging step
-ax.text(2.5, -0.8, 'Final CV Score = Average of 5 scores',
-        ha='center', va='top', fontsize=12, fontweight='bold',
-        bbox=dict(boxstyle='round', facecolor='lightblue', edgecolor='black', linewidth=2))
-
-# Set axis properties
-ax.set_xlim(-1, 6.5)
-ax.set_ylim(-1.2, k + 0.5)
-ax.set_aspect('equal')
-ax.axis('off')
-
-# Add title
-plt.title('5-Fold Cross-Validation: Each Fold Takes a Turn as Validation Set',
-          fontsize=14, fontweight='bold', pad=20)
-
-# Add legend
-train_patch = mpatches.Patch(color=train_color, label='Training Folds (80% of training data)')
-val_patch = mpatches.Patch(color=val_color, label='Validation Fold (20% of training data)')
-
-plt.tight_layout()
-plt.show()
+import warnings
+warnings.filterwarnings('ignore')
 ```
 
-**What's happening in this visualization:**
+A mortgage lender wants a model to price homes for its automated valuations, and the analyst has three candidates: a linear regression, a decision tree and a random forest. Before anyone signs off, three questions have to be answered:
 
-1. **Initial split**: The training set is divided into 5 equal-sized folds (shown across the top)
+- **How far off will it be on homes it hasn't seen?** The lender will act on next month's prices, not on the homes the model learned from.
+- **Which candidate should it be?** Choosing means scoring every candidate, and each score you use to choose is a score you can no longer trust as an estimate.
+- **Is the winner really better, or lucky?** Two models a few hundred dollars apart may be tied.
 
-2. **Rotation pattern**: In each of the 5 iterations (rows):
-   - One fold serves as the **validation set** (amber/yellow)
-   - The remaining four folds serve as the **training set** (green)
-   - Each iteration produces one validation score
+This lesson answers them in turn. A **test set**, used once at the very end, answers the first. **k-fold cross-validation** answers the second: it scores every candidate on the training rows alone, so choosing never touches the test set. And the **spread of its fold scores** answers the third, by showing how much a score moves when only the rows change.
 
-3. **Data efficiency**: Notice that every fold is used for training in 4 out of 5 iterations (80% utilization) and for validation in 1 out of 5 iterations
+It's worth learning well, because nearly every model comparison in scikit-learn runs on cross-validation, including the tuning tools in [Hyperparameter Tuning](hyperparameter-tuning.qmd). And it keeps the test set clean, so its score is one you can promise a manager.
 
-4. **Final estimate**: The 5 validation scores are averaged to produce the final cross-validation score—a reliable estimate of model performance
+## The test set can only answer once
 
-### Why this is brilliant
+Start with the first question, and the rule from the train/test split in [Evaluating Regression Models](regression-evaluation.qmd#scoring-on-data-the-model-hasnt-seen): split off a test set, and don't touch it until you've chosen your model. [Decision Trees](decision-trees.qmd#how-deep-to-grow) bent that rule, picking a depth by its test score, and said so. Picking by test score is the natural thing to do, and it quietly breaks the test set.
 
-Cross-validation achieves several goals simultaneously:
+Every test score is part skill and part luck: some test rows happen to suit a model. Keep the model with the best test score, and you keep the most luck along with the skill. Its score is no longer an estimate for new data. It's the winner of a contest held on that data.
 
-::: {.callout-tip}
-## The magic of CV
+Let's measure it. That takes a third group the models never see: patients standing in for next month's. The data is the [heart disease file](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/heart.csv) you classified in [Decision Trees](decision-trees.qmd#trees-for-yes-or-no-questions) ([about the data](../../resources/datasets.qmd#heart-disease)): 303 patients, and whether each has heart disease.
 
-**Data efficiency**: Every observation in your training set gets used for training (in 4 out of 5 folds). You're training on 80% of your training set each time, not just 60%.
-
-**Robust validation**: Every observation also gets used for validation (in 1 out of 5 folds). You're validating on different portions of data, so your performance estimate is based on the entire training set.
-
-**Multiple evaluations**: You get 5 different performance estimates from 5 different validation splits, then average them. This is much more reliable than a single validation score from a fixed validation set.
-
-**Variance estimates**: The variation across folds tells you how stable your model is. High variation suggests your model's performance is sensitive to which data it's trained on.
-
-**Test set remains pristine**: All of this happens within the training set. Your test set is never touched, so it remains a completely honest final evaluation.
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/heart.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
 :::
 
-Let's make this concrete with an example:
-
-```python
-from sklearn.model_selection import cross_val_score
-from sklearn.ensemble import RandomForestClassifier
-
-# Assume X_train, y_train from your train/test split
-# Test set (X_test, y_test) remains untouched
-
-# Create a model
-rf = RandomForestClassifier(n_estimators=100, random_state=42)
-
-# Perform 5-fold cross-validation on training set
-cv_scores = cross_val_score(rf, X_train, y_train, cv=5, scoring='accuracy')
-
-print(f"Fold scores: {cv_scores}")
-print(f"Mean CV accuracy: {cv_scores.mean():.3f}")
-print(f"Std deviation: {cv_scores.std():.3f}")
-```
-
-Output might look like:
-```
-Fold scores: [0.867 0.883 0.875 0.892 0.858]
-Mean CV accuracy: 0.875
-Std deviation: 0.012
-```
-
-You've now evaluated your model on the training set 5 different ways, getting a robust performance estimate (87.5% ± 1.2%) without ever touching the test set.
-
-### Comparing to the validation set approach
-
-Let's contrast the two approaches side-by-side to see why cross-validation is more efficient:
-
 ```{python}
-#| echo: false
-#| fig-cap: "Comparison of three-way split vs. cross-validation approaches, showing data efficiency"
-
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 8))
-
-# Colors
-train_color = '#4CAF50'  # Green
-val_color = '#FFC107'    # Amber
-test_color = '#FF5722'   # Red/Orange
-
-# ============================================
-# TOP PANEL: Three-way split approach
-# ============================================
-ax1.text(0.5, 0.95, 'Approach 1: Three-Way Split (Train/Validation/Test)',
-         ha='center', va='top', transform=ax1.transAxes,
-         fontsize=13, fontweight='bold')
-
-# Draw the splits
-train_rect = mpatches.Rectangle((0, 0.4), 0.6, 0.3,
-                                 facecolor=train_color, edgecolor='black', linewidth=2)
-val_rect = mpatches.Rectangle((0.6, 0.4), 0.2, 0.3,
-                               facecolor=val_color, edgecolor='black', linewidth=2)
-test_rect = mpatches.Rectangle((0.8, 0.4), 0.2, 0.3,
-                                facecolor=test_color, edgecolor='black', linewidth=2)
-
-ax1.add_patch(train_rect)
-ax1.add_patch(val_rect)
-ax1.add_patch(test_rect)
-
-# Add labels
-ax1.text(0.3, 0.55, 'Training Set\n60%\n(600 obs)',
-         ha='center', va='center', fontsize=11, fontweight='bold')
-ax1.text(0.7, 0.55, 'Validation\n20%\n(200 obs)',
-         ha='center', va='center', fontsize=11, fontweight='bold')
-ax1.text(0.9, 0.55, 'Test\n20%\n(200 obs)',
-         ha='center', va='center', fontsize=11, fontweight='bold')
-
-# Add annotations
-ax1.text(0.3, 0.2, '✓ Used for training', ha='center', fontsize=10, style='italic')
-ax1.text(0.7, 0.2, '✓ Used for validation\n(repeatedly)', ha='center', fontsize=10, style='italic')
-ax1.text(0.9, 0.2, '✓ Used once at end', ha='center', fontsize=10, style='italic')
-
-# Key issue callout
-ax1.text(0.5, 0.05, '⚠️  Only 60% of data used for training — Less efficient',
-         ha='center', va='center', fontsize=11, fontweight='bold',
-         bbox=dict(boxstyle='round', facecolor='#FFEBEE', edgecolor='red', linewidth=2))
-
-ax1.set_xlim(0, 1)
-ax1.set_ylim(0, 1)
-ax1.axis('off')
-
-# ============================================
-# BOTTOM PANEL: Cross-validation approach
-# ============================================
-ax2.text(0.5, 0.95, 'Approach 2: Cross-Validation (Train/Test with CV)',
-         ha='center', va='top', transform=ax2.transAxes,
-         fontsize=13, fontweight='bold')
-
-# Draw the initial split
-train_rect2 = mpatches.Rectangle((0, 0.65), 0.8, 0.2,
-                                  facecolor=train_color, edgecolor='black', linewidth=2)
-test_rect2 = mpatches.Rectangle((0.8, 0.65), 0.2, 0.2,
-                                 facecolor=test_color, edgecolor='black', linewidth=2)
-
-ax2.add_patch(train_rect2)
-ax2.add_patch(test_rect2)
-
-# Add labels
-ax2.text(0.4, 0.75, 'Training Set: 80% (800 obs)',
-         ha='center', va='center', fontsize=11, fontweight='bold')
-ax2.text(0.9, 0.75, 'Test\n20%',
-         ha='center', va='center', fontsize=10, fontweight='bold')
-
-# Show CV happening within training set
-ax2.text(0.4, 0.58, 'Within Training Set → 5-Fold Cross-Validation:',
-         ha='center', va='top', fontsize=10, fontweight='bold', style='italic')
-
-# Draw 5 CV iterations
-for i in range(5):
-    y_pos = 0.45 - i * 0.08
-
-    # Draw each fold
-    for j in range(5):
-        x_pos = j * 0.16
-        if j == i:
-            # This fold is validation
-            rect = mpatches.Rectangle((x_pos, y_pos), 0.15, 0.06,
-                                       facecolor=val_color, edgecolor='black', linewidth=1)
-        else:
-            # This fold is training
-            rect = mpatches.Rectangle((x_pos, y_pos), 0.15, 0.06,
-                                       facecolor=train_color, edgecolor='black', linewidth=1)
-        ax2.add_patch(rect)
-
-    # Add iteration label
-    ax2.text(-0.05, y_pos + 0.03, f'Iter {i+1}',
-             ha='right', va='center', fontsize=8)
-
-# Add legend for CV section
-ax2.text(0.82, 0.48, '■', color=train_color, fontsize=20, ha='center', va='center')
-ax2.text(0.85, 0.48, '= Train (80%)', ha='left', va='center', fontsize=10)
-ax2.text(0.82, 0.45, '■', color=val_color, fontsize=20, ha='center', va='center')
-ax2.text(0.85, 0.44, '= Validate (20%)', ha='left', va='center', fontsize=10)
-
-# Key advantage callout
-ax2.text(0.5, 0.02, '✓  80% of data used for training in each iteration — More efficient!',
-         ha='center', va='center', fontsize=11, fontweight='bold',
-         bbox=dict(boxstyle='round', facecolor='#E8F5E9', edgecolor='green', linewidth=2))
-
-ax2.set_xlim(-0.1, 1)
-ax2.set_ylim(0, 1)
-ax2.axis('off')
-
-plt.tight_layout()
-plt.show()
-```
-
-**Key differences highlighted:**
-
-1. **Data efficiency**:
-   - Three-way split uses only **60%** of data for training (400 fewer observations)
-   - Cross-validation uses **80%** of data for training in each fold (maximizes learning)
-
-2. **Validation robustness**:
-   - Three-way split relies on a single fixed validation set (200 observations)
-   - Cross-validation averages across 5 different validation sets (all 800 training observations participate)
-
-3. **Flexibility**:
-   - Three-way split: Once you set aside 200 observations for validation, you can never use them for training
-   - Cross-validation: Every observation contributes to both training and validation (just at different times)
-
-The cross-validation approach gives you the best of both worlds: honest performance estimates AND efficient use of your limited data.
-
-## Proper workflow: What we should have done
-
-Now that you understand cross-validation, here's the proper pattern you'll use going forward when comparing models or tuning hyperparameters:
-
-::: {.callout-tip}
-## The proper workflow template
-
-1. **Create train/test split** and lock the test set away
-2. **Compare models** using cross-validation on training set ONLY
-3. **Select best model** based on CV scores (not test scores!)
-4. **Retrain** best model on all training data
-5. **Evaluate** on test set EXACTLY ONCE
-
-```python
-######################################
-# Psuedocode: For demonstration only #
-######################################
-from sklearn.model_selection import train_test_split, cross_val_score
-
-# Step 1: Split and lock test set
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-# Step 2: Compare models using CV on training set
-model1 = SomeModel(params1)
-model2 = SomeModel(params2)
-
-cv_scores1 = cross_val_score(model1, X_train, y_train, cv=5)
-cv_scores2 = cross_val_score(model2, X_train, y_train, cv=5)
-
-# Step 3: Select best based on CV
-best_model = model1 if cv_scores1.mean() > cv_scores2.mean() else model2
-
-# Step 4: Retrain on all training data
-best_model.fit(X_train, y_train)
-
-# Step 5: Evaluate on test set ONCE
-final_test_score = best_model.score(X_test, y_test)
-```
-
-**Key point**: All model comparisons and hyperparameter tuning use CV on the training set. The test set is only touched once at the very end, making the final test score a trustworthy estimate of production performance.
-:::
-
-## Implementing cross-validation in scikit-learn
-
-Now that you understand the conceptual foundation, let's dive into the practical details of implementing cross-validation using scikit-learn. The library provides several functions and options to fit different needs.
-
-For the examples in this section, we'll use the Default dataset from ISLP, that we've seen in previous chapters:
-
-```{python}
-#| code-fold: true
-
+#| label: heart-split
 import pandas as pd
-from ISLP import load_data
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
 
-# Load the Default dataset
-Default = load_data('Default')
-
-# Prepare features and target
-X = pd.get_dummies(Default[['balance', 'income', 'student']], drop_first=True)
-y = (Default['default'] == 'Yes').astype(int)
-
-# Create train/test split (lock away test set)
+heart = pd.read_csv('data/heart.csv')
+features = ['Age', 'rest BP', 'Chol', 'max-hr', 'old_peak']
+X_rest, X_new, y_rest, y_new = train_test_split(
+    heart[features], heart['disease'], test_size=0.25, random_state=42
+)
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+    X_rest, y_rest, test_size=1/3, random_state=42
 )
-
-print(f"Training set: {len(X_train)} observations")
-print(f"Test set: {len(X_test)} observations")
-print(f"Default rate: {y_train.mean():.1%}")
+print('Training:', len(X_train), '| test:', len(X_test), '| new patients:', len(X_new))
 ```
 
-### Basic usage: `cross_val_score()`
-
-The simplest and most common function is `cross_val_score()`, which performs k-fold CV and returns the scores from each fold:
+Now try 40 trees, every combination of ten depths and four leaf sizes, scoring each on both groups. `.score()` gives accuracy, the share of patients a tree gets right:
 
 ```{python}
+#| label: peek
+results = []
+for depth in range(1, 11):
+    for leaf in [1, 5, 10, 20]:
+        tree = DecisionTreeClassifier(max_depth=depth, min_samples_leaf=leaf, random_state=42)
+        tree.fit(X_train, y_train)
+        results.append({'max_depth': depth, 'min_samples_leaf': leaf,
+                        'test': tree.score(X_test, y_test), 'new': tree.score(X_new, y_new)})
+results = pd.DataFrame(results)
+
+best = results.loc[results['test'].idxmax()]
+print('Picked: max_depth', int(best['max_depth']), 'and min_samples_leaf', int(best['min_samples_leaf']))
+print('Test accuracy:', round(best['test'], 3))
+print('New patients:', round(best['new'], 3))
+print('All 40 trees on new patients, on average:', round(results['new'].mean(), 3))
+```
+
+The test set picked a tree that scored 77.6%. On new patients, it scored 69.7%. The 40 trees averaged 73.9% on those patients, so they aren't harder. The tree you'd have picked is worse than a typical one.
+
+![](images/cross-validation-peeking.svg){fig-alt="Forty decision trees scored on the same 76 test patients, as dots by accuracy, and the same trees scored on 76 new patients. On the test set, seven identical trees tie for best at 77.6%. On the new patients, those seven score 69.7%, below most of the other trees, which average 73.9% there."}
+
+Statisticians call this **selection bias**: a score used to choose something can't also measure it fairly. [your story: a model whose reported score didn't hold up once it was used, traced back to choosing on the test set]
+
+So you need a second score to choose with, one that leaves the test set alone: cross-validation.
+
+::: {.notebook-only}
+**Try it:** change both `random_state=42` values to `7`. Predict whether the picked tree will still drop on the new patients before you run both cells.
+
+**Your turn:** how many of the 40 trees tied for the best test accuracy? Use `results`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print((results['test'] == results['test'].max()).sum())
+```
+
+Seven, all the same tree: with leaves of at least 10 patients, it stops growing at depth 4.
+:::
+:::
+
+## k-fold cross-validation
+
+**Cross-validation** scores a model using only the training set. In **k-fold cross-validation**, you cut the training rows into k groups, called **folds**. Each fold takes one turn as the **validation set**: fit the model on the other folds, and score it on this one. The mean of the k scores is the model's **cross-validation score**, or CV score. Every row is scored once, by a model that never saw it.
+
+Let's start with the ten Ames homes from the Decision Trees lesson, and a linear regression that predicts sale price from living area.
+
+![](images/cross-validation-kfold.svg){fig-alt="Ten homes, numbered 0 to 9, split into five folds of two. In each of five rounds, one fold is held out for validation and a linear regression is fit on the other eight homes. The validation RMSEs are $37,398, $41,493, $37,434, $18,247 and $47,437. Their mean, $36,402, is the cross-validation score."}
+
+`KFold(n_splits=5)` hands out the row numbers for each round. This loop does the rounds by hand, and `.iloc` picks rows by position:
+
+```{python}
+#| label: homes-kfold
+from sklearn.model_selection import KFold
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import root_mean_squared_error
+
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+kf = KFold(n_splits=5)
+for train_rows, val_rows in kf.split(homes):
+    train, val = homes.iloc[train_rows], homes.iloc[val_rows]
+    model = LinearRegression().fit(train[['living_area']], train['sale_price'])
+    rmse = root_mean_squared_error(val['sale_price'], model.predict(val[['living_area']]))
+    print('Validation homes:', val_rows, '| RMSE:', round(rmse))
+```
+
+`cross_val_score()` runs the same loop in one line. It returns one score per fold:
+
+```{python}
+#| label: homes-cvs
 from sklearn.model_selection import cross_val_score
-from sklearn.ensemble import RandomForestClassifier
 
-# Create your model
-model = RandomForestClassifier(n_estimators=100, random_state=42)
-
-# Perform 5-fold cross-validation
-cv_scores = cross_val_score(
-    estimator=model,        # Your model
-    X=X_train,             # Training features
-    y=y_train,             # Training labels
-    cv=5,                  # Number of folds
-    scoring='accuracy'     # Metric to compute
-)
-
-print(f"Fold scores: {cv_scores}")
-print(f"Mean: {cv_scores.mean():.3f}")
-print(f"Std Dev: {cv_scores.std():.3f}")
+scores = -cross_val_score(LinearRegression(), homes[['living_area']], homes['sale_price'], cv=kf, scoring='neg_root_mean_squared_error')
+print('Fold RMSEs:', [round(s) for s in scores])
+print('Mean:', round(scores.mean()))
+print('Std:', round(scores.std()))
 ```
 
+The fold RMSEs match the loop. Notice the minus sign in front of `cross_val_score`. scikit-learn treats every score as "higher is better", so it reports errors as negative numbers (`'neg_root_mean_squared_error'`), and the minus flips them back to dollars.
 
-Each value represents the accuracy on one validation fold. The mean gives you the overall estimate, and the standard deviation tells you how variable the performance is across folds.
+The five RMSEs run from \$18,247 to \$47,437, for the same model on the same ten homes. Only the homes held out changed. The **standard deviation** (`std`) measures that spread: about how far a typical fold lands from the mean.
 
-### Choosing scoring metrics
+::: {.callout-math title="Reading the equations: the CV score and its spread"}
+$$\text{CV score} = \bar{s} = \frac{1}{k}\sum_{j=1}^{k} s_j \qquad\qquad \text{std} = \sqrt{\frac{1}{k}\sum_{j=1}^{k} (s_j - \bar{s})^2}$$
 
-The `scoring` parameter determines what metric to compute. The appropriate choice depends on your problem type.
+**Take it a piece at a time.** *k* is the number of folds, here 5, and $s_j$ is fold *j*'s score: the RMSE from [Evaluating Regression Models](regression-evaluation.qmd), computed on that fold's two validation homes only. The CV score $\bar{s}$ adds the five and divides by five: \$36,402. The std takes each fold's distance from that mean, squares it so misses above and below both count, averages, and takes the square root to get back to dollars: \$9,791.
 
-::: {.callout-tip}
-You can find all the available scoring metrics here: [https://scikit-learn.org/stable/modules/model_evaluation.html#string-name-scorers](https://scikit-learn.org/stable/modules/model_evaluation.html#string-name-scorers)
+Most of that \$9,791 comes from one fold: the fourth sits \$18,155 below the mean, and squaring makes it count for more than the other four together. NumPy's `.std()` divides by *k*, as here; Excel's `STDEV` divides by *k* − 1, so it prints a slightly larger number.
+
+**Go deeper:** the fold explorer below shows each $s_j$ as its own bar, so you can watch one odd fold pull the mean.
 :::
 
-**For classification**:
+In words: the CV score is the average fold score, and the std is about how far a typical fold lands from it.
 
-```python
-# Accuracy (default for classifiers)
-cross_val_score(model, X_train, y_train, cv=5, scoring='accuracy')
+Think of each fold as a practice exam the model hasn't studied for. One exam can be lucky. Five tell you more, and how much their grades vary tells you how far to trust the average.
 
-# F1 score (good for imbalanced classes)
-cross_val_score(model, X_train, y_train, cv=5, scoring='f1')
+Two settings change the folds. `KFold` doesn't shuffle by default, so rows sorted by size or date give folds that aren't alike. `KFold(n_splits=5, shuffle=True, random_state=42)` mixes them first (rows from `train_test_split` are already mixed). And for a classifier, `cv=5` uses **stratified** folds (`StratifiedKFold`), which keep each class's share about the same in every fold.
 
-# ROC AUC (measures ranking quality)
-cross_val_score(model, X_train, y_train, cv=5, scoring='roc_auc')
+Try it below. Predict first: with `k` set to 10, how many homes are in each validation fold, and what happens to the spread?
 
-# Precision and recall
-cross_val_score(model, X_train, y_train, cv=5, scoring='precision')
-cross_val_score(model, X_train, y_train, cv=5, scoring='recall')
+```{=html}
+<link rel="stylesheet" href="widgets/fold-explorer.css">
+<div class="fold-explorer" data-mode="folds"></div>
+<script src="widgets/fold-explorer.js"></script>
 ```
 
-**For regression**:
+With ten folds, each score is one home's miss: from about \$8,000 to \$65,000. More folds give each model more homes to learn from, but each score rests on fewer. Five or ten folds are the common choices.
+
+::: {.notebook-only}
+The fold explorer only runs on the site. Open it in the lesson to step through k, shuffling and features.
+
+**Try it:** change `KFold(n_splits=5)` to `KFold(n_splits=5, shuffle=True, random_state=42)` and run both cells again. Predict whether the mean moves more or less than the individual folds.
+
+**Your turn:** run `cross_val_score` on the ten homes with both `living_area` and `overall_qual` as features, using the same `kf`. Print the fold RMSEs and the mean.
 
 ```python
-# R² score (default for regressors)
-cross_val_score(model, X_train, y_train, cv=5, scoring='r2')
-
-# Negative mean squared error
-cross_val_score(model, X_train, y_train, cv=5, scoring='neg_mean_squared_error')
-
-# Negative mean absolute error
-cross_val_score(model, X_train, y_train, cv=5, scoring='neg_mean_absolute_error')
+# Your code here
 ```
 
-::: {.callout-note}
-## Why "negative" for error metrics?
+::: {.answer}
+```python
+scores = -cross_val_score(LinearRegression(), homes[['living_area', 'overall_qual']], homes['sale_price'], cv=kf, scoring='neg_root_mean_squared_error')
+print('Fold RMSEs:', [round(s) for s in scores])
+print('Mean:', round(scores.mean()))
+```
 
-Scikit-learn's CV functions are designed to maximize scores. Since lower errors are better, scikit-learn returns negative errors so that "higher is better" remains consistent. Just remember:
-
-- `neg_mean_squared_error = -5.2` means MSE is actually 5.2
-- More negative is worse (larger error)
-- Less negative is better (smaller error)
+The mean drops from \$36,402 to \$13,237.
+:::
 :::
 
-### Advanced: `cross_validate()` for multiple metrics
+## Comparing models by their CV scores
 
-If you want to compute multiple metrics at once, or get more detailed information, use `cross_validate()`:
+Cross-validation's main job is choosing: give every candidate the same folds of the training set, and compare their CV scores. Here's the full Ames data, with the five features and split from the Random Forests lesson:
 
 ```{python}
+#| label: ames-setup
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
+
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+```
+
+From here until the last step, `X_test` stays untouched. Score three candidates with 5-fold CV on the training homes:
+
+```{python}
+#| label: ames-compare
+models = {
+    'Linear regression': LinearRegression(),
+    'Decision tree, depth 8': DecisionTreeRegressor(max_depth=8, random_state=42),
+    'Random forest': RandomForestRegressor(n_estimators=300, max_features='sqrt', random_state=42, n_jobs=-1),
+}
+for name, model in models.items():
+    scores = -cross_val_score(model, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+    print(name)
+    print('  Fold RMSEs:', [round(s) for s in scores])
+    print('  Mean:', round(scores.mean()), '| std:', round(scores.std()))
+```
+
+`cv=5` on a regressor means `KFold(5)` without shuffling, so all three models get the same five folds, and you can compare them fold by fold.
+
+The forest's mean is \$5,600 below linear regression's, and it wins all five folds: a real difference. Linear regression's mean is \$1,600 below the tree's, but its own folds range from \$29,889 to \$40,189, and the tree wins one fold. A gap that's small next to the fold-to-fold spread is a tie, because a different cut of the same homes could reverse it. Choose between those two on something else, such as which is easier to explain.
+
+The widget below scores two feature sets for the ten homes on the same folds. Predict before you click: does the better model win every round?
+
+```{=html}
+<div class="fold-explorer" data-mode="compare"></div>
+```
+
+`cross_validate()` does more than `cross_val_score()`: several metrics at once, and with `return_train_score=True`, each fold's score on the rows it trained on. Here's a tree with no depth limit:
+
+```{python}
+#| label: ames-train-score
 from sklearn.model_selection import cross_validate
 
-# Evaluate multiple metrics simultaneously
-cv_results = cross_validate(
-    model, X_train, y_train,
-    cv=5,
-    scoring=['accuracy', 'f1', 'roc_auc'],  # Multiple metrics
-    return_train_score=True                  # Also get training scores
-)
-
-# Results is a dictionary with arrays for each metric
-print(f"CV accuracy: {cv_results['test_accuracy'].mean():.3f}")
-print(f"CV F1: {cv_results['test_f1'].mean():.3f}")
-print(f"CV ROC AUC: {cv_results['test_roc_auc'].mean():.3f}")
-print(f"\nTraining accuracy: {cv_results['train_accuracy'].mean():.3f}")
+full_tree = DecisionTreeRegressor(random_state=42)
+cv_results = cross_validate(full_tree, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error', return_train_score=True)
+print('Training RMSE:', round(-cv_results['train_score'].mean()))
+print('Validation RMSE:', round(-cv_results['test_score'].mean()))
 ```
 
-This is useful for:
+A miss of \$2,693 on homes it trained on, and \$38,926 on homes it didn't: the tree memorized its training homes. One naming trap: `cross_validate` calls the validation folds' scores `test_score`. They come from your training set, not from `X_test`.
 
-- Comparing multiple metrics at once
-- Detecting overfitting (comparing train vs. test scores)
-- Analyzing fit time and score time across folds
+To finish, refit the winner on all the training homes, and score it on the test set, once:
 
-
-### Practical example: Comparing models with CV
-
-Now let's put everything together in a realistic scenario: you have multiple candidate models and need to determine which one performs best. This is one of the most common use cases for cross-validation in practice.
-
-In this example, we'll compare three different classification algorithms—**Logistic Regression**, **Decision Tree**, and **Random Forest**—to see which handles our data best. Rather than evaluating each on the test set (which would contaminate it), we'll use 5-fold cross-validation on the training set to get honest performance estimates.
+![](images/cross-validation-workflow.svg){fig-alt="The workflow in four steps. One: split the 2,928 Ames homes into a training set of 2,342 and a test set of 586, and lock the test set away. Two: cross-validate each candidate on the training set only: linear regression $35,701, a depth 8 tree $37,332, a random forest $30,057. Three: pick the lowest CV RMSE, the forest, and refit it on all 2,342 training homes. Four: unlock the test set and score the forest once: $28,473."}
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Data preparation: Create customer churn dataset"
+#| label: ames-final
+forest = models['Random forest'].fit(X_train, y_train)
+print('Test RMSE, once:', round(root_mean_squared_error(y_test, forest.predict(X_test))))
+```
 
+CV said about \$30,100, and the test set says \$28,500, inside the spread of the forest's folds. Because cross-validation already made the choice, the test set had no part in it, so \$28,500 is still an honest estimate for new homes. [Hyperparameter Tuning](hyperparameter-tuning.qmd) automates this search over many settings.
+
+::: {.callout-ai title="Using AI to compare models"}
+Ask for "5-fold cross-validation on the training set only, the same folds for every model, with the fold scores". Then check that `X_test` appears only in the last step, and that the winner comes from CV scores. Assistants often print every model's test score "for reference": the peek from the first section.
+:::
+
+::: {.notebook-only}
+The comparison widget only runs on the site. Open it in the lesson to compare the two feature sets round by round.
+
+**Your turn:** use `cross_validate` to score the linear regression on the Ames training homes with two metrics at once, `'neg_root_mean_squared_error'` and `'r2'`, and print the mean of each.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+cv_results = cross_validate(LinearRegression(), X_train, y_train, cv=5, scoring=['neg_root_mean_squared_error', 'r2'])
+print('RMSE:', round(-cv_results['test_neg_root_mean_squared_error'].mean()))
+print('R squared:', round(cv_results['test_r2'].mean(), 3))
+```
+
+Each metric gets its own key, `test_` plus its name. The RMSE matches the \$35,701 above.
+:::
+:::
+
+## Putting it together
+
+**The mortgage lender asks: using every feature the file can give us, which model should price homes, and how far off will it be as a share of the price?** They'll flag loans whose appraisal looks out of line, so they need the typical miss in percent, not dollars.
+
+Start from the raw file, with more features this time. Rows missing any of them are dropped:
+
+```{python}
+#| label: pit-load
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Overall Cond', 'Gr Liv Area', 'Total Bsmt SF', '1st Flr SF', '2nd Flr SF',
+            'Garage Cars', 'Garage Area', 'Year Built', 'Year Remod/Add', 'Full Bath', 'Half Bath',
+            'TotRms AbvGrd', 'Fireplaces', 'Lot Area', 'Mas Vnr Area', 'Wood Deck SF', 'Open Porch SF']
+sales = ames.dropna(subset=features)
+print('Homes kept:', len(sales), 'of', len(ames))
+X_train, X_test, y_train, y_test = train_test_split(
+    sales[features], sales['SalePrice'], test_size=0.2, random_state=42
+)
+```
+
+The lender thinks in percent, so score two metrics: RMSE, and the **mean absolute percentage error** (MAPE), the average miss as a share of the sale price. Four candidates, including two forests that differ only in `max_features`:
+
+```{python}
+#| label: pit-compare
+candidates = {
+    'Linear regression': LinearRegression(),
+    'Decision tree, depth 8': DecisionTreeRegressor(max_depth=8, random_state=42),
+    'Forest, sqrt features': RandomForestRegressor(n_estimators=300, max_features='sqrt', random_state=42, n_jobs=-1),
+    'Forest, all features': RandomForestRegressor(n_estimators=300, max_features=1.0, random_state=42, n_jobs=-1),
+}
+for name, model in candidates.items():
+    cv_results = cross_validate(model, X_train, y_train, cv=5,
+                                scoring=['neg_root_mean_squared_error', 'neg_mean_absolute_percentage_error'])
+    rmse = -cv_results['test_neg_root_mean_squared_error']
+    mape = -cv_results['test_neg_mean_absolute_percentage_error']
+    print(name)
+    print('  Fold RMSEs:', [round(s) for s in rmse], '| mean MAPE:', round(mape.mean(), 3))
+```
+
+The `'sqrt'` forest has the lowest RMSE in four folds of five, and a mean MAPE of 10.5%. The two forests are close, and both clearly beat the tree and the linear model.
+
+Before answering, check the folds. The first fold is the worst for every model, by thousands of dollars, so look at its homes. `KFold(n_splits=5)` gives the same folds `cv=5` used:
+
+```{python}
+#| label: pit-check
+folds = list(KFold(n_splits=5).split(X_train))
+first_fold = X_train.iloc[folds[0][1]]
+big = first_fold[first_fold['Gr Liv Area'] > 4000]
+sales.loc[big.index, ['Gr Liv Area', 'SalePrice', 'Sale Condition']]
+```
+
+The three huge, cheap, unfinished `Partial` sales from the Random Forests lesson all landed in fold 1, and every model misses them badly. Now refit the `'sqrt'` forest on all the training homes, and score the test set once:
+
+```{python}
+#| label: pit-final
+from sklearn.metrics import mean_absolute_percentage_error
+
+chosen = candidates['Forest, sqrt features'].fit(X_train, y_train)
+pred = chosen.predict(X_test)
+print('Test RMSE:', round(root_mean_squared_error(y_test, pred)))
+print('Test MAPE:', round(mean_absolute_percentage_error(y_test, pred), 3))
+print('Share within 10%:', round(((pred - y_test).abs() / y_test <= 0.10).mean(), 2))
+```
+
+**The answer:** use the random forest. Expect its estimate to miss a typical home's price by about 10% (10.5% in cross-validation, 9.5% on the test set), and to land within 10% for about 70% of homes. The caveat for the lender: the misses aren't spread evenly. Unusual sales, like the three unfinished giants in fold 1, can miss by far more, so a flag on a very large or unusual home needs a person to check it.
+
+## AI in practice
+
+Let's ask an AI assistant to compare three models with cross-validation and report one accuracy number. The heart data is public, so it's fine to paste details of it into an AI tool. Don't paste patient, customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning cross-validation in Python. So far I know pandas, train_test_split, and scikit-learn's LogisticRegression, DecisionTreeClassifier, RandomForestClassifier and cross_val_score. I have heart disease data loaded as `heart`, with one row per patient (303 patients). The columns I want to use are 'Age', 'rest BP', 'Chol', 'max-hr' and 'old_peak', all numbers, and the target is 'disease' (1 if the patient has heart disease, 0 if not). Write code that compares logistic regression, a decision tree and a random forest, picks the best one, and tells me what accuracy to expect on new patients. My manager wants one number.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-04:
+
+```{python}
+#| label: ai-code
 import numpy as np
-from sklearn.datasets import make_classification
-from sklearn.model_selection import train_test_split
-
-# Create synthetic data with non-linear patterns
-X, y = make_classification(
-    n_samples=1000,
-    n_features=10,
-    n_informative=8,
-    n_redundant=0,
-    n_clusters_per_class=3,  # Creates non-linear decision boundaries
-    flip_y=0.1,  # Adds some noise
-    class_sep=0.5,  # Moderate class separation
-    random_state=42
-)
-
-# Add polynomial interactions to create non-linear relationships
-# This will favor tree-based models over linear models
-X_poly = np.column_stack([
-    X,
-    X[:, 0] * X[:, 1],  # Interaction term
-    X[:, 2] ** 2,        # Squared term
-    X[:, 3] * X[:, 4]    # Another interaction
-])
-
-# Train/test split (lock away test set)
-X_train, X_test, y_train, y_test = train_test_split(
-    X_poly, y, test_size=0.2, random_state=42, stratify=y
-)
-
-print(f"Training set: {len(X_train)} observations")
-print(f"Test set: {len(X_test)} observations (locked away)")
-print(f"Features: {X_train.shape[1]}")
-```
-
-Now we'll compare our candidate models using cross-validation. Notice how we **never touch the test set** during this comparison phase:
-
-```{python}
-from sklearn.model_selection import cross_val_score
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-
-# Define models to compare
-models = {
-    'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
-    'Decision Tree': DecisionTreeClassifier(max_depth=10, random_state=42),
-    'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42)
-}
-
-# Evaluate each with 5-fold CV
-print("Model Comparison (5-fold CV on training set):")
-print("="*70)
-
-for name, model in models.items():
-    # Compute CV scores
-    cv_scores = cross_val_score(
-        model, X_train, y_train,
-        cv=5,
-        scoring='roc_auc'  # Using ROC AUC for this example
-    )
-
-    mean_score = cv_scores.mean()
-    std_score = cv_scores.std()
-
-    print(f"{name:25s} {mean_score:.4f} (±{std_score:.4f})")
-
-print("="*70)
-```
-
-We can see that the random forest model significantlyl outperforms the logistic regression and decision tree models.
-
-**Key observations from this example:**
-
-- We evaluated 3 models using cross-validation, getting reliable performance estimates
-- The test set was never touched during model comparison
-- Random Forest appears to be the best performer (highest mean ROC AUC)
-- The standard deviations are small, indicating consistent performance across folds
-- Based on these CV results, we'd select Random Forest as our final model
-
-This pattern—define models, evaluate with CV, compare results—is the foundation of professional model development.
-
-## The complete proper workflow
-
-Now that you understand cross-validation conceptually and practically, let's formalize the complete workflow you'll use for nearly every machine learning project. This five-stage process ensures you get honest performance estimates while using your data efficiently.
-
-**The five stages are:**
-
-1. **Initial Setup**: Split data into train/test and lock away the test set
-2. **Model Development**: Compare models using cross-validation on training set ONLY
-3. **Select Best**: Choose the best model based on CV scores (not test scores!)
-4. **Train Final Model**: Retrain the selected model on ALL training data
-5. **Final Evaluation**: Evaluate on test set EXACTLY ONCE to estimate production performance
-
-The critical insight is that **all experimentation happens in stages 2-4 using only the training set**. The test set remains untouched until the very end, giving you an unbiased estimate of how your final model will perform on new data.
-
-Let's see this workflow in action with a complete example using the breast cancer dataset:
-
-```{python}
-from sklearn.datasets import load_breast_cancer
+import pandas as pd
 from sklearn.model_selection import train_test_split, cross_val_score
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-# Load data
-data = load_breast_cancer()
-X, y = data.data, data.target
+heart = pd.read_csv('data/heart.csv')
 
-# ========== STEP 1: Initial Setup ==========
-print("STEP 1: Initial Setup - Split data and lock away test set")
-print("="*60)
+features = ['Age', 'rest BP', 'Chol', 'max-hr', 'old_peak']
+X = heart[features]
+y = heart['disease']
+
+# 1. Lock away a test set. Don't touch it until step 4.
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+    X, y, test_size=0.2, stratify=y, random_state=42
 )
-print(f"Training set: {len(X_train)} samples")
-print(f"Test set: {len(X_test)} samples")
-print("🔒 Test set locked away\n")
 
-# ========== STEP 2: Model Development ==========
-print("STEP 2: Model Development - Compare models using CV")
-print("="*60)
+# 2. Compare models with 5-fold CV on the training data only
 models = {
-    'Logistic Regression': LogisticRegression(max_iter=10000),
-    'Decision Tree': DecisionTreeClassifier(max_depth=10),
-    'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42)
+    'logistic regression': make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    'decision tree':       DecisionTreeClassifier(max_depth=3, random_state=42),
+    'random forest':       RandomForestClassifier(n_estimators=300, random_state=42),
 }
 
-cv_results = {}
+cv_means = {}
 for name, model in models.items():
-    cv_scores = cross_val_score(model, X_train, y_train, cv=5)
-    cv_results[name] = {
-        'mean': cv_scores.mean(),
-        'std': cv_scores.std(),
-        'model': model
-    }
-    print(f"{name:25s} {cv_scores.mean():.4f} (±{cv_scores.std():.4f})")
+    scores = cross_val_score(model, X_train, y_train, cv=5, scoring='accuracy')
+    cv_means[name] = scores.mean()
+    print(f'{name:20s} CV accuracy: {scores.mean():.3f} (+/- {scores.std():.3f})')
 
-# ========== STEP 3: Select Best ==========
-print("\nSTEP 3: Select Best - Choose model with highest CV score")
-print("="*60)
-best_name = max(cv_results, key=lambda k: cv_results[k]['mean'])
-best_model = cv_results[best_name]['model']
-print(f"Selected model: {best_name}")
+# 3. Pick the winner and refit on all training data
+best_name = max(cv_means, key=cv_means.get)
+best_model = models[best_name].fit(X_train, y_train)
+print(f'\nBest model: {best_name}')
 
-# ========== STEP 4: Train Final Model ==========
-print("\nSTEP 4: Train Final Model - Retrain on all training data")
-print("="*60)
-best_model.fit(X_train, y_train)
-print(f"Trained {best_name} on {len(X_train)} training samples")
-
-# ========== STEP 5: Final Evaluation ==========
-print("\nSTEP 5: Final Evaluation - Test set evaluation (ONLY ONCE)")
-print("="*60)
-test_score = best_model.score(X_test, y_test)
-print(f"Cross-validation score (training): {cv_results[best_name]['mean']:.4f}")
-print(f"Test score (held-out data):        {test_score:.4f}")
-print("\n🔓 Test set has now been used - project complete!")
+# 4. One-time evaluation on the untouched test set: this is your number
+test_acc = best_model.score(X_test, y_test)
+n = len(y_test)
+se = np.sqrt(test_acc * (1 - test_acc) / n)
+print(f'Expected accuracy on new patients: {test_acc:.1%} '
+      f'(roughly {test_acc - 1.96*se:.1%} to {test_acc + 1.96*se:.1%})')
 ```
 
-::: {.callout-important}
-## The golden rule
+The `heart = pd.read_csv(...)` line is added so the cell runs on its own. The `f"..."` strings, covered in [Working with Text](../wrangling/working-with-text.qmd), format the numbers. `make_pipeline(StandardScaler(), ...)` puts the features on one scale inside each fold; the next lesson, [Preprocessing with Pipelines](preprocessing-pipelines.qmd), covers it. The response said to give your manager the test accuracy, noting that with about 61 test patients "the 95% interval is roughly ±10 percentage points".
 
-**Test set touches**: Exactly ONE
+The workflow is right: test set locked, models picked by CV, test scored once. The number it hands your manager is 78.7%.
 
-If you find yourself evaluating on the test set more than once during model development, stop—you're contaminating it. Go back to Stage 2 and use cross-validation instead.
+**The check.** Logistic regression's CV accuracy was 69.4%, nine points below 78.7%. With 61 test patients, each one is worth 1.6 points (78.7% is 48 right), so a few lucky patients move it a lot. Change only the split's `random_state`, and score the same winner again:
+
+```{python}
+#| label: ai-check
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=0
+)
+best_model = models[best_name].fit(X_train, y_train)
+print('Test accuracy with random_state=0:', round(best_model.score(X_test, y_test), 3))
+```
+
+This time 43 of 61 patients are right, 70.5%, so the "one number" fell eight points with the same model and the same code; only the patients in the test set changed. (Logistic regression still wins the CV comparison on that split.)
+
+**The fix.** The follow-up asked which number to report:
+
+> I ran it. The CV accuracies were 0.694 for logistic regression, 0.666 for the decision tree and 0.669 for the random forest, so logistic regression won, and its test accuracy was 78.7% (roughly 68.4% to 89.0%). Then I changed random_state from 42 to 0 to see what happens. Logistic regression won again, but the test accuracy was 70.5% (roughly 59.0% to 81.9%). Which number do I give my manager?
+
+From the same conversation: "Neither one. The 8-point gap between your two runs shows how much a 61-patient test set bounces around depending on which patients land in it. The 78.7% was most likely a lucky split." It put a realistic expectation at "about 70%", in line with the CV scores, and added that the three models differ by less than their noise, so "'Logistic regression won' really means 'no model is clearly better'". For a steadier number, it suggested nested cross-validation (see Going deeper).
+
+The first response followed the rules and still handed over a lucky number, because one small test set is one draw. The CV scores, over 242 patients, were the steadier guide.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You try 40 trees and keep the one with the best test accuracy, 77.6%. On new patients it scores 69.7%. Why?
+
+   - [x] It was picked partly for luck on those test rows
+   - [ ] The new patients were harder than the test patients
+   - [ ] The tree overfit because it had too many leaves
+   - [ ] Accuracy can't be compared across two groups
+
+   The other trees averaged 73.9% on the same new patients, so they weren't harder. Picking the best of 40 test scores rewards luck, and the luck doesn't come along to new data.
+
+2. In 5-fold cross-validation on ten homes, how many times is each home in the validation fold?
+
+   - [x] Once, and in the training folds four times
+   - [ ] Five times, once for each round
+   - [ ] Twice, since each fold has two homes
+   - [ ] Never, since validation uses the test set
+
+   Each fold takes one turn as the validation set, so every home is scored exactly once, by a model fit without it.
+
+3. `cross_val_score(..., scoring='neg_root_mean_squared_error')` returns about −35,701 on average. What does that mean?
+
+   - [x] The RMSE is about \$35,701; the sign is a convention
+   - [ ] The model's predictions are \$35,701 too low
+   - [ ] The model does worse than predicting the average
+   - [ ] The scoring failed and returned an error code
+
+   scikit-learn scores are "higher is better", so errors come back negative. Put a minus in front to read them in dollars.
+
+4. Linear regression's CV RMSE is \$1,600 lower than a tree's, its own folds span about \$10,000, and the tree wins one fold of five. What should you conclude?
+
+   - [x] Treat it as a tie and choose on something else
+   - [ ] Linear regression is clearly the better model
+   - [ ] The tree is better, since it won a fold
+   - [ ] Score both on the test set to break the tie
+
+   A gap that's small next to the fold-to-fold spread could flip with different folds. Breaking the tie on the test set would be the peek from the first section.
+
+5. An assistant's workflow picks a model by CV (69.4%), then reports a 61-patient test accuracy of 78.7%. A different split gives 70.5%. What's the best reading?
+
+   - [x] One small test set is noisy; expect about 70%
+   - [ ] 78.7% is right, since the test set is untouched
+   - [ ] The code has a bug that changes the accuracy
+   - [ ] Report the higher one, since both are honest
+
+   Each test patient is worth 1.6 points, so a few lucky ones move the score a lot. The CV mean, over 242 patients, was the steadier estimate.
+
+6. What does `test_score` hold in the results of `cross_validate()`?
+
+   - [x] Scores on each validation fold of the training set
+   - [ ] Scores on the `X_test` you split off at the start
+   - [ ] The final score after refitting on all the data
+   - [ ] Scores on the rows each fold's model trained on
+
+   The name is a trap. Those are validation scores from inside the training set. The rows a model trained on are in `train_score`.
 :::
 
-This five-stage workflow is now your standard approach for any machine learning project. It ensures honest performance estimates, efficient use of data, and trustworthy models.
+## Practice
 
-## Choosing the right number of folds
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
 
-The `cv` parameter controls how many folds to create. The choice involves trade-offs:
+1. **Peek and pay.** Load `data/heart.csv` and use `Age`, `rest BP`, `Chol`, `max-hr` and `old_peak` to predict `disease`. Split off 25% as new patients, then a third of the rest as the test set, both with `random_state=7`. Fit the lesson's 40 trees, pick the best by test accuracy, and print its test and new-patient accuracy.
+2. **Folds by hand.** Build the ten-home `homes` table from the lesson. Using `KFold(n_splits=5, shuffle=True, random_state=42)`, write the loop that prints each round's validation homes and RMSE for a linear regression on `living_area`. Then check your RMSEs against `cross_val_score` with the same `KFold`.
+3. **Compare on the heart data.** Split the heart data's five features with `test_size=0.25, random_state=42`. Score `LogisticRegression(max_iter=1000)`, `DecisionTreeClassifier(max_depth=3, random_state=42)` and `RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)` with `cross_val_score(..., cv=5)` on the training set. Print each model's fold accuracies, mean and std. Is the winner's lead bigger than the spread?
+4. **Stratified folds.** Sort the training labels from exercise 3 with `y_sorted = y_train.sort_values()`. Print the share with disease in each validation fold of `KFold(n_splits=5)` and of `StratifiedKFold(n_splits=5)`, both run on `y_sorted`. What would an all-healthy fold do to a classifier's score?
 
-::: {.callout-tip}
-## Quick guide to selecting k
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
 
-- **k=5 (default choice)**: Use this unless you have a specific reason not to. Trains on 80% per fold, good balance of speed and reliability.
-- **k=10**: Use for smaller datasets (< 5K observations) or when you need maximum reliability. Trains on 90% per fold but takes twice as long as k=5.
-- **k=3**: Use for very large datasets (> 100K observations) where k=5 is too slow, or for rapid prototyping. Faster but less reliable.
+heart = pd.read_csv('data/heart.csv')
+features = ['Age', 'rest BP', 'Chol', 'max-hr', 'old_peak']
+X_rest, X_new, y_rest, y_new = train_test_split(heart[features], heart['disease'], test_size=0.25, random_state=7)
+X_train, X_test, y_train, y_test = train_test_split(X_rest, y_rest, test_size=1/3, random_state=7)
 
-**Bottom line**: When in doubt, use k=5. The important part is using cross-validation at all rather than repeatedly evaluating on the test set!
+results = []
+for depth in range(1, 11):
+    for leaf in [1, 5, 10, 20]:
+        tree = DecisionTreeClassifier(max_depth=depth, min_samples_leaf=leaf, random_state=42)
+        tree.fit(X_train, y_train)
+        results.append({'test': tree.score(X_test, y_test), 'new': tree.score(X_new, y_new)})
+results = pd.DataFrame(results)
+best = results.loc[results['test'].idxmax()]
+print('Test:', round(best['test'], 3), '| new patients:', round(best['new'], 3))
+```
+
+0.737 on the test set and 0.539 on the new patients: a bigger drop than the lesson's.
 :::
 
-These guidelines apply to most situations, but the specific choice may vary based on your computational resources and time constraints. In practice, you'll rarely go wrong with k=5.
+::: {.answer}
+```python
+import pandas as pd
+from sklearn.model_selection import KFold, cross_val_score
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import root_mean_squared_error
 
-### Why we didn't start with cross-validation
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+for train_rows, val_rows in kf.split(homes):
+    train, val = homes.iloc[train_rows], homes.iloc[val_rows]
+    model = LinearRegression().fit(train[['living_area']], train['sale_price'])
+    print(val_rows, round(root_mean_squared_error(val['sale_price'], model.predict(val[['living_area']]))))
 
-You might wonder: "If CV is the proper approach, why didn't we learn it in [stage 1](index.qmd#stage-1)?"
+scores = -cross_val_score(LinearRegression(), homes[['living_area']], homes['sale_price'], cv=kf, scoring='neg_root_mean_squared_error')
+print([round(s) for s in scores])
+```
 
-**The answer**: Educational scaffolding. Learning complex topics works best when you build foundations first:
-
-- **[Correlation and Linear Regression](linear-regression.qmd)**: Learn the core concept—separate data for training and testing
-- **The regression, classification and tree-based models lessons**: Practice building models with simple train/test splits
-- **This lesson** (now): Refine to professional standards with cross-validation
-
-By starting simple, you could focus on understanding *why* we separate data before learning *how* to do it optimally. Now you have the context to understand why CV matters and the experience to use it effectively. This progression was intentional and puts you ahead of many practitioners who still use the simpler (but problematic) approach.
-
-## Summary
-
-This chapter equipped you with one of the most important skills in professional machine learning: **honest model evaluation through cross-validation**. The fundamental problem we addressed is test set contamination—repeatedly using the test set to compare models or tune hyperparameters leads to optimistically biased performance estimates. Each time you make a modeling decision based on test set performance, you're implicitly fitting to the test set, making your test scores unreliable predictors of production performance.
-
-Cross-validation solves this elegantly by creating a validation process entirely within your training set. Instead of setting aside a fixed validation set, k-fold cross-validation rotates through different subsets of the training data, using each fold as a validation set exactly once. This approach provides reliable validation without touching the test set, uses your training data efficiently, and produces robust estimates by averaging performance across multiple folds. In practice, k=5 provides a good balance of speed and reliability for most situations.
-
-The proper workflow you should follow for every machine learning project consists of five stages: (1) split data into train/test and lock away the test set, (2) compare models using cross-validation on the training set only, (3) select the best model based on CV scores, (4) retrain the selected model on all training data, and (5) evaluate on the test set exactly once. This workflow ensures that all experimentation—model comparison, hyperparameter tuning, and feature selection—happens using cross-validation on the training set, keeping your test set pristine until the final evaluation.
-
-In scikit-learn, you'll use `cross_val_score()` for single metric evaluation and `cross_validate()` for multiple metrics simultaneously. For classification problems, scikit-learn automatically applies stratified cross-validation to ensure each fold has representative class distributions, which is especially important for imbalanced datasets.
-
-::: {.callout-important}
-## The Golden Rule of Model Evaluation
-
-**Test set touches = EXACTLY ONE**
-
-If you evaluate on the test set more than once during model development, you're contaminating it. All experimentation must happen using cross-validation on the training set. This single principle separates trustworthy machine learning from wishful thinking.
+The validation homes are [1 8], [0 5], [2 7], [4 9] and [3 6], with RMSEs from \$16,874 to \$55,294. `cross_val_score` gives the same five.
 :::
 
-Why does this matter? When you tell stakeholders "this model achieves 95% accuracy," they need to confidently expect production performance to match your test scores. Proper cross-validation prevents costly surprises, maintains your credibility as a data scientist, and ensures models perform as expected when deployed. This is the foundation of trustworthy, production-ready machine learning.
+::: {.answer}
+```python
+from sklearn.model_selection import cross_val_score
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 
-Now that you know how to properly evaluate models, the next chapter will dive deeper into systematically finding the best hyperparameter configurations through **hyperparameter tuning**—a process that relies heavily on the cross-validation workflow you just mastered.
+X_train, X_test, y_train, y_test = train_test_split(heart[features], heart['disease'], test_size=0.25, random_state=42)
+models = {
+    'Logistic regression': LogisticRegression(max_iter=1000),
+    'Decision tree': DecisionTreeClassifier(max_depth=3, random_state=42),
+    'Random forest': RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42),
+}
+for name, model in models.items():
+    scores = cross_val_score(model, X_train, y_train, cv=5)
+    print(name, scores.round(3), round(scores.mean(), 3), round(scores.std(), 3))
+```
 
-
-
-## End of chapter exercises
-
-These exercises build on your previous work from the [tree-based models](index.qmd#stage-4) lessons, asking you to revisit those models using the proper cross-validation workflow you learned in this chapter.
-
-::: {.callout-note collapse="true"}
-## Exercise 1: Fixing the baseball salary predictions
-
-In the [Random Forests](random-forests.qmd) lesson's Exercise 1, you built random forest models to predict baseball player salaries using the Hitters dataset. You likely compared different models by evaluating them on the test set—which we now know is problematic.
-
-**Revisit that analysis properly**:
-
-**Part A: Identify the problem**
-
-1. Review your original code from the [Random Forests](random-forests.qmd) lesson's Exercise 1
-2. Count how many times you evaluated models on the test set
-3. Explain why repeatedly using the test set for model comparison is problematic
-
-**Part B: Implement proper workflow**
-
-1. Use the same train/test split you used originally (for fair comparison)
-2. Compare at least 4 different model configurations using 5-fold CV on the training set:
-   - Decision tree with tuned depth
-   - Random Forest with default parameters
-   - Random Forest with tuned `n_estimators`
-   - Random Forest with tuned `max_depth` and `min_samples_split`
-3. For each model, report mean CV score and standard deviation
-4. Select the best model based on CV scores
-5. Train final model on full training set
-6. Evaluate on test set ONCE
-
-**Part C: Compare approaches**
-
-1. Compare the "best" test score from your original [Random Forests](random-forests.qmd) work (where you peeked at test set) to the honest test score from the proper workflow
-2. Are they different? If so, explain why
-3. Which estimate would you trust for predicting production performance? Why?
-
-**Part D: Check stability**
-
-1. Repeat the CV model comparison using k=3 and k=10
-2. Does the same model win under different k values?
-3. How much do the CV estimates change?
-4. What does this tell you about model stability?
+Logistic regression leads with 0.696, against 0.669 for the forest and 0.652 for the tree. The lead over the forest is smaller than either model's std, and the forest wins two folds: close to a tie.
 :::
 
-::: {.callout-note collapse="true"}
-## Exercise 2: Proper default risk assessment
+::: {.answer}
+```python
+from sklearn.model_selection import KFold, StratifiedKFold
 
-In the [Random Forests](random-forests.qmd) lesson's Exercise 2, you built random forests to predict credit card default using the Default dataset. Now implement the proper evaluation workflow.
+y_sorted = y_train.sort_values()
+print('KFold:', [round(float(y_sorted.iloc[rows].mean()), 2) for _, rows in KFold(n_splits=5).split(y_sorted)])
+print('StratifiedKFold:', [round(float(y_sorted.iloc[rows].mean()), 2) for _, rows in StratifiedKFold(n_splits=5).split(y_sorted, y_sorted)])
+```
 
-**Your tasks**:
-
-**Part A: Clean slate with proper workflow**
-
-1. Start fresh with the Default dataset
-2. Create train/test split (80/20, stratified by default status)
-3. Define 5 different models to compare:
-   - Logistic Regression (baseline)
-   - Decision Tree (try two different depths)
-   - Random Forest (default parameters)
-   - Random Forest (tuned parameters of your choice)
-4. Use 5-fold stratified CV on training set to evaluate all models
-5. Report results with mean accuracy, precision, recall, and F1 score for each
-
-**Part B: Selection and evaluation**
-
-1. Select the best model based on the metric that matters most for credit default prediction (consider: what's the cost of false positives vs. false negatives?)
-2. Train final model on full training set
-3. Evaluate on test set once
-4. Create a confusion matrix for the test set predictions
-5. Interpret the results: Is the test performance consistent with CV estimates?
-
-**Part C: Feature importance revisited**
-
-1. Using your selected model from Part B, calculate feature importance (recall [Feature Importance](feature-importance.qmd))
-2. Compare the importance rankings when using CV vs. when training on full training set
-3. Are they similar? Why or why not?
-
-**Part D: Business communication**
-
-Write a one-page memo to the bank's risk management team explaining:
-
-- Which model you selected and why
-- The expected accuracy in production (and how you know it's trustworthy)
-- Which features drive default predictions
-- Why your estimates are more reliable than if you'd repeatedly used test set
+Plain `KFold` gives folds with 0%, 0%, 27%, 100% and 100% disease. Stratified folds all sit at 44% to 46%. On an all-healthy fold, a model that says "no" to everyone scores 100%, so the score describes the fold, not the model.
+:::
 :::
 
-::: {.callout-note collapse="true"}
-## Exercise 3: The Ames housing challenge
+Once the AI in practice code runs, ask your assistant to show how much its one number depends on the split.
 
-Apply the complete proper workflow to the Ames housing dataset (regression).
+::: {.callout-ai-challenge title="AI challenge: how steady is the one number?"}
+Ask your AI assistant for code that reruns the AI in practice comparison for every `random_state` from 0 to 9. For each, it should print the CV winner, the winner's CV accuracy and its test accuracy, then the lowest and highest of each column. Run it, then check:
 
-**Your tasks**:
+- [ ] There are 10 rows, one per `random_state`.
+- [ ] The row for `random_state=0` matches the lesson: logistic regression wins, with a test accuracy of 0.705.
+- [ ] The winner in every row is the model with the highest CV accuracy, not the highest test accuracy.
+- [ ] The test accuracies spread much wider than the CV accuracies. Which would you rather quote to a manager?
 
-**Part A: Initial setup**
+Watch how the winner is chosen. Code that keeps the best test score on each split runs fine and prints a tidy table, but it's the peek from the first section, ten times over.
 
-1. Load the Ames housing data
-2. Select at least 8 features (mix of continuous and categorical)
-3. Handle any missing values appropriately
-4. Create train/test split (80/20)
+::: {.notebook-only}
+::: {.answer}
+```python
+models = {
+    'logistic regression': make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    'decision tree':       DecisionTreeClassifier(max_depth=3, random_state=42),
+    'random forest':       RandomForestClassifier(n_estimators=300, random_state=42),
+}
+rows = []
+for rs in range(10):
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=rs)
+    cv = {name: cross_val_score(model, X_tr, y_tr, cv=5).mean() for name, model in models.items()}
+    winner = max(cv, key=cv.get)
+    test = models[winner].fit(X_tr, y_tr).score(X_te, y_te)
+    rows.append({'random_state': rs, 'winner': winner, 'cv': round(cv[winner], 3), 'test': round(test, 3)})
+table = pd.DataFrame(rows)
+print(table)
+print(table[['cv', 'test']].agg(['min', 'max']))
+```
 
-**Part B: Model comparison with CV**
-
-1. Compare at least 5 different approaches:
-   - Linear regression (baseline)
-   - Decision tree regression (tune depth via CV)
-   - Random forest (default)
-   - Random forest (tune n_estimators via CV)
-   - Random forest (tune multiple hyperparameters)
-2. For each, use 5-fold CV on training set
-3. Use appropriate regression metrics (R², RMSE)
-4. Create a visualization comparing models (bar chart or similar)
-
-**Part C: Hyperparameter tuning demonstration**
-
-1. For random forests, systematically try different values of:
-   - `n_estimators`: [50, 100, 200, 300]
-   - `max_depth`: [5, 10, 15, 20, None]
-2. Use CV to evaluate each combination (20 total models)
-3. Identify the best hyperparameter combination
-4. Create a heatmap showing CV performance for different hyperparameter combinations
-
-**Part D: Final model evaluation**
-
-1. Train your selected model on full training set
-2. Evaluate on test set once
-3. Compare CV estimate to test performance
-4. Create a scatter plot of predicted vs. actual prices on test set
-5. Calculate and interpret residuals
-
-**Part E: Critical analysis**
-
-1. Try the same hyperparameter tuning, but select based on test set performance (wrong way)
-2. Compare the test score from this approach to the proper approach
-3. Is there a difference? Explain what you observe
-4. Which approach would you trust for production deployment?
-
-**Bonus**: Implement nested cross-validation (outer loop for final estimate, inner loop for hyperparameter tuning) and compare to your single train/test split approach.
+CV accuracies run from 0.706 to 0.752, and test accuracies from 0.623 to 0.803. Logistic regression wins 7 of the 10.
+:::
+:::
 :::
 
+## What to avoid
+
+- *"The model with the best test score will score that well on new data."* The tree picked from 40 by test score dropped from 77.6% to 69.7% on new patients.
+- *"A lower mean CV score always means a better model."* Linear regression beat the tree by \$1,600, with folds spread over \$10,000, and lost one fold of five. Compare the gap with the spread.
+- *"A test score is the true accuracy, since the test set was never touched."* It's honest, but it can be noisy. A 61-patient test set gave 78.7% on one split and 70.5% on another.
+- *"`test_score` in `cross_validate` is my test set."* It's the validation folds inside the training set. `X_test` is only scored when you score it yourself.
+- *"Negative RMSE means something went wrong."* scikit-learn reports errors as negative numbers so that higher is always better. Put a minus in front.
+
+## Going deeper
+
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: scaling and filling in missing values inside each fold, like the AI's `make_pipeline`, so cross-validation stays honest.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: `GridSearchCV` runs this lesson's compare-by-CV loop over every combination of settings.
+- **Nested cross-validation**: an outer loop of folds around the whole pick-the-best process, as the AI suggested.
+- **Time series cross-validation**: `TimeSeriesSplit` always validates on rows that come after the training rows, so the future never trains the past.
+- **[Modeling workflow cheat sheet](../../resources/cheatsheets/modeling-workflow.qmd)**: cross-validation, pipelines and tuning on one page.
+
+## Sources
+
+- [scikit-learn `cross_val_score`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_score.html) and [`cross_validate`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_validate.html): an integer `cv` uses `StratifiedKFold` for a classifier and `KFold` otherwise, without shuffling, read 2026-12-04.
+- [scikit-learn scoring parameter](https://scikit-learn.org/stable/modules/model_evaluation.html#scoring-parameter): error metrics are negated so that higher is better, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.

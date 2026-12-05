@@ -155,8 +155,8 @@ weeks:
     title: "Introduction to machine learning"
     intent: "Build a working vocabulary for ML and AI, and frame a business problem as an ML problem."
     objectives:
-      - "Define artificial intelligence and machine learning and explain how they relate to data mining"
-      - "Distinguish supervised from unsupervised learning, and recognize reinforcement learning and generative AI"
+      - "Explain how data wrangling, machine learning and AI differ, overlap and feed each other, and why machine learning is useful"
+      - "Distinguish supervised from unsupervised learning"
       - "Match specific business problems to the appropriate ML approach"
       - "Frame an ML problem with a clear business question and explicit success criteria"
       - "Identify data leakage and explain why \"future\" information invalidates results"
@@ -207,14 +207,12 @@ weeks:
     title: "Tree-based models"
     intent: "Grow decision trees, combine them into random forests, and explain what drives their predictions."
     objectives:
-      - "Explain how decision trees predict through recursive splitting"
-      - "Build classification and regression trees with scikit-learn and control their complexity"
+      - "Read a decision tree as if-then rules, and explain how it chooses each split"
+      - "Grow regression and classification trees with scikit-learn, and limit their depth so they don't memorize the training data"
       - "Explain how bagging and feature randomness make a forest better than its trees"
-      - "Build random forest models and tune their key hyperparameters"
-      - "Articulate the accuracy–interpretability trade-off and why it matters"
-      - "Distinguish model-based (impurity) from model-agnostic (permutation) feature importance"
-      - "Create and interpret partial dependence plots to see *how* a feature drives predictions"
-      - "Recognize pitfalls including high-cardinality bias, correlated features, and the causation fallacy"
+      - "Build random forests that predict a price or a yes or no, and spot predictions a forest has too little data to make"
+      - "Rank the features a model relies on with impurity-based and permutation importance, and explain why the two can disagree"
+      - "Recognize when a ranking misleads: noise columns with many values, related features sharing credit, columns the model never saw, and importance read as cause"
     lessons:
       - ../../paths/ml/decision-trees.qmd
       - ../../paths/ml/random-forests.qmd
@@ -224,37 +222,37 @@ weeks:
       href: ../../resources/cheatsheets/tree-models.qmd
   - week: 12
     title: "Model optimization and validation"
-    intent: "Score models honestly with cross-validation, tune them systematically, and engineer model-ready features."
+    intent: "Score models honestly with cross-validation, prepare features in pipelines, and tune them systematically."
     objectives:
-      - "Explain how repeated test-set evaluation leads to contamination and optimistic estimates"
-      - "Implement k-fold cross-validation with `cross_val_score()` and `cross_validate()`"
-      - "Compare models using cross-validation scores rather than test-set performance"
-      - "Explain the bias–variance tradeoff and identify underfitting versus overfitting"
-      - "Use `GridSearchCV` to search hyperparameters systematically, and compare grid, random, and Bayesian search"
-      - "Encode categorical variables and scale numeric features appropriately"
-      - "Create polynomial, interaction, and domain-driven features, and handle missing data deliberately"
-      - "Assemble preprocessing and modeling into scikit-learn pipelines that prevent data leakage"
+      - "Explain why a model picked by its best test score looks better than it is"
+      - "Score a model with k-fold cross-validation and read the spread of its fold scores"
+      - "Compare models by cross-validation score, keeping the test set for one final check"
+      - "Fill in missing values according to what each gap means, learning fill values from training rows only"
+      - "Encode categorical variables with one-hot and ordinal encoding, and handle categories a model has never seen"
+      - "Scale numeric features, and recognize which models need it"
+      - "Assemble preprocessing and a model into a scikit-learn pipeline, and explain why preprocessing fitted before cross-validation leaks"
+      - "Diagnose underfitting and overfitting from training and cross-validated scores"
+      - "Tune a pipeline's hyperparameters with grid and random search"
     lessons:
       - ../../paths/ml/cross-validation.qmd
+      - ../../paths/ml/preprocessing-pipelines.qmd
       - ../../paths/ml/hyperparameter-tuning.qmd
-      - ../../paths/ml/feature-engineering.qmd
     cheatsheet:
-      title: "Model tuning cheat sheet"
-      href: ../../resources/cheatsheets/model-tuning.qmd
+      title: "Modeling workflow cheat sheet"
+      href: ../../resources/cheatsheets/modeling-workflow.qmd
   - week: 13
     title: "Unsupervised learning"
     intent: "Find groups in unlabeled data with clustering, and compress many columns into a few with PCA."
     objectives:
       - "Explain the difference between supervised and unsupervised learning and when each applies"
-      - "Describe how K-Means groups observations through iterative centroid updates"
-      - "Implement K-Means with scikit-learn and engineer behavioral features for segmentation"
-      - "Use the elbow method and silhouette scores to choose *k* — and recognize ambiguous results"
-      - "Scale features and encode categorical variables so all features contribute fairly"
-      - "Interpret cluster profiles in behavioral and demographic terms"
-      - "Explain how PCA finds directions of maximum variance, and how extraction differs from selection"
-      - "Run the full PCA workflow — standardize, fit, choose components via a scree plot, and read loadings"
+      - "Describe how k-means groups rows by alternating assign and update steps, and why it needs several starts"
+      - "Scale features before clustering or PCA so every column contributes fairly"
+      - "Use silhouette scores, inertia and the business's needs to choose *k*, and recognize soft cluster edges"
+      - "Build household features from transactions, and name segments from their cluster profiles"
+      - "Explain how PCA finds directions of most spread, and how extraction differs from selection"
+      - "Choose how many components to keep, read what each measures from its loadings, and fit PCA on training rows only"
     lessons:
-      - ../../paths/ml/clustering.qmd
+      - ../../paths/ml/k-means-clustering.qmd
       - ../../paths/ml/dimension-reduction.qmd
     cheatsheet:
       title: "Unsupervised learning cheat sheet"

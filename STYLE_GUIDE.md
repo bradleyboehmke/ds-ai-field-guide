@@ -29,8 +29,9 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 
 [Companion notebook banner]   added automatically from `notebook:`; never written by hand
 [Objective callout]           what the reader can do by the end, in 1–2 sentences
+[Business problem]            method lessons: the question, and which tool answers each part; no heading
 
-## <Topic>                    one section per idea: explanation, visual, code, widget, AI tip
+## <Topic>                    one section per idea: explanation, visual, Explainer, code, widget, AI tip
 ## <Topic>                    usually two to four topic sections
 ## Putting it together        optional: a business question answered with the lesson's skills
 ## AI in practice             one worked example with an AI assistant, end to end
@@ -61,7 +62,7 @@ The notebook is built from the lesson, never edited by hand: `make notebook LESS
 - **"Try it" notes** after key cells: one change to make, and a prompt to predict the result first.
 - **"Your turn" tasks** after most topics: a one-line task, an empty or starter code cell, and a hidden answer.
 - **The Practice exercises,** each with an empty cell and a hidden answer, then the AI challenge with its checklist and a hidden possible answer.
-- **Links to the widgets** in the lesson, since they only run on the site, and a closing link to Check yourself.
+- **Links to the widgets and Explainers** in the lesson, since they only run on the site, and a closing link to Check yourself.
 
 Answers are hidden by default, under a click-to-open **Show answer** (HTML `<details>`, which Colab and Jupyter both render). Every answer is checked by running it.
 
@@ -112,6 +113,8 @@ Lessons open differently: with an **Objective** callout (`::: {.callout-tip titl
 
 **What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list of functions. Course-level learning objectives still live on the course page's week `objectives:`.
 
+**Then the business problem, for a lesson that teaches a method.** Between the Objective (and any whole-lesson video) and the first topic section, a few short paragraphs, with no heading, pose the question a business would ask, the questions that actually decide it, and which tool in the lesson answers each. Say why the tool is worth using. The first topic section then starts the work without restating the problem. [Correlation and Linear Regression](paths/ml/linear-regression.qmd) opens with a marketing director's budget, three questions (do sales move with ad spend, how much does a dollar buy, which channel earns its keep), and correlation, simple regression and multiple regression answering them in order. Its first section starts "Start with the first question, …". A lesson that teaches a concept rather than a method, such as Introduction to ML and AI, makes the same case in its first section instead.
+
 ### Topic sections
 
 Each topic section teaches one idea, before any AI. Open with a sentence that frames it, explain, and close with what it means for the reader ("When a result lands exactly on a boundary, check which operator you used.").
@@ -120,6 +123,7 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 
 1. **The idea in a few sentences.** Define each new term in the same sentence it first appears.
 2. **A visual** in place of a table or a paragraph of description: cards, tiles or an illustration (see [Visuals and interactives](#visuals-and-interactives)).
+   - **An Explainer** right after the illustration, when the idea is one a static picture asks the reader to take on trust (see [Explainers](#explainers)).
 3. **Code and its real output.** One sentence before it says what it does. Lessons execute, so output is always real. After it, point at the line or number that matters ("Notice the middle line…").
 4. **A widget**, when the idea is easier to see than to describe.
 5. **An AI tip** (`callout-ai`), when there's a specific way AI goes wrong on this idea.
@@ -128,13 +132,13 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 
 **Start small, then go real.** When an idea is about the shape of data, build a small example the reader can see whole (six Ames houses typed in as a dictionary), and use the same one in the illustrations and widgets. Putting it together then runs the same steps on the full file.
 
-**Anchor new ideas to what readers already use.** A short `callout-note` at the first mention can compare the idea with a familiar tool ("A DataFrame is a lot like a spreadsheet"), including where the comparison stops.
+**Anchor new ideas to what readers already use.** A short `callout-note` at the first mention can compare the idea with a familiar tool ("A DataFrame is a lot like a spreadsheet"), including where the comparison stops. A callback to an earlier lesson names the specific skill or term and where it was learned, applied to the case at hand: "the group-by summarization skills you learned on the data wrangling path could answer this question", or "in the terms of Introduction to ML and AI, this is a supervised regression problem, and the label you're trying to predict is weekly sales". A vague nod ("as you saw earlier") makes the reader go and look.
 
 **Let readers see the data.** When a dataset first appears, link to the file on GitHub, where it shows as a table, and to its entry on the Datasets page.
 
 **Label what prints.** When a cell prints several values, split it into short cells, or label each value: `print('Average sale price:', round(sale_prices.mean(), 2))`. A row of bare numbers makes the reader count to find the one they want.
 
-**Videos are optional extras,** introduced with "Prefer video?" and the part to watch. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
+**Videos are optional extras,** introduced with "Prefer video?" and the part to watch, then embedded on the next line with the `{{< video URL >}}` shortcode, never left as a bare link. One that covers the whole lesson goes above the first topic section; one that covers a single idea goes in that idea's section.
 
 **Keep each code block short enough to explain in a sentence or two.** Every code block runs and shows its output, including errors (`#| error: true`).
 
@@ -251,7 +255,8 @@ The lessons are written in the author's voice: a data scientist and ML engineer 
 - **Don't predict the reader's future.** Avoid "you'll only ever use a handful" or "everything else lives in other people's code". Readers go on to very different work, so say what's common instead ("most analysts use a few of these every week; some use dozens").
 - **Say it plainly.** Stock phrases read as generated: "This lesson opens one up", "That's the difference between the two kinds of thing you reach with a dot". Say what's next in concrete words ("Now let's look at what a DataFrame is made of: its columns, its rows, and the labels that name them").
 - **Say what a term isn't, when it's easy to misread.** "An index label is a name for the row, not its location: `homes.loc[1]` means the row named 1, not the first row."
-- **Use the field's usual terms.** "Plotting" and "plots" for matplotlib and seaborn, not "charting". "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
+- **Use the field's usual terms.** "Plot" and "plotting" for any data visualization, not "chart" or "charting" ("summarize it or plot it", "the summaries and plots in EDA"). "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
+- **Describe a coefficient as "each additional X suggests about Y more"**, or "is associated with about Y more": "Each additional dollar of ad spend suggests about \$1.65 more in weekly sales." Vary the wording, but never "goes with" ("each extra dollar goes with \$1.65"); the author never says it. Either phrasing stays clear of cause and effect, which the data usually can't show. Prefer "additional" to "extra".
 - **Opinions go in a "My take" callout**, in first person, at most once per lesson:
 
   > A bigger window changes what *fits*, not what's *worth including*.
@@ -278,7 +283,17 @@ Some habits mark text as machine-written, whoever wrote it. This list is adapted
 - **Stock words.** "Delve", "crucial", "pivotal", "showcase", "testament", "landscape", "robust", "seamless", "leverage" (as a verb).
 - **"Serves as", "boasts", "features"** where "is" or "has" would do.
 - **A bolted-on "-ing" clause.** "…, highlighting the importance of checking your joins." Cut it, or make it its own sentence with a real claim.
-- **A first sentence that repeats the heading.**
+- **A first sentence that repeats the heading, or the lesson's intro.** After a business-problem opening, the first section picks up from it ("Start with the first question, …") instead of setting the scene again.
+
+**Tells that come from cutting.** Shortening a lesson tends to swap a sentence's reasoning for a verdict. Watch for these after a trim:
+
+- **A setup line in place of the point.** "The catch is in the label column." Say the catch: "A model can only learn a label someone recorded."
+- **A sweeping clause that closes a definition.** "That's exploratory data analysis, and most business questions start there." Give the reason instead: it comes first because you can't predict or group anything well until you've seen what the data says.
+- **A maxim as a topic sentence.** "Plot before you calculate anything." Keep the advice, and give the why in the same sentence or the next.
+- **A verdict that ends a paragraph.** "A prediction nobody acts on is trivia." "One definition, two different models." If the paragraph already made the point, cut it; if not, write out the reasoning.
+- **Mirrored phrasing.** "The question decides the label, and the label decides the problem." Say it once, plainly.
+
+The fix usually adds a few words: a "because" or a "so" that was cut. That's a good use of length.
 
 **The cure is a specific, true detail, not a cleverer phrase.** A real number from the data, the author's experience, a named saying with its meaning. When no true detail is at hand, write a plainer sentence.
 
@@ -290,12 +305,13 @@ Most lessons are already over the 3,000-word target, so voice has to come at no 
 
 - **Rewrite, don't add.** Most of the voice comes from saying the same sentence differently. A joke replaces a flat sentence; it doesn't sit next to it.
 - **Elaborate only where readers struggle:** the two or three hardest ideas in a lesson, usually the risks its Objective names. Everything else stays tight.
-- **Pay for additions with cuts.** A voice pass may make a lesson at most 5% longer, and should aim for no change. Repeated boilerplate is the first place to cut.
+- **Pay for flourishes with cuts.** A joke or an aside costs words a voice pass has to find elsewhere. Repeated boilerplate is the first place to cut.
+- **Reasoning is worth a little length.** Putting back the "because" a trim removed is allowed. A voice pass may make a lesson up to 10% longer for this, and a lesson may sit a little over 3,000 words because of it. Cut a whole idea before you cut the reasoning in one.
 - **Measure it.** `make word-count` lists every lesson's prose words, and `python3 scripts/word_count.py --base main <lesson>` compares a lesson with main.
 
 ## Length and splitting
 
-- **Target 2,000–3,000 words of prose.** This keeps a lesson at roughly one sitting. Code, quizzes and widgets don't count toward it, but they add time, so a lesson with three widgets should sit at the low end.
+- **Target 2,000–3,000 words of prose.** This keeps a lesson at roughly one sitting. Code, quizzes, widgets and Explainers don't count toward it, but they add time, so a lesson with three widgets should sit at the low end. The prose around an Explainer does count: each pilot added about 100 to 200 words.
 - **Above about 4,500 words, consider splitting** into a core lesson and an extension lesson. Candidates in 4080: `25-decision-trees` (5,900 words), `31-clustering` (2,215 lines), `26-random-forests`, `30-feature-engineering`.
 - **Splits happen in Phase 2b, not during migration,** and each split is flagged in its commit because it changes what students read.
 
@@ -316,7 +332,19 @@ Most lessons are already over the 3,000-word target, so voice has to come at no 
 | `callout-note` | Syntax an AI response uses that the path hasn't taught, with a link to more | The question ("What's an f-string?") |
 | `callout-note` | Once per lesson, at the first `data/` read: the notebook reads the same files from GitHub | "Following along in the companion notebook" |
 | `callout-note` | Material worth seeing now but not needed for this path, at the top of its section | "Not critical for this path" |
+| `callout-math` | A model's equation, walked through a piece at a time | "Reading the equation: …" ("Reading the equation: least squares") |
 | `callout-warning` | Something that will silently give a wrong answer, when prose won't do | Rare |
+
+**Equations go in a math callout.** A core lesson shows a model's equation so the reader knows what the library computes, then explains it in plain words; the derivation belongs to a math extension. Each `callout-math` holds, in order:
+
+- the equation, as display math (`$$ … $$`);
+- a paragraph that starts **Take it a piece at a time.** and names every symbol in the reader's terms, using the lesson's own example ("*x* is the feature you predict from, here ad spend");
+- what the equation rewards or means, if it isn't plain from the symbols;
+- a closing **Go deeper:** line naming the math extension that derives it, or the lesson or Explainer that shows it another way. An extension that isn't written yet is bold text without a link, as in Going deeper.
+
+Keep the sentence that sets up the equation, and any "In words: …" restatement, outside the box: the companion notebook skips callouts, so those lines are what it shows. Math callouts don't count toward "use few", since a lesson needs one per equation, but two in a row still means one belongs in the text. [Correlation and Linear Regression](paths/ml/linear-regression.qmd) has four: correlation, the fitted line, least squares, and multiple regression.
+
+When a later idea depends on an equation, tie it back in a sentence. Dummy columns open with "every feature enters as $b_j x_j$, a slope times a value. That only works when $x_j$ is a number", and then write the fitted model out to show the dummy switching its term on and off.
 
 The companion notebook is a banner, not a callout. Exercises are a list, not callouts. A surprise like floating-point rounding is usually a short paragraph, not a warning box.
 
@@ -342,7 +370,7 @@ Python Basics replaced all three of its tables with visuals. Prefer these whenev
 
 **Visuals use the full text width.** Type cards stretch to fill their row, and long code inside a card or tile wraps rather than spilling into the next one. Keep the code on a card short anyway: one call, not a whole line of a program.
 
-**The notebook gets a link, not the cards.** Expandable cards and widgets only work on the site, so the notebook says "Open it in the lesson". If the cards hold a rule the reader needs, add it in a `notebook-only` text cell as well.
+**The notebook gets a link, not the cards.** Expandable cards, widgets and Explainers only work on the site, so the notebook says "Open it in the lesson". If the cards hold a rule the reader needs, add it in a `notebook-only` text cell as well.
 
 ### Illustrations
 
@@ -373,6 +401,81 @@ A widget is a small interactive calculator or explorer. Every topic section befo
 - **Say what it doesn't cover.** When a reader types something the widget can't run, show a short note to try it in the notebook. Never invent a Python error.
 - **Keep its tests.** Export the logic (`module.exports`) and test it in `tests/widgets/` with Node's built-in test runner (`make test-widgets`). Expected values come from real Python or pandas, re-recorded with `make widget-fixtures`. Test what the page marks as well as what it prints: the subsetting explorer's ✓ marks must match the rows pandas keeps for that condition alone.
 - Files go in `paths/<path>/widgets/<name>.js` and `.css`, are listed under `resources:` in the lesson's front matter, and are embedded with a raw HTML block (see the template). Start each file with a comment giving its markup and what it does.
+
+### Explainers
+
+An Explainer is a widget whose main canvas draws the idea itself, rather than the data and the code (see the [glossary](GLOSSARY.md)). The two pilots set the pattern. The correlation Explainer in Exploring Many Variables at Once draws r as a sum of signed rectangles. The resampling Explainer in Advanced Data Visualization builds `sns.barplot()`'s whisker from a pile of 1,000 resampled means. An Explainer is a kind of widget, so every widget rule above applies unless this section says otherwise.
+
+**When to build one.** Build an Explainer when the lesson's hardest idea is statistical or geometric, and a sentence and a static picture leave the reader taking the rule on trust. Good signs:
+
+- the idea is a shape: r is an area, a confidence interval is the spread of a pile;
+- it moves: a window slides, a pile grows;
+- it has a parameter worth turning, such as group size or table size;
+- an equation has a picture: total signed area ÷ (n − 1) = r;
+- it corrects a common wrong belief, such as "r near 0 means no relationship".
+
+When the idea is about what code does to a table (which rows a mask keeps, how a join matches keys), a widget is the better fit. When there's nothing worth changing, the illustration is enough. Explainers are rarer than widgets: usually one per lesson, for its hardest idea.
+
+**Canvas and code strip.** The canvas draws the idea, and it doesn't have to show the data as a table. Below it, an Explainer always shows one line of real Python and what it prints, for the state on screen. The pilots settled three rules for that line:
+
+- **Use the lesson's own names,** and name the table the canvas really draws. The correlation Explainer's 60-home preset shows `homes = rest.sample(60, random_state=0)` and then `homes[...]`, not `ames[...]`, because a sample of 60 isn't `ames`. At 2,930 homes it shows `ames[...]`, or `rest[...]` without the partial sales, which print the lesson's 0.707 and 0.727.
+- **Wrap a bare number in `print(round(..., n))`.** Under NumPy 2, a bare `.corr()` or `.mean()` echoes `np.float64(0.7071...)` at full precision. Rounding keeps the output to what a reader can read, and it stays exact. Round half to even, as Python does (0.0625 prints 0.062), everywhere the Explainer shows a number: the code strip, the live text and any labels on the canvas.
+- **One line, more only to build the state.** A sample or a filter that sets up the line can sit above it (`group = households[households['income'] == '200-249K']`). A full pile can show the `pd.Series` of means and its two quantiles.
+
+**Placement.** In the topic section that teaches the idea, in this order:
+
+1. the illustration of the same idea, which stays and is never redrawn or replaced;
+2. a short paragraph on how the canvas is built: what the rectangles measure, or what one resample is;
+3. a predict-first prompt, as its own line ("Before you load the U-curve: what will r be?", "Which group's pile will be wider?");
+4. the embed;
+5. a `notebook-only` line: "The lesson has a correlation Explainer that draws each point's rectangle and adds them up to r. Open it in the lesson to try it."
+
+The illustration still carries the idea in the notebook and on a quick read. An Explainer can also open a second time further down the lesson, in a different state, for a different point: the correlation Explainer's second embed opens on 60 homes with the three Edwards partial sales in, under "A few odd rows.". Before writing the prose around an embed, check that the story it tells is what the numbers say. r falls there mainly because the partial sales nearly double living area's standard deviation, which shrinks every other home's rectangle, not because their own rectangles cancel the rest.
+
+**Presets and opening state.** The markup says what the Explainer opens on: `data-preset` (`"none"`, `"ames-60-odd"`) or, for a script with modes, `data-mode` plus a setting such as `data-group`. Make presets the cases that teach: the shapes the lesson's illustration already shows (the correlation Explainer reads its four sets of dots from the illustration's SVG, so they match exactly), the real data at two sizes, and the surprise (the U-curve, whose r is -0.027). Offer a reset.
+
+**Exactness.** Every number an Explainer prints matches what real pandas, NumPy or seaborn gives:
+
+- **A preset's numbers come from a recorded fixture.** The reference script runs the code strip's own lines against the lesson's real data and records what they print.
+- **The data line is written from the fixture.** `scripts/build_widget_data.py` writes the Explainer's `const DATA =` line from `tests/widgets/<name>.expected.json`, so the Explainer and its tests can't drift apart.
+- **States the reader makes** by dragging or adding points are computed by the same exported function the tests check against pandas, so they're exact by construction.
+
+**Randomness.** The browser makes no random numbers. Each random step is a real pandas call with `random_state=k`, for k counting up from 0, recorded as a fixture and shown in the code strip, so a reader can rerun any draw in their notebook. Record only what the canvas needs. The resampling Explainer stores the rows drawn for the first 20 resamples, which the stacking animation shows, and only the means for all 1,000. So "Resample once" works 20 times, and after that its hint points to "Resample 1,000×". When the library has its own random step, as seaborn's `errorbar=('ci', 95)` does, record the library's own result too (with `seed=0`) and draw it beside the Explainer's, labelled as the library's run ("seaborn's run"). The two differ a little, and that's worth seeing: two bootstrap runs never agree exactly.
+
+**Look and motion.** Explainers use the site theme: Bootstrap variables, checked in light and dark mode, on the page's own background. The 3Blue1Brown quality comes from motion, not from a dark canvas:
+
+- **Shapes ease rather than jump.** Both pilots use the same cubic ease-in-out. Points slide to a new preset, rectangles grow out from the crosshair, a resample's mean slides into the pile as a tick, and the pile's middle 95% lifts onto the bar as a whisker.
+- **Keep it short.** About 0.7 seconds for a change of preset, 1.5 for one resample, and under 3 for a step that builds a whole result.
+- **A change mid-animation carries on from what's on screen,** rather than jumping to the old end state first.
+- **A fast path skips the show.** "Resample 1,000×" fills the pile in one step rather than playing a thousand animations.
+- **When the canvas is too full to edit, it says so.** At 2,930 homes, or past 200 points, the correlation Explainer's rectangles drop to low opacity, and dragging and adding stop.
+
+**Colour.** Explainers use the site palette and Bootstrap's `--bs-primary` for what the reader is following (the mean line, the pile, the whisker), and grey for what's left out (unpicked households, the pile's outer 5%). There's one exception: **an Explainer that previews a chart uses that chart's colours**, even when they clash with the site palette. The correlation Explainer's rectangles use `RdBu_r`, red for positive and blue for negative, to match the heatmap two sections later, though the site uses red for errors. Use the colours one step in from the palette's ends (`#b2182b` and `#2166ac`): the true ends almost vanish at low opacity in dark mode.
+
+**Accessibility baseline.** Every Explainer has all of these:
+
+- **Every control is a real `<button>`,** and a toggle or a choice of preset sets `aria-pressed`.
+- **Draggable points can be focused with Tab** and moved with the arrow keys (a tenth of a standard unit per press, a whole one with Shift). A point isn't a button, since Enter and Space do nothing to it: give it `role="img"`, `aria-roledescription="movable point"`, a label with its values, and `aria-describedby` pointing at the hint. Delete or Backspace removes a focused point, and the hint says so.
+- **Touch and mouse work alike.** Only a primary press (left button or a finger) drags, adds or removes. A point is added when the press is released and only if the pointer stayed within 8 px, so a finger that scrolls the page from the chart adds nothing.
+- **A polite live line restates the state** after each change, with the numbers a sighted reader sees ("r = 0.41: positive area 27.5, negative area 2.0, 63 homes"; "Pile of 1,000 means; middle 95%: $1,734 to $4,444. seaborn's run: $1,734 to $4,414."). The chart points to it.
+- **`prefers-reduced-motion` skips the animation** and shows the end state at once, in the script and in any CSS transition.
+- **It fits a phone.** At 375 px wide there's no horizontal scroll.
+
+**Naming and modules.**
+
+- **The `-explainer` suffix** names the script, the stylesheet, the CSS class and the test: `correlation-explainer.js`, `.css` and `tests/widgets/correlation-explainer.test.js`. The reference script follows the existing widget pattern, `tests/widgets/correlation_reference.py`.
+- **An idea shared across lessons gets one Explainer script with a mode per lesson.** The resampling Explainer has `data-mode="bootstrap"`, and its `DATA`, exported logic and mount function are keyed by mode, so `funnel` and `balance` (Summarizing Data) are added beside it, not in a new file.
+- **An idea tied to one lesson becomes a new mode on that lesson's existing widget,** such as a window-composition mode on the rolling explorer. It keeps the widget's name, and it follows this section only in that mode.
+- **Explainers live with the path's widgets,** in `paths/<path>/widgets/`. They move to a shared folder only when a second path embeds one. Data and presets come from `data-*` attributes and the recorded fixture, never from the lesson's text, so a move is a file move.
+
+**Testing.** Explainers use the widget test seam. The script exports its logic (`module.exports`), and `tests/widgets/<name>.test.js` checks it under `make test-widgets` against what the reference script records under `make widget-fixtures`. Test what a reader would see, given a preset, some edited points, or a group and k: the data, every number, the code strip and what it prints, and the live text. For a drawing that encodes an equation, test the equation (the signed areas sum to r × (n − 1)); for a random step, test the stored draws against pandas and the summary against NumPy (`numpy.percentile` of the means). Re-recording the fixtures should reproduce them byte for byte.
+
+Code doesn't test rendering, animation, keyboard, touch or reduced motion, since the repo has no browser-test seam. Two checks cover them instead:
+
+- **Before review,** the builder loads the Explainer on a static page in a headless browser, with the theme's light and dark variables. They go through every preset and control, drag, the keyboard keys, and 375 px with reduced motion, and look for console errors and horizontal scroll. The PR says what was and wasn't checked.
+- **The author reviews it on a local site preview** in light and dark mode, with the keyboard and reduced motion on, before merging.
+
+Re-render the lesson so `make check-freeze` passes. A session without Quarto says so in the PR, and the author re-renders it.
 
 ## Figures, tables, and code
 
@@ -435,4 +538,13 @@ Recorded 2026-12-01 from the voice review:
 
 17. **Lessons are written in the author's voice** (see [Voice](#voice)): plain words with every term explained, field sayings translated, humor aimed at the situation, and never "easy" or "simple".
 18. **"I" is for the author's real experience,** anywhere it helps. Opinions stay in "My take". Drafts never invent experience; they leave a placeholder.
-19. **Voice doesn't make lessons longer.** A voice pass may add at most 5%, checked with `make word-count`, and a draft is checked for the [tells of machine-written text](#sounding-like-a-person).
+19. **Voice doesn't make lessons longer.** A voice pass may add at most 5%, checked with `make word-count`, and a draft is checked for the [tells of machine-written text](#sounding-like-a-person). *Revised by 20.*
+
+Recorded 2026-12-04 from the review of ML stage 1:
+
+20. **Shortening must not cut the reasoning.** Trimmed lessons had picked up verdict lines in place of explanations ("The catch is in the label column"). A voice pass may now add up to 10% when the words go to reasoning, and the [tells that come from cutting](#sounding-like-a-person) are checked after every trim.
+21. **Videos are embedded,** with the `{{< video >}}` shortcode, not linked. The ML stage 1 lessons had linked theirs.
+
+Recorded 2026-12-04 from the review of the two Explainer pilots (#87):
+
+22. **Explainers draw the idea itself** (see [Explainers](#explainers)). Each sits after the illustration it builds on and never replaces it, shows one line of real Python and its output, makes no random numbers in the browser, and meets the accessibility baseline. The pilots changed three things from the plan: the code strip names the table the canvas really draws and wraps a bare number in `print(round(..., n))`, and a chart-matching palette uses the colours one step in from its ends.

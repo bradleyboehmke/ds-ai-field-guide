@@ -1,0 +1,52 @@
+/* Correlation Explainer (widgets/correlation-explainer.js). Uses the theme's
+   Bootstrap variables, so it follows the site's light and dark modes. The
+   rectangles use the red and blue of the lesson's RdBu_r heatmap, red for
+   positive and blue for negative, though the site palette keeps red for errors. */
+.correlation-explainer {
+  --cx-pos: #b2182b;
+  --cx-neg: #2166ac;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.correlation-explainer .cx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.correlation-explainer .cx-row[hidden] { display: none; }
+.correlation-explainer .cx-label { margin: 0 .2rem 0 0; min-width: 3.4rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.correlation-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.correlation-explainer button:hover,
+.correlation-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.correlation-explainer button.cx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.correlation-explainer button:disabled { opacity: .45; cursor: default; border-color: var(--bs-border-color); }
+.correlation-explainer .cx-figure { margin: .3rem 0 0; }
+.correlation-explainer .cx-chart { display: block; width: 100%; max-width: 560px; height: auto; user-select: none; -webkit-user-select: none; }
+.correlation-explainer .cx-bg { fill: transparent; cursor: crosshair; }
+.correlation-explainer rect.cx-pos { fill: var(--cx-pos); fill-opacity: .28; stroke: var(--cx-pos); stroke-opacity: .55; stroke-width: .8; }
+.correlation-explainer rect.cx-neg { fill: var(--cx-neg); fill-opacity: .28; stroke: var(--cx-neg); stroke-opacity: .55; stroke-width: .8; }
+.correlation-explainer rect.cx-faint { fill-opacity: .035; stroke: none; }
+.correlation-explainer .cx-cross { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 4 3; }
+.correlation-explainer .cx-axis { fill: var(--bs-secondary-color); font-size: 12px; font-family: var(--bs-font-monospace, monospace); }
+.correlation-explainer .cx-unit rect { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 2 2; }
+.correlation-explainer .cx-unit text { fill: var(--bs-secondary-color); font-size: 11px; }
+.correlation-explainer .cx-pt { cursor: grab; touch-action: none; outline: none; }
+.correlation-explainer .cx-hit { fill: transparent; }
+.correlation-explainer .cx-dot { fill: var(--bs-body-color); fill-opacity: .8; }
+.correlation-explainer .cx-pt:focus-visible .cx-dot { fill: var(--bs-primary); fill-opacity: 1; stroke: var(--bs-primary); stroke-width: 6; stroke-opacity: .3; }
+.correlation-explainer .cx-dense .cx-pt { cursor: default; touch-action: auto; }
+.correlation-explainer .cx-dense .cx-hit { display: none; }
+.correlation-explainer .cx-dense .cx-dot { fill-opacity: .45; }
+.correlation-explainer .cx-gauge { display: block; width: 100%; max-width: 560px; height: auto; margin: .1rem 0 .3rem; }
+.correlation-explainer .cx-gauge rect.cx-pos,
+.correlation-explainer .cx-gauge rect.cx-neg { fill-opacity: .5; stroke: none; }
+.correlation-explainer .cx-needle { fill: var(--bs-body-color); }
+.correlation-explainer .cx-tick { fill: var(--bs-secondary-color); font-size: 11px; }
+.correlation-explainer .cx-sum { fill: var(--bs-body-color); font-size: 13px; font-family: var(--bs-font-monospace, monospace); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.correlation-explainer .cx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.correlation-explainer .cx-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.correlation-explainer .cx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }

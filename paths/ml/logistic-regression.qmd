@@ -18,9 +18,17 @@ resources:
 By the end you can predict a yes-or-no outcome as a probability with logistic regression, turn those probabilities into yes-or-no calls, and say what each coefficient does to the odds in the business's units. You'll also know why a straight line can't do this job, and how a group's coefficient can flip sign once you hold another feature constant.
 :::
 
+A credit card issuer loses the unpaid balance each time a cardholder **defaults**, stops paying for good. Its risk team can act before that happens: call the customer, offer a payment plan, or lower their credit limit. But calls cost staff time and a limit cut annoys a good customer, so the team wants to act only on the customers most likely to default. Before trusting a model with that, they'll ask three questions:
+
+- **How likely is this customer to default?** A customer at 5% and one at 60% need different treatment, so the answer should be a chance, not only a yes or no.
+- **Which customers do we act on?** A call happens or it doesn't, so the chance has to become a yes-or-no call.
+- **What raises the risk, in units the team uses?** "Higher balances are riskier" isn't enough to set a policy. The team needs to know by how much, per \$100 of balance, and whether being a student matters on its own.
+
+**Logistic regression** answers them in order. It predicts each customer's chance of default, a **threshold** turns those chances into calls, and its coefficients become **odds multipliers**, which say how much an additional \$100 of balance is associated with. In the terms of [Introduction to ML and AI](intro-ml-ai.qmd), this is a supervised classification problem, and the label you're trying to predict is whether a customer defaulted. It's worth learning well: it's fast, its coefficients can be read and explained to a manager, and it's often the model every fancier one has to beat.
+
 ## Predicting yes or no
 
-Stage 2 predicted numbers: sales, prices. Plenty of business questions have a yes-or-no answer instead. Will this customer default on their credit card? Cancel their subscription? Click the ad? A model that predicts a category is a **classifier**, and with two categories the task is **binary classification**. Code the outcome as 1 for the event you're watching for (here, a default) and 0 for everything else.
+Start with the first question. [Correlation and Linear Regression](linear-regression.qmd) predicted numbers, weekly sales and home prices; whether a customer defaults is a category. A model that predicts a category is a **classifier**, and with two categories the task is **binary classification**. Code the outcome as 1 for the event you're watching for (here, a default) and 0 for everything else.
 
 Here are twelve cardholders, small enough to see whole. `balance` is what each one carries on the card after paying the monthly bill, and `defaulted` is 1 for the five who stopped paying:
 
@@ -35,7 +43,7 @@ cards = pd.DataFrame({
 })
 ```
 
-You already know one model. Fit a line to the 0s and 1s, and read its predictions as the chance of default:
+You already know one model, the least-squares line from Correlation and Linear Regression. Fit it to the 0s and 1s, and read its predictions as the chance of default:
 
 ```{python}
 #| label: cards-line
@@ -45,7 +53,7 @@ line.predict(cards[['balance']]).round(2)
 
 The first two predictions are below 0, and the last is above 1. A −22% chance of default doesn't mean anything. A straight line keeps going in both directions, but a probability has to stay between 0 and 1.
 
-**Logistic regression** fixes that by fitting an S-shaped curve instead. It's flat near 0 where defaults are rare, climbs through the balances where they start, and flattens again near 1. Despite the name, it's a classifier: "regression" is a leftover from the statistics it grew out of.
+Logistic regression fixes that by fitting an S-shaped curve instead. It's flat near 0 where defaults are rare, climbs through the balances where they start, and flattens again near 1. Despite the name, it's a classifier: "regression" is a leftover from the statistics it grew out of.
 
 ![](images/logistic-regression-line-vs-curve.svg){fig-alt="The twelve cardholders plotted as dots at 0 or 1 against balance. A straight line runs through them from below 0 at a 300 dollar balance to above 1 at 2,500 dollars. An S-shaped curve stays between 0 and 1, flat at both ends and rising steeply between about 1,300 and 2,100 dollars."}
 
@@ -57,7 +65,7 @@ curve = LogisticRegression().fit(cards[['balance']], cards['defaulted'])
 curve.predict_proba(cards[['balance']])[:, 1].round(2)
 ```
 
-Every value now sits between 0 and 1. Notice the middle: the chance climbs from 12% to 88% between \$1,300 and \$1,900, the balances where defaulters and payers mix.
+Every value now sits between 0 and 1. The chance climbs fastest in the middle, from 12% to 88% between \$1,300 and \$1,900, the balances where defaulters and payers mix.
 
 ::: {.notebook-only}
 **Try it:** change the cardholder at `1700` to `defaulted` 1 and rerun both cells. Predict first: does the curve get steeper or flatter?
@@ -65,7 +73,7 @@ Every value now sits between 0 and 1. Notice the middle: the chance climbs from 
 
 ## Fitting it to real data
 
-The [credit card default data](../../resources/datasets.qmd#default) has 10,000 customers. For each one it records whether they defaulted, whether they're a student, their balance and their yearly income. It's simulated, built for the textbook *An Introduction to Statistical Learning*, but it behaves like the real thing in the way that matters most: defaults are rare.
+The [credit card default data](../../resources/datasets.qmd#default) has 10,000 customers. For each one it records whether they defaulted, whether they're a student, their balance and their yearly income. It's simulated, built for the textbook *An Introduction to Statistical Learning*, but like real credit card data, it has very few defaults.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/Default.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -77,7 +85,7 @@ default_data = pd.read_csv('data/Default.csv')
 default_data['default'].value_counts(normalize=True)
 ```
 
-Only 3.3% of customers defaulted. Make a `defaulted` column of 1s and 0s for the model, then hold back a test set as Evaluating Regression Models did:
+Only 3.3% of customers defaulted. Make a `defaulted` column of 1s and 0s for the model, then hold back a test set with `train_test_split()`, as in [Evaluating Regression Models](regression-evaluation.qmd), so the model can later be checked on customers it never learned from:
 
 ```{python}
 #| label: default-split
@@ -106,7 +114,7 @@ When you need a yes or no instead, `.predict()` gives one. It answers 1 whenever
 balance_model.predict(new_customers)
 ```
 
-The \$2,000 customer, at 59%, gets a 1. That 50% cutoff is a **threshold**, and it's only scikit-learn's default. A bank that would rather call too many customers than miss a defaulter can flag everyone above 20%. [Evaluating Classification Models](classification-evaluation.qmd), the next lesson, is about choosing it.
+The \$2,000 customer, at 59%, gets a 1. That answers the second question, which customers to act on, with a 50% threshold, and 50% is only scikit-learn's default. A bank that would rather call too many customers than miss a defaulter can flag everyone above 20%. [Evaluating Classification Models](classification-evaluation.qmd), the next lesson, is about choosing it.
 
 ::: {.notebook-only}
 **Your turn:** what chance of default does the model give a customer with a \$1,800 balance? Would `.predict()` flag them?
@@ -126,7 +134,7 @@ print(balance_model.predict(customer))                       # [0]: below 50%, s
 
 ## Reading the coefficients
 
-Like a line, the model has an intercept and one coefficient per feature:
+Now the third question: what raises the risk, and by how much. Like a line, the model has an intercept and one coefficient per feature:
 
 ```{python}
 #| label: default-coef
@@ -134,7 +142,23 @@ print('Intercept:', balance_model.intercept_[0].round(3))
 print('Balance coefficient:', balance_model.coef_[0][0].round(5))
 ```
 
-They don't give a probability directly. They give a **score**: the intercept plus the coefficient times the balance. Then the **logistic function**, 1 divided by (1 + e to the minus score), bends the score into a probability. Any score, however big or small, lands between 0 and 1. Here's the \$2,000 customer worked by hand, with `np.exp()` for e to a power:
+They don't give a probability directly. They give a **score**, the intercept plus the coefficient times the balance, and the **logistic function** bends the score into a probability:
+
+::: {.callout-math title="Reading the equation: the logistic function"}
+$$p = \frac{1}{1 + e^{-(b_0 + b_1 x)}}$$
+
+**Take it a piece at a time.**
+
+- $b_0 + b_1 x$ is the score. It's the fitted line from Correlation and Linear Regression: *x* is the feature, here balance, $b_0$ is the intercept and $b_1$ the coefficient. Here the score is −10.92 + 0.00565 × balance.
+- *e* is a constant, about 2.718, and $e^{-\text{score}}$ is *e* raised to minus the score.
+- *p* is the predicted chance of the event, here default.
+
+A big positive score makes $e^{-\text{score}}$ close to 0, so *p* is close to 1 ÷ 1 = 1. A big negative score makes it huge, so *p* is close to 0. A score of 0 gives 1 ÷ (1 + 1) = 0.5. However big or small the score, *p* lands between 0 and 1, which is the job the straight line couldn't do.
+
+**Go deeper:** The Math Behind Logistic Regression, an extension lesson, shows how the coefficients are found.
+:::
+
+In words: chance of default = 1 ÷ (1 + *e* to the minus score). Here's the \$2,000 customer worked by hand, with `np.exp()` for *e* to a power:
 
 ```{python}
 #| label: default-by-hand
@@ -145,18 +169,26 @@ print('Score:', round(score, 2))
 print('Probability:', round(1 / (1 + np.exp(-score)), 3))
 ```
 
-The same 0.594 `.predict_proba()` gave. So what does the score mean? It's built from the **odds**: the chance something happens divided by the chance it doesn't. A 20% chance is odds of 0.2 / 0.8 = 0.25, or 1 to 4. The score is the natural log of the odds, the **log-odds**. Logs stretch the odds out so the score can run from minus to plus infinity, the way a line's output does.
+The same 0.594 `.predict_proba()` gave. So what does the score mean? It's built from the **odds**: the chance something happens divided by the chance it doesn't. A 20% chance is odds of 0.2 / 0.8 = 0.25, or 1 to 4. Solve the logistic function for the score, and the odds appear:
+
+::: {.callout-math title="Reading the equation: log-odds"}
+$$\log\left(\frac{p}{1-p}\right) = b_0 + b_1 x$$
+
+**Take it a piece at a time.** $\frac{p}{1-p}$ is the odds: the chance of default over the chance of no default. The log is the natural log, the one `np.log()` computes, so the left side is the **log-odds**. The right side is the same score as before. So the model is a straight line after all, drawn on the log-odds instead of the probability. Logs stretch the odds out to run from minus to plus infinity, the way a line's output does.
+
+**Go deeper:** The Math Behind Logistic Regression goes from one form of the equation to the other.
+:::
 
 ![](images/logistic-regression-odds.svg){fig-alt="Three rows that line up: probability, odds and score. A probability of 0.1 is odds of 0.11 and a score of minus 2.2. A probability of 0.2 is odds of 0.25 and a score of minus 1.39. A probability of 0.5 is odds of 1 and a score of 0. A probability of 0.8 is odds of 4 and a score of 1.39. A probability of 0.9 is odds of 9 and a score of 2.2."}
 
-That gives the coefficient a meaning: each extra dollar of balance adds 0.00565 to the log-odds. Nobody can picture that, so turn it into dollars that matter. Raising e to a change in score gives the change in odds, as a multiplier:
+That gives the coefficient a meaning. Raise *x* by one and only the $b_1 x$ term changes, so each additional dollar of balance is associated with log-odds about 0.00565 higher. Nobody can picture that, so turn it into dollars that matter. Undoing the log, by raising *e* to a change in the score, turns the change into a multiplier on the odds: \$100 more balance adds 100 × $b_1$ to the score, so the odds are multiplied by $e^{100 b_1}$:
 
 ```{python}
 #| label: odds-ratio
-print('Odds multiplier per extra $100:', np.exp(balance_model.coef_[0][0] * 100).round(2))
+print('Odds multiplier per additional $100:', np.exp(balance_model.coef_[0][0] * 100).round(2))
 ```
 
-**Each extra \$100 of balance multiplies a customer's odds of default by about 1.76.** That's the sentence to give a manager. A positive coefficient means a multiplier above 1, so higher balances mean higher odds; a negative one means a multiplier below 1.
+**Each additional \$100 of balance is associated with odds of default about 1.76 times as high.** That's the sentence to give a manager. A positive coefficient means a multiplier above 1, so higher balances mean higher odds; a negative one means a multiplier below 1.
 
 What it doesn't give you is a fixed change in *probability*. On the flat part of the S, multiplying tiny odds by 1.76 still leaves them tiny. On the steep part, the same \$100 moves the probability a lot. Try it below. Slide the balance, or start from a preset, and watch the score, the odds and the probability. Before you move it, predict which \$100 step changes the probability most: \$1,000 to \$1,100, or \$1,900 to \$2,000.
 
@@ -195,7 +227,7 @@ print('Coefficients:', both_model.coef_[0].round(5))
 print('Odds multipliers:', np.exp(both_model.coef_[0]).round(2))
 ```
 
-The student coefficient flipped to negative. Holding balance constant, a student's odds of default are about half a non-student's. Both models are right, because they answer different questions. In Correlation and Linear Regression, adding quality cut the value of a square foot from \$112 to \$59, because bigger homes also tend to be better built. Here, students carry bigger balances, and bigger balances default more:
+The student coefficient flipped to negative. The score is now $b_0 + b_1 x_1 + b_2 x_2$, as in multiple regression, with balance as $x_1$ and `student_yes` as $x_2$. Switching $x_2$ from 0 to 1 changes only the $b_2 x_2$ term, so at the same balance a student's odds are $e^{b_2}$ times a non-student's: about half. Both models are right, because they answer different questions. In Correlation and Linear Regression, adding quality cut the value of a square foot from \$112 to \$59, because bigger homes also tend to be better built. Here, students carry bigger balances, and bigger balances default more. A `.groupby()` summary, from [Summarizing Data](../wrangling/aggregating-data.qmd) on the wrangling path, shows both:
 
 ```{python}
 #| label: student-groups
@@ -267,7 +299,7 @@ print('Average predicted chance:', risk_model.predict_proba(test[features])[:, 1
 print('Actual default rate:     ', test['defaulted'].mean().round(3))
 ```
 
-3.2% against 3.4%. Close, so the probabilities aren't wildly off.
+The model's average is 3.2% and the actual share is 3.4%, so its probabilities aren't wildly off.
 
 **The answer:** being a student isn't a warning sign. Students default more often as a group, 4.3% against 2.9%, because they carry bigger balances. At the same \$1,500 balance, the model gives a student a 5.5% chance of default and a non-student 9.9%. If the team wants to limit risk, the balance is what to watch, for everyone. The caveat: this data is simulated, and even with real data a model like this shows which customers default, not why.
 
@@ -288,7 +320,7 @@ Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, f
 **Accuracy** is the share of predictions that are right. Here's the part of its code that answers "how good", run on the data. The scaler and `stratify` are kept, so the numbers match its split:
 
 ::: {.callout-note title="What's a StandardScaler?"}
-It rescales each feature so they're all on a similar scale: balance in the thousands and student as 0 or 1 end up comparable. It's a stage 5 tool, covered in [Preprocessing with Pipelines](feature-engineering.qmd). For this check, all you need to know is that it changes the units of the coefficients.
+It rescales each feature so they're all on a similar scale: balance in the thousands and student as 0 or 1 end up comparable. It's a stage 5 tool, covered in [Preprocessing with Pipelines](preprocessing-pipelines.qmd). For this check, all you need to know is that it changes the units of the coefficients.
 :::
 
 ```{python}
@@ -317,9 +349,9 @@ print("Baseline (always predict 'No'):", 1 - y_test.mean())
 print("Model accuracy:", accuracy_score(y_test, y_pred))
 ```
 
-97.3% accuracy. That looks like a great model, until you set it beside the baseline.
+That's 97.3% accuracy, which looks great until you set it beside the baseline: always predicting No scores 96.7%.
 
-**The check.** The model beats "always No" by 0.6 percentage points. The question the bank cares about is how many defaulters it finds, and a count answers that:
+**The check.** So the model beats "always No" by 0.6 percentage points. The question the bank cares about is how many defaulters it finds, and a count answers that:
 
 ```{python}
 #| label: ai-check
@@ -362,9 +394,9 @@ coefs = pd.Series(model.coef_[0], index=X.columns)
 print("Odds multiplier per unit:\n", np.exp(coefs).round(2))
 ```
 
-Each extra \$100 multiplies the odds of default by 1.79, close to the 1.76 from this lesson's balance-only model. It also warned against a common misreading: "Don't say '\$100 adds X percentage points'. In logistic regression the effect on the probability itself depends on where the customer starts."
+Each additional \$100 is associated with odds of default 1.79 times as high, close to the 1.76 from this lesson's balance-only model. It also warned against a common misreading: "Don't say '\$100 adds X percentage points'. In logistic regression the effect on the probability itself depends on where the customer starts."
 
-Notice what neither answer settles: how many defaulters is "enough", and at what cost in false alarms. That takes the confusion matrix, precision and recall the reply named, and [Evaluating Classification Models](classification-evaluation.qmd) teaches them.
+Neither answer settles how many defaulters is "enough", or at what cost in false alarms. That takes the confusion matrix, precision and recall the reply named, and [Evaluating Classification Models](classification-evaluation.qmd) teaches them.
 
 ::: {.callout-note title="My take"}
 For a rare event, accuracy is the number I check last, not first. The first thing I look at is how many of the events the model actually catches, because that's the job it was built for, and accuracy can hide a model that catches none.
@@ -395,9 +427,9 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 3. A balance coefficient becomes an odds multiplier of 1.76 per \$100. What does that mean?
 
-   - [x] Each extra \$100 multiplies the odds of default by 1.76
-   - [ ] Each extra \$100 adds 1.76 points to the probability
-   - [ ] Each extra \$100 adds 76% to the probability
+   - [x] Each additional \$100 means 1.76 times the odds of default
+   - [ ] Each additional \$100 adds 1.76 points to the probability
+   - [ ] Each additional \$100 adds 76% to the probability
    - [ ] A \$100 balance has a 1.76% chance of default
 
    It's a multiplier on the odds. The change in probability depends on where the customer starts: tiny at \$1,000, large near \$2,000.
@@ -466,7 +498,7 @@ print(heart_model.predict_proba(patients)[:, 1].round(2))   # about 0.71 and 0.2
 print(np.exp(heart_model.coef_[0][0] * 10).round(2))        # about 0.69
 ```
 
-Each extra 10 beats multiplies the odds of heart disease by about 0.69, so patients who reach a higher heart rate are less likely to have it.
+Each additional 10 beats is associated with odds of heart disease about 0.69 times as high, so patients who reach a higher heart rate are less likely to have it.
 :::
 
 ::: {.answer}
@@ -478,7 +510,7 @@ print(three.coef_[0])                          # student about -0.45: still nega
 print(np.exp(three.coef_[0][1] * 10_000))      # about 1.08
 ```
 
-The student coefficient stays negative. An extra \$10,000 of income multiplies the odds by about 1.08, a small effect next to balance's 1.76 per \$100.
+The student coefficient stays negative. An additional \$10,000 of income is associated with odds about 1.08 times as high, a small effect next to balance's 1.76 per \$100.
 :::
 :::
 
@@ -511,14 +543,14 @@ risk_grid
 ## What to avoid
 
 - *"A 97% accurate model is a good model."* When 3.3% of customers default, "always No" scores almost 97%. The assistant's model caught 27 of 83 defaulters behind its 97.3%.
-- *"The coefficient is the change in probability."* It's the change in log-odds. Turn it into an odds multiplier with `np.exp()`, and remember the probability moves most in the steep middle of the S.
-- *"A tiny coefficient means the feature barely matters."* It depends on the units. Balance's 0.00565 is per dollar; per \$100 it multiplies the odds by 1.76.
+- *"The coefficient is the change in probability."* It's the change in log-odds, the left side of the equation. Turn it into an odds multiplier with `np.exp()`, and remember the probability moves most in the steep middle of the S.
+- *"A tiny coefficient means the feature barely matters."* It depends on the units. Balance's 0.00565 is per dollar; per \$100 it's an odds multiplier of 1.76.
 - *"If students default more, the student coefficient must be positive."* Not once balance is in the model. Holding balance constant, a student's odds were about half a non-student's.
 
 ## Going deeper
 
 - **[Evaluating Classification Models](classification-evaluation.qmd)**: the confusion matrix, precision and recall, and how to choose the threshold instead of taking 50%.
-- **The Math Behind Logistic Regression**: how the coefficients are found by maximizing the likelihood, and what log loss measures.
+- **The Math Behind Logistic Regression**: how the coefficients are found by maximizing the likelihood, what log loss measures, and how the logistic function and log-odds forms connect.
 - **Multiclass Classification**: predicting one of three or more categories, such as which product a customer buys next.
 - **[Correlation and Linear Regression](linear-regression.qmd)**: holding a feature constant, the same idea as the student coefficient that flipped.
 - **[Classification cheat sheet](../../resources/cheatsheets/classification.qmd)**: probabilities, odds and the code for both lessons on one page.
