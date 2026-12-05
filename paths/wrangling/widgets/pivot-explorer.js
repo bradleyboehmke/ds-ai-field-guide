@@ -32,8 +32,9 @@
   const SMALL = [["PRODUCE", 1, 26639], ["PRODUCE", 2, 23452], ["PRODUCE", 3, 26344],
                  ["MEAT", 1, 25136], ["MEAT", 2, 23746], ["MEAT", 3, 24947]];
 
-  // pandas' grouped sum adds with Kahan compensation; so does this, so the
-  // cells match pandas to the last bit.
+  // pandas' grouped sum and mean add with Kahan compensation; so does this,
+  // so the grid's cells match pandas to the last bit. (The check's totals are
+  // plain sums, shown rounded to 2 decimals as the lesson prints them.)
   function kahan(vals) {
     let sum = 0, comp = 0;
     vals.forEach(function (v) { const y = v - comp; const t = sum + y; comp = t - sum - y; sum = t; });
@@ -53,12 +54,12 @@
     return { depts: depts, months: months, cells: cells };
   }
 
-  const g = cellsOf(ITEMS);
+  const itemCells = cellsOf(ITEMS);
   const TOTALS = { columns: ITEMS.columns, dtypes: ITEMS.dtypes, index: [], values: [] };
-  g.depts.forEach(function (d, di) {
-    g.months.forEach(function (m, mi) {
+  itemCells.depts.forEach(function (d, di) {
+    itemCells.months.forEach(function (m, mi) {
       TOTALS.index.push(TOTALS.values.length);
-      TOTALS.values.push([d, m, kahan(g.cells[di][mi].map(function (i) { return ITEMS.values[i][2]; }))]);
+      TOTALS.values.push([d, m, kahan(itemCells.cells[di][mi].map(function (i) { return ITEMS.values[i][2]; }))]);
     });
   });
   const WIDE = { index: ["MEAT", "PRODUCE"], columns: [1, 2, 3], dtypes: ["int64", "int64", "int64"] };
@@ -166,7 +167,7 @@
   function run(mode, opts) { return mode === "melt" ? runMelt(opts) : runPivot(opts); }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { codeFor: codeFor, run: run, TABLES: TABLES, CALLS: CALLS };
+    module.exports = { codeFor: codeFor, run: run, TABLES: TABLES };
     return;
   }
 
@@ -282,6 +283,7 @@
   const CALL_LABELS = [["pivot", ".pivot()"], ["sum", "aggfunc='sum'"], ["mean", "aggfunc='mean'"],
                        ["size", "aggfunc='size'"], ["default", "leave out aggfunc"]];
 
+  const SILENT_MEAN = "No aggfunc, so pandas takes the mean, with no warning. ";
   function pivotNote(opts, r) {
     const T = TABLES[opts.table];
     const shownVals = shownFor(T.values, T.dtypes).map(function (row) { return row[2]; });
@@ -305,13 +307,13 @@
     const terms = rows.map(function (i) { return shownVals[i]; }).join(" + ");
     if (opts.call === "pivot") return "One row per cell, so .pivot() moves each value into place.";
     if (rows.length === 1 && opts.call !== "size") {
-      return (opts.call === "default" ? "No aggfunc, so pandas takes the mean, with no warning. " : "")
+      return (opts.call === "default" ? SILENT_MEAN : "")
         + "One row per cell, so the " + (opts.call === "sum" ? "sum" : "mean") + " of each cell is its one value, as with .pivot().";
     }
     if (opts.call === "size") return "Each cell counts its rows: " + name + " has " + out + ".";
     if (opts.call === "sum") return "Each cell adds its rows: " + name + " is " + terms + " = " + out + ".";
     const mean = "Each cell averages its rows: " + name + " is " + (rows.length > 1 ? "(" + terms + ") / " + rows.length : terms) + " = " + out + ".";
-    return opts.call === "default" ? "No aggfunc, so pandas takes the mean, with no warning. " + mean : mean;
+    return opts.call === "default" ? SILENT_MEAN + mean : mean;
   }
   function checkText(opts, r) {
     if (r.kind !== "frame") return null;
@@ -339,16 +341,19 @@
     const note = root.appendChild(el("p", "pe-note"));
     note.setAttribute("aria-live", "polite");
     const checkLine = root.appendChild(el("p", "pe-check-line"));
+    checkLine.setAttribute("aria-live", "polite");
 
     function render(animate) {
       refresh.forEach(function (f) { f(); });
       const before = animate ? snapshot(root) : new Map();
       const T = TABLES[opts.table];
       const r = opts.call ? runPivot(opts) : null;
+      // A row shares a cell when .pivot() fails and its cell is one that collides.
       const clashRow = function (i) {
         if (!r || r.kind !== "error") return false;
-        const rows = r.cells.find(function (row) { return row.some(function (c) { return c.includes(i); }); });
-        return rows.find(function (c) { return c.includes(i); }).length > 1;
+        return r.cells.some(function (row, di) {
+          return row.some(function (rows, mi) { return r.collisions[di][mi] && rows.includes(i); });
+        });
       };
       const tiles = shownFor(T.values, T.dtypes).map(function (row) { return row[2]; });
 
@@ -411,7 +416,7 @@
   }
 
   function mountMelt(root) {
-    const opts = { reset: root.dataset.reset !== "false", idVars: root.dataset.idVars !== "false" };
+    const opts = { reset: true, idVars: true };   // opens on the line that works
     const controls = root.appendChild(el("div", "pe-controls"));
     const flags = controls.appendChild(el("div", "pe-group"));
     checkRow(flags, ".reset_index()", function () { return opts.reset; }, function (v) { opts.reset = v; render(true); });

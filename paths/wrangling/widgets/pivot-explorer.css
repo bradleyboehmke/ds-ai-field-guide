@@ -12,6 +12,7 @@
   --pe-meat: rgba(214, 51, 108, .18);
   --pe-produce-edge: #198754;
   --pe-meat-edge: #d6336c;
+  --pe-ease: cubic-bezier(0.65, 0, 0.35, 1);   /* the Explainers' cubic ease-in-out */
 }
 body.quarto-dark .pivot-explorer { --pe-produce: rgba(25, 135, 84, .36); --pe-meat: rgba(214, 51, 108, .36); }
 .pivot-explorer .pe-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
@@ -46,7 +47,7 @@ body.quarto-dark .pivot-explorer { --pe-produce: rgba(25, 135, 84, .36); --pe-me
 .pivot-explorer .pe-tile {
   display: inline-block; padding: .05rem .4rem; border-radius: 5px; font-variant-numeric: tabular-nums;
   border: 1px solid transparent; background: var(--bs-body-bg);
-  transition: opacity .4s ease, transform .4s ease, font-size .4s ease;
+  transition: opacity .4s var(--pe-ease), transform .4s var(--pe-ease), font-size .4s var(--pe-ease);
 }
 .pivot-explorer .pe-tile.pe-produce { border-color: var(--pe-produce-edge); }
 .pivot-explorer .pe-tile.pe-meat { border-color: var(--pe-meat-edge); }
@@ -54,7 +55,7 @@ body.quarto-dark .pivot-explorer { --pe-produce: rgba(25, 135, 84, .36); --pe-me
 /* The grid: each cell a stack of tiles, then the number pandas prints there. */
 .pivot-explorer .pe-stage td.pe-cell { text-align: right; min-width: 5.5rem; padding: .35rem .55rem; border: 1px solid var(--bs-border-color); }
 .pivot-explorer .pe-stack { display: inline-flex; flex-wrap: wrap; gap: .2rem; justify-content: flex-end; }
-.pivot-explorer .pe-result { display: block; font-weight: 700; font-size: .95rem; opacity: 0; transition: opacity .4s ease; }
+.pivot-explorer .pe-result { display: block; font-weight: 700; font-size: .95rem; opacity: 0; transition: opacity .4s var(--pe-ease); }
 .pivot-explorer .pe-stage.pe-agg.pe-settled .pe-tile { opacity: .45; font-size: .68rem; }
 .pivot-explorer .pe-stage.pe-agg.pe-settled .pe-result { opacity: 1; }
 .pivot-explorer .pe-stage.pe-settled td.pe-clash { border-color: var(--bs-danger); animation: pe-flash .5s ease 2; background: rgba(224, 49, 49, .12); }
