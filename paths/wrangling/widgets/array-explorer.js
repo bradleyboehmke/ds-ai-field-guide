@@ -85,6 +85,7 @@
     r.marks.mask = true;
     r.lanes = ["mask"];
     if (c.line === "mask") {
+      r.marks.prices = range(6);   // prices > T asks every price
       r.output = arrayRepr(mask, "bool");
     } else if (c.line === "prices[mask]") {
       r.marks.prices = kept;
@@ -98,6 +99,7 @@
       r.marks.sqft = kept;
       r.output = arrayRepr(kept.map(function (i) { return sqft[i]; }), "int64");
     } else if (c.line === "mask.sum()") {
+      r.marks.prices = range(6);
       r.output = "np.int64(" + kept.length + ")";
     }
     return r;
@@ -236,7 +238,7 @@
         }));
       }
       if (r.lanes.includes("result")) {
-        lane("(prices / sqft).round(2)", r.result.map(function (v) { return { text: String(v), cls: "ax-result" }; }));
+        lane("(prices / sqft).round(2)", r.result.map(function (v) { return { text: String(v) }; }));
       }
       code.textContent = codeLines(state).join("\n");
       out.textContent = r.error || r.output;

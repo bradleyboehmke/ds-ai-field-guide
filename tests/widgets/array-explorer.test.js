@@ -55,6 +55,14 @@ test("a masked line marks the kept cells of the array it filters, and only those
   });
 });
 
+test("making the mask marks every price, since prices > T asks each one", () => {
+  for (const line of ["mask", "mask.sum()"]) {
+    const marks = W.evaluate({ sqft: "in order", threshold: 190000, line }).marks;
+    assert.deepEqual(marks.prices, [0, 1, 2, 3, 4, 5], line);
+    assert.deepEqual(marks.sqft, [], line);
+  }
+});
+
 test("division marks every cell of both arrays", () => {
   const marks = W.evaluate({ sqft: "shuffled", threshold: 190000, line: "(prices / sqft).round(2)" }).marks;
   assert.deepEqual(marks.prices, [0, 1, 2, 3, 4, 5]);
