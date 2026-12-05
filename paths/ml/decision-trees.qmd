@@ -20,6 +20,13 @@ resources:
 By the end you can grow a decision tree that predicts a sale price or a yes or no, read it as a set of if-then rules, and explain how it chose each question it asks. You'll also know why a tree left to grow memorizes its training data, and how limiting its depth makes it predict better on rows it hasn't seen.
 :::
 
+An appraisal office prices homes for lenders, and every price has to be defended: to the bank, and sometimes to a homeowner who thinks it's too low. Today they use a linear regression, the model from [Correlation and Linear Regression](linear-regression.qmd), which gives every home the same deal: so many dollars per square foot, so many per quality point, added up. It predicts well, but a sum of five terms is hard to defend across a kitchen table. Appraisers reason in rules instead: a large, well-built home belongs in one price range, a small, plain one in another. Before the office lets a model write rules like that, they'll ask two questions:
+
+- **Which rules, and why those?** An appraiser has to say why a home landed in its price range, so the rules have to be readable, and chosen by a method the office can check.
+- **How many rules?** Too few lump different homes together. Too many start following quirks of past sales, such as one home that sold for far less than its neighbors.
+
+A **decision tree** answers the first: it learns if-then rules from past sales, and you can watch how it picks each one. Its depth, how many questions it may ask in a row, answers the second, judged by its error on homes it hasn't seen. In the terms of [Introduction to ML and AI](intro-ml-ai.qmd), a tree is a supervised model for both regression and classification, so the lesson also tries one on a yes-or-no question about heart patients. Trees are worth learning well: people can read them, and they're the building block of random forests and gradient boosting, two of the strongest models for tables like these.
+
 ```{python}
 #| label: site-only
 #| echo: false
@@ -29,9 +36,9 @@ warnings.filterwarnings('ignore')
 
 ## Rules instead of a line
 
-Linear regression gives every home the same deal: so many dollars per square foot, so many per quality point, added up. A **decision tree** instead asks a row a short series of yes-or-no questions, such as "is the living area at most 1,537 square feet?". Each answer sends the row down a branch to the next question, and at the end the tree predicts the average of the training rows that landed in the same place.
+Start with the first question: what rules would a tree learn? A tree asks a row a short series of yes-or-no questions, such as "is the living area at most 1,537 square feet?". Each answer sends the row down a branch to the next question, and at the end the tree predicts the average of the training rows that landed in the same place.
 
-Let's start with ten homes from Ames, small enough to see whole:
+Here are ten homes from Ames, small enough to see whole:
 
 ```{python}
 #| label: homes-data
@@ -95,9 +102,21 @@ tree.predict(pd.DataFrame({'overall_qual': [8], 'living_area': [1700]}))
 
 ## How a tree picks a split
 
-How did the tree land on "living area at most 1,537.5"? It tried every question it could ask. For each feature, it tries a cut point halfway between each pair of neighboring values. Each cut splits the homes into two groups, each predicting its own average price, and the tree keeps the cut where those averages miss the actual prices by the least.
+That's what the rules look like. Now why those: how did the tree land on "living area at most 1,537.5"? It tried every question it could ask. For each feature, it tries a cut point halfway between each pair of neighboring values. Each cut splits the homes into two groups, each predicting its own average price, and the tree keeps the cut where those averages miss the actual prices by the least.
 
-"Miss by the least" means the same thing it did for linear regression: square each home's miss from its group's average, and add them up. Here's that measure as a small function, and one cut point, at 1,335 square feet:
+"Miss by the least" means least squares, as in Correlation and Linear Regression, with each group's average in place of the line. For one cut, the tree adds up:
+
+::: {.callout-math title="Reading the equation: a split's squared error"}
+$$\text{error} = \sum_{\text{left}} (y_i - \bar{y}_L)^2 + \sum_{\text{right}} (y_i - \bar{y}_R)^2$$
+
+**Take it a piece at a time.** $y_i$ is one home's sale price. $\bar{y}_L$ is the average price of the homes at or below the cut, and $\bar{y}_R$ the average of those above it: the two predictions the cut would make. Each $y_i - \bar{y}$ is one home's miss, squared so that misses above and below both count, and big ones count extra. Each sum runs over its own side's homes. For a cut at 1,335 square feet, the left group is the six smaller homes and the right group the four larger ones.
+
+The tree computes this for every cut it could make and keeps the smallest. That rewards cuts that put similar prices together: a group where every home sold for the same price adds 0.
+
+**Go deeper:** The Math Behind Decision Trees, an extension lesson, shows how the search scores every cut point without recomputing each group from scratch.
+:::
+
+In words: a cut's error = each left home's squared miss from the left average, plus each right home's squared miss from the right average. Here's one group's sum as a small function, and the cut at 1,335 square feet:
 
 ```{python}
 #| label: split-one
@@ -169,7 +188,19 @@ For a split, a regression tree measured squared error. A classification tree mea
 
 ![](images/decision-trees-gini.svg){fig-alt="Three groups of ten patients with their Gini impurity. All ten without disease: impurity 0, pure. Seven without and three with: impurity 0.42. Five and five: impurity 0.5, the most mixed a yes-or-no group can be."}
 
-The formula is one minus the squared share of each class. Here it is for the training patients before any split:
+For a yes-or-no target, the formula is short:
+
+::: {.callout-math title="Reading the equation: Gini impurity"}
+$$G = 1 - p^2 - (1 - p)^2$$
+
+**Take it a piece at a time.** *p* is the share of the group with heart disease, and $1 - p$ the share without. $p^2$ is the chance that two patients drawn at random both have disease, and $(1 - p)^2$ the chance that both don't. One minus the two is the chance that they differ. For the group of seven without and three with in the illustration, that's $1 - 0.3^2 - 0.7^2$ = 1 − 0.09 − 0.49 = 0.42.
+
+To score a split, the tree takes each side's *G*, weighted by its share of the patients, in place of the two sums of squared misses. That rewards cuts that leave each side mostly one class.
+
+**Go deeper:** The Math Behind Decision Trees, an extension lesson, covers entropy, the other impurity measure scikit-learn offers (`criterion='entropy'`).
+:::
+
+In words: impurity = 1 − (share with disease, squared) − (share without, squared). Here it is for the training patients before any split:
 
 ```{python}
 #| label: heart-gini
@@ -178,7 +209,7 @@ print('Share with disease:', round(share, 3))
 print('Gini impurity:', round(1 - share**2 - (1 - share)**2, 3))
 ```
 
-That's almost 0.5, about as mixed as a yes-or-no group gets. The tree picked the cut, `max-hr` at 147.5, that left its two sides purer than any other: the same search as before, with a different scorecard.
+That's almost 0.5, about as mixed as a yes-or-no group gets. The tree picked the cut, `max-hr` at 147.5, that left its two sides purer than any other: 93 patients at 0.43 and 134 at 0.41, a weighted 0.42. It's the same search as before, with Gini in place of squared error.
 
 ::: {.notebook-only}
 **Your turn:** score the depth 2 tree on the test patients with `accuracy_score`, from `sklearn.metrics`.
@@ -197,13 +228,13 @@ print(round(accuracy_score(y_test, clf.predict(X_test)), 3))   # 0.711
 
 ## How deep to grow
 
-So far every tree had a `max_depth`. Leave it out and scikit-learn keeps splitting until every leaf is pure: one price, or one class. On the ten homes, that's ten leaves, one per home. The tree predicts every training price exactly, including the odd \$44,000 sale. Pick a depth below and watch the steps, each one a leaf's prediction:
+Now the second question: how many rules? So far every tree had a `max_depth`. Leave it out and scikit-learn keeps splitting until every leaf is pure: one price, or one class. On the ten homes, that's ten leaves, one per home. The split equation shows why it goes that far: a leaf of one home has an average equal to its own price, so it adds 0, and every split lowers the training error a little more. The tree ends up predicting every training price exactly, including the odd \$44,000 sale. Pick a depth below and watch the steps, each one a leaf's prediction:
 
 ```{=html}
 <div class="tree-explorer" data-mode="depth"></div>
 ```
 
-At depth 4 the training error is almost gone, and with no limit it's zero. That's **overfitting**: the tree has memorized its training rows, quirks included, instead of learning a pattern that carries over to new homes. Only the [score on unseen data](regression-evaluation.qmd) tells you whether it learned anything.
+At depth 4 the training error is almost gone, and with no limit it's zero. That's **overfitting**: the tree has memorized its training rows, quirks included, instead of learning a pattern that carries over to new homes. Only a test score, from [Evaluating Regression Models](regression-evaluation.qmd), tells you whether it learned anything.
 
 Let's see it on the full [Ames Housing data](../../resources/datasets.qmd#ames-housing), with five features that any appraiser would ask about. Two homes are missing a basement or garage value, so they're dropped first:
 
@@ -252,7 +283,7 @@ plt.legend()
 plt.show()
 ```
 
-Read the gap between the lines. Up to about depth 6, both fall: each extra level learns something real. After depth 8, training error keeps dropping while test error climbs back up. The extra levels are fitting quirks of the training homes, and those quirks don't carry over. A depth of 6 to 8 predicts about \$6,000 better than the full tree, with a small fraction of its leaves.
+Read the gap between the lines. Up to about depth 6, both fall: each extra level learns something real. After depth 8, training error keeps dropping while test error climbs back up. The extra levels are fitting quirks of the training homes, and those quirks don't generalize to new data. A depth of 6 to 8 predicts about \$6,000 better than the full tree, with a small fraction of its leaves.
 
 `max_depth` isn't the only brake. `min_samples_leaf` refuses any split that would leave fewer than that many rows in a leaf, so no prediction rests on one or two homes. Both are **hyperparameters**: settings you choose before fitting, rather than numbers the model learns.
 
@@ -278,7 +309,7 @@ One caution: picking the depth with the lowest test error uses the test homes to
 
 ## Putting it together
 
-**An appraisal office asks: can we give new appraisers a short set of pricing rules, without losing much accuracy?** They use a linear regression on the same five features today. Rules a person can follow by hand would be easier to teach, and to defend to a homeowner.
+**The appraisal office asks: can we give new appraisers a short set of pricing rules, without losing much accuracy?** Their linear regression uses the same five features. Rules a person can follow by hand would be easier to teach.
 
 Start from the raw file:
 

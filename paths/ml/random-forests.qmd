@@ -18,6 +18,13 @@ resources:
 By the end you can build a random forest that predicts a price or a yes or no, and explain how bootstrap samples and a random choice of features make its trees disagree, and why averaging them beats any one tree. You'll also know where a forest can't be trusted: on homes unlike any it was trained on, where it can only average prices it has already seen.
 :::
 
+A listing website wants to show every seller an automatic price estimate the moment they list a home. Sellers compare it with what they hoped for, and one estimate they don't believe can cost the site their trust. Before launching, the team will ask two questions:
+
+- **Will the estimate hold still?** The model gets retrained as new sales come in. If a home's estimate moves by \$70,000 because a few different homes sold this month, sellers will notice.
+- **Which homes shouldn't get one?** An estimate that's usually close can still be badly wrong for a home unlike the ones the model learned from.
+
+A random forest answers the first. It grows hundreds of [decision trees](decision-trees.qmd), each on a reshuffled copy of the sales and each pushed to ask different questions, and averages them, so no one sale or one tree can move the estimate far. The second takes looking past the model, at the training homes near the one being priced, and AI in practice does that for a very large home. Forests are worth knowing well: on tables like Ames they're often among the most accurate models, and they do well without much tuning.
+
 ```{python}
 #| label: site-only
 #| echo: false
@@ -27,7 +34,7 @@ warnings.filterwarnings('ignore')
 
 ## One tree is unstable
 
-A single [decision tree](decision-trees.qmd) has a weakness you met at the end of that lesson: its splits are greedy, so a few different training rows can change its first question, and every question below it. Let's see how much that matters for one prediction.
+Start with the first question: will the estimate hold still? A single tree has a weakness that Decision Trees named in its split search: the search is greedy, so a few different training rows can change the first question, and every question below it. Let's see how much that matters for one prediction.
 
 Here's the Ames setup from the Decision Trees lesson: five features, and the same train/test split.
 
@@ -110,7 +117,19 @@ Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2
 
 One tree jumps to hit every home it drew. With ten or more, the average smooths out: no single odd sale can drag it far, because most trees didn't train on that sale, or saw it next to different neighbors.
 
-Now try it on Ames, by hand, so you can see every step. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:
+Written as an equation, the forest's price for a home is:
+
+::: {.callout-math title="Reading the equation: the forest's average"}
+$$\hat{y} = \frac{1}{B} \sum_{b=1}^{B} T_b(x)$$
+
+**Take it a piece at a time.** *x* is the home being priced, with its features. $T_b(x)$ is tree *b*'s prediction for it: the average price in the leaf where the home lands in that tree. *B* is the number of trees, so the sum adds up *B* predictions and dividing by *B* makes $\hat{y}$ their plain average. In the loop below, *B* is 100.
+
+An average cancels misses only when they point different ways. If every tree prices a home \$20,000 too low, so does their average. That's why a forest works to make its trees disagree.
+
+**Go deeper:** the widget above draws this average one tree at a time. Gradient Boosting, an extension lesson, combines trees the other way: each new tree is fit to the misses of the trees before it, and their predictions are added up instead of averaged.
+:::
+
+In words: the forest's price = the sum of every tree's price ÷ the number of trees. Now try it on Ames, by hand, so you can see every step. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:
 
 ```{python}
 #| label: bagging-loop
@@ -147,7 +166,7 @@ The trees range from about \$228,500 to \$369,900. Their average, about \$277,70
 
 ## Random features at each split
 
-Bagging has a blind spot. Every tree sees a different sample, but they all look at the same features, and in Ames one feature dominates: overall quality. If quality is the best first question on nearly any sample, every tree asks it first, and the trees end up alike. Trees that make the same mistakes don't cancel each other's mistakes.
+Bagging has a blind spot. Every tree sees a different sample, but they all look at the same features, and in Ames one feature dominates: overall quality. If quality is the best first question on nearly any sample, every tree asks it first, and the trees end up alike. Their $T_b(x)$ values then miss in the same direction, and the forest's average can't cancel a miss that every tree makes.
 
 A **random forest** adds one more source of variety. At each split, a tree may only consider a random subset of the features, drawn fresh for every split. Sometimes quality isn't on the list, and the tree has to find the next best question. scikit-learn's `max_features` sets the subset's size. `'sqrt'` means the square root of the number of features: with five, two per split.
 
@@ -178,7 +197,7 @@ One default to know: for `RandomForestRegressor`, `max_features` defaults to `1.
 
 ## Building and using a forest
 
-The more trees, the steadier the average, up to a point. Each tree is grown the same way, so more of them can't make the forest overfit. They cost time, though. Here's test RMSE as the forest grows:
+The more trees, the bigger *B* in the forest's average, and the steadier the average, up to a point. Each tree is grown the same way, so more of them can't make the forest overfit. They cost time, though. Here's test RMSE as the forest grows:
 
 ```{python}
 #| label: n-trees
@@ -199,7 +218,7 @@ plt.show()
 
 Most of the gain comes in the first 25 trees. After that, the line wobbles by a few hundred dollars, which is noise from which trees happened to be drawn. A few hundred trees is a common, safe choice. The other settings, such as `max_depth` and `min_samples_leaf`, work the way they did for one tree, and [Hyperparameter Tuning](hyperparameter-tuning.qmd) searches over them properly.
 
-A forest answers yes-or-no questions too. `RandomForestClassifier` grows classification trees, and its probability is the average of each tree's leaf share. Here it is on the heart disease patients from the Decision Trees lesson, with `min_samples_leaf=5` so no leaf rests on one or two patients:
+A forest answers yes-or-no questions too. `RandomForestClassifier` grows classification trees, and its probability is the same average, with each tree's leaf share of disease as $T_b(x)$. Here it is on the heart disease patients from the Decision Trees lesson, with `min_samples_leaf=5` so no leaf rests on one or two patients:
 
 ```{python}
 #| label: heart-forest
@@ -223,7 +242,7 @@ The single depth 3 tree in the Decision Trees lesson scored the same 0.763. With
 
 ## Putting it together
 
-**A listing website asks: how close can an automatic price estimate get?** They want to show sellers an estimate when they list a home, and they'll call it accurate if it lands within 10% of the sale price for most homes.
+**The listing website asks: is the estimate close enough to launch?** They'll call it close enough if it lands within 10% of the sale price for most homes.
 
 Start from the raw file and split it:
 
@@ -352,7 +371,7 @@ big = ames[(ames['Gr Liv Area'] > 3500)][features + ['SalePrice', 'Sale Conditio
 big
 ```
 
-The `Sale Condition` column is added to the reply's code, and it explains the prices. The three largest homes, all over 4,600 square feet, sold for \$160,000 to \$185,000, and each sale is marked `Partial`: the home wasn't finished when it was assessed. Two of them are in the training set. Any tree question that isolates "more than about 4,500 square feet" puts the new home in a leaf with those cheap partial sales, and the forest averages them in. The forest isn't broken. For a home this large, the only prices it has to average are the wrong ones. The reply's advice for a home this unusual was a comparable-sales analysis or an appraiser, which is the honest answer.
+The `Sale Condition` column is added to the reply's code, and it explains the prices. The three largest homes, all over 4,600 square feet, sold for \$160,000 to \$185,000, and each sale is marked `Partial`: the home wasn't finished when it was assessed. Two of them are in the training set. Any tree question that isolates "more than about 4,500 square feet" puts the new home in a leaf with those cheap partial sales, so many of the $T_b(x)$ values in the forest's average are built from them. The forest isn't broken. For a home this large, the only prices it has to average are the wrong ones. The reply's advice for a home this unusual was a comparable-sales analysis or an appraiser, which is the honest answer.
 
 ::: {.callout-note title="My take"}
 A test score tells you how a model does on homes like the test homes. It tells you nothing about the one home your manager asks about, if that home is unlike the rest. Before I quote a prediction for an unusual case, I look at the rows nearest to it.
