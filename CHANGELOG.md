@@ -2,6 +2,16 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Week 2 and week 4 homework, shared by both courses (#21)
+
+The homework item of #21 (course-only material), for weeks 2 and 4. Each is a Colab notebook whose answers go into a Canvas quiz.
+
+- **One shared copy, in `courses/homework/`** (new): `week-02-homework.ipynb` and `week-04-homework.ipynb`. MIGRATION_PLAN.md planned a copy in each `courses/<course>/assignments/`, but the two courses' notebooks are the same once course names and links are normalized, so both course pages link one copy, as they share the Regork project (#81). Week 2 is from 7025's copy, the newer wording (2026 dates, `$\pi r^2$`, "Print the final dictionary"). Week 4 is from 4080's: 7025's differs only in its links.
+- **Migration edits:** the Colab badges point here, and the old book's reading links point to the lessons on the site. Titles say "Week 2 homework" and "Week 4 homework", because the courses numbered them differently (4080's Homework 1 is 7025's Homework 2). Emoji and em dashes are gone, as STYLE_GUIDE.md asks. Week 2's bonus no longer mentions 7025's week 2 discussion. Week 4 points to the week's lab by name and link instead of "Thursday's class", installs Complete Journey for Colab, and loads only its three tables, as the checkpoints do.
+- **Course pages:** a week's `homework:` entry (title and repo path) renders as a Homework column and a Homework quick link, opened in Colab like a lab (`filters/views.lua`). Homework isn't marked optional: it's graded through Canvas. Weeks 2 and 4 of BANA 4080 and BANA 7025 list it.
+- **Tests:** cells with blanks carry `raises-exception` and week 2's `!pip install rich` bonus carries `skip-execution`. `make test-notebooks` and the weekly notebook workflow run `courses/homework/` in the wrangling environment, beside the checkpoints. `tests/test_course_pages.py` checks each week links its homework (or none) and that the filter renders the column, and `tests/test_notebook_text.py` checks the homework for em dashes.
+- **Still open in #21:** week 5's project proposal. The Regork brief already sends teams to Canvas for the proposal and draws it from Checkpoint 4, so whether the old proposal template still has a place is an author call.
+
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
 The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization.
