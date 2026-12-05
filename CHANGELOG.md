@@ -2,6 +2,19 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Regularized Regression brought up to the updated style guide (#17)
+
+The Regularized Regression draft (#107) was written before the style guide's business-problem, math-callout, coefficient-wording, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
+
+- **Opening:** the home-pricing startup from Putting it together asks three questions (can the coefficients be trusted, can the model keep every column and still price new homes well, which columns does it really need), answered by spotting wild coefficients, ridge, and lasso, with alpha chosen by Hyperparameter Tuning's grid search. The intro ties overfitting back to Evaluating Regression Models' 36 columns fit to 40 homes (\$12,700 against \$56,000). Each topic section picks up its question, and Putting it together answers the same startup and drops its own setup.
+- **Math callouts:** ridge (squared misses plus alpha times the squared coefficients, with the intercept left out) and lasso (scikit-learn's averaged and halved misses plus alpha times the sizes). The scaling paragraph and the alpha-scale paragraph now tie back to them. The alpha-scale paragraph also had the wrong reason: it put lasso's big alpha down to the averaged misses, which work the other way. It now says the two equations put alpha on different scales.
+- **Coefficient wording:** "each extra garage space *lowers* the price by \$122,038" becomes "each additional garage space suggests a price about \$122,038 *lower*", here, in Check yourself and in a Practice answer.
+- **Callbacks:** Preprocessing with Pipelines is now linked (it merged in #101), with what it scaled for (KNN's distances). Alpha is tied to Hyperparameter Tuning's *k* by name (*k* = 1 and *k* = 200), and the test-set peek to Cross-validation's forty trees.
+- **Cutting tells:** four results get their because: why ridge's coefficients calm down (two moderate ones cost less than two that cancel), why none reaches zero (the squared pull fades near zero: 2 to 1 saves 3, 0.1 to 0 saves 0.01), why lasso's do, and why training RMSE only climbs. Elastic net says why it helps. "A zero says 'redundant here', not 'worthless'" and a note on why a section has no widget are cut.
+- **Modern ML Algorithms** is re-rendered with Quarto 1.8.26, replacing the hand-edited frozen results; only cell ids changed.
+- **Length:** 3,180 to 4,093 words of prose, about 29%, most of it the opening and the two math callouts. Not split: it's under the 4,500-word threshold and close to Correlation and Linear Regression (4,121), and the math extension already takes the derivations.
+- **Not done:** an Explainer for the lesson's hardest idea, why a penalty picks among near-equal fits and why lasso's lands on zero, is a follow-up.
+
 ## 2026-12-05: Feature Importance brought up to the updated style guide
 
 The Feature Importance rewrite (#74) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
@@ -31,7 +44,6 @@ Phase 2b rewrite of Feature Importance, the one wave 1 lesson in stage 8, to `ST
 - **Course page:** BANA 4080 week 11's three feature importance objectives become two that match the lesson; the PDP objective goes with the PDP material.
 - **Recorded exchanges:** `notes/ml/feature-importance/`.
 - **Stage:** the lesson sits in stage 8, order 1, and the Stage 8 sidebar section, both from #77.
-=======
 
 ## 2026-12-05: Stage 4 lessons get business-problem intros and math callouts
 
@@ -164,6 +176,18 @@ Decision Trees and Random Forests are rewritten to the style guide (#14), with n
 - **Course page:** week 11 of BANA 4080 reads trees as rules, limits depth, and spots forest predictions with too little data behind them. The feature importance objectives stay, since that lesson is still in the week.
 - **Cheat sheet:** `tree-models` matches the lessons and drops the feature importance section, which belongs to stage 8 (#74).
 - **Length:** Decision Trees goes from 4,797 to 3,145 words of prose, and Random Forests from 4,640 to 2,986.
+
+## 2026-12-04: Regularized Regression, the first new lesson in ML stage 7 (#17, wave 2)
+
+A new core lesson, Regularized Regression (`paths/ml/regularized-regression.qmd`), is stage 7's lesson 1, written to the style guide with its companion notebook built from the lesson. Gradient Boosting and Choosing a Model, the rest of wave 2, are still to come, so #17 stays open.
+
+- **Topic sections:** When coefficients go wild (12 Ames homes and five size and quality columns: plain least squares says each garage space lowers the price by \$122,038, because `Garage Cars` and `Garage Area` correlate 0.96, and it misses the other 2,917 homes by \$64,000), Ridge (the penalty, alpha, scaling inside a pipeline, and coefficients read back in each column's units: test RMSE falls to \$39,000 at alpha 3), Lasso (coefficients set to exactly zero, why lasso's alpha isn't on ridge's scale, and elastic net as a paragraph), and Choosing alpha with cross-validation (`GridSearchCV` over a ridge pipeline on 100 homes and all 36 numeric columns, with the U-shaped CV curve).
+- **Putting it together:** a home-pricing startup asks whether a penalty helps a model on every column of the Ames file (315 after preparing) and how many it needs. Lasso beats plain least squares under cross-validation (\$27,400 against \$30,600) and on the test set by about \$500, and keeps 68 of the 315 columns at alpha 300 with no loss against the plain model.
+- **AI in practice:** an assistant's lasso, with a careful pipeline and a 10-fold alpha search, says to stop collecting `TotRms AbvGrd` and `2nd Flr SF`. But `Gr Liv Area` is `1st Flr SF` + `2nd Flr SF` + `Low Qual Fin SF` in all 2,930 rows, and on five other splits lasso zeroes nothing. The recorded follow-up drops one column at a time and compares the change with the fold-to-fold spread. The prompts and replies are in `notes/ml/regularized-regression/`, recorded from Claude Sonnet.
+- **Widget:** `penalty-explorer` has ridge and lasso modes on the 12 homes: an alpha slider, each coefficient as a bar in standard deviations and a label in its own units, and the lesson's code with its training and test RMSE. It scores the other 2,917 homes from their means and covariance, so it doesn't carry them row by row. Every slider stop is tested against scikit-learn (`tests/widgets/penalty_reference.py`, run by `make widget-fixtures`).
+- **Illustrations:** three SVGs: the two garage coefficients fighting and then calmed by ridge, what least squares, ridge and lasso each make small, and the five coefficients' paths as alpha grows under ridge and lasso.
+- **Stage 7 order:** Modern ML Algorithms becomes lesson 2 and depends on Regularized Regression. Only its front matter changed: it couldn't be re-rendered here (its render downloads from a host cloud sessions can't reach), so its frozen results were updated by hand, with the new front matter and the file's new hash. Evaluating Regression Models links the new lesson in Going deeper.
+- **Length:** 3,180 words of prose, a little over the 3,000 target, like the stage 2 rewrites.
 
 ## 2026-12-04: ML stage 3 rewritten (Phase 2b)
 
