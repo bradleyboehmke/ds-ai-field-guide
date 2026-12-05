@@ -20,11 +20,19 @@ resources:
 By the end you can measure how far off a regression model's predictions are, in the units the business uses, pick the error measure that fits the decision, and score a model on data it hasn't seen. You'll also know the two ways a good-looking score misleads: when it's measured on the rows the model learned from, and when one average hides the predictions it gets badly wrong.
 :::
 
+The marketing director from [Correlation and Linear Regression](linear-regression.qmd) now has a line, weekly sales = 3,605 + 1.65 × ad spend, and wants to plan next quarter's budget with it. For a \$1,500 week the line predicts \$6,086. That's worth planning around if real weeks usually land within a few hundred dollars of it, and risky if they can miss by thousands. So before anyone uses the line, they'll ask how far off it is, and that splits into three questions:
+
+- **How far off is a typical week, in dollars?** The director orders stock and schedules staff in dollars, so the answer has to come in dollars too.
+- **Are a few weeks much worse than the rest?** An average miss of \$400 could be \$400 every week, or \$100 most weeks and one disaster.
+- **Will it be this accurate on weeks it hasn't seen?** The line was fit to last quarter. Next quarter's weeks are the ones that matter.
+
+This lesson answers them in order. Each week's miss, its **residual**, summed up into **MAE** and **RMSE**, answers the first, in the same dollars as the forecast. Comparing those two answers the second, because RMSE counts a big miss extra. A **train/test split**, which holds back data the model never learns from, answers the third.
+
+[Before You Build](before-you-build.qmd) separated the business metric, whether using the model changed anything, from the model metric, how far off its predictions are. These are the model metrics for regression, and the discovery conversation about what a miss costs is what picks among them. Statisticians like to say "all models are wrong, but some are useful": every model misses, and these numbers say by how much, so the people using it can decide whether the misses are small enough to live with.
+
 ## How far off is each prediction?
 
-The last lesson fit a line to eight weeks of a grocery chain's ad spend and sales. A line always misses some weeks. Before anyone uses it to plan a budget, they'll ask how far off it is.
-
-Start with one week at a time. The **residual** is a prediction's miss: the actual value minus the predicted one. A positive residual means the week did better than the line predicted; a negative one, worse.
+Start with the first question on the same eight weeks the line was fit to, where each week has both its real sales and the line's prediction. The **residual** is a prediction's miss: the actual value minus the predicted one, the $y_i - \hat{y}_i$ inside the least-squares equation from Correlation and Linear Regression. A positive residual means the week did better than the line predicted; a negative one, worse.
 
 ```{python}
 #| label: weeks-fit
@@ -54,14 +62,14 @@ To sum up the misses in one number, you can't add the residuals as they are. Try
 print('Sum of residuals:', weeks['residual'].sum())
 ```
 
-The positives and negatives cancel, because the least-squares line always balances its misses above and below the line, so the plain sum is zero (here 1, because the predictions were rounded to whole dollars). Every error measure fixes this the same way, by ignoring the sign. Either take each miss's size, or square it. The last lesson's **sum of squared errors** squares them:
+The positives and negatives cancel, because the least-squares line always balances its misses above and below the line, so the plain sum is zero (here 1, because the predictions were rounded to whole dollars). Every error measure fixes this the same way, by ignoring the sign. Either take each miss's size, or square it. Least squares squares them: $\sum (y_i - \hat{y}_i)^2$, the **sum of squared errors**, is the total that Correlation and Linear Regression's line was chosen to make as small as possible:
 
 ```{python}
 #| label: sse
 print('Sum of squared errors:', (weeks['residual'] ** 2).sum())
 ```
 
-About 1.5 million, in squared dollars. It's what least squares makes as small as it can, but it's hard to read: nobody budgets in squared dollars, and it grows with every row you add. The measures in the next section turn it into something you can say to a manager.
+About 1.5 million, in squared dollars. No line through these weeks gets a smaller total, but the number is hard to read: nobody budgets in squared dollars, and it grows with every row you add, so a model scored on 80 weeks looks worse than one scored on 8. The measures in the next section turn it into something you can say to a manager.
 
 ::: {.notebook-only}
 **Try it:** change the second week's sales from `5600` to `9600` and rerun both cells. Which residual changes most, and does the sum of residuals stay near zero? (The line moves too, because `.fit()` reruns.)
@@ -74,8 +82,22 @@ Three measures cover almost every regression report. Each one starts from the re
 ::: {.type-cards}
 - `MAE` Mean absolute error: the average miss, ignoring its sign, in the target's units `mean_absolute_error()`
 - `RMSE` Root mean squared error: square the misses, average them, then take the square root. Big misses count extra `root_mean_squared_error()`
-- `R²` R-squared: the share of the target's ups and downs that the model explains, from 0 to 1 `r2_score()`
+- `R²` R-squared: the share of the target's ups and downs that the model explains, usually 0 to 1 `r2_score()`
 :::
+
+Written out, MAE and RMSE differ in one step: what they do to each miss before averaging it.
+
+::: {.callout-math title="Reading the equations: MAE and RMSE"}
+$$\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \lvert y_i - \hat{y}_i \rvert \qquad\qquad \text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$$
+
+**Take it a piece at a time.** Both start from week *i*'s residual, $y_i - \hat{y}_i$. MAE takes its size: the bars $\lvert \; \rvert$ drop the sign, so a \$400 miss counts as 400 whether the week beat the line or fell short. RMSE squares it instead. Both then add over all *n* weeks and divide by *n*, which makes each an average, so neither grows as you add rows. RMSE's square root turns squared dollars back into dollars.
+
+Look inside RMSE's square root: the Σ there is the sum of squared errors from the last section. RMSE is that total, averaged and put back in dollars, so the line least squares picks is also the line with the lowest RMSE on the weeks it was fit to.
+
+**Go deeper:** the error explorer later in this section shows the difference another way. Drag one week far from the line and watch RMSE pull away from MAE.
+:::
+
+In words: MAE is the average size of a miss, and RMSE is the square root of the average squared miss.
 
 scikit-learn has a function for each. Every one takes the actual values first, then the predictions:
 
@@ -95,7 +117,21 @@ Read them in the director's terms:
 
 - **MAE, \$366.** On a typical week, the line's prediction is off by about \$366, high or low.
 - **RMSE, \$435.** Also in dollars, and always at least as big as MAE. Squaring makes the two biggest misses, \$672 and \$782, count for more.
-- **R², 0.83.** The line explains 83% of how much sales varied from week to week. The comparison is a model that predicts the average every week, which scores 0. A model worse than that scores below 0.
+- **R², 0.83.** The line explains 83% of how much sales varied from week to week.
+
+R² is the one measure here that isn't in dollars, because it compares the line's misses with the misses of a model that predicts the average week every time:
+
+::: {.callout-math title="Reading the equation: R²"}
+$$R^2 = 1 - \frac{\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} (y_i - \bar{y})^2}$$
+
+**Take it a piece at a time.** The top is the sum of squared errors again, the line's misses: about 1.5 million. The bottom is the same total for a model with no features at all, which predicts $\bar{y}$, the average week (\$5,900), every week: about 8.9 million. The fraction, about 0.17, is the share of that baseline's misses the line still makes. One minus it is the share the line removed: 0.83.
+
+A model no better than the average gets 0. One that's worse makes a fraction above 1, so its R² drops below 0. And because R² is a ratio, the dollars cancel: it can rank models scored on the same data, but it can't say how far off a prediction is.
+
+**Go deeper:** with one feature, R² is the correlation *r* from Correlation and Linear Regression, squared. These weeks had *r* = 0.91, and 0.91² ≈ 0.83.
+:::
+
+In words: R² = 1 − (the line's squared misses ÷ the average's squared misses).
 
 The difference between MAE and RMSE is easiest to see with one bad week. Both sets of misses below add up to the same total, and so have the same MAE, but one puts it all in a single week:
 
@@ -152,7 +188,7 @@ The last order is off by 80, and the others by 10 to 20. RMSE well above MAE is 
 
 ## Scoring on data the model hasn't seen
 
-Everything so far scored the line on the same eight weeks it was fit to, which flatters it: the line was chosen to fit those exact weeks. A model is going to be used on new weeks, new homes and new customers, and the question that matters is how far off it is on *those*.
+MAE and RMSE answer the first two questions, but so far they've scored the line on the same eight weeks it was fit to. That flatters it, since least squares chose the line to make the misses on those exact weeks as small as possible. The third question is about new weeks, and a model is going to be used on new weeks, new homes and new customers. How far off it is on *those* is the number that matters.
 
 The standard answer is a **train/test split**: hold back part of the data before fitting. The model learns from the **training set** only, and you score it on the **test set**, rows it has never seen. The test score is your best estimate of how the model will do on new data.
 
@@ -215,7 +251,7 @@ for name, features in [('Living area only', ['Gr Liv Area']), ('All 36 columns',
 
 With 36 features and only 40 homes, the model nearly memorized its training rows: about \$12,700 off on them, and \$56,000 off on new homes. Scored on its training data, it looks four times better than it is. With one feature, the two scores are close, and both honest.
 
-Hyperparameter Tuning, in stage 5, covers overfitting properly, along with how to pick a model that avoids it. For now, the rule is enough: report the test score, and treat a big gap as a warning.
+[Hyperparameter Tuning](hyperparameter-tuning.qmd), in stage 5, covers overfitting properly, along with how to pick a model that avoids it. For now, the rule is enough: report the test score, and treat a big gap as a warning.
 
 ### When the rows have an order
 
@@ -272,7 +308,7 @@ print('Test MAE:    ', round(mean_absolute_error(test['sales'], m.predict(test[f
 
 The two are close, so the test score isn't a lucky draw from an overfit model.
 
-**The answer:** use TV and radio. On markets it hasn't seen, the forecast is typically off by about 1,400 units, against average sales of about 14,000, so plan for roughly 10% either way. TV alone is off by about 2,400. The caveat for the planner: 40 test markets is a small sample, and a different split would move these numbers a little. The stage 5 lesson on Cross-validation shows how to get a steadier estimate.
+**The answer:** use TV and radio. On markets it hasn't seen, the forecast is typically off by about 1,400 units, against average sales of about 14,000, so plan for roughly 10% either way. TV alone is off by about 2,400. The caveat for the planner: 40 test markets is a small sample, and a different split would move these numbers a little. The stage 5 lesson on [Cross-validation](cross-validation.qmd) shows how to get a steadier estimate.
 
 ## AI in practice
 
@@ -308,7 +344,7 @@ print('Test RMSE:', round(root_mean_squared_error(y_test, pred)))
 
 So the answer for the manager would be "typically off by about \$25,000."
 
-**The check.** RMSE is \$42,000, far above the \$25,000 MAE. By the rule from earlier in this lesson, some predictions are much worse than the rest. Look at the extremes, starting with the lowest predicted prices:
+**The check.** RMSE is \$42,000, far above the \$25,000 MAE. By the rule from Summing up the errors, RMSE well above MAE means some predictions are much worse than the rest. Look at the extremes, starting with the lowest predicted prices:
 
 ```{python}
 #| label: ai-check
@@ -316,7 +352,7 @@ print(pred.min())
 print((pred < 0).sum(), 'test homes have a negative predicted price')
 ```
 
-Two homes are predicted to sell for less than nothing. A straight line keeps going: small, old homes without a garage push the sum of the terms below zero. The code ran fine, and the average still looked reasonable.
+Two homes are predicted to sell for less than nothing. The multiple regression equation from Correlation and Linear Regression explains how: a prediction is the intercept plus a slope times each feature, and nothing stops that sum going below zero. For a small, old home without a garage, the terms add up to less than nothing. The code ran fine, and the average still looked reasonable.
 
 ::: {.callout-note title="Try it: find the cheapest homes"}
 Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and sort by `SalePrice`. The cheapest sales are small, old homes, and the model's line doesn't bend for them.
@@ -326,7 +362,7 @@ Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google S
 
 > I haven't learned pipelines, imputers or cross-validation yet, so I dropped the two rows with missing values instead. When I ran your code, two of the test-set predictions were below zero, and the most expensive homes seemed to be way off. Can you show me how to check the error for homes under \$150,000, \$150,000 to \$300,000, and over \$300,000, using only pandas and what's already in the code?
 
-The reply grouped the test homes into price bands with `pd.cut()`, which splits a number column into ranges. Here's its table, from the code in the same conversation:
+The reply grouped the test homes into price bands with `pd.cut()`, which splits a number column into ranges, then summarized each band with the `.groupby()` and `.agg()` you learned in [Summarizing Data](../wrangling/aggregating-data.qmd). Here's its table, from the code in the same conversation:
 
 ```{python}
 #| label: ai-fix
@@ -498,7 +534,7 @@ results['neighborhood'] = ames_complete.loc[results.index, 'Neighborhood']   # b
 ## What to avoid
 
 - *"A high score on the training data means a good model."* The 36-feature model was off by \$12,700 on its training homes and \$56,000 on new ones. Report the test score.
-- *"R² tells you how far off predictions are."* It's a share of variation explained, not a distance. Say "off by about \$366 a week", not "0.83".
+- *"R² tells you how far off predictions are."* It's a ratio of two sums of squared errors, so the dollars cancel. Say "off by about \$366 a week", not "0.83".
 - *"MAE and RMSE say the same thing."* They agree only when the misses are similar in size. RMSE well above MAE means a few big misses, like the two negative home prices above.
 - *"One test score is the model's true accuracy."* A different `random_state` gives a different number. Treat it as an estimate, and report it as "about".
 

@@ -29,6 +29,7 @@ front matter (title, description, tier, stage, order, prerequisites, courses, no
 
 [Companion notebook banner]   added automatically from `notebook:`; never written by hand
 [Objective callout]           what the reader can do by the end, in 1–2 sentences
+[Business problem]            method lessons: the question, and which tool answers each part; no heading
 
 ## <Topic>                    one section per idea: explanation, visual, code, widget, AI tip
 ## <Topic>                    usually two to four topic sections
@@ -112,6 +113,8 @@ Lessons open differently: with an **Objective** callout (`::: {.callout-tip titl
 
 **What it replaces:** the opening quotation ("*During the course of doing data analysis…*" — Wes McKinney), the "In our previous chapter" recap (the meta strip links prerequisites), and the "By the end of this chapter, you will be able to" list of functions. Course-level learning objectives still live on the course page's week `objectives:`.
 
+**Then the business problem, for a lesson that teaches a method.** Between the Objective (and any whole-lesson video) and the first topic section, a few short paragraphs, with no heading, pose the question a business would ask, the questions that actually decide it, and which tool in the lesson answers each. Say why the tool is worth using. The first topic section then starts the work without restating the problem. [Correlation and Linear Regression](paths/ml/linear-regression.qmd) opens with a marketing director's budget, three questions (do sales move with ad spend, how much does a dollar buy, which channel earns its keep), and correlation, simple regression and multiple regression answering them in order. Its first section starts "Start with the first question, …". A lesson that teaches a concept rather than a method, such as Introduction to ML and AI, makes the same case in its first section instead.
+
 ### Topic sections
 
 Each topic section teaches one idea, before any AI. Open with a sentence that frames it, explain, and close with what it means for the reader ("When a result lands exactly on a boundary, check which operator you used.").
@@ -128,7 +131,7 @@ Within a section, put things in this order, leaving out what the idea doesn't ne
 
 **Start small, then go real.** When an idea is about the shape of data, build a small example the reader can see whole (six Ames houses typed in as a dictionary), and use the same one in the illustrations and widgets. Putting it together then runs the same steps on the full file.
 
-**Anchor new ideas to what readers already use.** A short `callout-note` at the first mention can compare the idea with a familiar tool ("A DataFrame is a lot like a spreadsheet"), including where the comparison stops.
+**Anchor new ideas to what readers already use.** A short `callout-note` at the first mention can compare the idea with a familiar tool ("A DataFrame is a lot like a spreadsheet"), including where the comparison stops. A callback to an earlier lesson names the specific skill or term and where it was learned, applied to the case at hand: "the group-by summarization skills you learned on the data wrangling path could answer this question", or "in the terms of Introduction to ML and AI, this is a supervised regression problem, and the label you're trying to predict is weekly sales". A vague nod ("as you saw earlier") makes the reader go and look.
 
 **Let readers see the data.** When a dataset first appears, link to the file on GitHub, where it shows as a table, and to its entry on the Datasets page.
 
@@ -251,7 +254,8 @@ The lessons are written in the author's voice: a data scientist and ML engineer 
 - **Don't predict the reader's future.** Avoid "you'll only ever use a handful" or "everything else lives in other people's code". Readers go on to very different work, so say what's common instead ("most analysts use a few of these every week; some use dozens").
 - **Say it plainly.** Stock phrases read as generated: "This lesson opens one up", "That's the difference between the two kinds of thing you reach with a dot". Say what's next in concrete words ("Now let's look at what a DataFrame is made of: its columns, its rows, and the labels that name them").
 - **Say what a term isn't, when it's easy to misread.** "An index label is a name for the row, not its location: `homes.loc[1]` means the row named 1, not the first row."
-- **Use the field's usual terms.** "Plotting" and "plots" for matplotlib and seaborn, not "charting". "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
+- **Use the field's usual terms.** "Plot" and "plotting" for any data visualization, not "chart" or "charting" ("summarize it or plot it", "the summaries and plots in EDA"). "Third-party packages" for code installed from PyPI, not just "packages", so it stays distinct from the standard library.
+- **Describe a coefficient as "each additional X suggests about Y more"**, or "is associated with about Y more": "Each additional dollar of ad spend suggests about \$1.65 more in weekly sales." Vary the wording, but never "goes with" ("each extra dollar goes with \$1.65"); the author never says it. Either phrasing stays clear of cause and effect, which the data usually can't show. Prefer "additional" to "extra".
 - **Opinions go in a "My take" callout**, in first person, at most once per lesson:
 
   > A bigger window changes what *fits*, not what's *worth including*.
@@ -278,7 +282,7 @@ Some habits mark text as machine-written, whoever wrote it. This list is adapted
 - **Stock words.** "Delve", "crucial", "pivotal", "showcase", "testament", "landscape", "robust", "seamless", "leverage" (as a verb).
 - **"Serves as", "boasts", "features"** where "is" or "has" would do.
 - **A bolted-on "-ing" clause.** "…, highlighting the importance of checking your joins." Cut it, or make it its own sentence with a real claim.
-- **A first sentence that repeats the heading.**
+- **A first sentence that repeats the heading, or the lesson's intro.** After a business-problem opening, the first section picks up from it ("Start with the first question, …") instead of setting the scene again.
 
 **Tells that come from cutting.** Shortening a lesson tends to swap a sentence's reasoning for a verdict. Watch for these after a trim:
 
@@ -327,7 +331,19 @@ Most lessons are already over the 3,000-word target, so voice has to come at no 
 | `callout-note` | Syntax an AI response uses that the path hasn't taught, with a link to more | The question ("What's an f-string?") |
 | `callout-note` | Once per lesson, at the first `data/` read: the notebook reads the same files from GitHub | "Following along in the companion notebook" |
 | `callout-note` | Material worth seeing now but not needed for this path, at the top of its section | "Not critical for this path" |
+| `callout-math` | A model's equation, walked through a piece at a time | "Reading the equation: …" ("Reading the equation: least squares") |
 | `callout-warning` | Something that will silently give a wrong answer, when prose won't do | Rare |
+
+**Equations go in a math callout.** A core lesson shows a model's equation so the reader knows what the library computes, then explains it in plain words; the derivation belongs to a math extension. Each `callout-math` holds, in order:
+
+- the equation, as display math (`$$ … $$`);
+- a paragraph that starts **Take it a piece at a time.** and names every symbol in the reader's terms, using the lesson's own example ("*x* is the feature you predict from, here ad spend");
+- what the equation rewards or means, if it isn't plain from the symbols;
+- a closing **Go deeper:** line naming the math extension that derives it, or the lesson or Explainer that shows it another way. An extension that isn't written yet is bold text without a link, as in Going deeper.
+
+Keep the sentence that sets up the equation, and any "In words: …" restatement, outside the box: the companion notebook skips callouts, so those lines are what it shows. Math callouts don't count toward "use few", since a lesson needs one per equation, but two in a row still means one belongs in the text. [Correlation and Linear Regression](paths/ml/linear-regression.qmd) has four: correlation, the fitted line, least squares, and multiple regression.
+
+When a later idea depends on an equation, tie it back in a sentence. Dummy columns open with "every feature enters as $b_j x_j$, a slope times a value. That only works when $x_j$ is a number", and then write the fitted model out to show the dummy switching its term on and off.
 
 The companion notebook is a banner, not a callout. Exercises are a list, not callouts. A surprise like floating-point rounding is usually a short paragraph, not a warning box.
 

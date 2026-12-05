@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Equations go in a math callout; Correlation and Linear Regression gets an intro and its equations
+
+- **New callout type, `callout-math`** ("Reading the equation: …"): the equation, a bold **Take it a piece at a time.** walk through its symbols, and a **Go deeper:** line naming the math extension that derives it. `filters/ai-callouts.lua` builds it as a note callout; `styles/field-guide.css` gives it an amber border and header and a Σ icon, so it doesn't read as an ordinary note. STYLE_GUIDE.md's Callouts section has the rule. The companion notebook skips it like any callout, so the setup sentence and any "In words" line stay outside the box.
+- **Correlation and Linear Regression** opens with the business problem before any data: a marketing director's three budget questions, and which tool answers each (correlation, simple regression, multiple regression). It adds four math callouts (*r* as the sum of products of standardized values over n − 1; ŷ = b₀ + b₁x; the sum of squared misses; ŷ = b₀ + b₁x₁ + … + bₚxₚ), says that a plot shows a pattern while *r* measures its direction and strength, and ties dummy columns back to the equation. The line figure moves up to follow its equation. Coefficients are described as "each additional … suggests about …", never "goes with".
+- **Evaluating Regression Models** gets the same treatment. It opens with the director's line and three questions (how far off a typical week is, whether a few weeks are much worse, whether the line holds on weeks it hasn't seen), and names which tool answers each. It ties the measures back to Before You Build's model metric. Two math callouts, MAE with RMSE and R², tie back to the least-squares sum of squared errors. With one feature, R² is the correlation *r* squared. The callbacks name the lesson they point to, and the negative home prices are explained through the multiple regression equation. The lesson is 3,932 words.
+
+## 2026-12-05: Introduction to ML and AI drops the data-mining framing
+
+The lesson was first written for BANA 4080 (Data Mining), so it opened with AI, ML and data mining. The guide now has wrangling, ml and ai-engineering paths, so the lesson frames ML against those three instead.
+
+- **The first section is rewritten as "Machine learning finds patterns"**, with two subsections. It says what ML is (patterns that predict and patterns that group). "Where ML fits" places it beside data wrangling and AI, and "Why ML is worth it" says what ML adds that a summary can't: acting before the outcome, scale and patterns too tangled for rules, and consistent decisions at scale, along with its costs.
+- **`paths/ml/images/intro-ml-ai-fields.svg` is redrawn** as three overlapping circles (wrangling, ML, AI). The overlaps hold the shared work, and arrows around the outside show each feeding the next.
+- **The four expandable cards are removed** (generative AI, self-supervised learning, transfer learning and fine-tuning, reinforcement learning). The ai-engineering path covers them in depth, and later ml lessons may take up self-supervised and transfer learning.
+- **Knock-on edits:** Check yourself question 1, the front-matter description and objective, the ML framing cheat sheet's vocabulary block, and the BANA 4080 week 8 objectives. The week 1 slides' `ai_ml_dm.png` is course-specific and unchanged.
+
 ## 2026-12-04: Explainer pilot 2, the resampling Explainer's bootstrap mode (#89)
 
 The second of the two Explainer pilots in #87. It lands in Advanced Data Visualization.
