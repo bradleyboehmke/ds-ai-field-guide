@@ -2,12 +2,24 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Feature Importance brought up to the updated style guide
+
+The Feature Importance rewrite (#74) was written before the style guide's business-problem, math-callout, callback and cutting-tells rules. This pass applies them, on the same branch before merge.
+
+- **Opening:** the appraisal office from Decision Trees, now pricing with a forest, asks three questions (which features the forest credits, which it needs for unseen homes, whether the ranking can be trusted), answered by impurity-based importance, permutation importance, and where the two disagree. Putting it together answers the same office and drops its own setup.
+- **Math callouts:** impurity-based importance (the sum of each split's error before minus after, tied to Decision Trees' split-error callout) and permutation importance (the score minus the average shuffled score).
+- **Callbacks:** the split credit uses Decision Trees' own numbers (39,371 million to 13,580 million), so the printed cuts and the split-credit SVG move from billions to millions. AI in practice ties one-hot encoding to Correlation and Linear Regression and Preprocessing Pipelines, replacing a note that linked the unwritten Feature Engineering lesson, and sets `Neighborhood`'s 16th place against the \$128,000 Stone Brook coefficient from Correlation and Linear Regression.
+- **Cutting tells:** year built's gap between the two rankings now gives its reasons (118 years to cut on, a 0.59 correlation with quality), with a Try it that refits without quality. "A ranking is only worth reading if the model predicts well" gets its because, and a fragment becomes a sentence.
+- **Smaller fixes:** "bar chart" becomes "bar plot" or "horizontal bars"; the small tree's `feature_importances_` prints as a labelled Series. The Resources page no longer lists feature importance under the tree-models cheat sheet.
+- **Length:** 3,092 to 3,786 words of prose, about 22%, most of it the opening and the two math callouts. Not split: PDP and ICE, and SHAP, are already their own wave 2 lessons.
+- **Not done:** an Explainer for why noise columns with many values earn split credit is a follow-up, not part of this pass.
+
 ## 2026-12-04: Feature Importance rewritten (ML stage 8, wave 1, #74)
 
 Phase 2b rewrite of Feature Importance, the one wave 1 lesson in stage 8, to `STYLE_GUIDE.md` (7,766 to 3,092 words of prose). Its companion notebook is rebuilt from the lesson with `make notebook`.
 
 - **Topic sections:**
-  - **Importance from the splits:** the depth 2 tree on the ten Ames homes, with each split's cut in squared error printed from `tree_` (25.8, 6.3 and 4.3 billion), which adds up to `feature_importances_` (71% living area, 29% quality). Then the five-feature Ames forest from Random Forests.
+  - **Importance from the splits:** the depth 2 tree on the ten Ames homes, with each split's cut in squared error printed from `tree_` (25,790, 6,281 and 4,267 million), which adds up to `feature_importances_` (71% living area, 29% quality). Then the five-feature Ames forest from Random Forests.
   - **Importance from shuffling:** the same tree scored on ten new homes, one shuffle of living area by hand (RMSE \$33,945 to \$48,552), then `permutation_importance()` on the Ames forest's test homes. Year built earns 17% of the split credit but costs only 0.07 of R² when shuffled.
   - **When the two disagree:** two noise columns (`random_number` earns 4% of the split credit, six times `coin_flip`, and nothing when shuffled), and `Garage Cars` sharing its credit with `Garage Area` (0.091 alone, 0.071 and 0.031 together).
   - **Putting it together:** an appraisal office asks which features its price estimate leans on. Permutation importance on ten features, a hand check of one shuffle, and the two garage columns shuffled together (0.11, more than both alone).
