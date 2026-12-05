@@ -1,895 +1,669 @@
 ---
 title: "Hyperparameter Tuning"
-description: "Use the bias-variance tradeoff to guide tuning, and search for good settings with grid and random search plus cross-validation."
+description: "Tell an underfit model from an overfit one, and search a whole pipeline's settings with grid and random search scored by cross-validation, keeping the test set out of it."
 tier: core
 stage: 5
-order: 2
+order: 3
 prerequisites:
-  - text: "Cross-validation"
-    href: cross-validation.qmd
+  - text: "Preprocessing with Pipelines"
+    href: preprocessing-pipelines.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/hyperparameter-tuning.ipynb"
+resources:
+  - widgets/tuning-explorer.js
+  - widgets/tuning-explorer.css
 ---
 
-In the previous chapter, you mastered cross-validation—the proper way to evaluate and compare models without contaminating your test set. You learned the five-stage workflow that keeps your test set pristine while using cross-validation to guide all modeling decisions. Now we tackle a question that naturally follows: **How do you systematically find the best configuration for your chosen model?**
-
-::: {.callout-important}
-Throughout the [tree-based models](index.qmd#stage-4) lessons, you've been making choices about model hyperparameters—setting `max_depth` for decision trees, choosing `n_estimators` for random forests, deciding on `min_samples_split` values. But how did you know which values to try? Were you just guessing? And more importantly, how can you be confident you've found the best settings?
+::: {.callout-tip title="Objective"}
+By the end you can tell an underfit model from an overfit one by comparing its training and cross-validated scores, and search for the settings that balance the two with a grid or random search over a whole pipeline. You'll also know why the winning cross-validated score flatters the model, and why the test set stays out of the search until one final check.
 :::
-
-This chapter introduces **hyperparameter tuning**: the systematic process of finding optimal model configurations. You'll start by understanding the **bias-variance tradeoff**—the fundamental principle that explains why different hyperparameter values produce different results. Using K-Nearest Neighbors as an intuitive case study, you'll see how a single hyperparameter can dramatically shift a model from underfitting to overfitting. Then you'll learn how to automate the search for optimal hyperparameters using **grid search**, which systematically explores combinations of hyperparameter values through cross-validation. You'll apply these techniques to decision trees and random forests, and explore more advanced optimization methods like random search and Bayesian optimization. Throughout, you'll see how hyperparameter tuning integrates seamlessly into the proper cross-validation workflow you learned in the [Cross-validation](cross-validation.qmd) lesson.
-
-By the end of this chapter, you will be able to:
-
-- Explain the bias-variance tradeoff and identify symptoms of underfitting vs. overfitting
-- Understand how hyperparameters control model complexity and generalization
-- Analyze how a single hyperparameter (K in KNN) affects the bias-variance tradeoff
-- Implement grid search with `GridSearchCV` to systematically find optimal hyperparameters
-- Tune decision trees and random forests across multiple hyperparameters simultaneously
-- Compare grid search, random search, and Bayesian optimization approaches
-- Integrate hyperparameter tuning into the proper cross-validation workflow
-- Apply the complete 5-stage workflow: split, tune, compare, train, and evaluate
-
-::: {.callout-note}
-## Follow along in Colab
-
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/hyperparameter-tuning.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
-
-👉 Open the [Hyperparameter Tuning Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/hyperparameter-tuning.ipynb).
-:::
-
-## The bias-variance tradeoff
-
-Before diving into tuning techniques, you need to understand **why** different hyperparameter values produce different results. The key concept is the **bias-variance tradeoff**—a fundamental principle that explains the types of errors machine learning models make.
-
-### Understanding bias and variance
-
-Every model's prediction error can be decomposed into three components: **bias**, **variance**, and **irreducible error** (noise in the data that no model can eliminate). Understanding bias and variance helps you diagnose what's wrong with a model and how to fix it.
-
-**Bias** measures how far off a model's average predictions are from the true values. High bias means the model is **systematically wrong**—it's making consistent errors because it's too simple to capture the underlying patterns. This is called **underfitting**.
-
-Think of a student who only memorizes basic formulas but doesn't understand the concepts. When facing new problems, they consistently get wrong answers because their approach is too simplistic. That's high bias.
-
-**Variance** measures how much a model's predictions would change if you trained it on different samples of data. High variance means the model is **overly sensitive** to the specific training data—it's capturing noise and random fluctuations rather than the true signal. This is called **overfitting**.
-
-Think of a student who memorizes every single example problem from class, including all the specific numbers and edge cases. They do great on familiar problems but struggle with anything slightly different because they've memorized patterns rather than learned principles. That's high variance.
-
-Here's a visual way to think about it using a regression example:
 
 ```{python}
-#| echo: false
-#| fig-cap: "Bias-variance tradeoff illustrated with model fits to noisy sine wave data"
-
-import matplotlib.pyplot as plt
-import numpy as np
-from sklearn.linear_model import LinearRegression
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import RandomForestRegressor
-
-# Generate data: sine wave with noise
-np.random.seed(42)
-X = np.linspace(0, 10, 100)
-y_true = np.sin(X) + 0.5 * X  # True underlying pattern
-y = y_true + np.random.normal(0, 0.4, 100)  # Add noise
-
-# Create fine grid for plotting smooth curves
-X_plot = np.linspace(0, 10, 300).reshape(-1, 1)
-X_reshaped = X.reshape(-1, 1)
-
-# Three models
-# 1. High bias (underfitting): Linear regression
-bias_model = LinearRegression()
-bias_model.fit(X_reshaped, y)
-y_bias = bias_model.predict(X_plot)
-
-# 2. Good fit (balanced): Random forest
-good_model = RandomForestRegressor(n_estimators=2000, max_depth=5, random_state=42)
-good_model.fit(X_reshaped, y)
-y_good = good_model.predict(X_plot)
-
-# 3. High variance (overfitting): Deep decision tree
-variance_model = DecisionTreeRegressor(max_depth=None, min_samples_split=2, random_state=42)
-variance_model.fit(X_reshaped, y)
-y_variance = variance_model.predict(X_plot)
-
-# Plot
-fig, axes = plt.subplots(1, 3, figsize=(12, 4))
-
-# Left: High bias (underfitting)
-axes[0].scatter(X, y, alpha=0.6, s=30, edgecolors='black', label='Data')
-axes[0].plot(X_plot, y_bias, 'r-', linewidth=2, label='Bias model')
-axes[0].plot(X, y_true, 'g--', linewidth=1.5, alpha=0.7, label='True pattern')
-axes[0].set_title('High Bias (Underfitting)\nToo Simple', fontsize=10, fontweight='bold')
-axes[0].set_xlabel('X')
-axes[0].set_ylabel('y')
-axes[0].legend(fontsize=9)
-axes[0].grid(True, alpha=0.3)
-
-# Middle: Balanced (good fit)
-axes[1].scatter(X, y, alpha=0.6, s=30, edgecolors='black', label='Data')
-axes[1].plot(X_plot, y_good, 'b-', linewidth=2, label='Just right model')
-axes[1].plot(X, y_true, 'g--', linewidth=1.5, alpha=0.7, label='True pattern')
-axes[1].set_title('Balanced (Good Fit)\nJust Right', fontsize=10, fontweight='bold')
-axes[1].set_xlabel('X')
-axes[1].set_ylabel('y')
-axes[1].legend(fontsize=9)
-axes[1].grid(True, alpha=0.3)
-
-# Right: High variance (overfitting)
-axes[2].scatter(X, y, alpha=0.6, s=30, edgecolors='black', label='Data')
-axes[2].plot(X_plot, y_variance, 'orange', linewidth=2, label='Variance model')
-axes[2].plot(X, y_true, 'g--', linewidth=1.5, alpha=0.7, label='True pattern')
-axes[2].set_title('High Variance (Overfitting)\nToo Complex', fontsize=10, fontweight='bold')
-axes[2].set_xlabel('X')
-axes[2].set_ylabel('y')
-axes[2].legend(fontsize=9)
-axes[2].grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
+#| label: site-only
+#| include: false
+# Show only the last line of each error, and keep scikit-learn's warnings off the page.
+%xmode Minimal
+import warnings
+warnings.filterwarnings('ignore')
 ```
 
-**Understanding each model:**
+A city assessor's office drafts a value for every home each year, and a model could draft them. Every model on this path came with settings someone typed in: a tree's `max_depth=8`, a forest's 300 trees, KNN's five neighbors. Before the office trusts a model's drafts, it has three questions about those settings:
 
-**Left plot - High Bias (Underfitting):** The linear regression model (Bias model - red line) is too simple to capture the true underlying pattern (green dashed line). It gets the general upward direction right but systematically misses the curved shape. This is **bias**—the model is consistently wrong because it lacks the flexibility to fit the true pattern. No matter how much data you give it, a straight line can't capture a curve.
+- **Is the model too rigid or too flexible?** A rigid model misses real patterns, and a flexible one memorizes odd sales.
+- **Which settings are best?** A model with three settings and a handful of values each has dozens of combinations to compare.
+- **How good is the tuned model really?** The settings were picked for their score, so that score is a little flattering.
 
-**Middle plot - Balanced (Good Fit):** The random forest model (Just right model - blue line) closely follows the true pattern without obsessing over every data point. It captures the underlying trend while acknowledging that some variation is just noise. This is the ideal balance—the model has enough flexibility to capture the real pattern but doesn't overreact to random fluctuations. This is achieved through the ensemble averaging of multiple decision trees.
+This lesson answers them in order. Comparing **training and cross-validated scores** answers the first. **Grid search** and **random search** answer the second, by scoring every combination, or a sample of them, with the k-fold cross-validation from [Cross-validation](cross-validation.qmd). The test set, used once on the winner, answers the third.
 
-**Right plot - High Variance (Overfitting):** The deep decision tree (Variance model - orange line) with no depth limit passes very close to every single training point, creating wild swings between them. It's fitting the **noise** rather than the **signal**. If you collected new data from the same process, this model's predictions would change dramatically—that's high **variance**. The tree is so deep and flexible it memorizes the training data rather than learning the general pattern.
+Tuning is worth the computer time because defaults are a guess about your data, made by someone who has never seen it. A search turns that guess into evidence, and it often costs one line of code around the pipeline you already have.
 
-**The irreducible error:** Notice that even in the middle plot (good fit), the model doesn't pass through every data point perfectly. The scatter around the true pattern (green line) represents **irreducible error**—noise that's inherent in the data and can't be eliminated by any model, no matter how sophisticated.
+## Underfitting, overfitting, and one setting
 
-::: {.callout-tip}
-## Bias-Variance Tradeoff
+Start with the first question, whether a model is too rigid or too flexible. A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns from the data. A tree learns its split points; you choose its `max_depth`. **Tuning** means choosing those settings with evidence instead of a guess.
 
-The **tradeoff** comes because as you make a model more complex to reduce bias, you typically increase variance. Conversely, simplifying a model to reduce variance often increases bias. The goal is to find the sweet spot that minimizes total error.
+The cleanest example is the *k* in k-nearest neighbors (KNN), from [Preprocessing with Pipelines](preprocessing-pipelines.qmd#put-numbers-on-one-scale): it prices a home as the average of the *k* training homes most like it. Here are the ten homes from [Decision Trees](decision-trees.qmd), priced on living area alone:
+
+![](images/hyperparameter-tuning-k.svg){fig-alt="Three plots of the same ten homes, sale price against living area, each with a KNN prediction line. With k = 1 the line jumps to pass through every home. With k = 3 it follows the upward trend in steps. With k = 10 it is a flat line at the average price of all ten homes."}
+
+::: {.callout-math title="Reading the equation: a KNN prediction"}
+$$\hat{y} = \frac{1}{k}\sum_{i \in N_k} y_i$$
+
+**Take it a piece at a time.** $\hat{y}$ is the predicted price for a home, $N_k$ is the set of its *k* nearest training homes, measured with the distance from Preprocessing with Pipelines, and $y_i$ is what each of those homes sold for. The Σ adds their prices, and dividing by *k* makes it an average.
+
+*k* is the only thing you choose. At *k* = 1 the average has one price in it, the nearest home's, odd sale or not. At *k* = 10, with ten training homes, every home's $N_k$ is all ten, so every prediction is the same \$150,093.
+
+**Go deeper:** `weights='distance'`, used later in this lesson, swaps the plain average for a weighted one, so closer homes count for more.
 :::
 
-### How hyperparameters control the tradeoff
+In words: KNN's prediction is the average price of the *k* nearest training homes.
 
-**Hyperparameters** are the settings you choose before training that control how the model learns. They're called "hyper" parameters because they're parameters *about* the learning process itself, not parameters the model learns from data (like coefficients in linear regression or splits in a decision tree).
+With *k* = 1, each home is priced by its nearest neighbor, odd sales included. That model **overfits**: it memorizes the training data, noise and all. Statisticians call this **high variance**, because a slightly different training set would give very different predictions. With *k* = 10, every home gets the same average. That model **underfits**: it's too rigid to see the pattern, which statisticians call **high bias**. The **bias-variance tradeoff** is the hunt for the balance between the two.
 
-Different hyperparameter values push models toward different points on the bias-variance spectrum. Let's see concrete examples from models you know:
+Training error can't find the balance between the two, because it always rewards memorizing. You saw that in [Cross-validation](cross-validation.qmd), where a tree with no depth limit missed its training homes by \$2,693 and new ones by \$38,926. Cross-validation can find it. Let's score KNN on the four Ames columns that the scaling section of Preprocessing with Pipelines used, with the scaler inside the pipeline.
 
-**Decision Trees:**
-
-- `max_depth=2` (shallow): High bias, low variance → Underfits
-- `max_depth=20` (deep): Low bias, high variance → Overfits
-- `max_depth=5` (moderate): Balanced → Just right
-
-**Random Forests:**
-
-- `n_estimators=5` (few trees): Higher variance, less stable
-- `n_estimators=500` (many trees): Lower variance, more stable
-- `max_features='sqrt'` vs `max_features='log2'`: Controls tree diversity and variance
-
-The art of hyperparameter tuning is systematically exploring these settings to find configurations that minimize total error on unseen data.
-
-## K-Nearest Neighbors: A case study in bias-variance
-
-Before jumping into complex tuning procedures, let's build intuition using one of the simplest machine learning algorithms: **K-Nearest Neighbors (KNN)**. KNN has a single, easy-to-understand hyperparameter that dramatically affects the bias-variance tradeoff, making it perfect for learning these concepts.
-
-### The KNN algorithm
-
-K-Nearest Neighbors (KNN) is one of the simplest machine learning algorithms, yet it's surprisingly effective. Unlike other models that learn patterns and create mathematical equations during training, KNN takes a different approach: it simply memorizes all the training examples and uses them directly when making predictions. When you ask KNN to predict the target value for a new data point, it looks through the training data to find the K examples that are most similar to the new point. "Similarity" here means closeness in terms of the feature values—for example, if you're predicting house prices based on square footage and number of bedrooms, KNN finds the K houses in the training data that have the most similar square footage and bedroom counts. To measure this closeness, KNN calculates the straight-line distance between points in the feature space (statisticians call this Euclidean distance, but you can think of it as the "as the crow flies" distance). Once KNN identifies these K nearest neighbors, it looks at their target values and simply averages them together—this average becomes the prediction for the new data point. The beauty and simplicity of KNN is that it assumes similar inputs should have similar outputs, which is often a reasonable assumption in real-world data.
-
-Let's use the same sine wave data from our bias-variance example to see how K affects KNN regression:
-
-### The role of K in bias-variance
-
-The hyperparameter **K** (number of neighbors to consider) controls the bias-variance tradeoff:
-
-**Small K (e.g., K=1 or K=2):**
-
-- **High variance**: Very sensitive to individual training points, including noise
-- **Low bias**: Can capture complex patterns in the data
-- **Risk**: Overfitting—memorizing noise in the training data
-
-**Large K (e.g., K=50):**
-
-- **Low variance**: Predictions are stable, averaging over many neighbors
-- **High bias**: Overly smooth predictions that may miss important patterns
-- **Risk**: Underfitting—too simple to capture true complexity
-
-**Moderate K (e.g., K=5-15):**
-
-- **Balanced**: Sweet spot between capturing patterns and avoiding noise
-
-Let's train KNN regressors with different K values and see how they perform:
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Sine wave data creation"
-
+#| label: ames-setup
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split, cross_validate
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.neighbors import KNeighborsRegressor
 
-# Generate the same sine wave data from bias-variance section
-np.random.seed(42)
-X = np.linspace(0, 10, 100)
-y_true = np.sin(X) + 0.5 * X  # True underlying pattern
-y = y_true + np.random.normal(0, 0.4, 100)  # Add noise
-
-# Reshape for sklearn
-X_reshaped = X.reshape(-1, 1)
-```
-
-```{python}
-from sklearn.model_selection import cross_val_score
-
-# Try different K values
-k_values = [1, 2, 5, 10, 25, 50, 75]
-
-print("K-Nearest Neighbors Regressor: Effect of K on Performance")
-print("=" * 65)
-
-for k in k_values:
-    knn = KNeighborsRegressor(n_neighbors=k)
-
-    # Use cross-validation to evaluate (negative MSE)
-    cv_scores = cross_val_score(knn, X_reshaped, y, cv=5, scoring='neg_mean_squared_error')
-
-    # Also check training score to see overfitting
-    knn.fit(X_reshaped, y)
-    train_score = knn.score(X_reshaped, y)
-
-    print(f"K={k:2d}  |  Train R²: {train_score:.3f}  |  CV MSE: {-cv_scores.mean():.3f} (±{cv_scores.std():.3f})")
-```
-
-Notice the pattern:
-
-- **K=1**: Very high training R² but higher CV error → Overfitting to noise
-- **Larger K**: Training R² decreases, CV error may improve then worsen
-- **Gap between train and CV**: Indicates overfitting (high variance)
-
-::: {.callout-important}
-The goal is to find the optimal **K** value where the CV error is minimized, which should also be the point where the gap between the training error and the CV error is minimized.  For this example, **K=5** appears to be the optimal hyperparameter malue that balances our bias-variance tradeoff space.
-:::
-
-### Visualizing the effect of K
-
-Let's visualize how different K values affect predictions on our sine wave data. We'll show three cases: high bias (K=75), balanced (K=7), and high variance (K=1):
-
-```{python}
-#| code-fold: true
-#| code-summary: "Visualization code"
-#| fig-cap: "KNN regression with different K values showing bias-variance tradeoff"
-
-import matplotlib.pyplot as plt
-
-# Create fine grid for smooth predictions
-X_plot = np.linspace(0, 10, 300).reshape(-1, 1)
-
-# Three models with different K values
-# 1. High bias (K=75): Over-smoothed
-knn_bias = KNeighborsRegressor(n_neighbors=75)
-knn_bias.fit(X_reshaped, y)
-y_bias = knn_bias.predict(X_plot)
-
-# 2. Balanced (K=5): Captures pattern well
-knn_balanced = KNeighborsRegressor(n_neighbors=5)
-knn_balanced.fit(X_reshaped, y)
-y_balanced = knn_balanced.predict(X_plot)
-
-# 3. High variance (K=1): Memorizes training points
-knn_variance = KNeighborsRegressor(n_neighbors=1)
-knn_variance.fit(X_reshaped, y)
-y_variance = knn_variance.predict(X_plot)
-
-# Create three subplots
-fig, axes = plt.subplots(1, 3, figsize=(12, 4))
-
-# Plot 1: High bias (K=50)
-axes[0].scatter(X, y, alpha=0.4, s=20, color='gray', label='Training data')
-axes[0].plot(X_plot, y_bias, color='red', linewidth=2.5, label='Bias model')
-axes[0].set_xlabel('X', fontsize=11)
-axes[0].set_ylabel('y', fontsize=11)
-axes[0].set_title('High Bias (K=75)', fontsize=12, fontweight='bold')
-axes[0].legend(fontsize=10)
-axes[0].grid(True, alpha=0.3)
-
-# Plot 2: Balanced (K=5)
-axes[1].scatter(X, y, alpha=0.4, s=20, color='gray', label='Training data')
-axes[1].plot(X_plot, y_balanced, color='green', linewidth=2.5, label='Just right model')
-axes[1].set_xlabel('X', fontsize=11)
-axes[1].set_ylabel('y', fontsize=11)
-axes[1].set_title('Balanced (K=5)', fontsize=12, fontweight='bold')
-axes[1].legend(fontsize=10)
-axes[1].grid(True, alpha=0.3)
-
-# Plot 3: High variance (K=1)
-axes[2].scatter(X, y, alpha=0.4, s=20, color='gray', label='Training data')
-axes[2].plot(X_plot, y_variance, color='blue', linewidth=2.5, label='Variance model')
-axes[2].set_xlabel('X', fontsize=11)
-axes[2].set_ylabel('y', fontsize=11)
-axes[2].set_title('High Variance (K=1)', fontsize=12, fontweight='bold')
-axes[2].legend(fontsize=10)
-axes[2].grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-```
-
-**Observations:**
-
-- **K=75 (Bias model)**: The prediction curve is overly smooth, averaging over too many neighbors. This is very evident at the tails of the prediction line. It misses the sine wave pattern entirely—the model is too simple (underfitting).
-- **K=5 (Just right model)**: Captures the underlying sine wave pattern well without being overly sensitive to individual noisy points. This represents good generalization.
-- **K=1 (Variance model)**: The prediction passes through every training point exactly, including the noise. The curve is extremely jagged and would generalize poorly to new data (overfitting).
-
-::: {.callout-tip}
-This visualization makes the bias-variance tradeoff tangible: as K increases, we trade model flexibility (variance) for simplicity (bias). The goal of hyperparameter tuning is to find the K value that balances these two sources of error.
-:::
-
-## Grid search for hyperparameter tuning
-
-Now that you understand how hyperparameters affect model performance, the question becomes: **How do you systematically find the best values?** You *could* manually try different values, evaluate each with cross-validation, and pick the winner. But this is tedious, error-prone, and doesn't scale. Enter **grid search**: an automated, systematic approach to hyperparameter tuning.
-
-### The grid search approach
-
-Grid search works like this:
-
-1. **Define a grid** of hyperparameter values to try (e.g., K = [1, 3, 5, 10, 15, 20])
-2. **For each combination** in the grid:
-   - Train the model with those hyperparameters
-   - Evaluate using cross-validation on the training set
-3. **Select the best** hyperparameter combination based on CV scores
-4. **Retrain** the final model using all training data with the best hyperparameters
-5. **Evaluate once** on the test set
-
-The beauty of grid search is that it automates steps 2-3, integrating seamlessly with the cross-validation workflow from the [Cross-validation](cross-validation.qmd) lesson.
-
-::: {.callout-important}
-## Grid Search + Cross-Validation = Proper Tuning
-
-Grid search MUST be combined with cross-validation. If you evaluate hyperparameters on the test set, you're contaminating it. The proper workflow is:
-
-1. **Train/test split** → Lock away test set
-2. **Grid search with CV** → Find best hyperparameters using training set only
-3. **Train final model** → Use best hyperparameters on all training data
-4. **Evaluate once** → Test set performance
-
-This is exactly the 5-stage workflow from the [Cross-validation](cross-validation.qmd) lesson, with grid search happening in stage 2.
-:::
-
-### Implementing grid search with scikit-learn
-
-Scikit-learn provides `GridSearchCV` which handles all the complexity for you. Let's see it in action with KNN on our sine wave data. First, we'll create a train/test split:
-
-```{python}
-from sklearn.model_selection import train_test_split
-
-# Create train/test split from our sine wave data
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']
 X_train, X_test, y_train, y_test = train_test_split(
-    X_reshaped, y, test_size=0.3, random_state=42
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
 )
-
-print(f"Training set: {len(X_train)} samples")
-print(f"Test set: {len(X_test)} samples")
 ```
 
-Now let's use grid search to find the optimal K value:
+`cross_validate()` works like `cross_val_score()` from [Cross-validation](cross-validation.qmd), but `return_train_score=True` also scores each fold's model on the rows it trained on. That gives two numbers per *k*: training RMSE and CV RMSE.
 
 ```{python}
+#| label: k-loop
+for k in [1, 10, 200]:
+    knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])
+    scores = cross_validate(knn, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error',
+                            return_train_score=True)
+    print('k =', k, '| training RMSE:', round(-scores['train_score'].mean()),
+          '| CV RMSE:', round(-scores['test_score'].mean()))
+```
+
+Read each line as a diagnosis. At *k* = 1, training RMSE is about \$1,100 and CV RMSE about \$41,000: a big gap, which means overfitting. (Training RMSE isn't zero because a few homes share all four values but sold for different prices.) At *k* = 200, both are about \$38,500: no gap, but both high, which means underfitting. *k* = 10 has the lowest CV RMSE, about \$32,900.
+
+::: {.notebook-only}
+**Try it:** add `3` and `50` to the list of `k` values. Predict where each one's gap between training and CV RMSE will land before you run it.
+
+**Your turn:** score *k* = 5 the same way and print the gap. Overfit, underfit, or near the balance?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=5))])
+scores = cross_validate(knn, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error',
+                        return_train_score=True)
+train, cv = -scores['train_score'].mean(), -scores['test_score'].mean()
+print('Training RMSE:', round(train), '| CV RMSE:', round(cv), '| gap:', round(cv - train))
+```
+
+About \$27,300 and \$33,800, a \$6,500 gap: a little overfit, but within \$900 of *k* = 10's CV RMSE, so near the balance.
+:::
+:::
+
+Slide *k* below. First predict which way the CV line bends at each end, then switch the scaler off.
+
+```{=html}
+<link rel="stylesheet" href="widgets/tuning-explorer.css">
+<div class="tuning-explorer" data-mode="k"></div>
+<script src="widgets/tuning-explorer.js"></script>
+```
+
+The CV line is high on the left because of variance and high on the right because of bias, so its lowest point sits somewhere between. Every tuning curve in this lesson has that shape, which is why the search looks for a minimum rather than an extreme.
+
+## Grid search over a whole pipeline
+
+A loop per setting gets old fast. **Grid search** automates it: you list values for each setting, and `GridSearchCV` scores every combination with cross-validation on the training set, then refits the winner on all the training rows.
+
+![](images/hyperparameter-tuning-search.svg){fig-alt="Grid search in four steps. A grid of settings, three values of k by two weightings, gives six candidate pipelines. Each candidate is scored by 5-fold cross-validation on the training set, with the scaler refit inside every fold. The candidate with the lowest CV RMSE wins and is refit on all the training data. The test set stays locked until that one final model is scored on it once."}
+
+You search the whole pipeline. To reach a setting inside it, write the step's name, two underscores, then the setting: `knn__n_neighbors` is `n_neighbors` in the step named `'knn'`. Here the grid also tries `weights`. `'uniform'` averages the neighbors equally, and `'distance'` gives closer neighbors more say.
+
+```{python}
+#| label: knn-grid
 from sklearn.model_selection import GridSearchCV
 
-# Step 1: Define the parameter grid
-param_grid = {
-    'n_neighbors': [1, 3, 5, 7, 10, 15, 20, 30, 50]
-}
+knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor())])
+grid = {'knn__n_neighbors': [1, 3, 5, 10, 15, 20, 30, 50, 100],
+        'knn__weights': ['uniform', 'distance']}
+search = GridSearchCV(knn, grid, cv=5, scoring='neg_root_mean_squared_error')
+search.fit(X_train, y_train)
+print(search.best_params_)
+print('CV RMSE:', round(-search.best_score_))
+```
 
-# Step 2: Create a GridSearchCV object
-knn = KNeighborsRegressor()
-grid_search = GridSearchCV(
-    estimator=knn,
-    param_grid=param_grid,
-    cv=5,                               # 5-fold cross-validation
-    scoring='neg_mean_squared_error',   # Metric to optimize (MSE for regression)
-    return_train_score=True,            # Also return training scores
-    verbose=1                           # Show progress
+That's 18 combinations times 5 folds: 90 fits. `best_params_` is the winner, and `best_score_` its mean CV score, negated as in [Cross-validation](cross-validation.qmd). `cv_results_` holds every combination's score. Here are the top five:
+
+```{python}
+#| label: knn-results
+results = pd.DataFrame(search.cv_results_)
+results[['param_knn__n_neighbors', 'param_knn__weights', 'mean_test_score']].sort_values(
+    'mean_test_score', ascending=False).head()
+```
+
+The top five are within about \$700 of each other, so the search found a plateau of good settings rather than one right answer, and a different cut of the folds could reorder them.
+
+The search refits the whole pipeline in every fold, so the scaler learns its means and standard deviations from that fold's training rows only. Keeping it a step also lets you test whether it earns its place. Here's the same grid without it:
+
+```{python}
+#| label: knn-unscaled
+unscaled = GridSearchCV(Pipeline([('knn', KNeighborsRegressor())]),
+                        grid, cv=5, scoring='neg_root_mean_squared_error')
+unscaled.fit(X_train, y_train)
+print(unscaled.best_params_)
+print('CV RMSE:', round(-unscaled.best_score_))
+```
+
+The best unscaled setting misses by about \$53,500, over \$21,000 worse, because `Lot Area` decides who counts as a neighbor. The widget's **Not scaled** button shows the gap at every *k*.
+
+Last, the test set, once. `search` has already refit the best pipeline on all the training rows:
+
+```{python}
+#| label: knn-test
+from sklearn.metrics import root_mean_squared_error
+
+print('Test RMSE:', round(root_mean_squared_error(y_test, search.predict(X_test))))
+```
+
+About \$32,300, a little worse than the \$31,950 the search reported. Expect that: `best_score_` is the lowest of 18 noisy averages, and picking the lowest also picks some luck. That's why the test set stays out of the search. Once you've used it to choose, it flatters you the same way.
+
+::: {.notebook-only}
+**Your turn:** add `'knn__p': [1, 2]` to the grid (1 measures distance along each column in turn, 2 in a straight line), rerun the search, and print `best_params_` and the CV RMSE.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+grid_p = {'knn__n_neighbors': [1, 3, 5, 10, 15, 20, 30, 50, 100],
+          'knn__weights': ['uniform', 'distance'],
+          'knn__p': [1, 2]}
+search_p = GridSearchCV(knn, grid_p, cv=5, scoring='neg_root_mean_squared_error')
+search_p.fit(X_train, y_train)
+print(search_p.best_params_)
+print('CV RMSE:', round(-search_p.best_score_))
+```
+:::
+:::
+
+::: {.callout-ai title="Using AI to set up a search"}
+Give your assistant your pipeline's step names, so its grid uses names you can check against your code. Watch for three slips: a scaler fitted on all of `X` before the search, a search fitted on all the rows instead of the training set, and `best_score_` reported as the score you should expect on new data.
+:::
+
+## Bigger searches: forests and random search
+
+Trees and forests have more settings than KNN. Each one moves the model between rigid and flexible:
+
+- **`max_depth`.** Deeper trees ask more questions, so they overfit more readily.
+- **`min_samples_leaf` and `min_samples_split`.** Larger values make every leaf or split rest on more homes, which makes the tree simpler.
+- **`max_features`.** Fewer features per split make the forest's trees differ more, as you saw in [Random Forests](random-forests.qmd).
+- **`n_estimators`.** Not a flexibility setting: more trees don't overfit, they cost time. Random Forests found the gains stop after about 25 trees, so pick enough and leave it out of the search.
+
+Let's grid search a forest's depth and leaf size on the same four columns. A forest doesn't need scaling, so it goes in alone, and its setting names need no prefix:
+
+```{python}
+#| label: forest-grid
+from sklearn.ensemble import RandomForestRegressor
+
+forest = RandomForestRegressor(n_estimators=100, max_features=0.5, random_state=42, n_jobs=-1)
+grid = {'max_depth': [3, 6, 10, None], 'min_samples_leaf': [1, 5, 20, 50]}
+search = GridSearchCV(forest, grid, cv=5, scoring='neg_root_mean_squared_error', return_train_score=True)
+search.fit(X_train, y_train)
+print(search.best_params_)
+print('CV RMSE:', round(-search.best_score_))
+```
+
+The 16 cells are easier to compare as a table, one row per `max_depth`. `None`, no limit, shows as `NaN`:
+
+```{python}
+#| label: forest-table
+results = pd.DataFrame(search.cv_results_)
+-results.pivot(index='param_max_depth', columns='param_min_samples_leaf',
+               values='mean_test_score').round()
+```
+
+::: {.notebook-only}
+**Your turn:** make the same table from `mean_train_score`. Which cell has the lowest training RMSE, and how far below its CV RMSE is it?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+-results.pivot(index='param_max_depth', columns='param_min_samples_leaf',
+               values='mean_train_score').round()
+```
+
+Unlimited depth with leaves of one home: about \$11,700, almost \$19,000 below its CV RMSE.
+:::
+:::
+
+Depth 3 underfits everywhere, at about \$37,000 or worse, and so do leaves of 50 homes. The winner, depth 10 with leaves of one home, beats unlimited depth by under \$400. Unlimited depth has a training RMSE of about \$11,700 against a CV RMSE of about \$30,500: a big gap, and still nearly the best. So a gap alone doesn't rule a model out: what predicts new homes is the CV score, and this one's is nearly the best.
+
+Pick the winning cell yourself before you reveal the scores:
+
+```{=html}
+<div class="tuning-explorer" data-mode="grid"></div>
+```
+
+Grids grow fast. Add four values of `max_features` and six of `min_samples_leaf`, and it's 96 combinations, 480 fits. **Random search** tries a fixed number of random combinations instead: `RandomizedSearchCV` takes the grid plus `n_iter`, the number of draws.
+
+![](images/hyperparameter-tuning-random.svg){fig-alt="Two squares with nine tries each. In the grid search square, the nine tries sit on a 3 by 3 grid, so they test only three different values of the setting that matters, along the bottom. In the random search square, the nine tries are scattered, so they test nine different values of the setting that matters."}
+
+Usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of each setting; nine random points try nine, so the one that matters gets covered better. Bergstra and Bengio showed this in 2012.
+
+```{python}
+#| label: forest-random
+from sklearn.model_selection import RandomizedSearchCV
+
+space = {'max_depth': [3, 6, 10, None],
+         'min_samples_leaf': [1, 2, 5, 10, 20, 50],
+         'max_features': [0.25, 0.5, 0.75, 1.0]}
+random_search = RandomizedSearchCV(RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
+                                   space, n_iter=10, cv=5, scoring='neg_root_mean_squared_error',
+                                   random_state=42)
+random_search.fit(X_train, y_train)
+print(random_search.best_params_)
+print('CV RMSE:', round(-random_search.best_score_))
+```
+
+Ten draws is 50 fits, about a tenth of the full grid's work, and the best lands within about \$330 of the 16-cell grid's. Set `random_state` to get the same draws every run.
+
+::: {.notebook-only}
+**Try it:** change `n_iter=10` to `n_iter=30`. Predict whether the best CV RMSE improves by more or less than \$500, then run it.
+:::
+
+## Putting it together
+
+**The assessor's office asks: with more columns, three of them text, which tuned model should draft next year's values, and how far off should staff expect a draft to be?** Staff review every draft by hand, and the typical miss tells them how many need a second look.
+
+Start from the raw file, with more columns this time, three of them text. Count the gaps the preprocessing will fill:
+
+```{python}
+#| label: pit-load
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import make_pipeline
+
+ames = pd.read_csv('data/ames_raw.csv')
+numeric_cols = ['Gr Liv Area', 'Lot Area', 'Lot Frontage', 'Year Built', 'Overall Qual',
+                'Total Bsmt SF', 'Garage Cars', 'Full Bath']
+category_cols = ['Neighborhood', 'Kitchen Qual', 'Central Air']
+gaps = ames[numeric_cols + category_cols].isna().sum()
+gaps[gaps > 0]
+```
+
+Split off the test set, and build one preprocessing step for two candidates, KNN and a forest:
+
+```{python}
+#| label: pit-prep
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[numeric_cols + category_cols], ames['SalePrice'], test_size=0.2, random_state=42
 )
-
-# Step 3: Fit the grid search (this tries all combinations)
-grid_search.fit(X_train, y_train)
-
-# Step 4: View results
-print(f"\nBest parameters: {grid_search.best_params_}")
-print(f"Best CV score (MSE): {grid_search.best_score_:.3f}")
-print(f"\nBest model (already retrained on all training data):")
-print(grid_search.best_estimator_)
+preprocess = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numeric_cols),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore')), category_cols),
+])
 ```
 
-Let's examine the results more closely:
+Tune each on the training rows only: KNN's small grid gets a grid search, and the forest's bigger one gets ten random draws:
 
 ```{python}
-# Convert results to DataFrame for easier viewing
-results_df = pd.DataFrame(grid_search.cv_results_)
+#| label: pit-search
+knn_search = GridSearchCV(
+    Pipeline([('preprocess', preprocess), ('model', KNeighborsRegressor())]),
+    {'model__n_neighbors': [5, 10, 15, 20, 30], 'model__weights': ['uniform', 'distance']},
+    cv=5, scoring='neg_root_mean_squared_error')
+forest_search = RandomizedSearchCV(
+    Pipeline([('preprocess', preprocess),
+              ('model', RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1))]),
+    {'model__max_depth': [10, 20, None], 'model__min_samples_leaf': [1, 2, 5, 10],
+     'model__max_features': [0.2, 0.33, 0.5, 1.0]},
+    n_iter=10, cv=5, scoring='neg_root_mean_squared_error', random_state=42)
 
-# Select relevant columns
-results_summary = results_df[[
-    'param_n_neighbors',
-    'mean_train_score',
-    'mean_test_score',
-    'std_test_score'
-]].copy()
-
-results_summary.columns = ['K', 'Train Score', 'CV Score', 'CV Std']
-results_summary = results_summary.sort_values('K')
-
-print("\nGrid Search Results Summary:")
-print(results_summary.to_string(index=False))
+for name, s in [('KNN', knn_search), ('Forest', forest_search)]:
+    s.fit(X_train, y_train)
+    print(name, s.best_params_, '| CV RMSE:', round(-s.best_score_))
 ```
 
-**Key insights:**
-
-- Grid search evaluated all 9 values of K using 5-fold CV ( $9 \times 5 = 45$ total model fits!)
-- `best_params_` gives you the optimal K value
-- `best_estimator_` is the final model, already retrained on all training data
-- The gap between training and CV scores shows overfitting (high variance) for small K
-
-## Tuning decision trees and random forests
-
-Now let's apply grid search to the tree-based models you learned in the [Decision Trees](decision-trees.qmd) and [Random Forests](random-forests.qmd) lessons. These models have multiple hyperparameters, creating a multi-dimensional search space.
-
-### Key hyperparameters for decision trees
-
-Decision trees have several hyperparameters that control complexity:
-
-**`max_depth`**: Maximum depth of the tree
-
-- Low values → High bias (underfitting)
-- High values → High variance (overfitting)
-- Default: None (unlimited)
-
-**`min_samples_split`**: Minimum samples required to split a node
-
-- High values → Simpler trees (higher bias)
-- Low values → More complex trees (higher variance)
-- Default: 2
-
-**`min_samples_leaf`**: Minimum samples required in a leaf node
-
-- High values → Smoother predictions (higher bias)
-- Low values → More granular predictions (higher variance)
-- Default: 1
-
-**`max_features`**: Number of features to consider for each split
-
-- Lower values → More randomness, less overfitting
-- Higher values → Less randomness, potential overfitting
-- Default: All features
-
-Let's tune a decision tree on a classification task using the Default dataset from ISLP:
+The tuned forest wins. Was tuning worth it? Score an untuned forest on the same folds:
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Default data prep"
-from ISLP import load_data
-from sklearn.tree import DecisionTreeClassifier
+#| label: pit-default
+from sklearn.model_selection import cross_val_score
 
-# Load and prepare data
-Default = load_data('Default')
-X = pd.get_dummies(Default[['balance', 'income', 'student']], drop_first=True)
-y = (Default['default'] == 'Yes').astype(int)
+default = Pipeline([('preprocess', preprocess),
+                    ('model', RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1))])
+print('Untuned forest CV RMSE:', round(-cross_val_score(default, X_train, y_train, cv=5,
+                                                         scoring='neg_root_mean_squared_error').mean()))
+```
 
-# Train/test split
+Now the test set, once, for the winner only. The check: test RMSE should land a little above the CV RMSE. Far below hints at a lucky split; far above, at a leak. The share of homes within 10% of the sale price answers the staff's question directly:
+
+```{python}
+#| label: pit-test
+pred = forest_search.predict(X_test)
+print('Test RMSE:', round(root_mean_squared_error(y_test, pred)))
+print('Within 10%:', round((abs(pred - y_test) / y_test <= 0.10).mean(), 2))
+```
+
+**The answer:** use the tuned forest. Its drafts miss by about \$29,500 (RMSE) on homes it never saw, and 68% land within 10% of the sale price, so plan a second look for about a third of them. Tuning bought about \$1,250 over an untuned forest, a 4% gain. The caveat: the search itself promised \$26,800. Quote the test number: the search's own is the best of many tries, so it's a little rosy.
+
+## AI in practice
+
+Let's ask an AI assistant to tune a KNN classifier, then check what its numbers mean. The [heart disease data](../../resources/datasets.qmd#heart-disease) is public, so it's fine to paste details of it into an AI tool. Don't paste patient or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> My KNN classifier for heart disease only gets 0.62 accuracy. X has the columns Age, rest BP, Chol, max-hr and old_peak, and y is disease (1 or 0). Can you use GridSearchCV to tune it and get the accuracy higher? I'm a beginner, so keep the code short.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet 5.5 on 2026-12-04:
+
+```{python}
+#| label: ai-code
+heart = pd.read_csv('data/heart.csv')
+X = heart[['Age', 'rest BP', 'Chol', 'max-hr', 'old_peak']]
+y = heart['disease']
+
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
-```
 
-Now let's set up a grid search for decision tree hyperparameters:
+pipe = Pipeline([
+    ("scale", StandardScaler()),
+    ("knn", KNeighborsClassifier()),
+])
 
-```{python}
-# Define parameter grid
-param_grid_tree = {
-    'max_depth': [3, 5, 7, 10, 15, 20, None],
-    'min_samples_split': [2, 10, 20, 50],
-    'min_samples_leaf': [1, 5, 10, 20]
+params = {
+    "knn__n_neighbors": range(1, 31),
+    "knn__weights": ["uniform", "distance"],
+    "knn__metric": ["euclidean", "manhattan"],
 }
 
-# Create GridSearchCV
-tree = DecisionTreeClassifier(random_state=42)
-grid_search_tree = GridSearchCV(
-    estimator=tree,
-    param_grid=param_grid_tree,
-    cv=5,
-    scoring='roc_auc',  # Better metric for imbalanced data
-    verbose=1,
-    n_jobs=-1  # Use all CPU cores
-)
+grid = GridSearchCV(pipe, params, cv=5, scoring="accuracy")
+grid.fit(X_train, y_train)
 
-# Fit grid search
-print("Searching for best decision tree hyperparameters...")
-grid_search_tree.fit(X_train, y_train)
-
-print(f"\nBest parameters: {grid_search_tree.best_params_}")
-print(f"Best CV ROC AUC: {grid_search_tree.best_score_:.4f}")
+print("Best params:", grid.best_params_)
+print("CV accuracy:", grid.best_score_)
+print("Test accuracy:", grid.score(X_test, y_test))
 ```
 
-::: {.callout-warning}
-## 500+ models!
+The first three lines are added so the cell runs on its own. The reply put the scaler inside the pipeline, called the test accuracy "the number to trust, since the test set was never used during tuning," and predicted KNN "may top out around 0.70 to 0.75" with these columns.
 
-This grid searches 7 × 4 × 4 = 112 hyperparameter combinations, each evaluated with 5-fold CV, resulting in 560 model fits! Grid search can be computationally expensive.
+The code runs, and the test accuracy is 0.85. Tuning seems to have lifted the model from 0.62 to 0.85.
+
+**The check.** If tuning earned that jump, an untuned KNN should score well below 0.85 on the same test patients. Score a default, unscaled KNN, the kind a beginner starts with:
+
+```{python}
+#| label: ai-check
+untuned = KNeighborsClassifier().fit(X_train, y_train)
+print('Untuned test accuracy:', round(untuned.score(X_test, y_test), 3))
+print('Test patients:', len(y_test))
+```
+
+The untuned model scores 0.705 on these patients, well above 0.62. Most of the jump belongs to the test set, not the tuning. With 61 patients, each one is worth 1.6 points of accuracy, so a few clear-cut cases landing in the test set move the score a lot. The tuned model's CV accuracy, 0.707, sits where the reply predicted.
+
+::: {.callout-note title="Try it: count the patients"}
+Download [`heart.csv`](../../data/heart.csv) and open it in Excel or Google Sheets. Count the rows: 303 patients. A 20% test set is about 61 of them.
 :::
 
-### Key hyperparameters for random forests
+**The fix.** The follow-up reported the numbers, plus what happened with a different split:
 
-Random forests inherit decision tree hyperparameters plus additional ones:
+> I ran it and got Best params: {'knn__metric': 'manhattan', 'knn__n_neighbors': 21, 'knn__weights': 'distance'}, CV accuracy: 0.70671768707483 and Test accuracy: 0.8524590163934426. So tuning took me from 0.62 to 0.85! But then I changed random_state to 1 in train_test_split, ran it again, and the test accuracy was 0.6557377049180327. Which number should I report for my tuned model?
 
-**`n_estimators`**: Number of trees in the forest
-
-- More trees → More stable predictions (lower variance)
-- Diminishing returns after a point
-- Computational cost increases linearly
-- Recommended: Start with 100-500
-
-**`max_depth`**: Maximum depth of each tree
-
-- Same as decision trees
-- Random forests can handle deeper trees than single trees due to averaging
-
-**`max_features`**: Number of features to consider for each split
-
-- 'sqrt': √(total features) → Default for classification, good balance
-- 'log2': log₂(total features) → More randomness, less correlation between trees
-- None: All features → Less randomness, more correlation
-
-**`min_samples_split`** and **`min_samples_leaf`**: Same as decision trees
-
-Let's tune a random forest:
+From the same conversation: "Report about **0.71** … Don't report the 0.85." It explained that "the 0.85 was a lucky split, and the 0.66 was an unlucky one," and that 61 patients give a 95% range of "roughly ±12 points." It suggested running the whole search on many splits:
 
 ```{python}
-from sklearn.ensemble import RandomForestClassifier
+#| label: ai-fix
+from sklearn.model_selection import cross_val_score, RepeatedStratifiedKFold
 
-# Define parameter grid (smaller to save computation time)
-param_grid_rf = {
-    'n_estimators': [50, 100, 200],
-    'max_depth': [5, 10, 15, None],
-    'max_features': ['sqrt', 'log2'],
-    'min_samples_split': [2, 10, 20]
-}
-
-# Create GridSearchCV
-rf = RandomForestClassifier(random_state=42)
-grid_search_rf = GridSearchCV(
-    estimator=rf,
-    param_grid=param_grid_rf,
-    cv=5,
-    scoring='roc_auc',
-    verbose=1,
-    n_jobs=-1
-)
-
-# Fit grid search
-print("Searching for best random forest hyperparameters...")
-grid_search_rf.fit(X_train, y_train)
-
-print(f"\nBest parameters: {grid_search_rf.best_params_}")
-print(f"Best CV ROC AUC: {grid_search_rf.best_score_:.4f}")
+outer = RepeatedStratifiedKFold(n_splits=5, n_repeats=3, random_state=0)
+scores = cross_val_score(grid, X, y, cv=outer)   # grid = your GridSearchCV
+print(f"{scores.mean():.3f} ± {scores.std():.3f}")
 ```
 
-### Comparing tuned models with grid search
-
-Let's put it all together and compare our best tuned decision tree vs. the best tuned random forest:
+This runs the whole search 15 times, each time scoring the winner on 20% of patients it never saw: 0.712, give or take 0.034. The reply's last point answers the student's real question: "the 0.62 and 0.85 came from different setups and splits. The fair comparison is the untuned model against the tuned one using the same cross-validation." So score the untuned KNN on the same five folds the search used:
 
 ```{python}
-# Step 1-3: Already done above (grid search with CV)
-
-# Step 4: Train final models on all training data (already done by GridSearchCV)
-best_tree = grid_search_tree.best_estimator_
-best_rf = grid_search_rf.best_estimator_
-
-# Step 5: Evaluate on test set ONCE
-from sklearn.metrics import roc_auc_score
-
-tree_test_score = roc_auc_score(y_test, best_tree.predict_proba(X_test)[:, 1])
-rf_test_score = roc_auc_score(y_test, best_rf.predict_proba(X_test)[:, 1])
-
-print("\nFinal Model Comparison:")
-print("=" * 60)
-print(f"Decision Tree:")
-print(f"  Best params: {grid_search_tree.best_params_}")
-print(f"  CV ROC AUC:  {grid_search_tree.best_score_:.4f}")
-print(f"  Test ROC AUC: {tree_test_score:.4f}")
-print()
-print(f"Random Forest:")
-print(f"  Best params: {grid_search_rf.best_params_}")
-print(f"  CV ROC AUC:  {grid_search_rf.best_score_:.4f}")
-print(f"  Test ROC AUC: {rf_test_score:.4f}")
-print("=" * 60)
+#| label: ai-fix-compare
+print('Untuned CV accuracy:', round(cross_val_score(KNeighborsClassifier(), X_train, y_train, cv=5).mean(), 3))
+print('Tuned CV accuracy:', round(grid.best_score_, 3))
 ```
 
-**Key observations:**
+0.636 against 0.707: tuning was worth about 7 points, not 23. Wrapping a search inside cross-validation, as the reply's code did, is called **nested cross-validation**. This path doesn't need it, but it's the honest way to score a search on small data.
 
-- Both models' test scores are close to their CV scores → Good sign, no contamination
-- Random forest typically achieves higher scores due to ensemble averaging
-- The hyperparameter tuning process is identical regardless of model type
-
-::: {.callout-tip}
-## The Complete Workflow with Hyperparameter Tuning
-
-1. **Split data** → Train/test, lock away test set
-2. **Define models and parameter grids** → Set up GridSearchCV
-3. **Grid search with CV** → Find best hyperparameters (training set only!)
-4. **Compare models** → Use CV scores from grid search
-5. **Train final model** → Best model with best hyperparameters (automatic in GridSearchCV)
-6. **Evaluate once** → Test set performance
-
-This extends the 5-stage workflow from the [Cross-validation](cross-validation.qmd) lesson by adding grid search in stage 2-3.
+::: {.callout-note title="What's an f-string?"}
+`f"{scores.mean():.3f}"` puts a value inside text, and `:.3f` rounds it to three decimals. [Working with Text](../wrangling/working-with-text.qmd) covers f-strings.
 :::
 
-## Beyond grid search
+::: {.callout-note title="My take"}
+[your story: a time a tuned model's test score looked too good, or a tuning gain shrank once it was compared on the same folds. Cut this callout if there's no story to tell.]
+:::
 
-While grid search is systematic and thorough, it has limitations:
+## Check yourself
 
-- **Computationally expensive** for large grids (exponential growth with parameters)
-- **Inefficient sampling** (tries all combinations even in unpromising regions)
-- **Curse of dimensionality** (grid points become sparse in high dimensions)
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
-Several alternatives address these issues. Two popular ones include:
+::: {.check-yourself}
+1. A KNN model has a training RMSE of \$1,100 and a CV RMSE of \$41,000. What's the best reading?
 
-::: {.callout collapse="true"}
-## Random search
+   - [x] It's overfitting: it memorized the training homes
+   - [ ] It's underfitting: it's too simple for the data
+   - [ ] It's well tuned, since training error is so low
+   - [ ] The CV folds were too small to trust at all
 
-**Random search** randomly samples from the hyperparameter space rather than trying all combinations [@bergstra12a].
+   That's *k* = 1. A big gap between training and CV error means the model learned the training rows, noise included, and not the pattern.
 
-**Advantages:**
+2. In a pipeline with steps `('scale', StandardScaler())` and `('knn', KNeighborsRegressor())`, how do you name `n_neighbors` in a grid?
 
-- More efficient for large hyperparameter spaces
-- Can try more diverse values in the same computational budget
-- Often finds good hyperparameters faster than grid search
-- Better for continuous hyperparameters
+   - [x] `'knn__n_neighbors'`
+   - [ ] `'n_neighbors'`
+   - [ ] `'KNeighborsRegressor.n_neighbors'`
+   - [ ] `'scale__n_neighbors'`
 
-**When to use:**
+   The step's name, two underscores, then the setting.
 
-- Many hyperparameters to tune (>3-4)
-- Limited computational budget
-- Early exploration phase
+3. Why does the scaler go inside the pipeline you search?
 
-Here's a quick example where we are searching across over ***2 million*** hyperparameter combinations! This would take hours if not days to train on even with GPUs.  However, here we use `RandomizedSearchCV()` with `n_iter=50`, which will perform 50 random combinations instead of grid search's exhaustive approach. This can be much faster when you need to search across many hyperparameters with diverse value ranges.
+   - [x] So each fold fits it on that fold's training rows
+   - [ ] So the search runs faster on large data
+   - [ ] So scikit-learn can skip scaling for trees
+   - [ ] So the test set is scaled the same as training
 
-```{python}
+   The search refits the whole pipeline in every fold. A scaler fitted before the search has seen every row, validation rows included.
+
+4. A grid search reports `best_score_` of \$31,950. What should you expect on new homes?
+
+   - [x] A little worse, so check the test set once
+   - [ ] Exactly \$31,950, since CV is unbiased
+   - [ ] Better, since the model refits on more rows
+   - [ ] No way to know without tuning again
+
+   The best of many noisy CV scores is a little lucky. The test RMSE in the lesson was about \$32,300.
+
+5. Why can random search beat a grid with the same number of fits?
+
+   - [x] It tries more values of the settings that matter
+   - [ ] It always finds the single best combination
+   - [ ] It skips cross-validation to save fits
+   - [ ] It searches only the settings that matter
+
+   Nine grid points try three values of each setting; nine random points try nine. It doesn't know which settings matter, but it covers each one better.
+
+6. A tuned model scores 0.85 test accuracy, up from 0.62 before tuning. What should you check first?
+
+   - [x] The untuned model's score on the same test set
+   - [ ] Whether a bigger grid scores higher still
+   - [ ] Whether accuracy is the right metric here
+   - [ ] Whether the model needs more neighbors
+
+   On the heart data, the untuned model scored 0.705 on the same 61 patients. Compare models on the same rows, or the split gets the credit.
+:::
+
+## Practice
+
+Work these in the companion notebook. For all four, load `data/ames_raw.csv`, keep `features = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']`, and split `ames[features]` and `ames['SalePrice']` with `test_size=0.2, random_state=42`.
+
+1. **Find where KNN overfits.** For `k` in `[1, 2, 5, 10, 20, 50, 100]`, build `Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])`. Print its mean training and CV RMSE from `cross_validate(..., cv=5, scoring='neg_root_mean_squared_error', return_train_score=True)`, and the gap. Which *k* has the lowest CV RMSE, and how does the gap change as *k* grows?
+2. **Search the distance too.** Grid search the same pipeline over `knn__n_neighbors` `[5, 10, 15, 20, 30]` and `knn__p` `[1, 2]`, with `cv=5` and RMSE scoring. Print `best_params_` and the CV RMSE, then the test RMSE, once.
+3. **Tune a forest's features.** Grid search `RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)` over `max_features` `[0.25, 0.5, 1.0]` and `min_samples_split` `[2, 10, 40]`. Print the best settings and show the CV RMSE as a table with one row per `max_features`. Which setting changes the score more?
+4. **Random search's luck.** Run `RandomizedSearchCV` on the forest from exercise 3 over the lesson's `space` (`max_depth`, `min_samples_leaf` and `max_features`), with `n_iter=5`, for `random_state` 0, 1 and 2. Print each run's best settings and CV RMSE. How much do they differ?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_validate
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsRegressor
+
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+for k in [1, 2, 5, 10, 20, 50, 100]:
+    knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])
+    scores = cross_validate(knn, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error',
+                            return_train_score=True)
+    train, cv = -scores['train_score'].mean(), -scores['test_score'].mean()
+    print('k =', k, '| training:', round(train), '| CV:', round(cv), '| gap:', round(cv - train))
+```
+
+*k* = 10 has the lowest CV RMSE, about \$32,900. The gap shrinks as *k* grows, from about \$39,900 at *k* = 1 to about \$200 at *k* = 100. A small gap doesn't make a model good: at *k* = 100 both errors are high.
+:::
+
+::: {.answer}
+```python
+from sklearn.model_selection import GridSearchCV
+from sklearn.metrics import root_mean_squared_error
+
+knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor())])
+search = GridSearchCV(knn, {'knn__n_neighbors': [5, 10, 15, 20, 30], 'knn__p': [1, 2]},
+                      cv=5, scoring='neg_root_mean_squared_error')
+search.fit(X_train, y_train)
+print(search.best_params_)
+print('CV RMSE:', round(-search.best_score_))
+print('Test RMSE:', round(root_mean_squared_error(y_test, search.predict(X_test))))
+```
+
+`p=1` with 15 neighbors wins, at a CV RMSE of about \$31,600. The test RMSE, about \$33,700, is a little worse, as expected.
+:::
+
+::: {.answer}
+```python
+from sklearn.ensemble import RandomForestRegressor
+
+forest = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
+search = GridSearchCV(forest, {'max_features': [0.25, 0.5, 1.0], 'min_samples_split': [2, 10, 40]},
+                      cv=5, scoring='neg_root_mean_squared_error')
+search.fit(X_train, y_train)
+print(search.best_params_)
+results = pd.DataFrame(search.cv_results_)
+-results.pivot(index='param_max_features', columns='param_min_samples_split',
+               values='mean_test_score').round()
+```
+
+`max_features=0.25` with `min_samples_split=2` wins, at about \$30,300. Both settings matter about equally here: every feature at each split (`1.0`) costs about \$1,200 to \$1,600, and splits of 40 cost about \$1,000 to \$2,600.
+:::
+
+::: {.answer}
+```python
 from sklearn.model_selection import RandomizedSearchCV
-from scipy.stats import randint, uniform
 
-# Define distributions instead of fixed values
-param_distributions_rf = {
-    'n_estimators': randint(50, 300),           # Random integers from 50-300
-    'max_depth': [5, 10, 15, 20, None],         # Can still use lists
-    'max_features': ['sqrt', 'log2'],
-    'min_samples_split': randint(2, 50),        # Random integers from 2-50
-    'min_samples_leaf': randint(1, 20)          # Random integers from 1-20
-}
-
-# RandomizedSearchCV
-random_search = RandomizedSearchCV(
-    estimator=RandomForestClassifier(random_state=42),
-    param_distributions=param_distributions_rf,
-    n_iter=50,  # Number of random samples to try
-    cv=5,
-    scoring='roc_auc',
-    random_state=42,
-    verbose=1,
-    n_jobs=-1
-)
-
-print("Random search: trying 50 random hyperparameter combinations...")
-random_search.fit(X_train, y_train)
-
-print(f"\nBest parameters: {random_search.best_params_}")
-print(f"Best CV ROC AUC: {random_search.best_score_:.4f}")
+space = {'max_depth': [3, 6, 10, None],
+         'min_samples_leaf': [1, 2, 5, 10, 20, 50],
+         'max_features': [0.25, 0.5, 0.75, 1.0]}
+for seed in [0, 1, 2]:
+    rs = RandomizedSearchCV(forest, space, n_iter=5, cv=5, scoring='neg_root_mean_squared_error',
+                            random_state=seed)
+    rs.fit(X_train, y_train)
+    print(seed, rs.best_params_, '| CV RMSE:', round(-rs.best_score_))
 ```
 
+The three runs land at about \$30,700, \$30,500 and \$30,100: \$600 apart, from five draws each. Seed 2 happened to draw the 16-cell grid's winner. Fewer draws means more luck.
+:::
 :::
 
-::: {.callout collapse="true"}
-## Bayesian optimization approaches
+Once your forest grid runs, ask your assistant for a picture of where depth stops helping.
 
-More advanced methods use **Bayesian optimization** or other "smart" search strategies [@bergstra2011algorithms]:
+::: {.callout-ai-challenge title="AI challenge: a validation curve for depth"}
+Ask your AI assistant for code that takes `X_train` and `y_train` from the practice setup and, for `max_depth` from 1 to 15, scores `RandomForestRegressor(n_estimators=100, max_features=0.5, random_state=42, n_jobs=-1)` with 5-fold cross-validation. It should print each depth's mean training and CV RMSE, in dollars, and plot both against depth. Run it, then check:
 
-**How they work:**
+- [ ] There are 15 rows, depths 1 to 15.
+- [ ] Every RMSE is positive. A column of negative numbers means the code forgot that scikit-learn negates error scores.
+- [ ] Depth 3 gives a CV RMSE of about \$37,032 and depth 10 about \$30,128, matching the lesson's grid with leaves of one home.
+- [ ] Training RMSE is below CV RMSE at every depth, and the gap widens as depth grows.
+- [ ] `X_test` and `y_test` appear nowhere in the code.
 
-1. Try a few random hyperparameter combinations
-2. Build a probabilistic model of the objective function (performance vs. hyperparameters)
-3. Use this model to suggest promising hyperparameters to try next
-4. Update model with new results
-5. Repeat until budget exhausted
+Watch for code that scores each depth on the test set to "see how it generalizes". It runs, it draws a believable curve, and it's the test set doing the tuning.
 
-**Popular libraries:**
+::: {.notebook-only}
+::: {.answer}
+```python
+import matplotlib.pyplot as plt
 
-- **Optuna**: Modern, user-friendly, integrates well with scikit-learn
-- **Hyperopt**: Established library with Tree-structured Parzen Estimators (TPE)
-- **scikit-optimize**: Bayesian optimization integrated with scikit-learn API
-
-**When to use:**
-
-- Very expensive model training (deep learning, large datasets)
-- Many hyperparameters with complex interactions
-- You need the absolute best performance
-- You have time to learn a new library
-
-**Example with [Optuna](https://optuna.readthedocs.io/en/stable/tutorial/index.html)**: Here, we only perform 20 iterations but it is not uncommon to perform hundreds if not thousands of iterations for models with complex hyperparameter search space.
-
-```{python}
-import optuna
-
-def objective(trial):
-    # Optuna suggests hyperparameters
-    params = {
-        'n_estimators': trial.suggest_int('n_estimators', 50, 300),
-        'max_depth': trial.suggest_int('max_depth', 3, 20),
-        'min_samples_split': trial.suggest_int('min_samples_split', 2, 50),
-    }
-
-    # Train and evaluate
-    rf = RandomForestClassifier(**params, random_state=42)
-    score = cross_val_score(rf, X_train, y_train, cv=5, scoring='roc_auc').mean()
-    return score
-
-# Run optimization
-study = optuna.create_study(direction='maximize')
-study.optimize(objective, n_trials=20)
-
-print(f"Best params: {study.best_params}")
-print(f"Best score: {study.best_value}")
+rows = []
+for depth in range(1, 16):
+    forest = RandomForestRegressor(n_estimators=100, max_features=0.5, max_depth=depth,
+                                   random_state=42, n_jobs=-1)
+    scores = cross_validate(forest, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error',
+                            return_train_score=True)
+    rows.append({'max_depth': depth, 'training': round(-scores['train_score'].mean()),
+                 'cv': round(-scores['test_score'].mean())})
+curve = pd.DataFrame(rows)
+print(curve)
+curve.plot(x='max_depth', y=['training', 'cv'], marker='o', ylabel='RMSE ($)')
+plt.show()
 ```
 :::
-
-::: {.callout-tip}
-## Grid Search vs. Random Search vs. Bayesian Optimization
-
-**Use Grid Search when:**
-
-- Small number of hyperparameters (≤3)
-- Discrete hyperparameter values
-- You want to be thorough and systematic
-- Computational cost is manageable
-
-**Use Random Search when:**
-
-- Many hyperparameters (>3) with many value options
-- Want to explore diverse configurations quickly
-- Limited computational budget
-- Early exploration phase
-
-**Use Bayesian Optimization when:**
-
-- Model training is very expensive
-- You need maximum performance
-- Complex hyperparameter interactions
-- You can invest time learning the library
-
-**For this course**: Stick with grid search for most tasks. It's simple, reliable, and works well for the models and datasets you'll encounter.
+:::
 :::
 
-## Summary
+## What to avoid
 
-This chapter equipped you with systematic methods for finding optimal model configurations through hyperparameter tuning.
+- *"The setting with the lowest training error is the best one."* Training error rewards memorizing: *k* = 1 had the lowest training RMSE and the worst CV RMSE.
+- *"`best_score_` is what the model will score on new data."* It's the best of many tries, so it's a little lucky. The Ames search said \$26,800, and the test homes said \$29,500.
+- *"Scale once before the search, to save time."* That scaler has seen every fold's validation rows. In the pipeline, the search refits it fold by fold.
+- *"Tuning took my model from 0.62 to 0.85."* Only if both numbers came from the same rows. On the heart data, the untuned model scored 0.705 on that same test set.
+- *"`n_estimators` is a setting to tune."* More trees don't overfit; they only cost time. Set it high enough and spend the search on the other settings.
 
-The **bias-variance tradeoff** is the fundamental principle underlying hyperparameter tuning. Bias represents systematic error from overly simple models (underfitting), while variance represents sensitivity to training data from overly complex models (overfitting). Hyperparameters like K in KNN, `max_depth` in decision trees, and `n_estimators` in random forests control where a model falls on this spectrum—your goal is finding the sweet spot that minimizes total prediction error on new data.
+## Going deeper
 
-**Grid search** automates hyperparameter tuning by systematically evaluating all combinations of specified hyperparameter values using cross-validation. Scikit-learn's `GridSearchCV` handles the entire workflow: it trains models with each combination using k-fold CV on your training set, selects the best configuration, and retrains the final model on all training data. This integrates seamlessly into the 5-stage workflow from the [Cross-validation](cross-validation.qmd) lesson, with grid search happening during model development (stages 2-3).
+- **Smarter Search with Optuna**: Bayesian search, which uses the scores so far to choose the next combination to try, with the Optuna library.
+- **[Cross-validation](cross-validation.qmd)**: the k-fold scores every search in this lesson is built on.
+- **[Random Forests](random-forests.qmd)**: where `n_estimators` and `max_features` come from, and why more trees can't overfit.
+- **[Modeling workflow cheat sheet](../../resources/cheatsheets/modeling-workflow.qmd)**: cross-validation, pipelines and tuning on one page.
 
-When tuning **decision trees and random forests**, you typically optimize multiple hyperparameters simultaneously—`max_depth`, `min_samples_split`, and `min_samples_leaf` for trees; plus `n_estimators` and `max_features` for forests. Grid search explores all combinations to find the configuration that balances model complexity and generalization. When computational cost becomes prohibitive, **random search** efficiently samples the hyperparameter space, and advanced **Bayesian optimization** methods (like Optuna) can intelligently suggest promising combinations to try next.
+## Sources
 
-::: {.callout-important}
-## The Complete Workflow with Hyperparameter Tuning
-
-Your standard approach for every machine learning project now includes:
-
-1. **Train/test split** → Lock away test set
-2. **Define models and grids** → Set up GridSearchCV for each candidate model
-3. **Grid search with CV** → Find best hyperparameters using training set only
-4. **Compare models** → Use CV scores to select best model type and configuration
-5. **Final evaluation** → Test set evaluation EXACTLY ONCE
-
-The test set is touched only once, at the very end, ensuring your performance estimates remain trustworthy.
-:::
-
-Over the past two chapters, you've learned two critical techniques for optimizing model performance: using cross-validation to properly evaluate and compare models ([Cross-validation](cross-validation.qmd)), and tuning hyperparameters to find optimal model configurations ([Hyperparameter Tuning](hyperparameter-tuning.qmd)). In the next chapter, you'll discover a third powerful technique: **feature engineering**—the art of creating, transforming, and selecting features to give your models better information to learn from. While cross-validation and hyperparameter tuning optimize *how* your model learns, feature engineering optimizes *what* your model learns from.
-
-## End of chapter exercises
-
-These exercises give you hands-on practice with hyperparameter tuning using grid search and cross-validation.
-
-::: {.callout-note collapse="true"}
-## Exercise 1: Tuning KNN for regression
-
-Use the [Ames housing dataset](https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/ames_clean.csv) to predict `SalePrice` using K-Nearest Neighbors regression.
-
-**Your tasks:**
-
-1. Load the Ames housing data and select at least 5 numerical features
-2. Create a train/test split (80/20)
-3. Use `GridSearchCV` to tune these KNN hyperparameters:
-   - `n_neighbors`: [3, 5, 7, 10, 15, 20, 30, 50]
-   - `weights`: ['uniform', 'distance']
-   - `p`: [1, 2] (1 = Manhattan distance, 2 = Euclidean distance)
-4. Use 5-fold CV and optimize for R² score
-5. Report the best hyperparameters and CV score
-6. Evaluate the best model on the test set
-7. Create a visualization showing how `n_neighbors` affects performance
-
-**Reflection questions:**
-
-- How does the `weights` parameter affect performance?
-- What does the `p` parameter control? Which distance metric worked better?
-- Is there a large gap between CV and test performance? What does this indicate?
-:::
-
-::: {.callout-note collapse="true"}
-## Exercise 2: Decision tree depth analysis
-
-Systematically analyze how `max_depth` affects decision tree performance on the Default dataset.
-
-**Your tasks:**
-
-1. Load the Default dataset and prepare features
-2. Create train/test split (80/20, stratified)
-3. For each `max_depth` in [1, 2, 3, 5, 7, 10, 15, 20, None]:
-   - Train a decision tree
-   - Compute training accuracy and 5-fold CV accuracy
-   - Store results
-4. Create a line plot showing training vs. CV accuracy across depths
-5. Identify the depth where overfitting begins (gap between train and CV widens)
-6. Use `GridSearchCV` to tune multiple hyperparameters simultaneously:
-   - `max_depth`: [3, 5, 7, 10, 15, None]
-   - `min_samples_split`: [2, 10, 20, 50]
-   - `min_samples_leaf`: [1, 5, 10, 20]
-7. Compare the best tuned tree to your depth-only analysis
-
-**Reflection questions:**
-
-- At what depth does overfitting become apparent?
-- Did tuning multiple hyperparameters improve performance over just tuning depth?
-- Which hyperparameter had the largest impact on performance?
-:::
-
-::: {.callout-note collapse="true"}
-## Exercise 3: Random forest comprehensive tuning
-
-Perform comprehensive hyperparameter tuning for a random forest classifier on the Default dataset.
-
-**Your tasks:**
-
-**Part A: Grid Search**
-
-1. Define a parameter grid with:
-   - `n_estimators`: [50, 100, 200, 300]
-   - `max_depth`: [5, 10, 15, 20, None]
-   - `max_features`: ['sqrt', 'log2']
-   - `min_samples_split`: [2, 10, 20]
-2. Use `GridSearchCV` with 5-fold CV and ROC AUC scoring
-3. Report best parameters and CV score
-4. Evaluate on test set
-
-**Part B: Random Search**
-
-1. Define parameter distributions:
-   - `n_estimators`: uniform distribution from 50 to 500
-   - `max_depth`: [3, 5, 7, 10, 15, 20, None]
-   - `max_features`: ['sqrt', 'log2']
-   - `min_samples_split`: integers from 2 to 100
-   - `min_samples_leaf`: integers from 1 to 50
-2. Use `RandomizedSearchCV` with `n_iter=100`
-3. Compare results to grid search
-
-**Part C: Analysis**
-
-1. Create a bar chart comparing:
-   - Default random forest (no tuning)
-   - Grid search tuned
-   - Random search tuned
-2. Show both CV and test scores
-3. Report computation time for each approach
-
-**Reflection questions:**
-
-- Did random search find better hyperparameters than grid search?
-- Was random search faster? By how much?
-- How much improvement did tuning provide over defaults?
-- Would you recommend random search or grid search for this problem?
-:::
-
+- [Bergstra and Bengio, "Random Search for Hyper-Parameter Optimization" (2012)](https://jmlr.org/papers/v13/bergstra12a.html): random search covers the settings that matter better than a grid with the same budget, read 2026-12-04.
+- [scikit-learn `GridSearchCV`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html) and [`RandomizedSearchCV`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.RandomizedSearchCV.html): `step__parameter` names, refitting the best on all the training data, and sampling without repeats from lists, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.

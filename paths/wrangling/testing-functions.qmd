@@ -9,6 +9,9 @@ extends:
   href: reusable-functions.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/testing-functions.ipynb"
+resources:
+  - widgets/boundary-explainer.js
+  - widgets/boundary-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -244,6 +247,20 @@ def check_month(path, threshold=12):
 Read the report from the bottom up. The last line counts one failure, and the line above names the test. Above that, `>` marks the `assert` that failed, and the `E` line shows what it saw: February's flag came back `np.False_`. Rounded, February is 12.0, which isn't more than 12. Nothing else in the output looks different.
 
 ![](images/testing-functions-break.svg){fig-alt="Two ways to break check_month and the test that catches each. Breaking change 1: round first, then compare with >. February becomes 12.0 > 12, False, so the February test fails and the October test still passes. Breaking change 2: round first, then compare with >=. October becomes 12.0 >= 12, True, so the October test fails and the February test still passes. Caption: each half of the boundary pair catches a different mistake."}
+
+Rounding to one decimal sorts every rate into a bin 0.1 wide: anything from 11.95 up to, but not including, 12.05 displays as 12.0. Below, the 11 months' rates sit on a number line with those bins shaded. Round first and each month slides to the middle of its bin, so February and October land on the threshold together. The test panel runs the January, February and October tests from above, and a fourth that only checks the result has the right keys, the kind an assistant writes when it can't see your files. Every flag and every pass or fail was recorded from the real `check_month()` and pytest.
+
+With rounding on and `>=`, which month is wrongly flagged?
+
+```{=html}
+<link rel="stylesheet" href="widgets/boundary-explainer.css">
+<div class="boundary-explainer" data-preset="testing"></div>
+<script src="widgets/boundary-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a boundary Explainer that slides each month's rate to its rounded value and reruns the tests. Open it in the lesson to try it.
+:::
 
 Someone else might decide 12.0% "counts" and switch to `>=` too:
 

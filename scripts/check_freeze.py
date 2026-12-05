@@ -43,12 +43,18 @@ def has_code(qmd):
     return any("```{python" in f.read_text(encoding="utf-8") for f in [qmd, *included_files(qmd)])
 
 
+def is_draft(text):
+    """draft: true in the front matter: left out of project.render, so it doesn't publish."""
+    front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    return bool(front and re.search(r"^draft:\s*true\s*$", front[1], re.M))
+
+
 def lessons_with_code():
     seen = set()
     for pattern in RENDERED:
         for qmd in sorted(Path(".").glob(pattern)):
             # Quarto renders no file whose name starts with "_"; those are only included.
-            if qmd not in seen and not qmd.name.startswith("_") and has_code(qmd):
+            if qmd not in seen and not qmd.name.startswith("_") and has_code(qmd) and not is_draft(qmd.read_text(encoding="utf-8")):
                 seen.add(qmd)
                 yield qmd
 

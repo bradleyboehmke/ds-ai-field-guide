@@ -25,6 +25,8 @@ on:
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
+      - "paths/ai-engineering/src/**"
+      - "paths/ai-engineering/tests/**"
       - ".github/workflows/notebooks.yml"
   pull_request:
     paths: *trigger-paths
@@ -35,6 +37,9 @@ permissions:
 env:
   # The folders of notebooks to run in each path, as in the Makefile's NOTEBOOK_DIRS.
   NOTEBOOK_DIRS: notebooks lectures labs
+  # Experiments that call Claude read their saved replies instead (field_guide_llm in
+  # paths/ai-engineering). There's no API key here, so a request with no recording fails.
+  FIELD_GUIDE_LLM_MODE: replay
 
 jobs:
   # Every path that has a notebooks/, lectures/ or labs/ folder, so a new path is tested
@@ -63,6 +68,18 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.0   # setup-uv publishes exact tags only, no floating v10
 
+      # Notebooks read data from main on GitHub, so they work in Colab. On a pull request,
+      # read the PR's own data/ instead (as file:// URLs, which pandas and urllib both
+      # open): a file the PR adds isn't on main until it merges.
+      - name: Read data from this checkout (pull requests)
+        if: github.event_name == 'pull_request'
+        run: |
+          for d in $NOTEBOOK_DIRS; do
+            [ -d "paths/${{ matrix.path }}/$d" ] || continue
+            find "paths/${{ matrix.path }}/$d" -name '*.ipynb' -exec \
+              sed -i "s#https://raw.githubusercontent.com/${{ github.repository }}/main/data/#file://$GITHUB_WORKSPACE/data/#g" {} +
+          done
+
       - name: Run notebooks
         run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)
 
@@ -70,3 +87,14 @@ jobs:
       - name: Run course project checkpoints
         if: matrix.path == 'wrangling'
         run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints
+
+  # The record-and-replay wrapper the AI Engineering experiments call Claude through.
+  llm-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Test record and replay
+        run: uv run --locked --project paths/ai-engineering --group test pytest paths/ai-engineering/tests

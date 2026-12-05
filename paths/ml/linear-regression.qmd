@@ -1,6 +1,6 @@
 ---
 title: "Correlation and Linear Regression"
-description: "Measure how two variables move together, then fit, read and extend linear regression models in scikit-learn."
+description: "Measure how two columns move together, fit a line that predicts one from the other, and read what its coefficients say in the business's units."
 tier: core
 stage: 2
 order: 1
@@ -9,771 +9,640 @@ prerequisites:
     href: before-you-build.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/linear-regression.ipynb"
+resources:
+  - widgets/line-fitter.js
+  - widgets/line-fitter.css
 ---
 
-In business, we rarely care about a single number in isolation. Instead, leaders ask questions like:
-
-- *Does increasing marketing spend actually increase sales?*
-- *Are higher salaries associated with better employee retention?*
-- *Do customers in certain regions spend more per transaction than others?*
-
-::: {.callout-note}
-## Experiential Learning
-
-Think about a situation where you suspected two things were related. Maybe you noticed that days with more advertising seemed to bring higher sales, or that studying longer before exams often resulted in better grades.
-
-Write down one example from your work, studies, or daily life where you think two variables are connected. By the end of this chapter, you'll have the tools to test whether your intuition is correct.
+::: {.callout-tip title="Objective"}
+By the end you can measure how closely two columns move together, fit a line that predicts one from others, and say what each coefficient means in dollars, including for a category such as a neighborhood. You'll also know when a number can't carry the weight people put on it: a curve that a correlation misses, a coefficient that rests on a handful of rows, and a pattern read as cause and effect.
 :::
 
-Answering these questions requires analyzing **relationships between variables**. This chapter introduces two fundamental tools for that: **correlation** (a descriptive statistic) and **linear regression** (a predictive model).
+Every quarter, a marketing director has to split the advertising budget, and someone always asks whether the ads are working. "Sales went up when we spent more" leaves open the three questions that set the budget:
 
-By the end of this chapter, you will be able to:
+- **Do sales really move with ad spend?** A few good weeks can make a pattern look stronger than it is.
+- **How much does an extra dollar buy?** A budget is set in dollars, so the director needs "each additional \$1,000 is associated with about this much more in sales", not "more ads, more sales".
+- **Which channel earns its keep?** Markets buy TV, radio and newspaper ads together, so each channel's credit has to be worked out with the others counted.
 
-- Explain what correlation measures and interpret its values (positive, negative, weak, strong)
-- Visualize and estimate the strength of relationships between variables
-- Calculate and interpret simple correlation coefficients in Python
-- Build and interpret simple linear regression models with one predictor
-- Extend regression models to include multiple numeric and categorical predictors
-- Connect regression coefficients to meaningful business insights
-- Recognize the limitations of correlation and regression with respect to causality
+This lesson answers them in order. **Correlation** answers the first, with one number for how closely two columns move together. **Linear regression** answers the second: it fits a line through the data that turns "more" into dollars and predicts sales for a budget you haven't tried. Fitting it with several columns at once answers the third. In the terms of [Introduction to ML and AI](intro-ml-ai.qmd), this is a supervised regression problem, and the label you're trying to predict is weekly sales.
 
-::: {.callout-note}
-## 📓 Follow Along in Colab!
-As you read through this chapter, we encourage you to follow along using the [companion notebook](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/linear-regression.ipynb) in Google Colab (or another editor of your choice). This interactive notebook lets you run all the code examples covered here—and experiment with your own ideas.
+These are the oldest tools on this path and still among the most used, because their answers come in the business's own units: "each additional ad dollar suggests about an additional \$1.65 in sales" is something a director can repeat in a budget meeting. On most teams a linear regression is the first model to try, and anything fancier has to beat it.
 
-👉 Open the [Correlation & Regression Notebook in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/linear-regression.ipynb).
-:::
+## How two columns move together
 
-## Correlation: Measuring the Strength of a Relationship
-
-**Correlation** measures how strongly two variables move together in a straight-line (linear) relationship.
-
-### Let’s See This in Action
-
-Imagine you are working for a regional grocery chain. The marketing director has been steadily increasing the advertising budget over the last couple years and wants to know if these additional dollars are truly paying off. Do higher ad spends actually translate into higher weekly sales? This is a common business scenario where correlation can help us quickly explore whether a relationship exists between two key variables.
-
-But before you even compute the correlation you would probably visualize the relationship as below. 
+Start with the first question, whether sales really move with ad spend, on data small enough to see whole: eight weeks of ad spend and sales from one regional grocery chain.
 
 ```{python}
+#| label: weeks-data
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# Example dataset: advertising spend vs. weekly sales
-data = pd.DataFrame({
-    "ad_spend": [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300],
-    "weekly_sales": [4200, 4400, 4100, 4800, 5600, 5200, 4900, 5500, 5300, 5900, 5700, 6300, 6900, 6200, 5800, 6600, 7100, 6800, 7300, 7800]
+weeks = pd.DataFrame({
+    'ad_spend':     [500, 800, 1000, 1200, 1500, 1800, 2000, 2300],
+    'weekly_sales': [4400, 5600, 4900, 5300, 6300, 5800, 7100, 7800],
 })
+weeks
+```
 
-# First look at the relationship visually
-plt.scatter(data["ad_spend"], data["weekly_sales"])
-plt.xlabel("Advertising Spend")
-plt.ylabel("Weekly Sales")
-plt.title("Ad Spend vs. Weekly Sales")
+Start with a plot, because a single number can hide a curve or one odd week, and a picture shows both. A scatter plot puts one column on each axis and one dot per row:
+
+```{python}
+#| label: weeks-scatter
+#| fig-alt: "Scatter plot of eight weeks, with ad spend from 500 to 2,300 dollars on the x axis and weekly sales from 4,400 to 7,800 dollars on the y axis. The dots rise from lower left to upper right with some zigzag."
+plt.scatter(weeks['ad_spend'], weeks['weekly_sales'])
+plt.xlabel('Ad spend ($)')
+plt.ylabel('Weekly sales ($)')
 plt.show()
 ```
 
-It appears from the scatterplot that there is some relationship between advertising spend and weekly sales. However, the natural next question is: how do we measure this relationship? Is there a way to quantify it? This is where correlation comes in. Correlation provides a single number to summarize the strength and direction of the association.
+The dots climb from lower left to upper right, with some zigzag. The plot shows the pattern, but it can't say how strong it is. "Rises fairly tightly" is a judgment two people can read differently, and nobody can rank twenty scatter plots by eye. **Correlation** is the number that settles it: it measures the direction and the strength of the straight-line relationship between two columns. It's usually written *r*, and pandas computes it with `.corr()`. Wrapping it in `round(..., 2)` keeps two decimals:
 
 ```{python}
-# Now compute the correlation to quantify the relationship
-data.corr()
+#| label: weeks-corr
+print(round(weeks['ad_spend'].corr(weeks['weekly_sales']), 2))
 ```
 
-The correlation table shows us that advertising spend and weekly sales have a correlation of approximately **0.94**, which indicates a strong positive linear relationship. This means that as advertising spending increases, weekly sales tend to increase as well. The diagonal values of 1.0 in the table above simply show that each variable is perfectly correlated with itself, which is always true.
+::: {.notebook-only}
+**Try it:** change the last week's sales from `7800` to `4000` and rerun both cells. Predict whether *r* goes up or down first.
+:::
 
-### What Does the Correlation Value Mean?
+Here's the formula `.corr()` computes:
 
-Correlation (often denoted $\rho$ or $r$ ) ranges from **−1 to +1**:
+::: {.callout-math title="Reading the equation: correlation"}
+$$r = \frac{1}{n-1}\sum_{i=1}^{n} \left(\frac{x_i - \bar{x}}{s_x}\right)\left(\frac{y_i - \bar{y}}{s_y}\right)$$
 
-- **+1**: perfect positive linear relationship  
-- **0**: no linear relationship  
-- **−1**: perfect negative linear relationship  
+**Take it a piece at a time.** *x* and *y* are the two columns, here ad spend and sales, and *n* is the number of rows, 8. $\bar{x}$ ("x-bar") is the average of *x*, and $s_x$ is its standard deviation, so each bracket says how many standard deviations one week sits above or below its column's average.
 
-To build intuition, let's **simulate** five datasets and **visualize** what different correlation strengths *look like*: strong positive (~0.8), weak positive (~0.3), no linear relationship (~0), weak negative (~−0.3), and strong negative (~−0.8). The dotted diagonal line in each plot shows what perfect positive correlation would look like.
+A week above average on both columns, or below on both, gives a positive product. A week above on one and below on the other gives a negative one. The Σ adds the products over every week, and dividing by *n* − 1 makes the total nearly an average. Here seven weeks give positive products and the eighth gives only −0.06, so *r* comes out strongly positive.
+
+You won't compute *r* by hand. The formula shows what it rewards: rows on the same side of average on both columns.
+
+**Go deeper:** each product is one point's signed rectangle in the Correlation Explainer from [Exploring Many Variables at Once](../wrangling/many-variables.qmd). Drag a point there and watch its rectangle, and *r*, change.
+:::
+
+*r* always lands between −1 and 1. Its sign gives the direction: positive when one column rises with the other, negative when one falls as the other rises. Its size says how tightly the dots hug a line. At 1 or −1 every dot sits on the line; near 0 there's no straight-line pattern at all. Here 0.91 says ad spend and sales rose together, and closely.
+
+![](images/linear-regression-correlation.svg){fig-alt="Six small scatter plots with their correlations. r = 0.89: tight and rising. r = 0.25: loose and rising. r = 0.04: no pattern. r = -0.87: tight and falling. r = -0.03: a U-shaped curve, a strong pattern that is not a line. r = 0.77: nineteen points on a line and one far below it."}
+
+Look at the two red panels before you trust any *r*. The dots in the first follow a clear U, and *r* is near 0, because *r* only measures straight lines. In the second, nineteen dots sit almost on a line, and one stray point drags *r* down to 0.77. That's why the plot comes first.
+
+Try it yourself. Each example below draws a small dataset and the line of pandas that measures it. Before you click, guess the *r*, then check. Two of the examples are there to surprise you.
+
+```{=html}
+<link rel="stylesheet" href="widgets/line-fitter.css">
+<div class="line-fitter" data-mode="correlation"></div>
+<script src="widgets/line-fitter.js"></script>
+```
+
+Now the real data. The [Advertising data](../../resources/datasets.qmd#advertising) has 200 markets. For each one it records the budget for TV, radio and newspaper ads, in thousands of dollars, and the product's sales, in thousands of units. Calling `.corr()` on the whole table gives every pair at once:
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/Advertising.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Show code for correlation visualization"
+#| label: advertising-corr
+advertising = pd.read_csv('data/Advertising.csv')
+advertising.corr().round(2)
+```
 
-import numpy as np
+Read the `sales` row: TV 0.78, radio 0.58, newspaper 0.23. Every channel moves with sales, TV most closely. The 1s down the diagonal are each column paired with itself.
 
-def simulate_pair(rho, n=250, seed=123):
-    rng = np.random.default_rng(seed + int((rho + 1) * 1000))
-    cov = np.array([[1.0, rho],[rho, 1.0]])
-    xy = rng.multivariate_normal([0, 0], cov, size=n)
-    df = pd.DataFrame({"x": xy[:,0], "y": xy[:,1]})
-    df["rho_sample"] = df["x"].corr(df["y"])
-    return df
+::: {.notebook-only}
+**Your turn:** make a scatter plot of `newspaper` against `sales`. Does it look like a 0.23?
 
-rhos = [0.8, 0.3, 0.0, -0.3, -0.8]
-dfs = [simulate_pair(r) for r in rhos]
+```python
+# Your code here
+```
 
-fig, axes = plt.subplots(2, 3, figsize=(15, 8), constrained_layout=True)
-axes = axes.flatten()  # Convert 2D array to 1D for easier indexing
-
-for i, (df, target_r) in enumerate(zip(dfs, rhos)):
-    ax = axes[i]
-    ax.scatter(df["x"], df["y"], alpha=0.7)
-    
-    # Add diagonal line showing perfect correlation
-    xlim = ax.get_xlim()
-    ylim = ax.get_ylim()
-    line_range = [max(xlim[0], ylim[0]), min(xlim[1], ylim[1])]
-    ax.plot(line_range, line_range, 'k--', alpha=0.5, linewidth=1, label='Perfect correlation')
-    
-    ax.set_title(f"Target ρ ≈ {target_r}\nSample ρ = {df['rho_sample'][0].round(2)}")
-    ax.set_xlabel("x")
-    ax.set_ylabel("y")
-
-# Hide the empty subplot
-axes[5].set_visible(False)
+::: {.answer}
+```python
+plt.scatter(advertising['newspaper'], advertising['sales'])
+plt.xlabel('Newspaper budget ($ thousands)')
+plt.ylabel('Sales (thousands of units)')
 plt.show()
 ```
 
-::: {.callout-tip}
-## Practice Guessing Correlations
-Sharpen your intuition at [Guess the Correlation](https://www.guessthecorrelation.com/).
+A wide cloud with only a slight upward tilt: weak, as 0.23 says.
+:::
 :::
 
-### Correlation in Business: Association ≠ Causation
+A correlation says two columns move together. It doesn't say why. Ice cream sales and sunburns rise together, and neither causes the other: summer drives both. Statisticians call the hidden driver a **confounder**. Business data has them too: stores with more staff sell more, partly because busy stores hire more staff. Treat a correlation as a lead worth checking, not as proof that changing one column will move the other.
 
-Correlation is **descriptive**—it tells you variables move together, but **not** *why*. Treating correlation as causation can lead to costly mistakes. For example, ice cream sales and drowning deaths are positively correlated, but ice cream doesn't cause drownings—both increase during hot summer weather. Similarly, finding that stores with more staff have higher sales doesn't mean hiring more staff will automatically increase sales; successful stores might simply need more employees to handle existing demand. When making business decisions, always ask: could there be a third variable explaining both trends? Is the relationship truly causal, or just coincidental? Strong correlation is a starting point for investigation, not a conclusion for action.  
+## Fitting a line
 
-::: {.callout-note}
+A correlation of 0.91 says sales rose with ad spend. It doesn't say by how much. **Linear regression** answers that: it fits a straight line through the dots, and the line becomes a formula you can predict with:
 
-## 🎥 Video Spotlight: Pearson’s Correlation – Clearly Explained!
+::: {.callout-math title="Reading the equation: the fitted line"}
+$$\hat{y} = b_0 + b_1 x$$
 
-In this video, *StatQuest with Josh Starmer* provides an excellent introduction to **correlation**—what it measures, how to interpret it, and why it’s such an important concept in data analysis. The video uses clear visuals and intuitive examples to show how two variables can move together in positive, negative, or no linear relationship.
+**Take it a piece at a time.**
 
-As you watch, think about the following:
+- $\hat{y}$ ("y-hat") is the predicted target, here weekly sales. The hat marks it as the line's prediction, not a recorded value.
+- *x* is the feature you predict from, here ad spend.
+- $b_0$ is the **intercept**: the prediction when *x* is 0, where the line crosses zero ad spend.
+- $b_1$ is the **slope**: how much the prediction rises for each one-unit rise in *x*, here each additional dollar of ad spend.
 
-* How does the correlation coefficient quantify the strength and direction of a relationship?
-* Why does correlation not necessarily imply causation?
-* How might correlation analysis help you make better data-driven business decisions?
-
-{{< video https://youtu.be/xZ_z8KWkhXE >}}
+**Go deeper:** The Math Behind Linear Regression, an extension lesson, shows where the best $b_0$ and $b_1$ come from.
 :::
 
+In words: weekly sales = intercept + slope × ad spend.
 
-### Knowledge Check
+![](images/linear-regression-line.svg){fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per extra dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars."}
 
-::: {.callout}
-## Explore the Advertising Data
+Out of all the lines you could draw, regression picks the $b_0$ and $b_1$ that make this total as small as possible:
 
-The Advertising dataset is a classic dataset that represents a fictional company's advertising expenditures and corresponding sales data. Variables in this data set include:
+::: {.callout-math title="Reading the equation: least squares"}
+$$\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
 
-1. **`TV`** (continuous): Advertising budget spent on TV advertising (in thousands of dollars)
-2. **`radio`** (continuous): Advertising budget spent on radio advertising (in thousands of dollars)
-3. **`newspaper`** (continuous): Advertising budget spent on newspaper advertising (in thousands of dollars)
-4. **`sales`** (continuous): Sales in thousands of units for the product in each market
+**Take it a piece at a time.** $y_i$ is week *i*'s real sales and $\hat{y}_i$ is the line's prediction for that week, so each $y_i - \hat{y}_i$ is one week's miss. Squaring makes misses above and below the line both count, and makes a big miss count far more than a small one. The Σ adds the squared misses over all *n* weeks into one total for the line.
 
-::: {.callout-note}
-**Data Access:** You can download the Advertising.csv dataset from the course GitHub repository [here](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/Advertising.csv).
+**Go deeper:** The Math Behind Linear Regression shows how the line with the smallest total is found without trying every line.
 :::
+
+The smallest total of squared misses is why you'll hear it called **least squares**. The next lesson measures those misses.
+
+scikit-learn, the library most Python data teams use for machine learning, fits it in three lines. `X` holds the **features**, the columns you predict from, as a table (hence the double brackets). `y` holds the **target**, the column you predict:
 
 ```{python}
-advertising = pd.read_csv("data/Advertising.csv")
-advertising.head()
-```
-
-**Tasks:**
-
-1. Create scatterplots between `Sales` and each channel.  
-2. Guess which predictor is strongest.  
-3. Compute correlations.  
-4. Which channels appear to have the strongest relationship to sales?  
-:::
-
-## From Correlation to Regression
-
-Correlation tells us two variables move together. **Regression** provides an equation to *predict* one variable from another. While correlation simply measures the strength of association, linear regression goes further by finding the "best-fitting line" through your data points and expressing this relationship as a mathematical equation. This equation allows you to make concrete predictions: given a specific value for your predictor variable (like advertising spend), you can estimate the expected value of your outcome variable (like weekly sales).
-
-::: {.callout}
-## Visualizing the Relationship Before Modeling
-Go back to the `data` we created earlier and plot `ad_spend` vs `weekly_sales` again. Imagine drawing a straight line to represent the relationship. How steep would it be? Would all points fall close to it? 
-:::
-
-If you completed the visualization activity above, you probably imagined a line that looks something like this:
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for regression line visualization"
-
-# Create scatter plot with best-fit line
-plt.figure(figsize=(10, 6))
-plt.scatter(data["ad_spend"], data["weekly_sales"], alpha=0.7, color='blue', label='Data points')
-
-# Calculate and plot the best-fit line
-import numpy as np
+#| label: fit-simple
 from sklearn.linear_model import LinearRegression
 
-# Fit a simple linear regression
-X_simple = data["ad_spend"].values.reshape(-1, 1)
-y_simple = data["weekly_sales"].values
-reg = LinearRegression().fit(X_simple, y_simple)
+X = weeks[['ad_spend']]
+y = weeks['weekly_sales']
 
-# Create line points for plotting
-line_x = np.linspace(data["ad_spend"].min(), data["ad_spend"].max(), 100)
-line_y = reg.predict(line_x.reshape(-1, 1))
-
-plt.plot(line_x, line_y, color='red', linewidth=2, label='Best-fit line')
-plt.xlabel("Advertising Spend ($)")
-plt.ylabel("Weekly Sales")
-plt.title("Linear Relationship: Ad Spend vs Weekly Sales")
-plt.legend()
-plt.grid(True, alpha=0.3)
-plt.show()
-```
-
-This visualization captures the essence of linear regression: finding the **"best-fit line"** that best represents the directional relationship between two variables. While you can imagine many possible lines through these points, regression uses mathematical techniques to determine the single line that minimizes the overall distance between the line and all data points. This optimal line becomes our predictive model, allowing us to estimate weekly sales for any given advertising spend amount.
-
-In this chapter, we'll use **scikit-learn's LinearRegression** for building our models. Scikit-learn focuses on prediction and provides clean, easy-to-interpret output that emphasizes the practical business insights we can gain from regression coefficients and predictions.
-
-```{python}
-from sklearn.linear_model import LinearRegression
-
-# Prepare the data
-X = data[["ad_spend"]]  # Feature matrix
-y = data["weekly_sales"]  # Target variable
-
-# Fit the model
 model = LinearRegression()
 model.fit(X, y)
+
+print('Intercept:', round(model.intercept_, 2))
+print('Slope:', round(model.coef_[0], 2))
 ```
 
-We use the `.fit()` method to train our regression model, where `X` represents our features (predictors) - the variables we use to make predictions - and `y` represents our target variable - the outcome we're trying to predict.
+`.fit()` finds the line. Afterward, the model stores the intercept in `.intercept_` and the slopes in `.coef_`, short for coefficients, one per feature. The trailing underscore is scikit-learn's mark for something the model learned from the data.
 
-Once our model is fitted, there are several outputs we can extract to understand our regression results. For now, we'll focus on the two most important ones: the **intercept** and the **coefficient**. The intercept tells us the predicted value of our target variable when all predictors equal zero, while the coefficient tells us how much our target variable changes for each one-unit increase in our predictor variable.
+Put the numbers back into the formula: weekly sales = 3,605 + 1.65 × ad spend. The slope is the number the marketing director wants. Each additional dollar of ad spend suggests about \$1.65 more in weekly sales, across the weeks you have. The intercept is the line's value at \$0 of ad spend, and no week came close to that: the lowest was \$500. Treat it as where the line starts, not as a forecast for a week with no ads.
+
+To predict, hand `.predict()` a table with the same column name:
 
 ```{python}
-# Extract key model components
-intercept = model.intercept_
-coefficient = model.coef_[0]
-
-print(f"Intercept: {intercept:.2f}")
-print(f"Ad Spend Coefficient: {coefficient:.2f}")
+#| label: predict-simple
+new_week = pd.DataFrame({'ad_spend': [1500]})
+model.predict(new_week)
 ```
 
-## Interpreting the Regression Line
+Check it by hand: 3,605 + 1.654 × 1,500 = 6,086. `.predict()` does the same arithmetic, for as many rows as you give it.
 
-The regression model is simply an equation that represents the relationship between our variables. The general form of our equation is:
-$$ \text{Weekly Sales} = \text{Intercept} + \text{Slope} \times \text{Ad Spend} $$
+::: {.notebook-only}
+**Try it:** predict for `[1500, 2500, 10000]` in one call. Which of the three would you trust least, and why?
 
-As we fit our model, this equation gets updated to incorporate our specific intercept and coefficient values. Based on our model results above, our fitted equation becomes:
-$$ \text{Weekly Sales} = 3552 + 1.68 \times \text{Ad Spend} $$
+**Your turn:** fit a line that predicts `sales` from `TV` in the Advertising data. Print the intercept and slope.
 
-Here's how to interpret this model:
+```python
+# Your code here
+```
 
-- **Intercept (3552)**: When ad spend is $0, we expect weekly sales of $3,552
-- **Coefficient (1.68)**: For every $1 increase in ad spend, weekly sales increase by $1.68
+::: {.answer}
+```python
+X_tv = advertising[['TV']]
+tv_model = LinearRegression()
+tv_model.fit(X_tv, advertising['sales'])
+print('Intercept:', round(tv_model.intercept_, 2))   # 7.03
+print('Slope:', round(tv_model.coef_[0], 4))         # 0.0475
+```
 
-This means advertising appears to have a positive effect on sales, and we can quantify exactly how much impact each advertising dollar has. If we were to visualize this equation, it would look like the following plot. We can think of this red line as our model's "best guess" about the relationship between advertising spend and sales—it represents the equation we just derived. For example, if we wanted to predict the expected weekly sales when advertising spend is $1,500.
+Each additional \$1,000 of TV budget is associated with about 47.5 more units sold (0.0475 thousand units).
+:::
+:::
+
+Fitting by hand is the best way to see what "least squares" means. Move the intercept and slope below and watch the misses: each dashed line is how far one week's sales are from your line, and the total squares them and adds them up. Try to beat the fitted line, then press **Best fit** to see it.
+
+```{=html}
+<div class="line-fitter" data-mode="line"></div>
+```
+
+You can't beat it. Any other line has a bigger total of squared misses, and that's the line `.fit()` found.
+
+## More than one feature
+
+Sales rarely depend on one thing. **Multiple regression** fits one coefficient per feature, and each one answers a sharper question: how much does the target change with this feature, *holding the other features constant*?
+
+The equation grows by one term per feature:
+
+::: {.callout-math title="Reading the equation: multiple regression"}
+$$\hat{y} = b_0 + b_1 x_1 + b_2 x_2 + \dots + b_p x_p$$
+
+**Take it a piece at a time.** *p* is the number of features, and each feature $x_j$ gets its own slope $b_j$: the change in the prediction when that feature rises by one unit and every other *x* stays put. You can see the "holding constant" in the equation itself: raising $x_1$ changes only the $b_1 x_1$ term and leaves every other term alone.
+
+**Go deeper:** The Math Behind Linear Regression solves for all the slopes at once.
+:::
+
+That phrase can change a coefficient a lot. To see how, use the [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path, 2,930 home sales in Ames, Iowa. Fit sale price on living area alone first:
 
 ```{python}
-#| code-fold: true
-#| code-summary: "Show code for regression line visualization"
+#| label: ames-area
+ames = pd.read_csv('data/ames_raw.csv')
 
-# Visualize the fitted regression line
-plt.figure(figsize=(10, 6))
-plt.scatter(data["ad_spend"], data["weekly_sales"], alpha=0.7, label="Data points")
-plt.plot(data["ad_spend"], model.predict(X), color="red", linewidth=2, label="Fitted line")
+area_model = LinearRegression()
+area_model.fit(ames[['Gr Liv Area']], ames['SalePrice'])
+print('Dollars per square foot:', round(area_model.coef_[0], 2))
+```
 
-# Add prediction point for $1,500 ad spend
-prediction_x = 1500
-prediction_df = pd.DataFrame({"ad_spend": [prediction_x]})
-prediction_y = model.predict(prediction_df)[0]
-plt.scatter(prediction_x, prediction_y, color="orange", s=100, zorder=5, label=f"Prediction: ${prediction_x} → ${prediction_y:.0f}")
+About \$112 per extra square foot. Now add `Overall Qual`, the assessor's 1 to 10 rating of a home's materials and finish. To read several coefficients, pair each with its column name in a Series:
 
-plt.xlabel("Advertising Spend ($)")
-plt.ylabel("Weekly Sales")
-plt.title("Simple Linear Regression: Ad Spend vs Weekly Sales")
-plt.legend()
-plt.grid(True, alpha=0.3)
+```{python}
+#| label: ames-area-quality
+features = ['Gr Liv Area', 'Overall Qual']
+both_model = LinearRegression()
+both_model.fit(ames[features], ames['SalePrice'])
+
+pd.Series(both_model.coef_, index=features).round(2)
+```
+
+Living area dropped to about \$59 a square foot. Each quality point adds about \$33,241, holding size fixed. Written out with the intercept, the model is: predicted price = −109,919 + 59 × living area + 33,241 × quality. The intercept is negative because no home has 0 square feet and a quality of 0; like the ad spend intercept, it's where the equation starts, not a price.
+
+Why did the area coefficient fall by half? Because bigger homes in Ames also tend to be better built: living area and quality have a correlation of 0.57. With area alone, the model had no way to tell size from quality, so the area coefficient took credit for both. With quality in the model, the \$59 compares homes of the *same* quality that differ only in size.
+
+![](images/linear-regression-holding-constant.svg){fig-alt="Two bars for the dollars per extra square foot of living area. Living area alone: 112 dollars. Holding quality constant: 59 dollars. The 53-dollar difference came from quality, because bigger homes also tend to be better built."}
+
+This is the main reason to use more than one feature. A coefficient means "the change with this feature, holding the others still", so which others you include changes the answer. When someone quotes a coefficient, ask what else was in the model.
+
+::: {.notebook-only}
+**Your turn:** fit `SalePrice` on `Gr Liv Area` and `Year Built`. What happens to the dollars per square foot, and what does the `Year Built` coefficient say?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+features = ['Gr Liv Area', 'Year Built']
+year_model = LinearRegression()
+year_model.fit(ames[features], ames['SalePrice'])
+pd.Series(year_model.coef_, index=features).round(2)
+```
+
+Living area falls from about \$112 to \$96 a square foot. Each year newer adds about \$1,087, for homes of the same size.
+:::
+:::
+
+## Categories as features
+
+Look back at the regression equation: every feature enters as $b_j x_j$, a slope times a value. That only works when $x_j$ is a number, since a slope times "Y" means nothing. So a column of text such as `Central Air`, with values `Y` and `N`, has to become numbers before regression can use it. The most common way is a **dummy column**: a 0 or 1 for each category, saying whether the row has it. `pd.get_dummies()` builds them:
+
+```{python}
+#| label: dummies
+air = pd.get_dummies(ames[['Gr Liv Area', 'Central Air']], drop_first=True, dtype=int)
+air.head()
+```
+
+`Central Air` became `Central Air_Y`: 1 for a home with central air, 0 without. `drop_first=True` left out the column for the first category, `N`. That one becomes the **baseline**: a 0 in every dummy column means "the baseline", and every dummy's coefficient is a comparison with it. Keeping both columns would add nothing, since `Central Air_N` is always 1 minus `Central Air_Y`. `dtype=int` asks for 0 and 1 rather than `True` and `False`, which is easier to read.
+
+![](images/linear-regression-dummies.svg){fig-alt="Left: a Central Air column with Y, N, Y becomes a Central Air_Y column with 1, 0, 1, and N is dropped as the baseline. Right: the fitted model is two parallel lines of price against living area, one for homes with central air and one 57,595 dollars lower for homes without."}
+
+```{python}
+#| label: dummies-fit
+air_model = LinearRegression()
+air_model.fit(air, ames['SalePrice'])
+pd.Series(air_model.coef_, index=air.columns).round(2)
+```
+
+Read the dummy coefficient against the baseline: a home with central air sells for about \$57,595 more than one of the same size without it. In the equation, the dummy is one more *x*: predicted price = $b_0$ + $b_1$ × living area + 57,595 × `Central Air_Y`. For a home without central air, `Central Air_Y` is 0 and that last term disappears; with central air it's 1, and the prediction rises by exactly \$57,595. In the picture that's two parallel lines, the same slope for living area, one shifted up by the dummy's coefficient.
+
+A column with many categories works the same way. `Neighborhood` has 28 codes, so it becomes 27 dummy columns, and each coefficient compares that neighborhood with whichever one was dropped. Which one is dropped matters for reading the numbers, and AI in practice below shows how it can go wrong.
+
+::: {.notebook-only}
+**Your turn:** `Paved Drive` is `Y` (paved), `P` (partly paved) or `N` (dirt or gravel). Fit `SalePrice` on `Gr Liv Area` and `Paved Drive`. Which category is the baseline, and what does `Paved Drive_Y` say?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+drive = pd.get_dummies(ames[['Gr Liv Area', 'Paved Drive']], drop_first=True, dtype=int)
+drive_model = LinearRegression()
+drive_model.fit(drive, ames['SalePrice'])
+pd.Series(drive_model.coef_, index=drive.columns).round(2)
+```
+
+`N` comes first alphabetically, so it's the baseline. A home with a paved drive sells for about \$54,062 more than one of the same size with a dirt or gravel drive.
+:::
+:::
+
+## Putting it together
+
+**A marketing director asks: should we keep paying for newspaper ads?** Newspaper is the smallest channel, and they'd like to move its budget to radio if it isn't pulling its weight. The data is the 200 markets in `Advertising.csv`.
+
+Start from the raw file and the correlations with sales:
+
+```{python}
+#| label: pit-corr
+advertising = pd.read_csv('data/Advertising.csv')
+advertising.corr()['sales'].round(2)
+```
+
+Newspaper's 0.23 is weak, but positive. A regression on newspaper alone says the same thing in units the director uses:
+
+```{python}
+#| label: pit-newspaper-alone
+news_model = LinearRegression()
+news_model.fit(advertising[['newspaper']], advertising['sales'])
+print('Units sold per extra $1,000 of newspaper:', round(news_model.coef_[0] * 1000))
+```
+
+About 55 more units per extra \$1,000 of newspaper. But markets don't buy one channel at a time. The question is what newspaper adds *on top of* TV and radio, which is exactly what multiple regression answers:
+
+```{python}
+#| label: pit-all-channels
+channels = ['TV', 'radio', 'newspaper']
+all_model = LinearRegression()
+all_model.fit(advertising[channels], advertising['sales'])
+(pd.Series(all_model.coef_, index=channels) * 1000).round()
+```
+
+Holding TV and radio fixed, newspaper's coefficient is about −1 unit per \$1,000, which is effectively zero. Where did the 55 units go? Check the correlation between the budgets themselves:
+
+```{python}
+#| label: pit-check
+print('Newspaper and radio:', round(advertising['newspaper'].corr(advertising['radio']), 2))
+print('Newspaper and TV:', round(advertising['newspaper'].corr(advertising['TV']), 2))
+```
+
+Markets with big newspaper budgets also tended to have big radio budgets (0.35). On its own, newspaper got credit for radio's sales, the same way living area took credit for quality.
+
+**The answer:** in these 200 markets, newspaper spending added nothing to sales once TV and radio are accounted for, while each additional \$1,000 of radio suggests about 189 more units. Moving the newspaper budget to radio is worth testing. The caveat for the director: this data records what markets happened to spend, not the result of an experiment. Cut newspaper in a few markets first, and compare their sales with markets that kept it.
+
+## AI in practice
+
+Let's ask an AI assistant to fit a model with a category in it, then check what it says against the data. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning linear regression in Python. So far I know pandas, pd.get_dummies and scikit-learn's LinearRegression. I have the Ames housing data loaded as `ames`, with one row per home sold. It has columns including 'Gr Liv Area' (living area in square feet), 'Neighborhood' (a text code such as 'NAmes' or 'CollgCr') and 'SalePrice' (dollars). Write code that predicts SalePrice from living area and neighborhood, and tell me which neighborhoods add the most to a home's price.
+
+**What came back.** This is the code from the response, recorded from Claude Sonnet on 2026-12-04:
+
+```{python}
+#| label: ai-code
+X = pd.get_dummies(
+    ames[['Gr Liv Area', 'Neighborhood']],
+    columns=['Neighborhood'],
+    drop_first=True,   # drop one neighborhood to act as the baseline
+    dtype=float,
+)
+y = ames['SalePrice']
+
+model = LinearRegression()
+model.fit(X, y)
+
+print(f"R^2: {model.score(X, y):.3f}")
+print(f"Price per extra sq ft: ${model.coef_[0]:,.0f}")
+
+coefs = pd.Series(model.coef_, index=X.columns)
+neigh_effects = (
+    coefs.drop('Gr Liv Area')
+         .rename(lambda name: name.replace('Neighborhood_', ''))
+         .sort_values(ascending=False)
+)
+
+baseline = sorted(ames['Neighborhood'].unique())[0]
+print(f"\nBaseline neighborhood: {baseline}")
+print(neigh_effects.head(10))
+```
+
+The response explained that each neighborhood coefficient is "the estimated price difference, in dollars, between that neighborhood and the baseline neighborhood, for a home with the same living area." It also said it hadn't run the code, named "the usual high-priced suspects" as NoRidge, NridgHt and StoneBr, and warned that "neighborhoods with few sales have noisy coefficients."
+
+The code runs, and its reading of the coefficients is right. Its first line of output, R², measures how well the model fits, which the [next lesson](regression-evaluation.qmd) covers. Two lines use syntax this path hasn't taught: `f"..."` strings, which [Working with Text](../wrangling/working-with-text.qmd) covers, and `.rename(lambda ...)`, which strips `Neighborhood_` from each name.
+
+**The check.** Look at the top of the list. GrnHill is second, about \$84,000 above the baseline. Before repeating that to anyone, count the sales behind it:
+
+```{python}
+#| label: ai-check
+ames['Neighborhood'].value_counts()[['StoneBr', 'GrnHill', 'NridgHt', 'Blmngtn']]
+```
+
+Only two homes sold in GrnHill. The \$84,000 is how those two townhouses happened to sell, compared with what their size predicted. The baseline has the same problem in a milder form: Blmngtn has 28 sales, and was picked only because it comes first in the alphabet. Every coefficient on the list is "compared with Blmngtn", a neighborhood the reader likely knows nothing about. The assistant warned about small neighborhoods in general, and then ranked one second.
+
+::: {.callout-note title="Try it: find GrnHill"}
+Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and filter `Neighborhood` to `GrnHill`. Look at the two homes: their size, type and price.
+:::
+
+**The fix.** The follow-up asked about both problems:
+
+> I ran it. GrnHill came out second, about \$84,000 above the baseline, but value_counts says only 2 homes in the data are in GrnHill. Should I tell my manager GrnHill adds about \$84,000? And what does "above the baseline" mean here, since I don't know anything about Blmngtn?
+
+From the same conversation: "No, I wouldn't tell your manager that. With only 2 GrnHill sales, the \$84,000 is mostly just how those two particular houses happened to sell." Its suggested code keeps neighborhoods with at least 30 sales and makes the most common one the baseline:
+
+```{python}
+#| label: ai-fix
+counts = ames['Neighborhood'].value_counts()
+
+min_sales = 30
+keep = counts[counts >= min_sales].index
+df = ames[ames['Neighborhood'].isin(keep)]
+
+baseline = counts.idxmax()                  # most common neighborhood (likely NAmes)
+
+X = pd.get_dummies(df[['Gr Liv Area', 'Neighborhood']],
+                   columns=['Neighborhood'], dtype=float)
+X = X.drop(columns=f'Neighborhood_{baseline}')   # make it the reference
+y = df['SalePrice']
+
+model = LinearRegression().fit(X, y)
+
+effects = (pd.Series(model.coef_, index=X.columns)
+             .drop('Gr Liv Area')
+             .rename(lambda n: n.replace('Neighborhood_', ''))
+             .sort_values(ascending=False))
+
+print(f"Baseline: {baseline}")
+print(effects.head(10))
+```
+
+Every number now reads as "dollars above a North Ames home of the same size", in a neighborhood with at least 30 sales behind it. The reply said the cutoff of 30 "is a judgment call, not a rule", which is true, and the kind of choice to say out loud when you report the result.
+
+::: {.callout-note title="My take"}
+A coefficient is only as solid as the rows behind it. Before I quote one to anyone, I count those rows. It takes one line of code, and it has saved me from repeating more than one confident-sounding number.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Two columns have a correlation of 0.02. What can you conclude?
+
+   - [x] There's no straight-line pattern, so plot it
+   - [ ] The two columns are unrelated in every way
+   - [ ] One column has almost no effect on the other
+   - [ ] The data must have an error in it
+
+   *r* only measures straight lines. A strong curve, like the U in the lesson, can give an *r* near 0.
+
+2. A fitted line says weekly sales = 3,605 + 1.65 × ad spend. What does 1.65 mean?
+
+   - [x] Sales rise about \$1.65 per extra ad dollar
+   - [ ] Sales are \$1.65 when ad spend is zero
+   - [ ] Ads return 165% of what they cost
+   - [ ] Sales and ad spend have *r* = 1.65
+
+   The slope is the change in the prediction for each one-unit change in the feature. *r* can't exceed 1.
+
+3. Living area alone is worth \$112 a square foot. With quality added, it's \$59. Why did it fall?
+
+   - [x] Big homes also tend to be better built
+   - [ ] The second model is less accurate
+   - [ ] Quality and area are measured in different units
+   - [ ] Adding features always shrinks coefficients
+
+   Alone, the area coefficient took credit for quality too. With quality in the model, it compares homes of the same quality.
+
+4. `pd.get_dummies(..., drop_first=True)` turns `Central Air` into `Central Air_Y`. What does its coefficient compare?
+
+   - [x] Homes with central air against homes without
+   - [ ] Homes with central air against all homes
+   - [ ] The average price of homes with central air
+   - [ ] The share of homes that have central air
+
+   The dropped category, `N`, is the baseline. A dummy's coefficient is the difference from the baseline, holding the other features fixed.
+
+5. A neighborhood's coefficient is the largest in the model. What should you check before quoting it?
+
+   - [x] How many sales the neighborhood has
+   - [ ] Whether the coefficient is positive
+   - [ ] Whether the model's *R*² is above 0.5
+   - [ ] Whether its name sorts first alphabetically
+
+   GrnHill ranked second on two sales. A coefficient from a handful of rows mostly describes those rows.
+
+6. Newspaper spending correlates 0.23 with sales but gets a coefficient near zero alongside TV and radio. What's the best reading?
+
+   - [x] Its link to sales came through radio budgets
+   - [ ] Newspaper ads actively hurt sales
+   - [ ] The correlation was calculated wrong
+   - [ ] Multiple regression ignores weak features
+
+   Markets with bigger newspaper budgets also spent more on radio. Holding radio fixed, newspaper added nothing.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Look, then measure.** Load `data/ames_raw.csv`. Make a scatter plot of `Lot Area` against `SalePrice`, guess the correlation, then compute it. Do the same for `Garage Area`. Which surprised you more?
+2. **Fit and predict.** Load `data/Advertising.csv` and fit `sales` on `TV`. Predict sales for a market with a \$50,000 TV budget (`TV` is in thousands), then check the prediction by hand from the intercept and slope.
+3. **Holding constant.** Fit `SalePrice` on `Gr Liv Area` alone, then on `Gr Liv Area` and `Garage Cars`. How much does the dollars per square foot change, and why might it?
+4. **A category with five values.** Fit `SalePrice` on `Gr Liv Area` and `Kitchen Qual` (`Ex`, `Fa`, `Gd`, `Po` or `TA`, for excellent, fair, good, poor and typical). Which category is the baseline? Write one sentence on what the `Kitchen Qual_TA` coefficient means, and one on why you wouldn't quote the `Kitchen Qual_Po` coefficient.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+ames = pd.read_csv('data/ames_raw.csv')
+
+plt.scatter(ames['Lot Area'], ames['SalePrice'])
+plt.xlabel('Lot area (sq ft)')
+plt.ylabel('Sale price ($)')
 plt.show()
-```
+print('Lot Area:', round(ames['Lot Area'].corr(ames['SalePrice']), 2))       # 0.27
 
-::: {.callout-note}
-
-## 🎥 Video Spotlight: Simple Linear Regression Explained
-
-This video introduces the goals of regression, connects the model to the basic linear equation ( $y = \beta_0 + \beta_1x$ ), and shows how to interpret the slope and intercept using a clear, real-world example.
-
-{{< video https://youtu.be/owI7zxCqNY0 >}}
-:::
-
-
-### Making Predictions with Our Model
-
-One of the most powerful aspects of regression is that we can use our fitted model to make predictions for new scenarios. While we could manually calculate predictions using our equation (as shown below), scikit-learn provides a convenient `.predict()` method that does this calculation for us automatically.
-
-$$ \$6072 = 3552 + 1.68 \times \$1500 $$
-
-Instead of manually calculating, we can use our fitted model's `.predict()` method. This method takes new input data (in the same format as our training data) and applies our learned equation to generate predictions. This approach is especially useful when making predictions for multiple scenarios or when working with more complex models.
-
-```{python}
-# Make a prediction for $1,500 in advertising spend
-new_ad_spend = pd.DataFrame({"ad_spend": [1500]})  # $1500 in advertising
-predicted_sales = model.predict(new_ad_spend)
-print(f"Prediction: If we spend $1,500 on advertising, we expect {predicted_sales[0]:.0f} in weekly sales")
-```
-
-### Knowledge Check
-::: {.callout}
-## Your Turn!
-Fit a simple regression using ISLP Advertising data to predict `Sales` from `TV` advertising spend.
-
-**Your Tasks:**
-
-- Load the data and fit a LinearRegression model  
-- Extract and interpret the intercept and coefficient
-- Make a prediction for $50k in TV advertising
-- How might a marketing manager use these insights?  
-:::
-
-## Multiple Linear Regression
-
-While simple linear regression uses a single predictor variable to make predictions, **multiple linear regression** extends this approach by incorporating multiple predictor variables simultaneously. This is much more realistic for business scenarios, where outcomes are rarely influenced by just one factor. Instead of asking "How does advertising spend affect sales?" we can ask more nuanced questions like "How do advertising spend AND number of stores AND seasonal factors together affect sales?"
-
-The power of multiple regression lies in its ability to isolate the effect of each predictor while holding all other predictors constant. This allows us to answer questions like: "If we increase advertising spend by $100 while keeping the number of stores the same, how much will sales increase?" This type of insight is invaluable for business decision-making because it helps managers understand the independent contribution of each factor they control.
-
-**Expanding Our Scenario:** Let's return to our grocery chain example, but now imagine the marketing director realizes that sales aren't just influenced by advertising spend—the number of stores in their network also plays a crucial role. As the company has expanded over the past few years, they've opened new locations, and the director suspects that having more stores amplifies the effect of their advertising efforts. They want to understand both factors simultaneously: how does advertising spend affect sales, and how does the number of stores affect sales, when we account for both factors together?
-
-```{python}
-data2 = pd.DataFrame({
-    "ad_spend": [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300],
-    "num_stores": [3, 3, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9],
-    "weekly_sales": [4200, 4400, 4100, 4800, 5600, 5200, 4900, 5500, 5300, 5900, 5700, 6300, 6900, 6200, 5800, 6600, 7100, 6800, 7300, 7800]
-})
-data2.head()
-```
-
-To model this scenario, we follow the same process as simple linear regression, but now we include multiple predictors in our feature matrix. All we're really doing is expanding our simple equation to accommodate additional variables. Instead of predicting weekly sales using only advertising spend, we now predict it using both advertising spend AND number of stores:
-
-$$ \text{Weekly Sales} = \text{Intercept} + \beta_1 \times \text{Ad Spend} + \beta_2 \times \text{Num Stores} $$
-
-This equation allows us to understand how each factor independently contributes to sales while accounting for the presence of the other factors.
-
-```{python}
-# Prepare the data for multiple regression
-X2 = data2[["ad_spend", "num_stores"]]  # Multiple features
-y2 = data2["weekly_sales"]
-
-# Fit the multiple regression model
-model2 = LinearRegression()
-model2.fit(X2, y2)
-```
-
-Once our multiple regression model is fitted, we can examine the three key parameters of interest for our equation: the intercept and the two coefficients (one for each predictor variable). These parameters define our specific predictive equation and tell us how each factor influences weekly sales.
-
-```{python}
-# Extract key model components
-intercept = model2.intercept_
-ad_spend_coef = model2.coef_[0]
-num_stores_coef = model2.coef_[1]
-
-print(f"Intercept: {intercept:.2f}")
-print(f"Ad Spend Coefficient: {ad_spend_coef:.2f}")
-print(f"Num Stores Coefficient: {num_stores_coef:.2f}")
-```
-
-Based on our model results, our fitted multiple regression equation becomes:
-$$ \text{Weekly Sales} = 3843.58 + 2.12 \times \text{Ad Spend} + (-153.07) \times \text{Num Stores} $$
-
-Here's how to interpret each parameter:
-
-- **Intercept (3843.58)**: When both ad spend and number of stores are 0, we expect weekly sales of $3,844
-- **Ad Spend coefficient (2.12)**: For every $1 increase in ad spend, weekly sales increase by $2.12, *holding number of stores constant*
-- **Num Stores coefficient (-153.07)**: For each additional store, weekly sales decrease by $153, *holding ad spend constant*
-
-Interestingly, the negative coefficient for number of stores suggests that having more stores actually decreases weekly sales when advertising spend is held constant. This could indicate that sales are being spread across more locations, or that newer stores are still building their customer base.
-
-With two predictor variables, this equation now becomes a **3-dimensional problem** where our "best-fit line" becomes a **"best-fit plane."** Just as we could follow a line to make predictions with simple regression, we can still make predictions by following this plane in 3D space. However, as we add more predictors (creating 4, 5, or even hundreds of dimensions), visualization becomes impossible, though the mathematical principles remain the same.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for 3D visualization of multiple regression plane"
-
-import matplotlib.pyplot as plt
-import numpy as np
-import warnings
-from mpl_toolkits.mplot3d import Axes3D
-
-# Suppress matplotlib 3D plotting warnings
-warnings.filterwarnings('ignore', category=RuntimeWarning, module='mpl_toolkits.mplot3d')
-
-# Create 3D plot
-fig = plt.figure(figsize=(12, 8))
-ax = fig.add_subplot(111, projection='3d')
-
-# Plot the actual data points
-ax.scatter(data2["ad_spend"], data2["num_stores"], data2["weekly_sales"], 
-           color='blue', s=50, alpha=0.7, label='Data points')
-
-# Create meshgrid for the prediction plane
-ad_range = np.linspace(data2["ad_spend"].min(), data2["ad_spend"].max(), 20)
-stores_range = np.linspace(data2["num_stores"].min(), data2["num_stores"].max(), 20)
-ad_mesh, stores_mesh = np.meshgrid(ad_range, stores_range)
-
-# Calculate predictions for the plane
-plane_predictions = (model2.intercept_ + 
-                    model2.coef_[0] * ad_mesh + 
-                    model2.coef_[1] * stores_mesh)
-
-# Plot the prediction plane
-ax.plot_surface(ad_mesh, stores_mesh, plane_predictions, alpha=0.3, color='red')
-
-# Set labels and title
-ax.set_xlabel('Advertising Spend ($)')
-ax.set_ylabel('Number of Stores')
-ax.set_zlabel('Weekly Sales')
-ax.set_title('Multiple Linear Regression: 3D Visualization\nBest-Fit Plane Through Data Points')
-ax.legend()
-
-plt.tight_layout()
+plt.scatter(ames['Garage Area'], ames['SalePrice'])
+plt.xlabel('Garage area (sq ft)')
+plt.ylabel('Sale price ($)')
 plt.show()
+print('Garage Area:', round(ames['Garage Area'].corr(ames['SalePrice']), 2)) # 0.64
 ```
 
-### Making Predictions with Multiple Regression
-
-Just as with simple linear regression, we can use our fitted multiple regression model to make predictions for new scenarios. The key advantage of multiple regression is that we can predict outcomes based on multiple input variables simultaneously, allowing us to explore different business scenarios and understand how changes in multiple factors affect our outcome of interest.
-
-```{python}
-# Make predictions with multiple features
-print("Multiple Regression Predictions:")
-print("Scenario 1: $1500 ad spend, 5 stores")
-scenario1 = pd.DataFrame({"ad_spend": [1500], "num_stores": [5]})
-pred1 = model2.predict(scenario1)
-print(f"Predicted sales: {pred1[0]:.0f}")
-
-print("\nScenario 2: $1500 ad spend, 7 stores") 
-scenario2 = pd.DataFrame({"ad_spend": [1500], "num_stores": [7]})
-pred2 = model2.predict(scenario2)
-print(f"Predicted sales: {pred2[0]:.0f}")
-
-print(f"\nEffect of 2 additional stores: {pred2[0] - pred1[0]:.0f} change in weekly sales")
-```
-
-### Knowledge Check
-
-::: {.callout}
-## Your Turn!
-
-Use ISLP Advertising data to predict `Sales` using `TV`, `Radio`, and `Newspaper` advertising spend.
-
-**Your Tasks:**
-
-- Fit a multiple regression model with all three advertising channels
-- Extract and interpret each coefficient 
-- Write out the complete prediction equation
-- Which advertising channels have the strongest relationship with sales?
+A few huge lots stretch the lot-area plot, so most homes bunch on the left. Its *r* is weak. Garage area is much stronger.
 :::
 
-## Categorical Predictors
+::: {.answer}
+```python
+advertising = pd.read_csv('data/Advertising.csv')
+tv_model = LinearRegression()
+tv_model.fit(advertising[['TV']], advertising['sales'])
+print(tv_model.predict(pd.DataFrame({'TV': [50]})))   # about 9.41 thousand units
 
-So far, we've worked with **continuous numeric predictors** like advertising spend (measured in dollars) and number of stores (measured in counts). However, many important business factors are **categorical** rather than numeric—like customer type (Premium vs. Standard), sales region (North vs. South), product category (Electronics vs. Clothing), or marketing channel (Email vs. Social Media). These categorical variables can be just as important for predicting outcomes, but they require special handling because regression models fundamentally work with numbers, not categories.
-
-The solution is **dummy encoding** (also called one-hot encoding), which converts categorical variables into numeric 0/1 indicators. While this might seem like a technical detail, it's actually a powerful tool that allows us to quantify the impact of categorical factors on our outcomes. For instance, we can determine exactly how much more (or less) customers in the West region spend compared to those in the East, or how much premium customers differ from standard customers in their purchasing behavior.
-
-### Understanding Dummy Encoding
-
-Suppose we have a variable `region` with two categories: *East* and *West*. Regression models require numeric inputs, so we need to transform this categorical variable into numbers.
-
-- Create a new variable `region_West`:
-  - If a row is West → `region_West = 1`
-  - If a row is East → `region_West = 0`
-
-The East category becomes the **baseline** (reference group), and the coefficient for `region_West` tells us how much the West differs from East, holding other variables constant.
-
-Here’s how dummy encoding changes the data:
-
-| ad_spend | region | weekly_sales | region_West |
-|----------|--------|--------------|-------------|
-| 1000     | East   | 5000         | 0           |
-| 1200     | West   | 5200         | 1           |
-| 1500     | East   | 6000         | 0           |
-
-### Example: Region and Sales
-
-Let's see this in action by creating a new simulated dataset that includes both advertising spend and regional information. For this example, we'll generate 50 data points (25 for each region) where West region stores have consistently higher baseline sales than East region stores, but both regions respond to advertising in the same way.
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for simulating categorical predictor data"
-
-import numpy as np
-
-# Create 50 data points - 25 for each region
-np.random.seed(123)  # For reproducible results
-
-# East region: lower baseline sales
-east_ad_spend = np.linspace(500, 2000, 25)
-east_base_sales = 3000 + 1.8 * east_ad_spend  # Same slope as West
-east_noise = np.random.normal(0, 200, 25)
-east_sales = east_base_sales + east_noise
-
-# West region: higher baseline sales (about $800 higher)
-west_ad_spend = np.linspace(500, 2000, 25)
-west_base_sales = 3800 + 1.8 * west_ad_spend  # Same slope, higher baseline
-west_noise = np.random.normal(0, 200, 25)
-west_sales = west_base_sales + west_noise
-
-# Combine into single DataFrame
-data3 = pd.DataFrame({
-    "ad_spend": np.concatenate([east_ad_spend, west_ad_spend]),
-    "region": ["East"] * 25 + ["West"] * 25,
-    "weekly_sales": np.concatenate([east_sales, west_sales])
-})
-
-print("Simulated data with regional baseline differences:")
-print(f"East region samples: {len(data3[data3['region'] == 'East'])}")
-print(f"West region samples: {len(data3[data3['region'] == 'West'])}")
-data3.head()
+# By hand: intercept + slope * 50
+print(tv_model.intercept_ + tv_model.coef_[0] * 50)
 ```
-
-In practice, we can use pandas' `pd.get_dummies()` function to automatically perform this dummy encoding for us. This function takes categorical variables and creates new columns with 0/1 indicators for each category. The resulting dummy encoded variable (`region_West`) will appear as boolean values (True/False), but keep in mind that boolean values are mathematically equivalent to 1s and 0s, which is exactly what our regression model needs.
-
-```{python}
-# Create dummy variables using pandas
-X3_encoded = pd.get_dummies(data3[["ad_spend", "region"]], drop_first=True)
-print("Dummy encoded data:")
-X3_encoded.head()
-```
-
-Now that we have our categorical variable properly encoded as numeric indicators, we can fit our regression model using the exact same process we've used before. The beauty of dummy encoding is that once the categorical variables are converted to numeric form, the regression algorithm treats them just like any other predictor variable.
-
-```{python}
-y3 = data3["weekly_sales"]
-
-# Fit the model with categorical predictor
-model3 = LinearRegression()
-model3.fit(X3_encoded, y3)
-
-# Extract key model components
-intercept = model3.intercept_
-ad_spend_coef = model3.coef_[0]
-region_west_coef = model3.coef_[1]
-
-print(f"Intercept: {intercept:.2f}")
-print(f"Ad Spend Coefficient: {ad_spend_coef:.2f}")
-print(f"Region West Coefficient: {region_west_coef:.2f}")
-```
-
-Based on our model results, `region_West` is coded as 1 if the store is in the West, 0 otherwise. The positive coefficient tells us that, holding advertising spend constant, West region stores average about **749 more** in weekly sales compared to East region stores. This suggests that the West region may have more favorable market conditions or customer demographics that lead to higher baseline sales performance.
-
-### Interpreting in Equation Form
-
-The regression equation with a categorical predictor takes the form:
-
-$$
-\text{Weekly Sales} = \text{Intercept} + \beta_1 \times \text{Ad Spend} + \beta_2 \times \text{Region\_West}
-$$
-
-Where:
-
-- **Intercept**: Expected sales for East region (baseline) when ad spend = 0
-- **Ad Spend coefficient (β₁)**: Sales change per $1 ad spend increase (same for both regions)
-- **Region_West coefficient (β₂)**: Sales difference between West and East regions
-
-If we substitute our model results into the equation, we get:
-
-$$ \text{Weekly Sales} = 3040.48 + 1.80 \times \text{Ad Spend} + 749.01 \times \text{Region\_West} $$
-
-This creates **parallel lines** with the same slope but different intercepts—showing that advertising has the same effect in both regions, but the West region has consistently higher baseline sales.
-
-We can visualize this model to see how the categorical predictor creates two parallel prediction lines—one for each region. The lines have the same slope (representing the consistent effect of advertising spend) but different intercepts (representing the regional baseline difference).
-
-```{python}
-#| code-fold: true
-#| code-summary: "Show code for categorical predictor visualization"
-
-# Create visualization of categorical predictor model
-plt.figure(figsize=(10, 6))
-
-# Separate data by region for plotting
-east_data = data3[data3["region"] == "East"]
-west_data = data3[data3["region"] == "West"]
-
-# Plot data points
-plt.scatter(east_data["ad_spend"], east_data["weekly_sales"], 
-           color='blue', alpha=0.7, label='East Region', s=60)
-plt.scatter(west_data["ad_spend"], west_data["weekly_sales"], 
-           color='red', alpha=0.7, label='West Region', s=60)
-
-# Create parallel prediction lines
-ad_range = np.linspace(data3["ad_spend"].min(), data3["ad_spend"].max(), 100)
-
-# East region line (region_West = 0)
-# Formula: intercept + ad_spend_coef * ad_spend + region_coef * 0
-east_predictions = model3.intercept_ + model3.coef_[0] * ad_range
-plt.plot(ad_range, east_predictions, color='blue', linewidth=3, linestyle='-', 
-         label=f'East Region')
-
-# West region line (region_West = 1)
-# Formula: intercept + ad_spend_coef * ad_spend + region_coef * 1
-west_predictions = model3.intercept_ + model3.coef_[0] * ad_range + model3.coef_[1] * 1
-plt.plot(ad_range, west_predictions, color='red', linewidth=3, linestyle='-', 
-         label=f'West Region')
-
-plt.xlabel('Advertising Spend ($)')
-plt.ylabel('Weekly Sales')
-plt.title('Regression with Categorical Predictor: Parallel Lines by Region')
-plt.legend()
-plt.grid(True, alpha=0.3)
-plt.show()
-```
-
-As before, we can make predictions with our model on new data. Let's see how our categorical predictor model works by predicting sales for stores in both regions with the same advertising spend.
-
-```{python}
-# Demonstrate predictions for both regions using DataFrame format
-print("Categorical Predictor Predictions:")
-
-print("\nEast region store with $1500 ad spend:")
-east_scenario = pd.DataFrame({
-    "ad_spend": [1500], 
-    "region_West": [0]
-})
-east_pred = model3.predict(east_scenario)
-print(f"Predicted sales: {east_pred[0]:.0f}")
-
-print("\nWest region store with $1500 ad spend:")
-west_scenario = pd.DataFrame({
-    "ad_spend": [1500], 
-    "region_West": [1]
-})
-west_pred = model3.predict(west_scenario)
-print(f"Predicted sales: {west_pred[0]:.0f}")
-
-print(f"\nRegional difference: {west_pred[0] - east_pred[0]:.0f}")
-print("(This equals the Region_West coefficient)")
-```
-
-### Knowledge Check
-
-::: {.callout}
-
-## Your Turn! Credit Data with Categorical Variables
-
-Using the **Credit** dataset from ISLP, build a regression model that includes both numeric predictors and the categorical variable `Gender`.
-
-```{python}
-from ISLP import load_data
-Credit = load_data('Credit')
-Credit.head()
-```
-
-**Your Tasks:**
-
-1. Dummy encode the `Gender` variable (e.g., Female = 1, Male = 0).
-2. Fit a regression model with `Balance` as the outcome and include `Income`, `Limit`, `Age`, and `Gender` as predictors.
-3. Write the regression equation in full.
-4. Interpret the `Gender` coefficient: how does being Male vs Female affect balance, holding all else constant?
-5. Business reflection: How might a bank use this information? 
-6. Ethical reflection: Are there fairness or ethical concerns with using demographic variables like `Gender` in credit models?
-
 :::
 
-## Assumptions of Linear Regression
+::: {.answer}
+```python
+alone = LinearRegression().fit(ames[['Gr Liv Area']], ames['SalePrice'])
+print(round(alone.coef_[0], 2))   # about 111.69
 
-Linear regression is a powerful and widely used technique, but it relies on certain assumptions. Understanding these assumptions is important because when they are violated, your model’s predictions and interpretations may become unreliable. Here’s what each assumption means and why it matters in a business context:
-
-- **Linearity**: The relationship between predictors and the outcome is assumed to be linear. If the true relationship is curved or more complex, a linear model will oversimplify and potentially mislead decisions. *Example: Assuming sales increase linearly with ad spend might overlook diminishing returns at higher spending levels.*
-
-- **Independence of errors**: The residuals (errors) should not be correlated with each other. When errors are dependent, the model can give a false sense of confidence. *Example: In time-series sales data, yesterday’s error often relates to today’s error—ignoring this can lead to poor forecasts.*
-
-- **Constant variance (homoscedasticity)**: The spread of residuals should be roughly the same across all levels of the predictor(s). If variance grows with the predictor, your model’s predictions will be more uncertain for certain groups. *Example: Predicting customer spend may be reliable for average-income customers but wildly variable for high-income ones.*
-
-- **Normality of errors**: Residuals should follow a roughly normal distribution. This assumption matters most for statistical inference (like confidence intervals and hypothesis tests). *Example: If errors are highly skewed, a business might underestimate the risk of extreme losses.*
-
-While these assumptions provide a useful framework, real-world data often violates them. That doesn’t mean regression is useless—it simply means you need to interpret results cautiously and sometimes transform your data, add interaction terms, or explore alternative methods.
-
-Importantly, later in this course you will learn about algorithms (such as decision trees, random forests, and boosting methods) that do not rely on these strict assumptions. These approaches can model nonlinear patterns, handle complex interactions, and provide more flexibility when linear regression falls short.
-
-## Summary
-
-This chapter introduced you to two fundamental techniques that bridge exploratory data analysis and predictive modeling: **correlation** and **linear regression**. You've moved beyond describing individual variables to understanding how variables relate to and influence each other.
-
-**Correlation** serves as a powerful descriptive tool for measuring the strength and direction of linear relationships. You learned that correlation coefficients range from -1 to +1, quickly revealing patterns in your data, while remembering that correlation describes association but never implies causation.
-
-**Linear regression** extends correlation by providing a mathematical framework for prediction and interpretation. You mastered the progression from **simple regression** (one predictor) to **multiple regression** (several predictors) to **categorical predictors** (using dummy encoding). Key skills you developed include:
-
-* Fitting models with scikit-learn's `LinearRegression` using `.fit()` and `.predict()` methods
-* Extracting and interpreting intercepts and coefficients in business terms
-* Converting categorical variables with `pd.get_dummies()` for use in regression models
-* Creating effective visualizations that communicate regression results
-* Making predictions for new scenarios and business planning
-
-Throughout realistic business scenarios involving advertising effectiveness and regional sales differences, you learned to translate statistical outputs into actionable business insights and maintain healthy skepticism about causal claims.
-
-**Looking ahead:** The regression foundations you've built here are essential for all machine learning techniques you'll encounter. In the next chapter, you'll learn how to measure how well your models are performing through various evaluation metrics—a critical skill for determining when your models are ready for real-world deployment. The concepts of feature-target relationships, model fitting, and prediction interpretation you've mastered will transfer directly to any modeling framework in your data science career.
-
-## End of Chapter Exercise  
-
-For these exercises, you'll work with three different datasets from the ISLP package. Each scenario mirrors a real-world decision context where regression can guide insights.  
-
-::: {.callout collapse="true"}
-## Scenario 1: Credit Risk Analysis
-
-**Company:** A regional bank  
-**Goal:** Understand what drives customers' credit card balances to inform risk management and marketing strategies  
-**Dataset:** Credit dataset from ISLP package  
-
-```{python}
-from ISLP import load_data
-Credit = load_data('Credit')
-Credit.head()
+cars = ames.dropna(subset=['Garage Cars'])   # one home has no Garage Cars value
+features = ['Gr Liv Area', 'Garage Cars']
+with_cars = LinearRegression().fit(cars[features], cars['SalePrice'])
+pd.Series(with_cars.coef_, index=features).round(2)
 ```
 
-**Your Tasks:**  
-
-1. Fit a regression model predicting `Balance` using `Income`, `Limit`, `Age`, and `Gender`.  
-2. Interpret the coefficients: What does each variable suggest about customer balances, holding the others constant?  
-3. Convert the model into equation form.  
-4. Ethical reflection: Should `Gender` be used in credit risk models? What fairness concerns arise if it is?  
-5. Based on your model, how might the bank adjust its marketing or risk strategies?  
+The dollars per square foot falls from about \$112 to \$81, because bigger homes also tend to have bigger garages. One home has a blank `Garage Cars`, and `LinearRegression` won't fit with blanks, so it's dropped first.
 :::
 
-::: {.callout collapse="true"}
-## Scenario 2: Baseball Salary Analysis
-
-**Company:** A professional baseball team  
-**Goal:** Better understand the drivers of player salaries to inform contract negotiations and player evaluation  
-**Dataset:** Hitters dataset from ISLP package  
-
-```{python}
-Hitters = load_data('Hitters')
-Hitters.head()
+::: {.answer}
+```python
+kitchen = pd.get_dummies(ames[['Gr Liv Area', 'Kitchen Qual']], drop_first=True, dtype=int)
+kitchen_model = LinearRegression().fit(kitchen, ames['SalePrice'])
+pd.Series(kitchen_model.coef_, index=kitchen.columns).round(2)
 ```
 
-::: {.callout-tip}
-**Data Cleaning Hint:** The Hitters dataset contains some missing values in the `Salary` column. You may need to remove rows with missing salary data before fitting your regression model. Consider using `dropna()` or similar methods to clean the data first.
+`Ex` (excellent) sorts first, so it's the baseline. `Kitchen Qual_TA` is about −137,220: a home with a typical kitchen sells for about \$137,000 less than one of the same size with an excellent kitchen. Only one home has a poor kitchen (`ames['Kitchen Qual'].value_counts()`), so the `Po` coefficient describes that one sale.
+:::
 :::
 
-**Your Tasks:**  
+Once your neighborhood code from AI in practice runs, ask your assistant to take it one step further.
 
-1. Fit a regression model predicting `Salary` using `Years` (experience), `Hits` (recent batting performance), and `League` (categorical: American or National).  
-2. Interpret the coefficients: How do performance and experience impact salaries? What does the league dummy variable suggest?  
-3. Convert the regression results into equation form.  
-4. Business reflection: If you were a player agent, how could you use this model to advocate for higher salaries for your clients?  
-:::
+::: {.callout-ai-challenge title="AI challenge: a baseline people know"}
+Ask your AI assistant for code that fits `SalePrice` on `Gr Liv Area` and `Neighborhood`, keeps only neighborhoods with at least 30 sales, makes `NAmes` the baseline, and prints each neighborhood's coefficient with its number of sales next to it. Run it, then check:
 
-::: {.callout collapse="true"}
-## Scenario 3: College Application Drivers
+- [ ] There's no `Neighborhood_NAmes` column, and every other kept neighborhood has one.
+- [ ] GrnHill, Landmrk, Greens, Blueste, NPkVill, Veenker and Blmngtn are gone (each has fewer than 30 sales).
+- [ ] The printed sale counts match `ames['Neighborhood'].value_counts()` for three neighborhoods you pick.
+- [ ] For one home in NAmes, `model.predict()` equals the intercept plus the living-area coefficient times its `Gr Liv Area`.
 
-**Company:** Higher education consulting firm  
-**Goal:** Analyze what factors drive the number of applications a college receives to advise institutions on strategic positioning  
-**Dataset:** College dataset from ISLP package  
+Watch the filter. Code that drops the dummy columns of small neighborhoods but keeps their homes treats those homes as if they were in NAmes, and it runs without complaint. The homes, not only the columns, need to go.
 
-```{python}
-College = load_data('College')
-College.head()
+::: {.notebook-only}
+::: {.answer}
+```python
+counts = ames['Neighborhood'].value_counts()
+keep = counts[counts >= 30].index
+kept = ames[ames['Neighborhood'].isin(keep)]
+
+X = pd.get_dummies(kept[['Gr Liv Area', 'Neighborhood']], columns=['Neighborhood'], dtype=int)
+X = X.drop(columns='Neighborhood_NAmes')
+model = LinearRegression().fit(X, kept['SalePrice'])
+
+effects = pd.Series(model.coef_, index=X.columns).drop('Gr Liv Area')
+effects.index = effects.index.str.replace('Neighborhood_', '')
+pd.DataFrame({'coefficient': effects.round(), 'sales': counts[effects.index]}).sort_values('coefficient')
 ```
-
-**Your Tasks:**  
-
-1. Fit a regression model predicting `Apps` (applications received) using `Top10perc` (percent of students from top 10% of high school class), `Outstate` (out-of-state tuition), and `Private` (categorical: private vs. public).  
-2. Interpret the coefficients: How do academics, price, and private/public status influence applications?  
-3. Convert the model into equation form.  
-4. Reflection: If you were advising a college president, what strategies might you recommend based on this model? Are there any risks of oversimplifying the decision with this model?
+:::
+:::
 :::
 
+## What to avoid
+
+- *"A correlation near zero means the columns are unrelated."* It means no straight-line pattern. The U-shaped panel above has a strong pattern and an *r* near 0. Plot first.
+- *"A strong correlation means one causes the other."* Ice cream and sunburns move together because of summer. Newspaper budgets correlated with sales because of radio.
+- *"A coefficient is the effect of that feature, full stop."* It's the effect holding the model's other features fixed. Living area was worth \$112 a square foot alone and \$59 alongside quality.
+- *"The biggest coefficient is the most important finding."* GrnHill's came from two homes. Count the rows behind a coefficient before you quote it.
+
+## Going deeper
+
+- **[Evaluating Regression Models](regression-evaluation.qmd)**: the next lesson, on how far off a model's predictions are, and why you score it on data it hasn't seen.
+- **The Math Behind Linear Regression**: least squares, the normal equation and gradient descent, for readers who want the mechanics behind `.fit()`.
+- **Residuals and Regression Assumptions**: what a straight-line model assumes about its misses, and how to check from a plot of them.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: the stage 5 lesson on encoding categories and scaling inside a scikit-learn pipeline, the tools AI assistants often reach for first.
+- **[Exploratory Data Analysis](../wrangling/exploratory-data-analysis.qmd)**: the plots to make before any model.
+- **[Regression cheat sheet](../../resources/cheatsheets/regression.qmd)**: correlation, fitting, dummies and the metrics from the next lesson on one page.
+
+## Sources
+
+- [scikit-learn `LinearRegression`](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LinearRegression.html): ordinary least squares, and the `coef_` and `intercept_` attributes, read 2026-12-04.
+- [pandas `get_dummies`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html): `drop_first` and `dtype`, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.

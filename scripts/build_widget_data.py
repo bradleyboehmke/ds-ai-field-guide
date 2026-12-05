@@ -6,8 +6,13 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py segment-explorer
     python3 scripts/build_widget_data.py call-binder
     python3 scripts/build_widget_data.py rolling-explorer
+    python3 scripts/build_widget_data.py correlation-explainer
+    python3 scripts/build_widget_data.py resampling-explainer
+    python3 scripts/build_widget_data.py date-explainer
+    python3 scripts/build_widget_data.py boundary-explainer
+    python3 scripts/build_widget_data.py venn-explainer
 
-Some widgets draw the lesson's real data, summarized. Each holds that data on
+Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
 pandas, seaborn or Matplotlib recorded in tests/widgets/<widget>.expected.json,
 so the widget and its tests can't drift apart. Standard library only.
@@ -49,9 +54,71 @@ def rolling_explorer(x):
     return {"dailyStart": x["daily_start"], "dailyCents": x["daily_cents"]}
 
 
+def correlation_explainer(x):
+    return {"shapes": x["shapes"], "ames": x["ames"]}
+
+
+def mask(positions, n):
+    """Positions out of n as a hex bitmask, four households a digit, the first
+    household in the lowest bit of the first digit."""
+    bits = [0] * n
+    for i in positions:
+        bits[i] = 1
+    return "".join("%x" % sum(bits[j + b] << b for b in range(4) if j + b < n) for j in range(0, n, 4))
+
+
+def resampling_explainer(x):
+    b, s = x["bootstrap"], x["subset"]
+    keep = ["household_id", "spend", "picks", "means", "bar", "seaborn"]
+    h, n = s["households"], len(s["households"]["spend"])
+    bal, fun = x["balance"], x["funnel"]
+    return {
+        "bootstrap": {
+            "groups": b["groups"], "tables": b["tables"], "seed": b["seed"], "nBoot": b["n_boot"], "nPicks": b["n_picks"],
+            "data": {g: {k: b["data"][g][k] for k in keep} for g in b["groups"]},
+        },
+        "balance": {
+            "neighborhood": bal["data"]["neighborhood"], "price": bal["data"]["price"],
+            "presets": {k: v["prices"] for k, v in bal["preset_states"].items()},
+        },
+        "funnel": {
+            "sizes": fun["sizes"], "nGroups": fun["n_groups"], "total": fun["data"]["total"],
+            "market": fun["data"]["market"], "medians": fun["data"]["medians"],
+            "neighborhoods": fun["data"]["neighborhoods"],
+            "highlight": fun["neighborhoods"],
+        },
+        "subset": {
+            "n": s["n"], "types": s["types"], "spend": h["spend"],
+            "type": "".join(str(t) for t in h["type"]),
+            "has": mask([i for i, v in enumerate(h["has"]) if v], n),
+            "draws": [mask(d["positions"], n) for d in s["draws"]],
+        },
+    }
+
+
+def date_explainer(x):
+    return {
+        "start": x["start"], "days": x["days"], "zoomMinutes": x["zoom_minutes"],
+        "filters": x["filters"], "before": x["before"], "hourly": x["hourly"], "zoom": x["zoom"],
+    }
+
+
+def boundary_explainer(x):
+    d = x["data"]
+    return {"months": d["months"], "transactions": d["transactions"], "pct": d["pct"],
+            "rounded": d["rounded"], "presets": x["presets"]}
+
+
+def venn_explainer(x):
+    return {"week9": x["week_9"], "onFile": x["on_file"], "mover": x["mover"],
+            "households": x["data"]["households"], "counts": x["data"]["counts"]}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
-           "rolling-explorer": rolling_explorer}
+           "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
+           "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
+           "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer}
 
 
 def main(name):

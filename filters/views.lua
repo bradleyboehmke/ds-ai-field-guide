@@ -82,7 +82,8 @@ local function path_stages()
   for _, file in ipairs(pandoc.system.list_directory(docdir)) do
     if file:match("%.qmd$") and file ~= "index.qmd" then
       local m = read_front_matter(pandoc.path.join({ docdir, file }))
-      if m and m.tier then
+      -- Drafts aren't rendered (project.render excludes them), so they'd be dead links.
+      if m and m.tier and m.draft ~= true then
         local s = tonumber(str(m.stage))
         groups[s] = groups[s] or {}
         table.insert(groups[s], {
@@ -98,8 +99,13 @@ local function path_stages()
   for i, st in ipairs(doc_meta.stages or {}) do
     local lessons = groups[i] or {}
     table.sort(lessons, function(a, b) return a.order < b.order end)
+    -- A stage can list other paths (such as a "What's next" stage) in place of lessons.
+    for _, p in ipairs(st.paths or {}) do
+      table.insert(lessons, { title = str(p.title), desc = str(p.description) or "", href = to_html(str(p.href)) })
+    end
     local n = #lessons
-    local count = n == 0 and "Coming soon" or (n .. (n == 1 and " lesson" or " lessons"))
+    local noun = st.paths and "path" or "lesson"
+    local count = n == 0 and "Coming soon" or (n .. " " .. noun .. (n == 1 and "" or "s"))
     table.insert(out, '<details class="fg-row' .. (n == 0 and " fg-empty" or "") .. '" id="stage-' .. i .. '">')
     table.insert(out, '<summary><span class="fg-num">' .. i .. '</span><span class="fg-head">' ..
       '<span class="fg-title">' .. esc(str(st.title)) .. '</span>' ..

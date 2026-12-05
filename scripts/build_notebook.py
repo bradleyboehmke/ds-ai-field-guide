@@ -53,9 +53,11 @@ WIDGET_NAMES = {
     "groupby-explorer": "groupby explorer",
     "summary-explorer": "summary explorer",
     "chain-stepper": "chain stepper",
+    "array-explorer": "array explorer",
     "missing-explorer": "missing-values explorer",
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
+    "pivot-explorer": "pivot explorer",
     "plot-explorer": "plot explorer",
     "figure-explorer": "figure explorer",
     "segment-explorer": "segment explorer",
@@ -63,6 +65,13 @@ WIDGET_NAMES = {
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
+    "shuffle-explorer": "shuffle explorer",
+    "fold-explorer": "fold explorer",
+    "pipeline-explorer": "pipeline explorer",
+    "tuning-explorer": "tuning explorer",
+    "kmeans-explorer": "k-means explorer",
+    "pca-explorer": "PCA explorer",
+    "tree-explorer": "tree explorer",
 }
 
 
