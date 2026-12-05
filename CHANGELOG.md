@@ -2,6 +2,11 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Stage 4 lessons get business-problem intros and math callouts
+
+- **Decision Trees** opens with an appraisal office that has to defend each price, and two questions (which rules, and why those; how many rules), answered by the tree's split search and its depth. The intro also says why the lesson tries a tree on heart patients: a tree handles classification too, in the terms of Introduction to ML and AI. Two math callouts, a split's squared error and Gini impurity, tie the split search back to least squares from Correlation and Linear Regression. The depth section uses the squared-error equation to show why an unlimited tree splits until its training error is zero. Putting it together now continues with the same office. The lesson is 3,841 words.
+- **Random Forests** opens with the listing website from its Putting it together and two questions (will the estimate hold still, which homes shouldn't get one), answered by the forest and by looking at the training homes near a prediction. One math callout, the forest's average, comes after the bagging widget, so its "In words" line leads into the bagging loop in the companion notebook. Random features, the classifier's probability and the large-home failure are tied back to that average. The lesson is 3,404 words.
+
 ## 2026-12-05: Stage 3 lessons get business-problem intros and math callouts
 
 - **Logistic Regression** opens with the card issuer's risk team and three questions (how likely a customer is to default, which customers to act on, what raises the risk and by how much), answered by `predict_proba()`, the threshold, and odds multipliers. A callback names it a supervised classification problem in the terms of Introduction to ML and AI. Two math callouts, the logistic function and the log-odds, tie the score back to the fitted line from Correlation and Linear Regression. The odds multiplier and the student coefficient's flip are derived from the equation. Coefficients read "each additional \$100 of balance is associated with odds about 1.76 times as high", not "multiplies the odds". The lesson is 3,540 words.
