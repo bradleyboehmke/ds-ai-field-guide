@@ -81,7 +81,7 @@ A 2–4 minute task on a deck slide, done in a numbered cell of the lecture note
 _Avoid_: Your Turn, exercise, think-pair-share
 
 **Ask AI Try It**:
-A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its slide tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one.
+A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its slide tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one (stages 5 and 6 get theirs in #136).
 _Avoid_: AI exercise, AI demo
 
 **Predict It**:
