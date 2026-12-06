@@ -84,6 +84,8 @@ print('Each fold:     ', forest_scores.round().astype(int))
 
 The forest misses a district's value by about \$49,500, and the five folds range from \$48,900 to \$50,200. A boosted model has to beat that by more than the folds disagree.
 
+If your forest numbers are off from these by a few hundred dollars, that's fine. A forest can split slightly differently on another computer, even with `random_state` set. The boosting numbers in this lesson should match exactly.
+
 Now the idea. A forest's trees never see each other, and the forest averages them. **Boosting** grows its trees in sequence instead. It starts by predicting the average value for every district. Then it fits a small tree, not to the values, but to the **residuals**: each district's value minus the current prediction. The tree learns where the prediction is too low and where it's too high, and adding its output fixes part of each miss. The next tree is fit to what's still missed, and so on.
 
 ![](images/gradient-boosting-residuals.svg){fig-alt="Boosting one district worth 450,000 dollars, a step at a time. The model starts at the average, 207,000, and misses by 243,000. Tree 1 is fit to the misses and adds 190,000, so the prediction is 397,000 and the miss is 53,000. Tree 2 is fit to what is still missed and adds 40,000: 437,000, a miss of 13,000. The prediction is the sum."}
