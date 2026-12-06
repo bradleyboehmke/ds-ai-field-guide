@@ -2,6 +2,24 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-05: Week 1: course intros and the Stage 1 deck rebuilt (#70)
+
+Pieces 3 and 6 of #70, merged because the course intro's length depends on what the Stage 1 deck stops covering. BANA 4080 and BANA 7025 each get a week 1 deck that runs the whole first class (75 minutes) in five sections: Welcome to the course, Find Your Way Around, Our Environment, Working with an AI Assistant, Wrapping Up. The first is the course's own; the other four are the shared Stage 1 slides ([ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md)). Python Basics moves to the week 1 lab.
+
+- **Shared slides by section.** The Stage 1 slides live in `paths/wrangling/slides/_getting-started-find-your-way.qmd`, `_getting-started-environment.qmd`, `_getting-started-ai.qmd` and `_getting-started-wrap-up.qmd`, which hold only content slides. Each deck (the stand-alone `getting-started.qmd` and both course decks) writes its own title, agenda and `Part N of M` dividers around them, so no welcome slide or divider lands mid-class. Links go through the repo root.
+- **Welcome section** (about 25 minutes): who the instructor is (from the old BANA 4080 week 1 slides) → why the course and what you'll learn → how a week runs and the semester's phases → projects and grading (no weights; one line on AI). The slides the same in both courses are kept once, in `courses/_intro-you.qmd`, `_intro-week.qmd` and `_intro-canvas.qmd`. BANA 4080's projects slide names the final: customer churn at Regork Telecom. BANA 7025's Your Semester lists each of its seven weeks, ending on the Regork project in week 7.
+- **Find Your Way Around:** Canvas and the course page (the course's own slide), then a live tour of the field guide ending on a lesson's Open in Colab button.
+- **Our Environment:** why code and why Python, Colab with the lecture notebook's button and its web address, then Try It 1 (Hello, World). The two GIFs are faded slide backgrounds. The Taylor story and retail data activity stay in the Introduction lesson.
+- **Working with an AI Assistant:** the instructor's view, why now, and how AI is used in lessons and labs, then Try It 2: Colab's AI assistant writes a charity 5K program from a fixed prompt, and the answer slide checks it by hand. **Wrapping Up:** This Week and Any Final Questions.
+- **Illustration slides.** Six talk slides carry an illustration, as a faded background or beside the cards (`path-journey.svg`, the two GIFs, `ai-high-five.png`, `ai-adoption-rising.svg`, `ai-review.png`). `SLIDE_STYLE_GUIDE.md` gains an Illustration slide section: when to use one, the two forms, and the file rules.
+- **Stage 1 exception:** its deck isn't one section per lesson and embeds no widget. `SLIDE_STYLE_GUIDE.md § Stage 1` says why and how it's built, and `tests/wrangling_stages.py` records it (`DECK_SECTIONS`, `NO_WIDGETS`); stage 1 joins `REDESIGNED`, so the other template tests cover it. New title picture `slides/images/getting-started-title.svg`.
+- **Lecture notebook:** new `paths/wrangling/lectures/getting-started.ipynb` with Try It 1 and 2. Both course pages link it in week 1; lecture notebooks now run weeks 1 to 6.
+- **Week 1 lab:** Part A is now a guided walkthrough, starting with a tour of Colab. Challenge 1 points back to the 5K program the AI wrote in lecture.
+- **Lesson strip:** one column per section, however many a deck has (`slides/styles.css`).
+- **Freezing:** course decks are frozen in `_freeze/courses/`, rendered by `make course-decks` (in `make all`, skipping `_` files). Quarto's freeze hash covers only the rendered file, so `scripts/check_freeze.py` also checks each included file against the frozen markdown: every block of text, and the code of every cell that shows it, in order. A deleted line, a reordered slide or an edited cell fails the check. A missing or quoted include is reported, not a crash.
+- **Tests:** per-deck source checks read included files; every relative link in every deck, includes pulled in, resolves from the deck's folder; included path slides link through the repo root; each course deck shows its intro, then every shared content slide unchanged and in order; no empty slides; the stand-alone deck names no course; week 1 links the course deck and its lecture notebook.
+- **SLIDE_STYLE_GUIDE.md** (§ Where decks live, § Stage 1) and **ADR 0003** (shared intro slides) describe the pattern.
+
 ## 2026-12-05: Boundary Explainer presets for Loops and More Control Flow (#119)
 
 Follow-up to #94. Of the four other Stage 6 lessons with the decline-rate check, the two that teach the round-then-compare boundary now embed the boundary Explainer; the two that only use the check as a running example link to the Testing Your Functions embed.

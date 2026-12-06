@@ -8,7 +8,7 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 
 - **A deck is the students' first look** at a stage's ideas. Most of the room hasn't read the lessons yet, so every idea starts from zero: why it matters, then one plain example, then a chance to predict and try. The lessons go deeper afterward, and the lab is where the ideas get fully applied.
 - **It doesn't re-teach the reading.** It covers the core idea of each lesson, lets students try it once, and a **More in Your Readings** slide lists what the lessons add.
-- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide.
+- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)).
 - **It fits a 75-minute session:** about 35 slides, because each Try It takes 5 minutes with its answer. Stage 6 runs 38: about 5 minutes of opening, 15–20 per lesson section, 12 for Putting It Together and 4 of wrap-up, with a minute of slack and two named cuts.
 - **When it runs long, cut detail, not practice.** Variations on an idea (`np.select()`, defaults, `.apply()`, comprehensions in stage 6) go to the notes and the More in Your Readings slide. The Try Its, Predict Its and Putting It Together stay.
 
@@ -16,7 +16,12 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 
 - **One deck per stage, shared by every course** that teaches the stage, at `paths/<path>/slides/<stage-slug>.qmd`. It's paired with a lecture notebook at `paths/<path>/lectures/<stage-slug>.ipynb`.
 - **A course intro wraps the shared deck** when a course needs its own slides (today, only week 1 of BANA 4080 and 7025). The wrapper lives in `courses/<course>/slides/`, opens with the course intro, then pulls in the shared deck's content, so the instructor teaches from one deck. Weeks without a course intro link the shared deck directly. The reasoning is in [ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md).
-- **A deck that gets wrapped** has to keep its slides includable, so the stand-alone deck and each wrapper pull in the same content. Its title slide and front matter stay outside the included part. The week 1 wrappers (the next piece of #70) set up the pattern for Getting Started.
+- **A deck that gets wrapped** keeps its slides in files whose names start with `_`, next to the deck: Getting Started's are in `paths/wrangling/slides/_getting-started-*.qmd`, one per section (see [Stage 1](#stage-1)). Quarto doesn't render `_` files. The stand-alone deck (`getting-started.qmd`) and each wrapper (`courses/bana-4080/slides/getting-started.qmd`, `courses/bana-7025/slides/getting-started.qmd`) write their own front matter, agenda and dividers, then include the `_` files (`{{< include ../../../paths/wrangling/slides/_getting-started-environment.qmd >}}` from a course). A wrapper's course intro comes first. Edit the slides once, in the `_` files.
+  - **Links in the included file climb to the repo root** (`../../../paths/wrangling/python-basics.qmd`, `../../../slides/images/...`), because included text resolves links from the deck that includes it, and `paths/<path>/slides/` and `courses/<course>/slides/` are both three folders down.
+  - **Nothing goes above the first heading**, not even an HTML comment: it becomes an empty slide. Put explanatory comments in the front matter, or after the first slide's heading.
+  - **A course intro** opens with the look D title slide (no picture), naming the course and week in the kicker and footer, which a shared deck can't. Week 1's is the first of five sections and runs about 25 minutes, in this order: who the instructor is, why the course matters and what students will learn, how a week runs (Tuesday lecture, the readings, Thursday lab) and the semester's phases, then the projects and how grading works. The Canvas and course page slide opens the next section, Find Your Way Around. It has full speaker notes and "[your example: …]" placeholders for the instructor's own story. Grading names the parts (reading quizzes, assignments, projects) and one line on AI; weights, due dates, policies, TAs and office hours stay in Canvas.
+  - **Slides the same in every course** live once, in `courses/_intro-*.qmd` (`_intro-you`, `_intro-week`, `_intro-canvas`), and each wrapper includes them between its own slides. They're included from `courses/<course>/slides/`, so their links resolve from there: `../index.qmd` is the including course's own page.
+  - **Wrappers run the shared deck's Python** in the wrangling environment: `make course-decks` renders them. Quarto's freeze hash covers only the wrapper file, so `make check-freeze` also checks that each included file's current text is in the frozen results. After editing the `_` file, re-render the stand-alone deck and every wrapper.
 - **Shared assets** live in `slides/` at the repo root: `styles.css`, which holds the deck look, and `images/`.
 - **Extensions** (appearance, highlight-text, timer) live in `_extensions/` at the repo root, where every deck finds them.
 
@@ -79,6 +84,20 @@ include-after-body:
 | **Putting It Together** (~12 min) | A navy divider (`.pit-divider`, every lesson marked in the strip), then **The Plan**: Today's Question again, over a picture of how the stage's ideas fit together to answer it, with the answer still hidden (stage 6: the files go through the loop into `check_month()` and its `> 12` test, and every "flagged" cell is a question mark). Then 3–4 slides that answer it, the way each lesson's Putting It Together section does: build it, run it on the real data, check it, then **The Answer** in the asker's terms with one caveat. |
 | **Wrap-up** (~5 min) | **Key Takeaways**, 3–5 bullets · **More in Your Readings**, a card grid of what the lessons cover beyond the deck, links to the lessons, and a callout naming one or two of the stage's optional extension lessons · **This Week's Lab** preview, if the stage has a lab · **Any Final Questions?**, one prompt per section, and a callout pointing to the stage's cheat sheet in `resources/cheatsheets/` |
 
+## Stage 1
+
+Stage 1's deck opens the path, and in a course it shares the first class with a 25-minute course intro. So it doesn't follow one section per lesson, and it's built differently from the other decks:
+
+- **Its slides are split by section**, in `paths/wrangling/slides/_getting-started-find-your-way.qmd`, `_getting-started-environment.qmd`, `_getting-started-ai.qmd` and `_getting-started-wrap-up.qmd`. They hold only content slides.
+- **Each deck writes its own title, agenda (`## Today {.agenda}` or `## Welcome {.agenda}`) and `Part N of M` dividers** around those includes, so no divider or welcome slide lands in the middle of a class. A course deck can put its own slides between the shared ones: the Canvas slide opens Find Your Way Around.
+- **The sections**, after a course's own Welcome section:
+  1. **Find Your Way Around:** a live tour of the field guide, with a fallback slide for each stop: paths, stages and lessons (on a faded journey picture, `slides/images/path-journey.svg`); lectures, lessons and labs, each with its own Colab notebook; then Resources and extensions (core lessons for newcomers, extensions for those with experience).
+  2. **Our Environment:** why code and why Python, then Colab, with the lecture notebook's Colab button, then Try It 1: Hello, World (5 minutes, a hard stop for sign-in trouble). Try It 2 waits for the AI section, so students hear how to use AI before they try it.
+  3. **Working with an AI Assistant:** the instructor's view, why it matters now, and how AI is used in the lessons (shown live on an AI challenge) and labs, then Try It 2: Colab's AI assistant writes a small program from a fixed prompt, students compare with a neighbor, and the answer slide checks it and notes that the coming weeks teach the skills to judge the code.
+  4. **Wrapping Up:** This Week (the readings, the lab, the cheat sheet) and Any Final Questions.
+
+Python Basics isn't in the deck: the lab teaches it hands-on, from its notebook, with no slides. Stage 1 has no Last Time, no Today's Question, no Putting It Together and no Key Takeaways, and it embeds no widget. `tests/wrangling_stages.py` records the exceptions (`DECK_SECTIONS`, `NO_WIDGETS`), so the template tests still cover everything else.
+
 ## Slide types
 
 All of these are styled in `slides/styles.css`. Copy the markup from the stage 6 deck.
@@ -117,8 +136,51 @@ When a slide explains **how something runs** (which lines run, what each pass do
   - real values: take the rows from the deck's data, as the column picture does with the first rows of `transactions.csv`, and keep the same rows on the slides that follow;
   - a real error message, word for word;
   - a full `aria-label` that says everything the picture shows, reused as the slide's `fig-alt`.
-- **The picture carries the slide.** Show it at `width="100%"`, with no bullets or takeaway bar competing with it. The walk-through, in the order you'll point at things, goes in the notes.
+- **The picture carries the slide.** Show it at `width="100%"`, with no bullets or takeaway bar competing with it (an illustration slide, below, is different: there the picture sits beside the words). The walk-through, in the order you'll point at things, goes in the notes.
 - **Preview a new SVG in Chrome before it goes on a slide.** Quote font names that contain a space or a digit (`'Source Sans 3'`): unquoted, the browser drops the whole font list and falls back to a serif.
+
+### Illustration slide
+
+Some slides have nothing to show visually: why the course matters, the instructor's view of AI, how the field guide is laid out. An illustration gives those slides a mood and something to look at while you talk. It doesn't teach anything, so it never replaces a picture slide, and it never goes on a code, Predict It or Try It slide. Stage 1 has six: Paths, Stages, Lessons; Why Learn to Code?; Why Python?; A Big Fan, When It's Used Well; Why Now; and How You'll Use AI Here.
+
+Use one of two forms:
+
+- **A faded background,** set on the heading, with the slide's words on top. Keep the opacity between about 0.15 and 0.45, so every word reads easily over it; check it on the busiest part of the picture.
+
+  ```markdown
+  ## Why Now {background-image="../../../slides/images/ai-adoption-rising.svg" background-size="cover" background-opacity="0.45"}
+  ```
+
+- **A clear illustration beside the words:** the cards stacked in a 48% column, the picture in a 52% column, and the takeaway bar under both.
+
+  ```markdown
+  ## How You'll Use AI Here
+
+  :::: {.columns}
+  ::: {.column width="48%"}
+  ::: {.card-grid .cols-1}
+  ...two cards...
+  :::
+  :::
+  ::: {.column width="52%"}
+  ![](../../../slides/images/ai-review.png){fig-align="center" fig-alt="..."}
+  :::
+  ::::
+
+  ::: {.takeaway}
+  ...
+  :::
+  ```
+
+The files:
+
+- Keep them in `slides/images/`, named for what they show (`ai-high-five.png`, `path-journey.svg`).
+- Use an SVG, or a PNG with a transparent or white background, cropped to the subject. A picture that leaves half its canvas empty for text works as a background but leaves a gap beside the words, so crop it before using it there.
+- Keep each file under about 1 MB: scale a generated PNG down to about 1,200 pixels wide.
+- Give a picture beside the words a `fig-alt`. A faded background is decoration, so it needs none.
+- A cartoon of the instructor, or of a student, stays a cartoon: no photos of real students.
+
+Use them sparingly: a few per deck, on slides where the picture matches what you're saying. If a slide works without one, leave it plain.
 
 ### Concept slide with code cards
 
@@ -272,6 +334,7 @@ The look (look D from the #70 comparison) is set in `slides/styles.css`, not dec
 - **Card grids** (`card-grid .cols-2` / `.cols-3`, each `card` with a `[label]{.card-title}`) frame Last Time and More in Your Readings. Card titles start with an emoji, the one place emoji are used.
 - **Callouts:** `callout-tip` for the notebook link and the lab preview, `callout-note` for settings worth knowing, `callout-warning` for the cost of getting something wrong.
 - **The title slide** is navy, with the stage's drawing on the right. A stage may have one background photo instead if it earns its place, after its license is checked.
+- **Illustrations** on talk slides follow the illustration slide's rules: a faded background or a clear picture beside the words, a few per deck.
 
 ## AI on slides
 
@@ -290,6 +353,7 @@ AI appears the way it does in the lessons: at most one AI slide per section, sho
 - [ ] Each lesson section opens with a why it matters slide, written for someone who hasn't read the lesson.
 - [ ] Putting It Together opens with The Plan (the question over a picture, answer hidden), answers Today's Question with every idea from the stage, and ends on The Answer with one caveat.
 - [ ] Slides that explain how something runs use a picture: the lesson's, improved in place if needed, or a new one in `slides/images/` drawn from the deck's real data.
+- [ ] Any illustrations sit on talk slides only, as a readable faded background or beside the words, each file under about 1 MB.
 - [ ] Each Try It opens with what to write in bold, then the rule as a short list.
 - [ ] Widgets on slides use plain values, not variables from earlier slides.
 - [ ] Predict Its with a widget use `.run-to-reveal`, so answers stay hidden until Run.

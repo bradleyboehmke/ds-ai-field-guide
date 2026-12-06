@@ -358,7 +358,9 @@
 }
 .reveal .lesson-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* One equal column per lesson, however many the stage has. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   margin-top: 1.2em;
   font-size: 0.58em;
   border-top: 3px solid #2a4a6b;
@@ -628,3 +630,19 @@
 /* Every Month: One Loop: the summary table beside its code */
 .reveal .pit-table table { margin: 0 0 0 auto; font-size: 0.5em; width: auto; }
 .reveal .pit-table table td, .reveal .pit-table table th { padding: 0.12em 0.6em; }
+
+/* Course intro: a photo with rounded corners, and a centered row of logos. */
+.reveal img.rounded { border-radius: 18px; }
+.reveal .logo-row p { display: flex; justify-content: center; align-items: center; gap: 3.5em; margin-top: 0.6em; }
+.reveal .logo-row img { height: 120px; width: auto; margin: 0; }
+.reveal .flow.compact { gap: 6px; }
+.reveal .flow.compact > .card,
+.reveal .card-grid.compact > .card { font-size: 0.74em; }
+.reveal .flow.compact > .arrow { font-size: 1.2em; }
+.reveal .flow.compact .card-title { font-size: 1.02em; white-space: nowrap; }
+.reveal .card-grid.compact.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reveal .card-grid.compact .card-title { font-size: 0.98em; }
+
+/* A course's week-by-week grid (BANA 7025 week 1): the last week, the project, stands out */
+.reveal .card-grid.weeks > .card.finish { grid-column: span 2; border-color: #e8590c; background: #fff4ec; }
+.reveal .card-grid.weeks > .card.finish .card-title { color: #e8590c; }
