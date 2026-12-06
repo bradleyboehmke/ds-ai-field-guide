@@ -496,7 +496,7 @@ for name, m in [("forest", forest), ("boost", boost)]:
     print(name, "test RMSE:", round(root_mean_squared_error(y_test, m.fit(X_train, y_train).predict(X_test))))
 ```
 
-`KFold(5, shuffle=True, random_state=42)` shuffles the training rows and cuts them into 5 folds; passing it as `cv=` gives both models the same folds. The reply said the forest "should reproduce \$49,418 and the boosted model \$44,521". The forest does; the boosted model doesn't, at \$43,683. The 370 trees were chosen while training on 90% of the rows, so 370 trees on all of them is a different model. A prediction about output is a claim like any other, so check it. The number for the manager is the CV gap: boosting misses by about \$4,200 less per district, better on all 5 folds, and the gap moves by about \$950 from fold to fold.
+`KFold(5, shuffle=True, random_state=42)` shuffles the training rows and cuts them into 5 folds; passing it as `cv=` gives both models the same folds. The reply said the forest "should reproduce \$49,418 and the boosted model \$44,521". The forest does; the boosted model doesn't, at \$43,683. The 370 trees were chosen while training on 90% of the rows, so 370 trees on all of them is a different model. A prediction about output is a claim like any other, so check it. The number for the manager is the CV gap: boosting misses by about \$4,200 less per district, better on all 5 folds, and the gap moves by about \$950 from fold to fold. It's bigger than the \$3,000 in Putting it together because it's a different comparison: other folds, and a fixed 370 trees instead of early stopping inside each fold. Both say the same thing: boosting wins on every fold, by a few thousand dollars.
 
 ::: {.callout-note title="My take"}
 The assistant was more careful than the code it was handed, which is worth noticing: it's not always the AI that peeks. But its first answer still quoted one split, and its fix ran for half an hour. I'd rather ask for the comparison I can read, on folds I can see, than for the most sophisticated one.
@@ -676,7 +676,8 @@ Boosting misses by about \$22,900 against the forest's \$26,300, and wins every 
 - **[Random Forests](random-forests.qmd)**: the other way to combine trees, averaging deep ones grown independently.
 - **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: grid and random search, which tuned the boosted model here.
 - **[Regularized Regression](regularized-regression.qmd)**: the linear model the Ames challenge compares against, and the penalty `l2_regularization` borrows.
-- **[scikit-learn's gradient boosting examples](https://scikit-learn.org/stable/auto_examples/ensemble/plot_hgbt_regression.html)**: more on `HistGradientBoostingRegressor`'s settings, and California housing appears throughout scikit-learn's own examples.
+- **[scikit-learn's gradient boosting example](https://scikit-learn.org/stable/auto_examples/ensemble/plot_hgbt_regression.html)**: more on `HistGradientBoostingRegressor`'s settings, early stopping included.
+- **[The California housing dataset in scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset)**: where the data comes from, and what each column means.
 - **[Advanced models for tabular data cheat sheet](../../resources/cheatsheets/advanced-tabular.qmd)**: ridge, lasso and boosting, their settings and their traps, on one page.
 
 ## Sources
