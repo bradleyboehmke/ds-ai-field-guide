@@ -1,0 +1,507 @@
+---
+title: "Gradient Boosting"
+description: "Build a model from many small trees, each fit to the misses of the trees before it, and keep it from overfitting with the learning rate and early stopping."
+tier: core
+stage: 7
+order: 2
+prerequisites:
+  - text: "Random Forests"
+    href: random-forests.qmd
+  - text: "Hyperparameter Tuning"
+    href: hyperparameter-tuning.qmd
+courses: [bana-4080]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/gradient-boosting.ipynb"
+resources:
+  - widgets/boost-explorer.js
+  - widgets/boost-explorer.css
+  - widgets/bin-explorer.js
+  - widgets/bin-explorer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can build a gradient boosted model that adds small trees one at a time, each fit to what the trees before it missed, and compare it fairly with a random forest. You'll also know why adding trees can make boosting worse when it never makes a forest worse, and how to choose the learning rate and number of trees without peeking at the test set.
+:::
+
+A home lender needs the typical home value in every census district in California, priced from figures the census already publishes: income, house age, rooms, location. A value that's too high leaves loans in that district riskier than they look, and one that's too low turns away good borrowers. The team would otherwise use a [random forest](random-forests.qmd), and before it switches it has three questions:
+
+- **Can a boosted model price districts more accurately** than the forest?
+- **How do we keep it from overfitting,** when adding trees can make it worse?
+- **Is the extra tuning worth it?** A boosted model has more settings than a forest.
+
+**Gradient boosting** answers them. Where a forest grows hundreds of deep trees side by side and averages them, boosting grows small trees one after another, and each new tree is fit to what the trees so far got wrong. The first question is a head-to-head under cross-validation. The second takes the **learning rate**, which scales down each tree's contribution, and **early stopping**, which stops adding trees once they stop helping on rows held back for the purpose. The third reuses the random search from [Hyperparameter Tuning](hyperparameter-tuning.qmd), and the answer is honest about how little it adds here. Boosted trees are worth learning well: on tables of numbers and categories like this one, they're often the most accurate model you can fit without a lot of work.
+
+```{python}
+#| label: site-only
+#| echo: false
+import warnings
+warnings.filterwarnings('ignore')
+```
+
+## Fixing the last model's mistakes
+
+Start with the data and the model to beat. The California housing data has one row per census **block group**, a neighbourhood of a few hundred to a few thousand people, from the 1990 census. Statisticians call each one a district. It comes with scikit-learn as `fetch_california_housing(as_frame=True)`, and this lesson reads a copy saved in the [`data`](../../data/california_housing.csv) folder (see its entry on the [Datasets page](../../resources/datasets.qmd#california-housing)), so it doesn't depend on scikit-learn's download site. The target, `MedHouseVal`, is the district's median home value in units of \$100,000, so the first step turns it into dollars:
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/california_housing.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: load
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.metrics import root_mean_squared_error
+
+cal = pd.read_csv('data/california_housing.csv')
+cal['MedHouseVal'] = cal['MedHouseVal'] * 100_000
+features = ['MedInc', 'HouseAge', 'AveRooms', 'AveBedrms', 'Population', 'AveOccup', 'Latitude', 'Longitude']
+cal.head()
+```
+
+Eight numeric columns describe each district: median income (in \$10,000s), median house age, average rooms and bedrooms per household, population, average people per household, and its latitude and longitude. One quirk matters before any model: the census capped home values at \$500,001, so every district worth more than that is recorded as \$500,001.
+
+```{python}
+#| label: cap
+print('Districts:', len(cal))
+print('Recorded at the cap:', (cal['MedHouseVal'] > 500_000).sum())
+```
+
+Split off a test set, and fit the baseline the lender would otherwise use: the random forest from Random Forests, with 300 trees and `max_features='sqrt'`, scored with 5-fold cross-validation on the training rows, as [Cross-Validation](cross-validation.qmd) taught. Fold to fold, the score moves, and that spread is the yardstick for whether another model's gain is real:
+
+```{python}
+#| label: forest-cv
+from sklearn.ensemble import RandomForestRegressor
+
+X_train, X_test, y_train, y_test = train_test_split(
+    cal[features], cal['MedHouseVal'], test_size=0.2, random_state=42
+)
+forest = RandomForestRegressor(n_estimators=300, max_features='sqrt', random_state=42, n_jobs=-1)
+forest_scores = -cross_val_score(forest, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Forest CV RMSE:', round(forest_scores.mean()))
+print('Each fold:     ', forest_scores.round().astype(int))
+```
+
+The forest misses a district's value by about \$FOREST_CV, and the five folds range from \$FOREST_LO to \$FOREST_HI. A boosted model has to beat that by more than the folds disagree with each other.
+
+Now the idea. A forest's trees never see each other: each is grown on its own bootstrap sample, and the forest averages them. **Boosting** grows its trees in sequence instead. It starts by predicting the average value for every district. Then it fits a small tree, not to the values, but to the **residuals**, each district's value minus the current prediction, which Evaluating Regression Models used to judge a fit. The tree learns where the prediction is too low and where it's too high, and adding its output to the prediction fixes part of each miss. The next tree is fit to what's still missed, and so on.
+
+![](images/gradient-boosting-residuals.svg){fig-alt="Boosting one district worth 450,000 dollars, a step at a time. The model starts at the average, 207,000, and misses by 243,000. Tree 1 is fit to the misses and adds 190,000, so the prediction is 397,000 and the miss is 53,000. Tree 2 is fit to what is still missed and adds 40,000: 437,000, a miss of 13,000. The prediction is the sum."}
+
+The Explainer below does this on 300 training districts with one feature, median income, so every step fits on one canvas. The top panel is value against income, with the model's fit as a step line and a bar from each district to it. The bottom panel shows the residuals, with the next tree's steps dashed over them: that's what the next tree learns. Each tree here is a depth 2 tree, so it can only make four steps. Before you add the first tree: where on the income axis will it put its biggest step up?
+
+```{=html}
+<link rel="stylesheet" href="widgets/boost-explorer.css">
+<div class="boost-explorer" data-mode="residual"></div>
+<script src="widgets/boost-explorer.js"></script>
+```
+
+The first tree jumps at the high incomes, where the average was furthest off. Each tree after it finds a smaller pattern in what's left, and the fit's staircase gets finer. By 30 trees it has many steps, some of them chasing a handful of districts: that's where overfitting starts, and the next section deals with it.
+
+::: {.notebook-only}
+The lesson has a boost Explainer that adds depth 2 trees to the residuals of 300 districts one at a time. Open it in the lesson to watch the fit's staircase form.
+:::
+
+Here's the same loop on every training district and all eight features, by hand. Each pass computes the residuals, fits a depth 3 tree to them, and adds the tree's predictions to the running total:
+
+```{python}
+#| label: hand-loop
+from sklearn.tree import DecisionTreeRegressor
+
+prediction = np.full(len(y_train), y_train.mean())
+print('The average alone | training RMSE:', round(root_mean_squared_error(y_train, prediction)))
+for m in range(1, 4):
+    residuals = y_train - prediction
+    tree = DecisionTreeRegressor(max_depth=3, random_state=42).fit(X_train, residuals)
+    prediction = prediction + tree.predict(X_train)
+    print('After tree', m, '         | training RMSE:', round(root_mean_squared_error(y_train, prediction)))
+```
+
+`np.full(len(y_train), y_train.mean())` makes an array with the average value once per training district: the starting prediction. Three trees of eight leaves each take the miss from about \$HAND0 to \$HAND3, and none of them could have done it alone, because none of them was fit to the values. Written as an equation, each pass of the loop is:
+
+::: {.callout-math title="Reading the equation: one boosting step"}
+$$F_m(x) = F_{m-1}(x) + \nu\, h_m(x)$$
+
+**Take it a piece at a time.** *x* is a district's eight features. $F_{m-1}(x)$ is the model's prediction for it after $m-1$ trees; $F_0(x)$ is the average value, about \$207,195, for every district. $h_m$ is tree *m*, fit to the residuals $y - F_{m-1}(x)$, where *y* is the district's value. ν (the Greek letter nu) is the **learning rate**: the share of each tree's prediction that gets added. The loop above used ν = 1, adding each tree whole. $F_m(x)$, the new prediction, is the old one plus that share.
+
+The name comes from the residuals. For squared error, $\frac{1}{2}(y - F)^2$, the residual $y - F$ is the negative **gradient**: the direction to move the prediction *F* that lowers the error fastest. So each tree is a step downhill on the error, which makes boosting gradient descent one tree at a time: gradient boosting.
+
+**Go deeper:** The Math Behind Gradient Boosting, an extension lesson, derives the residuals as the gradient and shows how other losses give other things for each tree to fit. The Explainer below draws one step.
+:::
+
+In words: the new prediction is the old one plus the learning rate times a tree fit to the misses. The Explainer's gradient mode draws that for one district at a time. The bowl is the district's squared error for every prediction it could get; the bottom is its real value. The arrow from the current prediction to the bottom is the residual, which points downhill, and the orange arrow is the step the next tree actually takes: ν times the tree's value for this district. Before you add a tree to the pricey district at learning rate 0.1: will the first step reach the bottom?
+
+```{=html}
+<div class="boost-explorer" data-mode="gradient"></div>
+```
+
+Not close. A small learning rate takes small steps, so it takes many trees to get near. Notice too that a step can point away from the bottom: a tree predicts one value for a whole leaf of districts, the leaf's average residual, so a district can get its neighbours' correction instead of its own. Many small trees, each a little right on average, are what add up.
+
+::: {.notebook-only}
+The lesson's boost Explainer has a gradient mode that draws one district's squared error as a bowl, the residual as the way downhill, and each tree's step. Open it in the lesson to try three learning rates.
+
+**Your turn:** run the loop for 10 trees instead of 3, and print the training RMSE after each. Does the miss keep falling?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+prediction = np.full(len(y_train), y_train.mean())
+for m in range(1, 11):
+    tree = DecisionTreeRegressor(max_depth=3, random_state=42).fit(X_train, y_train - prediction)
+    prediction = prediction + tree.predict(X_train)
+    print('After tree', m, '| training RMSE:', round(root_mean_squared_error(y_train, prediction)))
+```
+
+It keeps falling, by less each time. On the training rows, another tree can always fix a little more. Whether that helps on new districts is the next section's question.
+:::
+:::
+
+## Learning rate and number of trees
+
+The second question is how to keep a boosted model from overfitting. In the loop, each tree's whole prediction was added. **Shrinkage** adds only a share of it, ν, the learning rate, so each tree fixes a little of the miss and leaves the rest to later trees. Statisticians found this almost always predicts new data better: many small corrections, each based on a slightly different set of residuals, are less likely to chase one quirk than a few big ones. The cost is more trees.
+
+scikit-learn's `HistGradientBoostingRegressor` runs the loop for you. `learning_rate` is ν and `max_iter` is the number of trees. `early_stopping=False` makes it build every one of them, which the next section changes. After fitting, `staged_predict()` gives the prediction after 1 tree, after 2, and so on, so one fit shows the whole path. Let's fit 1,000 trees at two learning rates and score every stage on the training and test rows:
+
+```{python}
+#| label: rate-curves
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+curves = {}
+for rate in [1.0, 0.1]:
+    boost = HistGradientBoostingRegressor(learning_rate=rate, max_iter=1000, early_stopping=False, random_state=42)
+    boost.fit(X_train, y_train)
+    curves[rate] = {
+        'train': [root_mean_squared_error(y_train, p) for p in boost.staged_predict(X_train)],
+        'test': [root_mean_squared_error(y_test, p) for p in boost.staged_predict(X_test)],
+    }
+    best = int(np.argmin(curves[rate]['test'])) + 1
+    print('Learning rate', rate, '| lowest test RMSE:', round(min(curves[rate]['test'])), 'at', best, 'trees',
+          '| after 1,000 trees:', round(curves[rate]['test'][-1]))
+```
+
+`np.argmin()` gives the position of the smallest value, counted from 0, so adding 1 gives the number of trees. Plot the four curves to see the shape:
+
+```{python}
+#| label: rate-plot
+#| fig-alt: "Training and test RMSE against the number of trees, log scale, at learning rates 1.0 and 0.1. At 1.0, test RMSE falls to about 51,800 dollars at 17 trees, then climbs to about 59,500 by 1,000, while training RMSE falls almost to zero. At 0.1, both fall more slowly; test RMSE reaches about 43,200 at 762 trees and barely rises after."
+trees = range(1, 1001)
+plt.plot(trees, curves[1.0]['test'], color='tab:red', label='rate 1.0, test')
+plt.plot(trees, curves[1.0]['train'], color='tab:red', linestyle='--', label='rate 1.0, training')
+plt.plot(trees, curves[0.1]['test'], color='tab:blue', label='rate 0.1, test')
+plt.plot(trees, curves[0.1]['train'], color='tab:blue', linestyle='--', label='rate 0.1, training')
+plt.xscale('log')
+plt.ylim(0, 120_000)
+plt.xlabel('Number of trees')
+plt.ylabel('RMSE ($)')
+plt.legend()
+plt.show()
+```
+
+At learning rate 1.0, the test RMSE bottoms out at 17 trees and then climbs, ending about \$7,700 worse at 1,000 trees, while the training RMSE falls to about \$TRAIN1. Those later trees are fitting noise in the training rows: each one chases residuals that are mostly chance. At 0.1 the same thing happens far more slowly, and the bottom is lower, about \$43,200 at 762 trees.
+
+That's the opposite of a forest. In Random Forests, test RMSE leveled off as trees were added and never turned back up, because each tree is grown independently and averaging more of them only steadies the average. In boosting, each tree is fit to the residuals left by the trees before it, so the hundredth tree depends on the first 99, and after enough of them, all that's left to fit is noise.
+
+![](images/gradient-boosting-trees.svg){fig-alt="Error as trees are added, in two sketches. Random forest: test error falls quickly, then stays flat, so more trees never hurt. Gradient boosting: training error keeps falling toward zero, while test error falls to a lowest point and then rises again. Past that point, new trees fit noise in the training rows."}
+
+The Explainer's trees mode puts both models on one canvas, on the same split: boosting's test RMSE at the learning rate you pick, its training RMSE dashed, and the forest's test RMSE as trees are added. Before you pick "too many trees": which curve will still be flat at 1,000 trees?
+
+```{=html}
+<div class="boost-explorer" data-mode="trees" data-preset="rate-1-vs-0.1"></div>
+```
+
+The forest's. It levels off near \$49,300 and stays there; boosting at 1.0 turns up after 17 trees. A smaller learning rate pushes the bottom of the curve to the right and down, which is why most boosted models use something like 0.1 or less, and many more trees.
+
+::: {.notebook-only}
+The lesson's boost Explainer has a trees mode that draws test RMSE against the number of trees for boosting and a forest. Open it in the lesson to compare learning rates.
+
+**Try it:** add `0.3` to the list of learning rates and rerun the cell. Predict where its lowest test RMSE will fall, in trees and in dollars, before you run it.
+:::
+
+There's a catch in how this section found "the best number of trees": it read it off the test curve. That's the peek [Cross-Validation](cross-validation.qmd) warned about, where a choice made by the test score makes the test score look better than it will on new data. It was fine for seeing the shape. To pick the number for real, you need rows that aren't the test set, and that's early stopping.
+
+## Early stopping and `HistGradientBoostingRegressor`
+
+**Early stopping** picks the number of trees for you. Before fitting, `HistGradientBoostingRegressor` sets aside part of the training rows as a **validation set**, 10% by default (`validation_fraction=0.1`). It fits each tree on the other 90%, scores the model on the validation rows after every tree, and stops when 10 trees in a row (`n_iter_no_change=10`) haven't improved the validation score. `max_iter` becomes a ceiling rather than a count. The test set is never involved.
+
+![](images/gradient-boosting-early-stopping.svg){fig-alt="How early stopping uses the data. The training rows are split: 90 percent fit the trees, and 10 percent are a validation set that scores the model after every new tree. When 10 trees in a row don't improve the validation score, training stops. The test set sits apart, untouched, for one final score."}
+
+Early stopping is on by default when the training data has more than 10,000 rows, as it does here. Raise the ceiling well above the default `max_iter=100`, and check how many trees it built:
+
+```{python}
+#| label: early-stop
+boost = HistGradientBoostingRegressor(max_iter=1000, random_state=42)
+boost.fit(X_train, y_train)
+print('Early stopping on:', boost.do_early_stopping_)
+print('Trees built:', boost.n_iter_)
+```
+
+`n_iter_` is the number of trees it actually built. It stopped at ES_TREES, well short of 1,000, at the default learning rate of 0.1. `random_state` matters here: it picks which training rows go to the validation set. Score it with the same 5 folds as the forest:
+
+```{python}
+#| label: boost-cv
+boost_scores = -cross_val_score(boost, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('Boosting CV RMSE:', round(boost_scores.mean()))
+print('Each fold:       ', boost_scores.round().astype(int))
+```
+
+Inside each fold, early stopping holds back its own 10% of that fold's training rows, so nothing about the scored fold leaks in. Out of the box, boosting misses by about \$BOOST_CV against the forest's \$FOREST_CV.
+
+A few more settings are worth knowing, because they're what you'd tune:
+
+- **`learning_rate`** (default 0.1) is ν. Smaller is usually more accurate and always slower, since early stopping then needs more trees.
+- **`max_leaf_nodes`** (default 31) caps each tree's leaves. The trees are grown leaf by leaf, splitting whichever leaf helps most, rather than level by level to a depth. Small trees are the point: each should fix a little, not memorize.
+- **`min_samples_leaf`** (default 20) and **`l2_regularization`** (default 0) hold each tree back further, the first by refusing leaves with few rows and the second by shrinking leaf values toward zero, a penalty like the one in [Regularized Regression](regularized-regression.qmd).
+- **`early_stopping`**, **`validation_fraction`** and **`n_iter_no_change`** control the stopping above.
+
+The "Hist" is for **histogram**, and it's why this model is fast. A decision tree from Decision Trees tries a split halfway between every pair of neighbouring values in a column. `HistGradientBoostingRegressor` first cuts each column into at most `max_bins` bins (255 by default), at its percentiles, so each bin holds about the same number of rows. It then tries only the cut points between bins. `MedInc` has this many different values in the training rows:
+
+```{python}
+#| label: distinct
+print('Different MedInc values:', X_train['MedInc'].nunique())
+```
+
+So a plain tree considers over 10,000 cut points for income, and the histogram version 254. The explorer below draws the cut points for three columns. Before you choose `HouseAge`: it has only 52 different values, so how many cut points will 255 bins give it?
+
+```{=html}
+<link rel="stylesheet" href="widgets/bin-explorer.css">
+<div class="bin-explorer" data-column="MedInc" data-bins="16"></div>
+<script src="widgets/bin-explorer.js"></script>
+```
+
+51, the same as a plain tree, because a column with no more values than bins gets one bin per value and loses nothing. For a column with thousands of values, binning costs a little precision, a cut point within a few rows of the best one, and buys the speed that makes 1,000 trees practical.
+
+::: {.notebook-only}
+The lesson has a bin explorer that draws a column's histogram and the split points the model considers for each `max_bins`. Open it in the lesson to try three columns.
+
+**Your turn:** fit `HistGradientBoostingRegressor(max_iter=1000, max_bins=16, random_state=42)` and print its 5-fold CV RMSE. How much does keeping only 15 cut points per column cost?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+coarse = HistGradientBoostingRegressor(max_iter=1000, max_bins=16, random_state=42)
+coarse_scores = -cross_val_score(coarse, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+print('CV RMSE with 16 bins:', round(coarse_scores.mean()))
+```
+
+COARSE_ANSWER
+:::
+:::
+
+Three more things you'll meet. Text columns don't need one-hot encoding: give them the pandas `category` dtype, and `categorical_features="from_dtype"`, the default, splits on them directly, which the Ames challenge in Practice uses. `GradientBoostingRegressor` is scikit-learn's older version of the same model, without binning; it's much slower on data this size. And `fit()` also accepts `X_val` and `y_val` to use as the validation set instead of a random 10%: never pass it the test set, for the reason the last section gave.
+
+Boosting predicts a yes or no too. `HistGradientBoostingClassifier` fits its trees to the residuals of a predicted probability (on the log-odds scale from [Logistic Regression](logistic-regression.qmd)) instead of a dollar value. Here it is on the credit card customers from Logistic Regression, against that lesson's model, with the AUC from [Evaluating Classification Models](classification-evaluation.qmd) under 5-fold cross-validation:
+
+```{python}
+#| label: classifier
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+
+cardholders = pd.read_csv('data/Default.csv')
+cardholders['defaulted'] = (cardholders['default'] == 'Yes').astype(int)
+cardholders['student_yes'] = (cardholders['student'] == 'Yes').astype(int)
+card_features = ['balance', 'income', 'student_yes']
+card_train, card_test = train_test_split(cardholders, test_size=0.2, random_state=42)
+
+for name, model in [('Logistic regression', LogisticRegression()),
+                    ('Boosting', HistGradientBoostingClassifier(random_state=42))]:
+    auc = cross_val_score(model, card_train[card_features], card_train['defaulted'], cv=5, scoring='roc_auc')
+    print(name, '| CV AUC:', round(auc.mean(), 3))
+```
+
+Logistic regression wins. With three columns, and a chance of default that climbs smoothly with balance, the S-curve already fits the pattern, and boosting's steps have little to add but noise. Boosting earns its keep on tables with many columns, thresholds and interactions, like the census districts.
+
+## Tuning it
+
+The third question is whether tuning is worth it. Early stopping picks the number of trees; the other settings are a search like the forest's in Hyperparameter Tuning. A random search over a few values of each, scored with the same 5 folds, is enough to see how much there is to gain:
+
+```{python}
+#| label: tune
+from sklearn.model_selection import RandomizedSearchCV
+
+space = {
+    'learning_rate': [0.03, 0.05, 0.1, 0.2],
+    'max_leaf_nodes': [15, 31, 63],
+    'min_samples_leaf': [10, 20, 50, 100],
+    'l2_regularization': [0, 1, 10],
+}
+search = RandomizedSearchCV(HistGradientBoostingRegressor(max_iter=2000, random_state=42),
+                            space, n_iter=15, cv=5, scoring='neg_root_mean_squared_error', random_state=42)
+search.fit(X_train, y_train)
+print('Best settings:', search.best_params_)
+print('CV RMSE:', round(-search.best_score_))
+```
+
+`max_iter` is raised to 2,000 so the smallest learning rate has room before early stopping ends it. TUNE_PROSE
+
+::: {.notebook-only}
+**Try it:** change `n_iter=15` to `n_iter=30`. Predict whether the best CV RMSE will improve by more or less than the fold-to-fold spread, then run it.
+:::
+
+::: {.callout-ai title="Using AI to tune a boosted model"}
+Tell the assistant how many rows you have and that early stopping is on by default above 10,000, or it may tune `max_iter` as if it were a count of trees. Ask it to tune only on the training rows, with early stopping's validation split or cross-validation choosing the number of trees, and to report the CV RMSE beside the fold-to-fold spread. If its code calls `staged_predict()` or passes `X_val` with the test set, that's a choice made on the test score.
+:::
+
+## Putting it together
+
+**The lender asks: is boosting more accurate than the forest, by enough to switch, and does the tuning pay?** It prices every district from these figures, so a few thousand dollars of error per district adds up across a loan book.
+
+Start from the raw file and the same split:
+
+```{python}
+#| label: pit-load
+cal = pd.read_csv('data/california_housing.csv')
+cal['MedHouseVal'] = cal['MedHouseVal'] * 100_000
+X_train, X_test, y_train, y_test = train_test_split(
+    cal[features], cal['MedHouseVal'], test_size=0.2, random_state=42
+)
+```
+
+Score the three candidates on the same 5 folds of the training rows: the forest, boosting with early stopping and default settings, and the tuned settings from the search. With `cv=5`, `cross_val_score` cuts the rows the same way every time, so each fold is a head-to-head:
+
+```{python}
+#| label: pit-compare
+candidates = {
+    'Forest': RandomForestRegressor(n_estimators=300, max_features='sqrt', random_state=42, n_jobs=-1),
+    'Boosting': HistGradientBoostingRegressor(max_iter=1000, random_state=42),
+    'Tuned boosting': HistGradientBoostingRegressor(max_iter=2000, random_state=42, **search.best_params_),
+}
+folds = pd.DataFrame({name: -cross_val_score(model, X_train, y_train, cv=5, scoring='neg_root_mean_squared_error')
+                      for name, model in candidates.items()})
+folds.round()
+```
+
+`**search.best_params_` passes the search's best settings as keyword arguments, as if each were typed out. Each row of the table is one fold. Compare the columns' averages and the gaps fold by fold:
+
+```{python}
+#| label: pit-gaps
+print('Average CV RMSE:', folds.mean().round().to_dict())
+print('Forest minus boosting, each fold:', (folds['Forest'] - folds['Boosting']).round().astype(int).tolist())
+print('Boosting minus tuned, each fold: ', (folds['Boosting'] - folds['Tuned boosting']).round().astype(int).tolist())
+```
+
+PIT_GAPS_PROSE
+
+Now the one check on the test set, for the model the lender would use and for the forest:
+
+```{python}
+#| label: pit-test
+for name in ['Forest', 'Tuned boosting']:
+    model = candidates[name].fit(X_train, y_train)
+    print(name, '| test RMSE:', round(root_mean_squared_error(y_test, model.predict(X_test))))
+```
+
+PIT_TEST_PROSE
+
+**The answer:** PIT_ANSWER
+
+## AI in practice
+
+AI_SECTION
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does each new tree in gradient boosting learn to predict?
+
+   - [x] What the trees so far still miss, the residuals
+   - [ ] The values, from its own bootstrap sample
+   - [ ] The values, using a random set of features
+   - [ ] The average of the trees grown before it
+
+   Each tree is fit to the residuals left by the trees before it, and the prediction is the sum. Bootstrap samples and random features are how a forest makes its trees differ.
+
+2. A forest's test RMSE levels off as you add trees. What does boosting's do at learning rate 1.0?
+
+   - [x] Falls, then climbs again as trees fit noise
+   - [ ] Keeps falling, as the training RMSE does
+   - [ ] Levels off, as the forest's does
+   - [ ] Climbs from the very first tree
+
+   At 1.0 it bottomed out at 17 trees and was about \$7,700 worse by 1,000. Each tree fits what's left, and after enough of them, what's left is noise.
+
+3. What does a smaller learning rate do?
+
+   - [x] Adds less of each tree, so it needs more trees
+   - [ ] Makes each tree shallower, so it fits faster
+   - [ ] Drops trees that don't improve the fit
+   - [ ] Uses fewer training rows for each tree
+
+   ν scales each tree's contribution. At 0.1 the lowest test RMSE came at 762 trees instead of 17, and it was lower.
+
+4. How does early stopping choose the number of trees?
+
+   - [x] By scoring rows held back from the training data
+   - [ ] By scoring the test set after every tree
+   - [ ] By stopping once the training error is zero
+   - [ ] By using `max_iter` as the number of trees
+
+   It sets aside 10% of the training rows and stops when 10 trees in a row don't improve the score on them. Choosing by the test score is the peek.
+
+5. Boosting's CV RMSE beats a forest's by \$500, and the folds' scores move by about \$1,000. What can you conclude?
+
+   - [x] Not much yet: compare the two fold by fold
+   - [ ] Boosting is better, since its average is lower
+   - [ ] The forest is better, since it's less tuned
+   - [ ] Neither, since CV can't compare two models
+
+   A gap smaller than the fold-to-fold spread may be chance. On the same folds, a model that wins every fold is a much stronger claim.
+
+6. Why does `HistGradientBoostingRegressor` put each column into at most 255 bins?
+
+   - [x] Fewer cut points to try makes each tree fast
+   - [ ] It can't handle more than 255 rows per column
+   - [ ] Bins stop the trees from overfitting
+   - [ ] Columns need the same scale for boosting
+
+   A plain tree tries a cut between every pair of values, over 10,000 for income. Bins at the percentiles cut that to 254, and a column with fewer values than bins loses nothing.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **Boost by hand.** Load `data/california_housing.csv`, convert `MedHouseVal` to dollars, and split the eight features with `test_size=0.2, random_state=42`. Run the lesson's hand-built loop for 20 trees with depth 3 trees, adding `0.3 *` each tree's predictions instead of the whole. Print the training RMSE and the test RMSE after trees 5, 10 and 20.
+2. **The forest doesn't turn back up.** On the same split, fit `RandomForestRegressor(n_estimators=n, max_features='sqrt', random_state=42, n_jobs=-1)` for `n` in `[10, 100, 300]`, and print each test RMSE. Then fit `HistGradientBoostingRegressor(learning_rate=1.0, max_iter=n, early_stopping=False, random_state=42)` for the same `n`. Which model gets worse with more trees?
+3. **What early stopping chose.** Fit `HistGradientBoostingRegressor(learning_rate=lr, max_iter=2000, random_state=42)` for `lr` in `[0.3, 0.1, 0.03]`, and print `n_iter_` and the 5-fold CV RMSE for each. How does the number of trees change with the learning rate?
+4. **Boosting for a yes or no.** Load `data/Default.csv`, build `defaulted` and `student_yes` as the lesson does, and split with `test_size=0.2, random_state=42`. Fit `HistGradientBoostingClassifier(learning_rate=0.05, max_leaf_nodes=8, random_state=42)` on `balance`, `income` and `student_yes`, and print its 5-fold CV AUC on the training rows. Does slowing it down and shrinking its trees close the gap with logistic regression?
+
+::: {.notebook-only}
+PRACTICE_ANSWERS
+:::
+
+AI_CHALLENGE
+
+## What to avoid
+
+- *"More trees always help, as they do in a forest."* A forest's trees are averaged; boosting's are added, each fit to what's left. At learning rate 1.0, 1,000 trees were about \$7,700 worse than 17.
+- *"Pick the number of trees where the test curve is lowest."* That makes the test score a choice you tuned, so it flatters the model. Let early stopping choose from rows held back from training.
+- *"A lower learning rate is always better."* It usually predicts a little better, but each halving needs about twice the trees, and the gain shrinks. Tune it with the other settings.
+- *"Boosting always beats a simpler model."* On three columns of credit card data, logistic regression's CV AUC beat it. Boosting wins on tables with many columns and interactions.
+- *"A district at \$500,001 is worth \$500,001."* It's worth at least that: the census capped values there. A model trained on capped values learns the cap, and the data can't say what those districts are really worth, as Random Forests found for homes unlike any in the training data.
+
+## Going deeper
+
+- **XGBoost**: a widely used boosting library, with its own early stopping and regularization settings. It works with scikit-learn's tools.
+- **LightGBM**: Microsoft's histogram-based boosting library, the design `HistGradientBoostingRegressor` borrows.
+- **CatBoost**: Yandex's boosting library, built to handle categorical columns well.
+- **The Math Behind Gradient Boosting**: why residuals are the gradient of squared error, and what each tree fits for other losses.
+- **Choosing a Model**: the next lesson in this stage, an Ames head-to-head under cross-validation, from a baseline through ridge and lasso to boosted trees.
+- **[Random Forests](random-forests.qmd)**: the other way to combine trees, averaging deep ones grown independently.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: grid and random search, which tuned the boosted model here.
+- **[Regularized Regression](regularized-regression.qmd)**: the linear model the Ames challenge compares against, and the penalty `l2_regularization` borrows.
+- **[scikit-learn's gradient boosting examples](https://scikit-learn.org/stable/auto_examples/ensemble/plot_hgbt_regression.html)**: more on `HistGradientBoostingRegressor`'s settings, and California housing appears throughout scikit-learn's own examples.
+- **[Advanced models for tabular data cheat sheet](../../resources/cheatsheets/advanced-tabular.qmd)**: ridge, lasso and boosting, their settings and their traps, on one page.
+
+## Sources
+
+- [scikit-learn `HistGradientBoostingRegressor`](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html): the defaults for `learning_rate`, `max_iter`, `max_leaf_nodes`, `min_samples_leaf`, `max_bins` and `categorical_features`, early stopping's `'auto'` setting (on above 10,000 rows), `validation_fraction`, `n_iter_no_change`, and `fit()`'s `X_val` and `y_val`, checked against scikit-learn 1.7.1, read 2026-12-06.
+- [scikit-learn `fetch_california_housing`](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.fetch_california_housing.html) and its [dataset description](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset): the 20,640 block groups from the 1990 census, the eight features, and the target in \$100,000s, read 2026-12-06.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-06.
