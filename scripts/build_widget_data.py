@@ -11,10 +11,12 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py date-explainer
     python3 scripts/build_widget_data.py boundary-explainer
     python3 scripts/build_widget_data.py venn-explainer
+    python3 scripts/build_widget_data.py boost-explorer
+    python3 scripts/build_widget_data.py bin-explorer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
-pandas, seaborn or Matplotlib recorded in tests/widgets/<widget>.expected.json,
+pandas, seaborn, Matplotlib or scikit-learn recorded in tests/widgets/<widget>.expected.json,
 so the widget and its tests can't drift apart. Standard library only.
 """
 import json
@@ -114,16 +116,44 @@ def venn_explainer(x):
             "households": x["data"]["households"], "counts": x["data"]["counts"]}
 
 
+def by_kind(name, x):
+    """Group a fixture recorded as a list, one result per case, by each case's kind:
+    {kind: [(case, result), ...]}. "code" cases are only tested, not drawn."""
+    cases = json.loads((ROOT / f"tests/widgets/{name}.cases.json").read_text())
+    out = {}
+    for case, result in zip(cases, x):
+        out.setdefault(case["kind"], []).append((case, result))
+    return out
+
+
+def boost_explorer(x):
+    k = by_kind("boost-explorer", x)
+    return {
+        "sample": k["sample"][0][1],
+        "loops": {str(c["rate"]): {"trees": r["trees"], "rmse": r["rmse"]} for c, r in k["loop"]},
+        "curves": k["curves"][0][1],
+    }
+
+
+def bin_explorer(x):
+    k = by_kind("bin-explorer", x)
+    return {
+        "columns": {c["column"]: r for c, r in k["column"]},
+        "bins": {c["column"] + ":" + str(c["max_bins"]): r for c, r in k["bins"]},
+    }
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
-           "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer}
+           "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
+           "boost-explorer": boost_explorer, "bin-explorer": bin_explorer}
 
 
 def main(name):
     x = json.loads((ROOT / f"tests/widgets/{name}.expected.json").read_text())
-    widget = ROOT / f"paths/wrangling/widgets/{name}.js"
+    widget = next(ROOT.glob(f"paths/*/widgets/{name}.js"))
     line = "  const DATA = " + json.dumps(WIDGETS[name](x), separators=(",", ":")) + ";"
     lines = widget.read_text().split("\n")
     i = next(n for n, l in enumerate(lines) if l.startswith("  const DATA ="))
