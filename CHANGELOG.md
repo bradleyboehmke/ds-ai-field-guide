@@ -12,7 +12,7 @@ New lesson `paths/ml/gradient-boosting.qmd` (stage 7, order 2; Modern ML Algorit
 - **Explainers.** `boost-explorer` (residual, gradient and trees modes; presets `rate-1-vs-0.1`, `too-many-trees`) and `bin-explorer`, each checked against a scikit-learn reference in `tests/widgets/` and added to `make widget-fixtures`. `scripts/build_widget_data.py` now finds a widget in any path's `widgets/` folder.
 - **Illustrations.** `gradient-boosting-residuals.svg`, `-trees.svg` and `-early-stopping.svg`.
 - **Elsewhere.** Sidebar entry; Going deeper links from Random Forests, Regularized Regression and Hyperparameter Tuning; new cheat sheet `resources/cheatsheets/advanced-tabular.qmd` (Regularized Regression and Gradient Boosting) listed in the resources index; companion notebook built.
-- **Length.** About 4,950 words of prose, over the 4,500 split line. The AI in practice section (about 900 words with its three real prompts) is the largest single part.
+- **Length.** About 5,000 words of prose, over the 4,500 split line. The AI in practice section (about 900 words with its three real prompts) is the largest single part.
 
 ## 2026-12-05: Week 1: course intros and the Stage 1 deck rebuilt (#70)
 

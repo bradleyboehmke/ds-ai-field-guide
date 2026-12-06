@@ -19,7 +19,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can build a gradient boosted model that adds small trees one at a time, each fit to what the trees before it missed, and compare it fairly with a random forest. You'll also know why adding trees can make boosting worse when it never makes a forest worse, and how to choose the learning rate and number of trees without peeking at the test set.
+By the end you can build a gradient boosted model that adds small trees one at a time, each fit to what the trees before it missed, and compare it fairly with a random forest. You'll also know why adding trees can make boosting worse when it never makes a forest worse, and how to choose how much each tree adds, and how many trees to use, without peeking at the test set.
 :::
 
 A home lender needs the typical home value in every census district in California, priced from figures the census already publishes: income, house age, rooms, location. A value that's too high leaves loans in that district riskier than they look, and one that's too low turns away good borrowers. The team would otherwise use a [random forest](random-forests.qmd), and before it switches it has three questions:
@@ -567,7 +567,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
 
 1. **The forest doesn't turn back up.** Load `data/california_housing.csv`, convert `MedHouseVal` to dollars, and split the eight features with `test_size=0.2, random_state=42`. Fit `RandomForestRegressor(n_estimators=n, max_features='sqrt', random_state=42, n_jobs=-1)` for `n` in `[10, 100, 300]`, and print each test RMSE. Then fit `HistGradientBoostingRegressor(learning_rate=1.0, max_iter=n, early_stopping=False, random_state=42)` for the same `n`. Which model gets worse with more trees?
-2. **What early stopping chose.** Fit `HistGradientBoostingRegressor(learning_rate=lr, max_iter=2000, random_state=42)` for `lr` in `[0.3, 0.1, 0.03]`, and print `n_iter_` and the 5-fold CV RMSE for each. How does the number of trees change with the learning rate?
+2. **What early stopping chose.** On the split from exercise 1, fit `HistGradientBoostingRegressor(learning_rate=lr, max_iter=2000, random_state=42)` for `lr` in `[0.3, 0.1, 0.03]`, and print `n_iter_` and the 5-fold CV RMSE for each. How does the number of trees change with the learning rate?
 3. **Boosting for a yes or no.** Load `data/Default.csv`, build `defaulted` and `student_yes` as the lesson does, and split with `test_size=0.2, random_state=42`. Fit `HistGradientBoostingClassifier(learning_rate=0.05, max_leaf_nodes=8, random_state=42)` on `balance`, `income` and `student_yes`, and print its 5-fold CV AUC on the training rows. Does slowing it down and shrinking its trees close the gap with logistic regression?
 
 ::: {.notebook-only}
@@ -668,10 +668,10 @@ Boosting misses by about \$22,900 against the forest's \$26,300, and wins every 
 
 ## Going deeper
 
+- **The Math Behind Gradient Boosting**: why residuals are the gradient of squared error, and what each tree fits for other losses.
 - **XGBoost**: a widely used boosting library, with its own early stopping and regularization settings. It works with scikit-learn's tools.
 - **LightGBM**: Microsoft's histogram-based boosting library, the design `HistGradientBoostingRegressor` borrows.
 - **CatBoost**: Yandex's boosting library, built to handle categorical columns well.
-- **The Math Behind Gradient Boosting**: why residuals are the gradient of squared error, and what each tree fits for other losses.
 - **Choosing a Model**: the next lesson in this stage, an Ames head-to-head under cross-validation, from a baseline through ridge and lasso to boosted trees.
 - **[Random Forests](random-forests.qmd)**: the other way to combine trees, averaging deep ones grown independently.
 - **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: grid and random search, which tuned the boosted model here.

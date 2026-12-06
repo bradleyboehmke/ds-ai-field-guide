@@ -117,8 +117,8 @@ def venn_explainer(x):
 
 
 def by_kind(name, x):
-    """A fixture recorded as a list, one result per case, keyed by each case's kind
-    (the first case of each kind; "code" cases are only tested, not drawn)."""
+    """Group a fixture recorded as a list, one result per case, by each case's kind:
+    {kind: [(case, result), ...]}. "code" cases are only tested, not drawn."""
     cases = json.loads((ROOT / f"tests/widgets/{name}.cases.json").read_text())
     out = {}
     for case, result in zip(cases, x):

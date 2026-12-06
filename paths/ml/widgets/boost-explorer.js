@@ -281,8 +281,8 @@
     ui.row([add, back, reset]);
     ui.figure([top, bottom]);
 
-    function stepPath(f, from) {
-      // f: { cuts, values } over [0, 11]; from: optional values to blend from, at t.
+    function stepPath(f) {
+      // f: { cuts, values } over [0, 11].
       let d = "", x = 0;
       f.values.forEach(function (v, k) {
         const end = k < f.cuts.length ? Math.min(11, f.cuts[k]) : 11;
@@ -300,33 +300,37 @@
       });
       return d;
     }
-    // Draw the fit blended between the trees m0 and m1 at t, on a grid with every cut.
-    function paint(m0, m1, t) {
-      const grid = fitSteps(s.rate, Math.max(m0, m1));
+    // Draw the fit blended from what's on screen (onScreen, built from up to fromMax
+    // trees) to m trees at t, on a grid with every cut. Returns what's now on screen.
+    function paint(onScreen, fromMax, m, t) {
+      const most = Math.max(fromMax, m), grid = fitSteps(s.rate, most);
+      const now = function (x) { const a = onScreen(x); return a + (fAt(s.rate, m, x) - a) * t; };
       const blend = {
         cuts: grid.cuts,
-        values: grid.values.map(function (_, k) {
-          const x = k < grid.cuts.length ? grid.cuts[k] : Infinity;
-          const a = fAt(s.rate, m0, x), b = fAt(s.rate, m1, x);
-          return a + (b - a) * t;
-        }),
+        values: grid.values.map(function (_, k) { return now(k < grid.cuts.length ? grid.cuts[k] : Infinity); }),
       };
       fit.setAttribute("d", stepPath(blend));
       xv.forEach(function (x, i) {
-        const a = fAt(s.rate, m0, x), b = fAt(s.rate, m1, x), f = a + (b - a) * t;
+        const f = now(x);
         bars.childNodes[i].setAttribute("y2", ys(f));
         bars.childNodes[i].setAttribute("class", yv[i] >= f ? "bx-up" : "bx-down");
         rdots.childNodes[i].setAttribute("cy", rs(yv[i] - f));
       });
+      return now;
     }
-    let cancel = function () {}, shown = 0;
+    let cancel = function () {};
+    let onScreen = function (x) { return fAt(s.rate, 0, x); }, onScreenMax = 0, settled = 0;
     function go(m) {
       m = Math.max(0, Math.min(MAX_TREES, m));
       cancel();
-      const from = shown;
+      const from = onScreen, fromMax = onScreenMax;
       s.trees = m;
       next.setAttribute("d", m < MAX_TREES ? residualPath(loop(s.rate).trees[m]) : "");
-      cancel = animate(m === from ? 1 : 700, function (t) { paint(from, m, t); if (t === 1) shown = m; });
+      cancel = animate(m === settled ? 1 : 700, function (t) {
+        onScreen = paint(from, fromMax, m, t);
+        onScreenMax = Math.max(fromMax, m);
+        settled = t === 1 ? m : -1;
+      });
       add.disabled = m >= MAX_TREES;
       back.disabled = m <= 0;
       reset.disabled = m === 0;
@@ -518,7 +522,9 @@
     }
     forestPath.setAttribute("d", path(DATA.curves.forest));
     let shownRate = s.rate, shownN = s.trees, cancel = function () {};
+    let shownTest = null, shownTrain = null;
     function paint(test, train, n) {
+      shownTest = test; shownTrain = train; shownN = n;
       testPath.setAttribute("d", path(test));
       trainPath.setAttribute("d", path(train));
       const k = Math.round(n) - 1;
@@ -544,10 +550,12 @@
       key(L + 300, T + 24, "bx-train", "boosting, training");
       key(L + 300, T + 40, "bx-forest", "random forest, test");
       if (compare !== null) key(L + 300, T + 56, "bx-compare", "boosting, rate " + pyFloat(compare) + ", test");
-      const a = curve(fromRate), lf = Math.log(fromN), lt = Math.log(n);
+      // Start from what's on screen, even mid-animation.
+      const a = { test: shownTest || curve(fromRate).test, train: shownTrain || curve(fromRate).train };
+      const lf = Math.log(fromN), lt = Math.log(n);
       cancel = animate(fromRate === rate && fromN === n ? 1 : 700, function (t) {
         paint(blend(a.test, c.test, t), blend(a.train, c.train, t), Math.exp(lf + (lt - lf) * t));
-        if (t === 1) { shownRate = rate; shownN = n; }
+        shownRate = t === 1 ? rate : null;
       });
       rateButtons.forEach(function (x) { press(x, Number(x.dataset.r) === rate); });
       countButtons.forEach(function (x) { press(x, Number(x.dataset.n) === n); });
@@ -560,11 +568,13 @@
     go(s.rate, s.trees);
   }
 
+  let mounted = 0;
   function mount(root) {
     const mode = ["residual", "gradient", "trees"].indexOf(root.dataset.mode) >= 0 ? root.dataset.mode : "residual";
     const controls = el("div", "bx-controls"), figure = el("div", "bx-figure");
     const codeBox = el("pre", "bx-code"), status = el("p", "bx-live");
     status.setAttribute("aria-live", "polite");
+    status.id = "bx-live-" + (++mounted);
     [controls, figure, codeBox, status].forEach(function (e) { root.appendChild(e); });
     const ui = {
       row: function (buttons, label) {
@@ -573,7 +583,9 @@
         buttons.forEach(function (b) { row.appendChild(b); });
         controls.appendChild(row);
       },
-      figure: function (charts) { charts.forEach(function (c) { figure.appendChild(c); }); },
+      figure: function (charts) {
+        charts.forEach(function (c) { c.setAttribute("aria-describedby", status.id); figure.appendChild(c); });
+      },
       update: function (s) {
         codeBox.textContent = code(s).join("\n") + "\n" + printed(s).join("\n");
         status.textContent = live(s);

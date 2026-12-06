@@ -82,6 +82,7 @@
     return b;
   }
 
+  let mounted = 0;
   function mount(root) {
     const s = {
       column: COLUMNS.indexOf(root.dataset.column) >= 0 ? root.dataset.column : "MedInc",
@@ -107,6 +108,8 @@
     [bars, lines, axis].forEach(function (e) { chart.appendChild(e); });
     const codeBox = el("pre", "bn-code"), status = el("p", "bn-live");
     status.setAttribute("aria-live", "polite");
+    status.id = "bn-live-" + (++mounted);
+    chart.setAttribute("aria-describedby", status.id);
     [colRow, binRow, chart, codeBox, status].forEach(function (e) { root.appendChild(e); });
 
     function draw() {
