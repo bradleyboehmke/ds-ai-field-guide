@@ -136,8 +136,51 @@ When a slide explains **how something runs** (which lines run, what each pass do
   - real values: take the rows from the deck's data, as the column picture does with the first rows of `transactions.csv`, and keep the same rows on the slides that follow;
   - a real error message, word for word;
   - a full `aria-label` that says everything the picture shows, reused as the slide's `fig-alt`.
-- **The picture carries the slide.** Show it at `width="100%"`, with no bullets or takeaway bar competing with it. The walk-through, in the order you'll point at things, goes in the notes.
+- **The picture carries the slide.** Show it at `width="100%"`, with no bullets or takeaway bar competing with it (an illustration slide, below, is different: there the picture sits beside the words). The walk-through, in the order you'll point at things, goes in the notes.
 - **Preview a new SVG in Chrome before it goes on a slide.** Quote font names that contain a space or a digit (`'Source Sans 3'`): unquoted, the browser drops the whole font list and falls back to a serif.
+
+### Illustration slide
+
+Some slides have nothing to show visually: why the course matters, the instructor's view of AI, how the field guide is laid out. An illustration gives those slides a mood and something to look at while you talk. It doesn't teach anything, so it never replaces a picture slide, and it never goes on a code, Predict It or Try It slide. Stage 1 has six: Paths, Stages, Lessons; Why Learn to Code?; Why Python?; A Big Fan, When It's Used Well; Why Now; and How You'll Use AI Here.
+
+Use one of two forms:
+
+- **A faded background,** set on the heading, with the slide's words on top. Keep the opacity between about 0.15 and 0.45, so every word reads easily over it; check it on the busiest part of the picture.
+
+  ```markdown
+  ## Why Now {background-image="../../../slides/images/ai-adoption-rising.svg" background-size="cover" background-opacity="0.45"}
+  ```
+
+- **A clear illustration beside the words:** the cards stacked in a 48% column, the picture in a 52% column, and the takeaway bar under both.
+
+  ```markdown
+  ## How You'll Use AI Here
+
+  :::: {.columns}
+  ::: {.column width="48%"}
+  ::: {.card-grid .cols-1}
+  ...two cards...
+  :::
+  :::
+  ::: {.column width="52%"}
+  ![](../../../slides/images/ai-review.png){fig-align="center" fig-alt="..."}
+  :::
+  ::::
+
+  ::: {.takeaway}
+  ...
+  :::
+  ```
+
+The files:
+
+- Keep them in `slides/images/`, named for what they show (`ai-high-five.png`, `path-journey.svg`).
+- Use an SVG, or a PNG with a transparent or white background, cropped to the subject. A picture that leaves half its canvas empty for text works as a background but leaves a gap beside the words, so crop it before using it there.
+- Keep each file under about 1 MB: scale a generated PNG down to about 1,200 pixels wide.
+- Give a picture beside the words a `fig-alt`. A faded background is decoration, so it needs none.
+- A cartoon of the instructor, or of a student, stays a cartoon: no photos of real students.
+
+Use them sparingly: a few per deck, on slides where the picture matches what you're saying. If a slide works without one, leave it plain.
 
 ### Concept slide with code cards
 
@@ -291,6 +334,7 @@ The look (look D from the #70 comparison) is set in `slides/styles.css`, not dec
 - **Card grids** (`card-grid .cols-2` / `.cols-3`, each `card` with a `[label]{.card-title}`) frame Last Time and More in Your Readings. Card titles start with an emoji, the one place emoji are used.
 - **Callouts:** `callout-tip` for the notebook link and the lab preview, `callout-note` for settings worth knowing, `callout-warning` for the cost of getting something wrong.
 - **The title slide** is navy, with the stage's drawing on the right. A stage may have one background photo instead if it earns its place, after its license is checked.
+- **Illustrations** on talk slides follow the illustration slide's rules: a faded background or a clear picture beside the words, a few per deck.
 
 ## AI on slides
 
@@ -309,6 +353,7 @@ AI appears the way it does in the lessons: at most one AI slide per section, sho
 - [ ] Each lesson section opens with a why it matters slide, written for someone who hasn't read the lesson.
 - [ ] Putting It Together opens with The Plan (the question over a picture, answer hidden), answers Today's Question with every idea from the stage, and ends on The Answer with one caveat.
 - [ ] Slides that explain how something runs use a picture: the lesson's, improved in place if needed, or a new one in `slides/images/` drawn from the deck's real data.
+- [ ] Any illustrations sit on talk slides only, as a readable faded background or beside the words, each file under about 1 MB.
 - [ ] Each Try It opens with what to write in bold, then the rule as a short list.
 - [ ] Widgets on slides use plain values, not variables from earlier slides.
 - [ ] Predict Its with a widget use `.run-to-reveal`, so answers stay hidden until Run.
