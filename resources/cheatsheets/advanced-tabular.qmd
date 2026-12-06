@@ -1,0 +1,133 @@
+---
+title: "Advanced Models for Tabular Data Cheat Sheet"
+subtitle: "Key concepts, definitions, and code from the Advanced models for tabular data stage"
+---
+
+A quick-reference summary of the essential ideas from the [Advanced models for tabular data](../../paths/ml/index.qmd#stage-7) stage. Click any section heading to jump to the full coverage in its lesson.
+
+---
+
+## [When Coefficients Go Wild](../../paths/ml/regularized-regression.qmd#when-coefficients-go-wild) {.unnumbered}
+
+> Least squares makes the squared misses on the training rows as small as it can, and cares about nothing else. With few rows, or **collinear** columns that carry the same information, it can find big coefficients pulling in opposite directions that fit the training rows and nothing else.
+
+| Sign | What it means |
+|------|---------------|
+| A sign no one would believe | Each additional garage space suggested a price about \$122,000 *lower* on 12 Ames homes |
+| Related columns pulling hard in opposite directions | `Garage Cars` and `Garage Area` correlated 0.96 |
+| Test RMSE far above training RMSE | \$64,000 against \$20,000: overfitting |
+
+---
+
+## [Ridge and Lasso](../../paths/ml/regularized-regression.qmd#ridge-making-big-coefficients-cost-something) {.unnumbered}
+
+> **Regularization** adds a penalty for big coefficients to what the fit makes small, weighted by **alpha**. **Ridge** adds alpha × the sum of the squared coefficients and shrinks them all toward zero. **Lasso** adds alpha × the sum of their sizes and sets some to exactly zero.
+
+```python
+from sklearn.linear_model import Ridge, Lasso
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+ridge = make_pipeline(StandardScaler(), Ridge(alpha=3)).fit(X_train, y_train)
+lasso = make_pipeline(StandardScaler(), Lasso(alpha=10000, max_iter=50_000)).fit(X_train, y_train)
+ridge[-1].coef_ / ridge[0].scale_     # coefficients in each column's units
+```
+
+| | Ridge | Lasso |
+|---|---|---|
+| Penalty | α × Σ coefficient² | α × Σ \|coefficient\| |
+| Coefficients | All shrink; none reach zero | Some set to exactly zero |
+| Overlapping columns | Shares credit between them | Keeps one, drops the rest; the pick can change with the sample |
+| Alpha scale | Small numbers (3 on 12 homes) | Much bigger (10,000 on the same homes); search each separately |
+
+`ElasticNet(alpha=..., l1_ratio=...)` mixes the two. **Always scale first**: the penalty adds up coefficients, whose sizes depend on each column's units.
+
+---
+
+## [Choosing Alpha](../../paths/ml/regularized-regression.qmd#choosing-alpha-with-cross-validation) {.unnumbered}
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+search = GridSearchCV(make_pipeline(StandardScaler(), Ridge()),
+                      {'ridge__alpha': [0.1, 1, 10, 30, 100, 300, 1000]},
+                      cv=5, scoring='neg_root_mean_squared_error')
+search.fit(X_train, y_train)
+search.best_params_, -search.best_score_
+```
+
+If the best alpha sits at an end of the grid, widen the grid. `RidgeCV` and `LassoCV` run the same search faster.
+
+---
+
+## [Boosting: Each Tree Fixes the Last Model's Mistakes](../../paths/ml/gradient-boosting.qmd#fixing-the-last-models-mistakes) {.unnumbered}
+
+> **Gradient boosting** starts from the average, then adds small trees one at a time, each fit to the **residuals** (value minus prediction) of the trees so far. The prediction is the sum: $F_m(x) = F_{m-1}(x) + \nu\, h_m(x)$, where ν is the **learning rate**. For squared error the residual is the negative gradient, hence the name.
+
+```python
+prediction = np.full(len(y_train), y_train.mean())
+for m in range(3):
+    tree = DecisionTreeRegressor(max_depth=3).fit(X_train, y_train - prediction)
+    prediction = prediction + learning_rate * tree.predict(X_train)
+```
+
+| | Random forest | Gradient boosting |
+|---|---|---|
+| Trees | Deep, grown independently | Small, grown in sequence |
+| Combined by | Averaging | Adding up |
+| More trees | Never hurts; the average steadies | Can overfit; test error turns back up |
+| Key settings | `n_estimators`, `max_features` | `learning_rate`, number of trees (early stopping) |
+
+---
+
+## [Learning Rate and Early Stopping](../../paths/ml/gradient-boosting.qmd#early-stopping-and-histgradientboostingregressor) {.unnumbered}
+
+```python
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+boost = HistGradientBoostingRegressor(max_iter=1000, random_state=42)   # early stopping on above 10,000 rows
+boost.fit(X_train, y_train)
+boost.n_iter_            # the trees early stopping kept
+boost.staged_predict(X)  # the prediction after 1 tree, 2 trees, ...
+```
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `learning_rate` | 0.1 | ν: the share of each tree added. Smaller needs more trees |
+| `max_iter` | 100 | Most trees to build; with early stopping, a ceiling |
+| `early_stopping` | `'auto'` | On above 10,000 rows: hold out `validation_fraction` (0.1) of the training rows, stop after `n_iter_no_change` (10) trees with no gain |
+| `max_leaf_nodes` | 31 | Leaves per tree; trees grow leaf by leaf |
+| `min_samples_leaf`, `l2_regularization` | 20, 0 | Hold each tree back further |
+| `max_bins` | 255 | Each column is cut at its percentiles into at most this many bins; only the cuts between bins are tried |
+| `categorical_features` | `'from_dtype'` | Columns with pandas `category` dtype are split on directly, no one-hot needed |
+
+`HistGradientBoostingClassifier` does the same for a yes or no. `GradientBoostingRegressor` is the older, slower version without bins.
+
+---
+
+## [Tuning a Boosted Model](../../paths/ml/gradient-boosting.qmd#tuning-it) {.unnumbered}
+
+```python
+from sklearn.model_selection import RandomizedSearchCV
+
+space = {'learning_rate': [0.03, 0.05, 0.1, 0.2], 'max_leaf_nodes': [15, 31, 63],
+         'min_samples_leaf': [10, 20, 50, 100], 'l2_regularization': [0, 1, 10]}
+search = RandomizedSearchCV(HistGradientBoostingRegressor(max_iter=2000, random_state=42),
+                            space, n_iter=15, cv=5, scoring='neg_root_mean_squared_error', random_state=42, n_jobs=-1)
+```
+
+Compare models on the same folds (`cv=5` cuts the rows the same way each time), and read a gain against the fold-to-fold spread before calling it real.
+
+---
+
+## Common Pitfalls {.unnumbered}
+
+| Mistake | Fix |
+|---------|-----|
+| Penalizing unscaled columns | Put `StandardScaler` in the pipeline before `Ridge` or `Lasso` |
+| Reading a lasso zero as "useless" | It's redundant given the other columns in this sample; check other splits |
+| Choosing alpha or the number of trees by the test score | Cross-validate on the training rows; let early stopping use its own validation rows |
+| Passing the test set as early stopping's `X_val` | Leave `X_val` out, or pass rows split off the training set |
+| Adding trees "to be safe" with early stopping off | Boosting overfits as trees are added; turn early stopping on |
+| Calling a gain smaller than the fold spread a win | Compare fold by fold on the same folds |
+| Trusting a prediction at a capped value | California values stop at \$500,001; the model can't know what's above |
