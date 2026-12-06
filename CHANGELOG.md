@@ -2,6 +2,18 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-06: Gradient Boosting, ML stage 7 lesson 2 (#134)
+
+New lesson `paths/ml/gradient-boosting.qmd` (stage 7, order 2; Modern ML Algorithms moves to order 3). A home lender's three questions about pricing California census districts: is boosting more accurate than the forest, how do you keep it from overfitting, and is tuning worth it.
+
+- **Data.** `data/california_housing.csv`, saved from `fetch_california_housing(as_frame=True)` so the lesson doesn't depend on scikit-learn's download site; documented in `data/README.md` and on the Datasets page. The lesson converts the target to dollars and explains the \$500,001 cap.
+- **Sections.** Fixing the last model's mistakes (a hand-built loop of three depth 3 trees, the forest baseline under 5-fold CV, the $F_m = F_{m-1} + \nu h_m$ math callout); Learning rate and number of trees (`staged_predict` curves at 1.0 and 0.1); Early stopping and `HistGradientBoostingRegressor` (validation split, the settings, binning, `categorical_features="from_dtype"`, `GradientBoostingRegressor`, and `HistGradientBoostingClassifier` on `Default.csv`); Tuning it (`RandomizedSearchCV`). Putting it together compares the forest, default boosting and tuned boosting fold by fold: boosting wins every fold by about \$3,000; tuning adds about \$300, within noise.
+- **AI in practice** uses real recordings in `notes/ml/gradient-boosting/`. The planned story (the assistant tunes on the test set) didn't happen in five tries: the assistant caught the student's test-set loop instead. The lesson tells what did happen, checks the peek the student asked for, and catches the assistant's wrong prediction of its own output.
+- **Explainers.** `boost-explorer` (residual, gradient and trees modes; presets `rate-1-vs-0.1`, `too-many-trees`) and `bin-explorer`, each checked against a scikit-learn reference in `tests/widgets/` and added to `make widget-fixtures`. `scripts/build_widget_data.py` now finds a widget in any path's `widgets/` folder.
+- **Illustrations.** `gradient-boosting-residuals.svg`, `-trees.svg` and `-early-stopping.svg`.
+- **Elsewhere.** Sidebar entry; Going deeper links from Random Forests, Regularized Regression and Hyperparameter Tuning; new cheat sheet `resources/cheatsheets/advanced-tabular.qmd` (Regularized Regression and Gradient Boosting) listed in the resources index; companion notebook built.
+- **Length.** About 4,950 words of prose, over the 4,500 split line. The AI in practice section (about 900 words with its three real prompts) is the largest single part.
+
 ## 2026-12-05: Week 1: course intros and the Stage 1 deck rebuilt (#70)
 
 Pieces 3 and 6 of #70, merged because the course intro's length depends on what the Stage 1 deck stops covering. BANA 4080 and BANA 7025 each get a week 1 deck that runs the whole first class (75 minutes) in five sections: Welcome to the course, Find Your Way Around, Our Environment, Working with an AI Assistant, Wrapping Up. The first is the course's own; the other four are the shared Stage 1 slides ([ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md)). Python Basics moves to the week 1 lab.

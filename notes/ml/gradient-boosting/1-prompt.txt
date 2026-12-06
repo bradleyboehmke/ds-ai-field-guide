@@ -1,0 +1,11 @@
+I'm learning gradient boosting in Python. I know pandas, train_test_split, cross_val_score, RandomizedSearchCV, and scikit-learn's RandomForestRegressor and HistGradientBoostingRegressor. I have the California housing data split with train_test_split(test_size=0.2, random_state=42) into X_train, X_test, y_train, y_test: 8 numeric columns about each census district, and the median home value in dollars as the target. My random forest (n_estimators=300, max_features='sqrt') gets a test RMSE of $49,418. My manager wants to know if a boosted model is more accurate. This code finds the best number of trees for each learning rate:
+
+```python
+for rate in [1.0, 0.3, 0.1]:
+    boost = HistGradientBoostingRegressor(learning_rate=rate, max_iter=1000, early_stopping=False, random_state=42)
+    boost.fit(X_train, y_train)
+    test_rmse = [root_mean_squared_error(y_test, p) for p in boost.staged_predict(X_test)]
+    print(rate, round(min(test_rmse)), np.argmin(test_rmse) + 1)
+```
+
+Extend it to also try max_leaf_nodes of 15, 31 and 63, pick the best model, and tell me how much better than the forest it is. Keep the code short.

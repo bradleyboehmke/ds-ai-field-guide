@@ -405,7 +405,9 @@
       const r = DATA.sample.value[s.district] - f, dx = 45000;
       tangent.setAttribute("x1", xs(f - dx)); tangent.setAttribute("y1", ys(sq(f) + 2 * r * dx));
       tangent.setAttribute("x2", xs(f + dx)); tangent.setAttribute("y2", ys(sq(f) - 2 * r * dx));
-      const ry = Math.min(B - 26, py + 22);
+      // Annotations go below the point, or above it when it sits near the axis.
+      const low = py + 70 > B;
+      const ry = low ? py - 58 : py + 22;
       resid.setAttribute("x1", px); resid.setAttribute("x2", xs(g.value)); resid.setAttribute("y1", ry); resid.setAttribute("y2", ry);
       residText.setAttribute("x", (px + xs(g.value)) / 2); residText.setAttribute("y", ry - 5);
       residText.setAttribute("text-anchor", "middle");
@@ -414,9 +416,9 @@
       stepArrow.style.display = showStep ? "" : "none";
       stepText.style.display = showStep ? "" : "none";
       if (showStep) {
-        const sy = ry + 16;
+        const sy = low ? py - 20 : ry + 18;
         stepArrow.setAttribute("x1", px); stepArrow.setAttribute("x2", xs(g.next)); stepArrow.setAttribute("y1", sy); stepArrow.setAttribute("y2", sy);
-        stepText.setAttribute("x", Math.max(L + 60, Math.min(R - 60, (px + xs(g.next)) / 2))); stepText.setAttribute("y", sy + 15);
+        stepText.setAttribute("x", Math.max(L + 60, Math.min(R - 60, (px + xs(g.next)) / 2))); stepText.setAttribute("y", low ? sy - 14 : sy + 24);
         stepText.setAttribute("text-anchor", "middle");
         stepText.textContent = pyFloat(s.rate) + " × tree " + (s.trees + 1) + " = " + money(g.step);
       }
