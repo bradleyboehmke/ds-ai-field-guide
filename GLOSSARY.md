@@ -76,6 +76,18 @@ _Avoid_: Course deck, welcome slides
 The notebook that goes with a deck, which students open in Colab to follow along in class.
 _Avoid_: Tuesday notebook, Your Turn notebook
 
+**Try It**:
+A 2–4 minute task on a deck slide, done in a numbered cell of the lecture notebook, with a timer that waits for Start and the solution on the next slide. A Try It is either typed (students write the code themselves) or an Ask AI Try It.
+_Avoid_: Your Turn, exercise, think-pair-share
+
+**Ask AI Try It**:
+A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its slide tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one.
+_Avoid_: AI exercise, AI demo
+
+**Predict It**:
+A deck slide where the room commits to a guess about what code will do before a widget, a fragment or an interactive figure reveals it.
+_Avoid_: Quiz, poll, quick vote
+
 **Project checkpoint**:
 A step of one course's project, due in a given week. It belongs to the course, not the path, and is separate from that week's lab.
 _Avoid_: Milestone, lab

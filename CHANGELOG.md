@@ -2,6 +2,20 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-06: Stage 2 deck rebuilt on the shared-deck template (#135)
+
+Piece 5 of #70. The stage 2 deck (the Python data science ecosystem) was still the old week 2 deck, with sets, its own examples and think-pair-share. It now follows the template in 43 slides, about 73 of 75 minutes, and adds one thing to the template: the Ask AI Try It.
+
+- **Sections:** Getting Started with Jupyter Notebooks, Introduction to Data Structures, and Packages, Libraries, and Modules, in lesson order, each with a why it matters slide, the lessons' pictures and four typed or Ask AI Try Its. Sets are gone from the deck and the lecture notebook; Sets and NumPy Arrays are named as extensions on More in Your Readings.
+- **Lessons' examples throughout:** snack combos, `temps`, `student`, the Ames sales and seeded dice. Seven of the lessons' ten widget instances are reused as they are (`run-order` in display, three-cell, imports and Colab install modes; `markdown-practice`; the `temps` and `student` playgrounds). Both widgets show their answer only on a click, so the Predict Its don't use run-to-reveal; the notes say to ask first.
+- **Putting It Together** answers Today's Question (what price range should an agent quote for a three-bedroom house in North Ames?): the search tuple, a `sales` dictionary keyed by PID, a count check, `sorted()` with `[0]`, `[3]` and `[-1]`, and `statistics.median()` agreeing with `[3]`. The Answer, \$122,500 to \$180,000 with a typical \$148,000, is written as a notebook text cell, with the lesson's caveat.
+- **Ask AI Try It (new in the template):** a Try It whose tag reads Ask AI (`.tag .ask-ai`, purple). Students paste a prompt from the lecture notebook into an AI assistant and check the reply against a short What to check list; the answer slide shows the lesson's recorded reply, the check run for real, and what the AI got wrong. Stage 2's is the broken-notebook prompt from Jupyter Notebooks, where the reply names a Kernel menu Colab doesn't have. Every deck now has one typed Try It per section and at least one Ask AI Try It; stages 5 and 6 get theirs in #136. `SLIDE_STYLE_GUIDE.md` gains the slide type, a rewritten AI on slides section and checklist lines, and `GLOSSARY.md` defines Try It, Ask AI Try It and Predict It.
+- **New pictures:** the title figure (one notebook cell where the three lessons meet) and The Plan, in `slides/images/data-science-ecosystem-{title,plan}.svg`.
+- **Lecture notebook** rebuilt as the Try It workbook: setup, a few follow-along cells per lesson, Try Its 1 to 4 (Try It 2 holds the prompt to copy), Putting It Together, no solutions.
+- **Course pages:** week 2's objective in BANA 4080 and 7025 no longer lists sets. The lab is unchanged: it has no sets and already uses `random.seed(42)`.
+- **Tests:** stage 2 joins `REDESIGNED`, so the template tests cover it. The Ask AI Try It is found by its `.try-it` class, so it's checked like any Try It.
+- **Order change from the issue's outline:** in the Notebooks section, Predict It 2 (run 1, 2, 3, then 2) comes before The Page Isn't the Order, because that picture shows the 77.78 the Predict It asks for.
+
 ## 2026-12-05: Week 1: course intros and the Stage 1 deck rebuilt (#70)
 
 Pieces 3 and 6 of #70, merged because the course intro's length depends on what the Stage 1 deck stops covering. BANA 4080 and BANA 7025 each get a week 1 deck that runs the whole first class (75 minutes) in five sections: Welcome to the course, Find Your Way Around, Our Environment, Working with an AI Assistant, Wrapping Up. The first is the course's own; the other four are the shared Stage 1 slides ([ADR 0003](docs/adr/0003-course-intros-wrap-shared-decks.md)). Python Basics moves to the week 1 lab.

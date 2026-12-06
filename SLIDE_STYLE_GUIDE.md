@@ -1,8 +1,8 @@
 # Slide style guide
 
-How a deck is built: the shared, per-stage slides described in [#70](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/70). The template was piloted on wrangling stage 6, so [`paths/wrangling/slides/automating-work.qmd`](paths/wrangling/slides/automating-work.qmd) is the worked example for everything below. Writing rules for lesson pages are in [STYLE_GUIDE.md](STYLE_GUIDE.md). Terms such as Deck, Course intro and Lecture notebook are defined in [GLOSSARY.md](GLOSSARY.md).
+How a deck is built: the shared, per-stage slides described in [#70](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/70). The template was piloted on wrangling stage 6, so [`paths/wrangling/slides/automating-work.qmd`](paths/wrangling/slides/automating-work.qmd) is the worked example for everything below, and [`data-science-ecosystem.qmd`](paths/wrangling/slides/data-science-ecosystem.qmd) (stage 2) for the Ask AI Try It. Writing rules for lesson pages are in [STYLE_GUIDE.md](STYLE_GUIDE.md). Terms such as Deck, Course intro and Lecture notebook are defined in [GLOSSARY.md](GLOSSARY.md).
 
-The direction comes from the later BANA 4080 machine-learning decks (weeks 11–14): card grids, full speaker notes, interactive figures. Think-pair-share doesn't carry over. Try It and Predict It replace it.
+The direction comes from the later BANA 4080 machine-learning decks (weeks 11–14): card grids, full speaker notes, interactive figures. Think-pair-share doesn't carry over. Try It (typed or Ask AI) and Predict It replace it.
 
 ## What a deck is for
 
@@ -275,7 +275,41 @@ Test it with
 - **The task opens with what to write**, in bold (**Write an `if`/`elif`/`else` chain**, **Write a function**, **Write a `for` loop**), then the rule as a short list. A first-time student shouldn't have to work out which tool the task wants.
 - **The timer waits for its Start button** (`starton=interaction`), so the instructor sets up the task before the clock runs. The same button then pauses and resumes it, and Reset puts it back to the full time. Each timer needs its own id.
 - **The badge** names the lecture notebook cell, whose heading is `## Try It 1: Label the temperature`. Try Its are numbered 1, 2, 3 through the deck.
-- **The next slide is the solution**: `## [Try It 1]{.tag} One Answer {.solution}`, with the executed code in `.solution-code` on the left and an **Every test value** `.code-card` on the right. That card runs the answer on each test value from the Try It and prints a result chip per value, using the deck's `chips()` helper in a hidden `#| output: asis` chunk, so the room sees the real result for every value, edge cases included.
+- **The next slide is the solution**: `## [Try It 1]{.tag} One Answer {.solution}`, with the executed code in `.solution-code` on the left and an **Every test value** `.code-card` on the right. That card runs the answer on each test value from the Try It and prints a result chip per value, using the deck's `chips()` helper in a hidden `#| output: asis` chunk, so the room sees the real result for every value, edge cases included. Stage 2's helper takes a third item that turns a chip red (`.res.bad`), for the trap value: `temps.sort()` giving back `None`.
+
+### Ask AI Try It
+
+A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It came from students asking for more interactive lectures: every lesson has an AI in practice section, and this is where they practice it in class. Stage 2's is the Jupyter Notebooks lesson's broken notebook, and stage 1's Try It 2 (Colab's AI writes a small program) is one too.
+
+```markdown
+## [Ask AI]{.tag .ask-ai} Fix the Broken Notebook {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI**, then check what comes back.
+
+**What to check:**
+
+- Does the fix run from a fresh start?
+- Are the values about 67 and 78?
+- Does every menu it names exist in Colab?
+
+[Lecture notebook · Try It 2]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=240 starton=interaction}
+:::
+:::
+:::
+```
+
+- **It's a Try It.** It keeps the `.try-it` class, the numbering (1, 2, 3 through the deck, typed and Ask AI together), the timer that waits for Start, the `Lecture notebook · Try It N` badge and a solution slide after it, so `make test-slides` checks it like any other. Only its tag differs: `[Ask AI]{.tag .ask-ai}`, purple like the lessons' AI callouts, so the room knows it's an AI task before reading it.
+- **The slide** gives the task in one line and a short **What to check** list: two or three checks the room can run or see. The prompt isn't on the slide.
+- **The lecture notebook cell** holds the prompt, ready to copy (in a ` ```text ` block), the same checks, and an empty code cell for the reply. It names Colab's AI chat (the Gemini spark icon, ages 18 and up) and any chat assistant as the alternative, and says not to paste private data.
+- **Use the lesson's AI in practice prompt** when it fits, so the recorded reply and its check already exist.
+- **The answer slide** (`{.solution}`) shows the recorded reply from the lesson, cut down to a few bullets, beside the check run for real, and a takeaway bar with what the AI got wrong or left out. Stage 2's: the reply says **Kernel → Restart & Run All**, and Colab has no Kernel menu.
+- **The notes** cover the age limit, the alternative assistant, and not pasting private data, before the clock starts.
 
 ### Widgets
 
@@ -283,7 +317,7 @@ The path's lesson widgets run on slides unchanged: one implementation, shared by
 
 - **Load each widget once**, in the deck's front matter (see [Deck setup](#deck-setup)).
 - **Wrap it in `.slide-widget`**, which scales it up for the room and supplies the `--bs-*` colors the widgets read from the site's theme.
-- **Add `.run-to-reveal` for a Predict It.** `slides/slide-widgets.js` (loaded in the front matter with the widgets) puts a **Run** button above the widget and hides its answers until it's clicked; changing any input hides them again. Which parts count as answers is set per widget in `slides/styles.css` under `.run-to-reveal.pending`: the if-runner's True/False mark, output and explanation; the branch tracer's results, labels and output (its code stays visible, without the highlight on the line that runs); the call binder's table and output. A widget that already reveals one step at a time, like the loop stepper, doesn't need it.
+- **Add `.run-to-reveal` for a Predict It** when the widget would show its answer as it opens. `slides/slide-widgets.js` (loaded in the front matter with the widgets) puts a **Run** button above the widget and hides its answers until it's clicked; changing any input hides them again. Which parts count as answers is set per widget in `slides/styles.css` under `.run-to-reveal.pending`: the if-runner's True/False mark, output and explanation; the branch tracer's results, labels and output (its code stays visible, without the highlight on the line that runs); the call binder's table and output. A widget that already reveals one step at a time, like the loop stepper, doesn't need it, and neither does one that shows its answer only when a preset or line is clicked (stage 2's run-order explorer and Python playground): there the notes say to ask the room before each click.
 - **A widget that needs slide-specific sizing or behavior** gets a slide stylesheet rule or a slide mode, not a fork. Its Node tests then cover the slide mode.
 - **Use plain values in a widget on a slide.** A call like `is_flagged(15, 12)` reads at a glance; `is_flagged(feb_pct, 12)` makes the room ask what `feb_pct` is. The call binder takes `data-presets="numbers"` for this.
 - **The Python playground** (`python-playground`) handles slides where basic Python is enough. Anything that needs pandas becomes a Try It in the lecture notebook. Pyodide isn't used: the download is too large and it starts too slowly on student laptops.
@@ -338,7 +372,9 @@ The look (look D from the #70 comparison) is set in `slides/styles.css`, not dec
 
 ## AI on slides
 
-AI appears the way it does in the lessons: at most one AI slide per section, showing the prompt, the output and the check, mirroring the lesson's AI challenge. A stage's deck may leave AI to the readings, as stage 6 does, and list it under More in Your Readings.
+Students practice using an AI assistant, and checking it, in class. Every deck has one typed Try It per lesson section and **at least one Ask AI Try It** (see [Ask AI Try It](#ask-ai-try-it)), usually built on a lesson's AI in practice prompt. Beyond that, at most one AI slide per section, showing the prompt, the output and the check, as the lesson does. The lessons' other AI in practice sections go under More in Your Readings.
+
+Stages 5 and 6 don't have their Ask AI Try It yet ([#136](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/136)), so the rule isn't tested yet.
 
 ## Checklist for a new deck
 
@@ -346,7 +382,8 @@ AI appears the way it does in the lessons: at most one AI slide per section, sho
 - [ ] No week numbers or weekdays anywhere, notes included.
 - [ ] About 35 slides. Welcome with today's plan and the notebook banner; its notes hold the 75-minute timing plan with a named first cut.
 - [ ] Last Time is a 2×2 card grid with a bridge.
-- [ ] Each section has 1–2 Predict Its and one Try It with a timer, followed by its solution.
+- [ ] Each section has 1–2 Predict Its and one typed Try It with a timer, followed by its solution.
+- [ ] The deck has at least one Ask AI Try It: tagged `[Ask AI]{.tag .ask-ai}`, numbered with the other Try Its, the prompt in the notebook cell, a What to check list on the slide, and an answer slide with the recorded reply, the check run for real and what the AI got wrong.
 - [ ] Each Try It names its lecture notebook cell (`Lecture notebook · Try It N`), and the notebook has a `## Try It N:` cell with the data loaded and starter code in place. No solutions in the notebook.
 - [ ] Widgets are the lesson's own, loaded once in the front matter.
 - [ ] Every slide has speaker notes: timing first, a transition last, `[your example: …]` where a story would fit.
@@ -356,7 +393,7 @@ AI appears the way it does in the lessons: at most one AI slide per section, sho
 - [ ] Any illustrations sit on talk slides only, as a readable faded background or beside the words, each file under about 1 MB.
 - [ ] Each Try It opens with what to write in bold, then the rule as a short list.
 - [ ] Widgets on slides use plain values, not variables from earlier slides.
-- [ ] Predict Its with a widget use `.run-to-reveal`, so answers stay hidden until Run.
+- [ ] Predict Its with a widget use `.run-to-reveal`, so answers stay hidden until Run, unless the widget shows its answer only on a click (then the notes say to ask first).
 - [ ] Titles fit on one line. About 15 words of prose per slide. Visible code is 5–12 lines, card lines 32 characters at most, and nothing is shrunk to fit.
 - [ ] Try It timers wait for Start, and each solution shows the result for every test value.
 - [ ] Key Takeaways, More in Your Readings (with one or two optional extensions named), the lab preview (if there's a lab) and Final Questions (with the cheat sheet link) close the deck.
