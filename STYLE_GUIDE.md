@@ -531,7 +531,7 @@ The level-2 headings, in this order. The test matches each by how its heading st
 "Aligned to the readings" means the lessons the course page lists for that week:
 
 - each Part A section practices one of them;
-- anything no listed lesson covers is cut or moved to the Extension (a challenge can instead ask students to find a tool the lessons haven't covered: its hints say where to look, such as what to search for, but don't show the code);
+- anything no listed lesson covers is cut or moved to the Extension, unless a Part B challenge asks students to find it (see Part B challenges);
 - code uses the same APIs and terms as the lessons;
 - no lab repeats a lecture notebook Try It, or a lesson's Practice exercise, word for word.
 
@@ -540,7 +540,7 @@ The level-2 headings, in this order. The test matches each by how its heading st
 A **homework question** is a Part B challenge whose answer some courses grade ([ADR 0005](docs/adr/0005-homework-questions-live-in-shared-labs.md)). Its heading is a normal challenge heading, followed by one marker line that says what its result will be asked about:
 
 ```markdown
-### Challenge 2: Ticket revenue
+### Challenge 1: Ticket revenue
 
 > **📝 Homework question.** You'll be asked: what is the total revenue?
 ```
@@ -549,7 +549,15 @@ A **homework question** is a Part B challenge whose answer some courses grade ([
 - **Markers appear only in Part B.** Guided practice is never mistaken for graded work. The test fails a marker anywhere else.
 - **No homework numbers, points or due dates.** The courses number homework differently, and grading stays in Canvas. Part B's intro says only that some courses grade the marked challenges.
 - **Frozen.** A homework question's task, data, seed and answer don't change: changing one means changing a Canvas quiz in both courses. Wording fixes, clearer instructions, hints, starter code and bug fixes are fine. A change that would alter an answer or remove a homework question isn't made: the PR lists it for the instructor to decide.
-- **Part B gets harder as it goes.** Challenge 1 gives most of the code, with `____` blanks to fill in. Challenge 2 gives a few lines with blanks, and students write the lines that finish the task. From Challenge 3 on, students start from an empty cell. Part B's intro says so. Homework questions can be reordered to fit, and the PR's Canvas follow-up gives their new numbers: the order isn't frozen, only the task, data, seed and answer.
+- **Order isn't frozen.** Homework questions can be reordered to fit Part B's progression (below). The PR's Canvas follow-up gives their new numbers.
+
+### Part B challenges
+
+These rules hold for every challenge, homework question or not.
+
+- **Part B gets harder as it goes.** Challenge 1 gives most of the code, with `____` blanks to fill in. Challenge 2 gives a few lines with blanks, and students write the lines that finish the task. From Challenge 3 on, students start from an empty cell. Part B's intro says so.
+- **A challenge can ask students to find a tool** the lessons haven't covered. Its hints say where to look (how the tool works, or what to search for) but never show the code.
+- **Each step says what it works on and what to do with the result.** Name the value a step starts from, and say whether to print the result or save it. When steps could chain, say whether they do: "check for `"King"` in the original `movie_title`", not "check if `"King"` is in the title" after a step that uppercases it.
 - **Other challenges are free.** Cut, simplify or merge them so Part B fits the session alongside the homework questions.
 - **Starter cells must run, or say they won't.** A starter cell with `____` blanks gets the `raises-exception` cell tag, so `make test-notebooks` runs the lab as it ships.
 
