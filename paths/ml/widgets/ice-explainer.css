@@ -1,0 +1,40 @@
+/* ICE Explainer (widgets/ice-explainer.js). Uses the theme's Bootstrap variables, so it
+   follows the site's light and dark modes. --bs-primary is what the reader follows (the
+   average, the partial dependence line); orange marks the five homes' lines and their
+   dots; grey is the 100-home sample, drawn faint. */
+.ice-explainer {
+  --ix-home: #e8590c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.ice-explainer .ix-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.ice-explainer .ix-label { margin: 0 .2rem 0 0; min-width: 3.6rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.ice-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.ice-explainer button:hover,
+.ice-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.ice-explainer button.ix-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.ice-explainer button:disabled { opacity: .45; cursor: default; border-color: var(--bs-border-color); }
+.ice-explainer .ix-chart { display: block; width: 100%; max-width: 560px; height: auto; margin: .2rem 0; }
+.ice-explainer .ix-grid { stroke: var(--bs-border-color); stroke-width: 1; }
+.ice-explainer .ix-zero { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.ice-explainer .ix-tick { fill: var(--bs-secondary-color); font-size: 11px; }
+.ice-explainer .ix-axis { fill: var(--bs-secondary-color); font-size: 12px; font-family: var(--bs-font-monospace, monospace); }
+.ice-explainer .ix-lines path { fill: none; stroke: var(--ix-home); stroke-width: 1.6; stroke-opacity: .75; }
+.ice-explainer .ix-many .ix-lines path { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-opacity: .3; }
+.ice-explainer .ix-actual circle { fill: var(--bs-body-bg); stroke: var(--ix-home); stroke-width: 1.5; }
+.ice-explainer .ix-dots circle { fill: var(--ix-home); }
+.ice-explainer .ix-many .ix-dots circle { fill: var(--bs-secondary-color); fill-opacity: .6; }
+.ice-explainer .ix-pdp { fill: none; stroke: var(--bs-primary); stroke-width: 3; }
+.ice-explainer .ix-cursor { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 3 3; }
+.ice-explainer .ix-avg { fill: var(--bs-primary); stroke: var(--bs-body-bg); stroke-width: 1.5; }
+.ice-explainer .ix-avg-text { paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 4px; stroke-linejoin: round; fill: var(--bs-primary); font-size: 12px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.ice-explainer .ix-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.ice-explainer .ix-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }

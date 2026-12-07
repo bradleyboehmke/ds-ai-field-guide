@@ -134,6 +134,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py boost-explorer
 	uv run --project paths/ml python -I tests/widgets/bin_reference.py tests/widgets/bin-explorer.cases.json > tests/widgets/bin-explorer.expected.json
 	python3 scripts/build_widget_data.py bin-explorer
+	uv run --project paths/ml python -I tests/widgets/ice_reference.py tests/widgets/ice-explainer.cases.json > tests/widgets/ice-explainer.expected.json
+	python3 scripts/build_widget_data.py ice-explainer
 
 preview:
 	quarto preview
