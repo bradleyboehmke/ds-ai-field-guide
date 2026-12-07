@@ -516,7 +516,7 @@ The level-2 headings, in this order. The test matches each by how its heading st
 ## Setup                    save a copy in Drive, imports, data loading: everything Part A needs
 ## Part A: Guided practice  one ### section per core lesson of the week (A1., A2., ...)
 ## Q&A and transition       a few minutes and two or three prompts
-## Part B: Challenges       homework questions first, then any other challenges
+## Part B: Challenges       easiest first: fill in the blanks, then a start, then from scratch
 ## Extension (optional)     only if the group finishes early; may be left out
 ## Wrap-up                  timed; what they practiced, the one or two errors they'll hit, what to reread
 ```
@@ -549,6 +549,7 @@ A **homework question** is a Part B challenge whose answer some courses grade ([
 - **Markers appear only in Part B.** Guided practice is never mistaken for graded work. The test fails a marker anywhere else.
 - **No homework numbers, points or due dates.** The courses number homework differently, and grading stays in Canvas. Part B's intro says only that some courses grade the marked challenges.
 - **Frozen.** A homework question's task, data, seed and answer don't change: changing one means changing a Canvas quiz in both courses. Wording fixes, clearer instructions, hints, starter code and bug fixes are fine. A change that would alter an answer or remove a homework question isn't made: the PR lists it for the instructor to decide.
+- **Part B gets harder as it goes.** Challenge 1 gives most of the code, with `____` blanks to fill in. Challenge 2 gives a few lines with blanks, and students write the lines that finish the task. From Challenge 3 on, students start from an empty cell. Part B's intro says so. Homework questions can be reordered to fit, and the PR's Canvas follow-up gives their new numbers: the order isn't frozen, only the task, data, seed and answer.
 - **Other challenges are free.** Cut, simplify or merge them so Part B fits the session alongside the homework questions.
 - **Starter cells must run, or say they won't.** A starter cell with `____` blanks gets the `raises-exception` cell tag, so `make test-notebooks` runs the lab as it ships.
 
