@@ -145,14 +145,10 @@ def bin_explorer(x):
 
 
 def shap_explainer(x):
-    cases = json.loads((ROOT / "tests/widgets/shap-explainer.cases.json").read_text())
-    orders, waterfall = {}, {}
-    for case, r in zip(cases, x["cases"]):
-        if case["kind"] == "orders":
-            orders[str(case["row"])] = r
-        else:
-            waterfall[str(case["label"])] = r
-    return {"features": x["features"], "cols": x["cols"], "orders": orders, "waterfall": waterfall}
+    k = by_kind("shap-explainer", x["cases"])
+    return {"features": x["features"], "cols": x["cols"],
+            "orders": {str(c["row"]): r for c, r in k["orders"]},
+            "waterfall": {str(c["label"]): r for c, r in k["waterfall"]}}
 
 
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,

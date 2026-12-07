@@ -78,7 +78,7 @@
 
   function maxStep(s) { return s.mode === "waterfall" ? DATA.waterfall[s.label].order.length : (s.view === "average" ? 0 : 2); }
 
-  function caseCode(s) {
+  function code(s) {
     if (s.mode === "waterfall") {
       const h = DATA.waterfall[s.label];
       const lines = ["home = X_test.index.get_loc(" + s.label + ")"];
@@ -92,7 +92,6 @@
     return ["home = homes.loc[" + s.row + ", cols]", "print(round(average_prediction(home, [])))",
             "print(round(average_prediction(home, " + known + ")))", "print(round(average_prediction(home, cols)))"].slice(0, s.step + 2);
   }
-  function code(s) { return caseCode(s); }
 
   function printed(s) {
     if (s.mode === "waterfall") return DATA.waterfall[s.label].printed[s.step];
