@@ -2,6 +2,18 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-07: The Python Data Science Ecosystem lab takes the week 2 homework (#143)
+
+The second lab review on the lab standard (#142). Sections 2 and 3 of the old week 2 homework (BANA 4080 Homework 1, BANA 7025 Homework 2) move into the stage 2 lab as homework questions, so students work in one notebook for the week.
+
+- **Lab rebuilt** at the same path. Part A, one section per lesson: A1 a notebook someone else can read (a question above the code, an answer below, and cells that run from the top; Getting Started with Jupyter Notebooks), A2 lists, tuples, dictionaries and sets (Introduction to Data Structures), A3 `datetime` date subtraction, `random` with a seed, and NumPy (Packages, Libraries, and Modules). A2 ends with a short sets step that links the Sets extension lesson, since a homework question asks about sets. The Your turn tasks practise what the homework questions use, on their own data, without giving an answer away: the tuple task stops before changing a value. None repeats a lesson's Practice or the lecture notebook's Try Its. The old A3 Your turn used `datetime.timedelta`, which no week 2 lesson covers, so it's gone. Cut: the Lab Structure table, This Lab Reinforces, the Check Your Understanding questions, the interpretation cells, the reflection, and the troubleshooting section (two errors stay in the wrap-up).
+- **Homework questions,** in Part B as Challenges 1 to 6, ordered by how much code they give: dice roll (3.2, the old starter with blanks), days until Christmas (3.1, the dates with blanks; students write the subtraction), then lists (2.1), tuples (2.2), dictionaries (2.3) and sets (2.4) from an empty cell. Tasks, data, seed and answers unchanged, from the BANA 7025 wording. 3.1 uses July 4 and December 25, 2025, as BANA 4080 did (BANA 7025 said 2026; the answer, 174 days, is the same). Added: starter code and a `.days` hint for 3.1 (with `import datetime`, as the lesson writes it), a second cell for the tuple's change so its error doesn't stop the rest (so unpacking now comes before the change, not after), and "to the end" and "then" in the list task's adds.
+- **Other challenges:** Product Catalog Lookup stays as Challenge 7, trimmed to a dictionary of dictionaries, one lookup and an inventory value. Sales Performance Summary, Fiscal Deadline Tracker and First Look at the Complete Journey Data are cut so Part B fits about 35 minutes. Checkpoint 1 installs and loads Complete Journey itself, so the first look isn't needed here; the wrap-up points to it.
+- **Extension:** the old optional bonus, install and use a third-party package from PyPI.
+- **AI use:** Part B's "do not use AI" rule becomes the Working with AI lesson's rule: use an assistant as a tutor, not an answer key.
+- **Standard:** `STYLE_GUIDE.md` § Labs, Aligned to the readings, gains a second exception to "cut or moved to the Extension": a homework question that needs something no listed lesson covers gets it in a short Part A step that links the lesson covering it.
+- **Tests:** stage 2 joins `STANDARD_LABS`.
+
 ## 2026-12-06: Stage 3 deck rebuilt on the shared-deck template (#139)
 
 Piece 7 of #70. The stage 3 deck (DataFrames and importing data) was still the old week 3 deck: sections that didn't match the lessons, an 8-minute spreadsheet exercise, Data Mystery and Your Turn slides, Ames for almost everything, and a "Thursday's Lab" slide. It now follows the template in 47 slides (title and dividers included), about 74 of 75 minutes.

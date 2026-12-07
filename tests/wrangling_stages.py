@@ -25,4 +25,4 @@ COURSE_INTROS = {("bana-4080", 1): "getting-started", ("bana-7025", 1): "getting
 # Stages whose labs follow the lab standard (STYLE_GUIDE.md § Labs): the lab rule in
 # test_notebook_text.py checks their sections and homework-question markers. Each stage
 # joins when its lab is reviewed.
-STANDARD_LABS = {1}
+STANDARD_LABS = {1, 2}
