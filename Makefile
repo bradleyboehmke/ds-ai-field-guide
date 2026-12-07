@@ -134,6 +134,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py boost-explorer
 	uv run --project paths/ml python -I tests/widgets/bin_reference.py tests/widgets/bin-explorer.cases.json > tests/widgets/bin-explorer.expected.json
 	python3 scripts/build_widget_data.py bin-explorer
+	uv run --project paths/ml python -I tests/widgets/shap_reference.py tests/widgets/shap-explainer.cases.json > tests/widgets/shap-explainer.expected.json
+	python3 scripts/build_widget_data.py shap-explainer
 
 preview:
 	quarto preview

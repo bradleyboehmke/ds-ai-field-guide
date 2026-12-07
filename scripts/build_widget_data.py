@@ -13,6 +13,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py venn-explainer
     python3 scripts/build_widget_data.py boost-explorer
     python3 scripts/build_widget_data.py bin-explorer
+    python3 scripts/build_widget_data.py shap-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -143,12 +144,24 @@ def bin_explorer(x):
     }
 
 
+def shap_explainer(x):
+    cases = json.loads((ROOT / "tests/widgets/shap-explainer.cases.json").read_text())
+    orders, waterfall = {}, {}
+    for case, r in zip(cases, x["cases"]):
+        if case["kind"] == "orders":
+            orders[str(case["row"])] = r
+        else:
+            waterfall[str(case["label"])] = r
+    return {"features": x["features"], "cols": x["cols"], "orders": orders, "waterfall": waterfall}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
-           "boost-explorer": boost_explorer, "bin-explorer": bin_explorer}
+           "boost-explorer": boost_explorer, "bin-explorer": bin_explorer,
+           "shap-explainer": shap_explainer}
 
 
 def main(name):

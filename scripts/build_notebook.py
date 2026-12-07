@@ -74,6 +74,7 @@ WIDGET_NAMES = {
     "tree-explorer": "tree explorer",
     "boost-explorer": "boost Explainer",
     "bin-explorer": "bin explorer",
+    "shap-explainer": "SHAP Explainer",
 }
 
 

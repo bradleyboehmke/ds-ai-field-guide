@@ -53,6 +53,57 @@ drop = model.score(X_test, y_test) - model.score(shuffled, y_test)
 
 ---
 
+## [Explaining Predictions with SHAP](../../paths/ml/shap.qmd) {.unnumbered}
+
+> **SHAP values** split one prediction into one contribution per feature: how far that feature pushed the prediction above or below the **base value**, the model's average prediction over a set of background rows. They always add up: base value + SHAP values = the prediction.
+
+**Explain a tree model** (forests and boosted models), with 100 training rows as the background:
+
+```python
+import shap
+
+background = X_train.sample(100, random_state=42)
+explainer = shap.TreeExplainer(model, data=background)
+shap_values = explainer(X_test)            # one row of SHAP values per test row
+```
+
+**One row, by its label.** SHAP indexes by position, like `.iloc`:
+
+```python
+i = X_test.index.get_loc(2045)
+shap.plots.waterfall(shap_values[i])        # from the base value to this row's prediction
+shap_values.base_values[i] + shap_values.values[i].sum()   # equals model.predict() for that row
+```
+
+**From one row to all of them:**
+
+```python
+import numpy as np
+
+pd.Series(np.abs(shap_values.values).mean(axis=0), index=X_test.columns)   # global ranking, in dollars
+shap.plots.beeswarm(shap_values)                     # every row's SHAP values, colored by feature value
+shap.plots.scatter(shap_values[:, 'Gr Liv Area'])    # one feature's SHAP value against its value
+```
+
+**Report related columns as one:** SHAP values add, so sum a group's contributions (`Garage Cars` + `Garage Area`).
+
+**A what-if is a new prediction, not a SHAP value:**
+
+```python
+changed = X_test.loc[[2861]].copy()
+changed['Garage Cars'] = 2
+model.predict(changed) - model.predict(X_test.loc[[2861]])
+```
+
+| | Feature importance | SHAP values |
+|---|---|---|
+| **Answers** | Which features does the model lean on overall? | Why did the model give *this* row its prediction? |
+| **Gives** | One score per feature | One dollar amount per feature, per row |
+| **Adds up to** | Nothing in particular | The prediction minus the base value |
+| **Global view** | The ranking itself | Mean absolute SHAP value, beeswarm |
+
+---
+
 ## Common Pitfalls {.unnumbered}
 
 | Mistake | Fix |
@@ -63,3 +114,7 @@ drop = model.score(X_test, y_test) - model.score(shuffled, y_test)
 | Reporting a ranking as the full list | Check which columns reached the model; a numeric-only model never sees text columns |
 | Reading importance as cause and effect | Importance describes what the model uses, not what changes the outcome |
 | Ranking features of a weak model | Check the test score first; a poor model's ranking isn't worth reading |
+| Reading a SHAP value as what a change would do | It compares the row with the average row; change the feature and predict again |
+| Indexing `shap_values` by row label | Use `X_test.index.get_loc(label)`; check base value + SHAP values = `model.predict()` |
+| Ranking by the signed average SHAP value | Pushes up and down cancel; average the absolute values |
+| Reading a boosted classifier's SHAP values as probabilities | TreeExplainer explains its raw output, log odds; a forest's is probability |
