@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-06: Stage 3 deck rebuilt on the shared-deck template (#139)
+
+Piece 7 of #70. The stage 3 deck (DataFrames and importing data) was still the old week 3 deck: sections that didn't match the lessons, an 8-minute spreadsheet exercise, Data Mystery and Your Turn slides, Ames for almost everything, and a "Thursday's Lab" slide. It now follows the template in 47 slides (title and dividers included), about 74 of 75 minutes.
+
+- **Sections:** Importing Data, Deeper Dive on DataFrames and Subsetting Data, in lesson order, each opening with a why it matters slide, and built around what a first-time student needs: get the data in, see what you've got, keep only what you need. That moves attributes vs methods and the first-look methods (`.shape`, `.head()`, `.dtypes`, `.info()`, `.describe()`) from Importing Data into the DataFrames section, on purpose; `SLIDE_STYLE_GUIDE.md` § Stage 3 records why.
+- **Lessons' examples throughout:** `planes.csv`, the six-house `homes` table, `planes8`, `products.xlsx` and Ames `SalePrice`, with the lessons' pictures (memory, URL, attributes and methods, anatomy, select/filter/both, mask). Three of the lessons' widget instances are reused as they are: `dataframe-explorer` in columns mode, and `subset-explorer` with the columns and filter sets. Both show an answer only on a click, so the Predict Its don't use run-to-reveal.
+- **Try Its:** 1, read `planes` from its raw URL (typed, 2 minutes); 2, the Importing Data lesson's vague Excel prompt (Ask AI), whose answer slide shows the recorded reply, `(0, 0)` run for real and the `sheet_name='products data'` fix giving `(151141, 5)`; 3, summarize Ames `SalePrice` (count against shape, then mean above median); 4, Boeings with more than 300 seats with one `.loc`, `(127, 3)`, beside `'Boeing'` giving `(0, 3)`.
+- **Predict Its:** which GitHub link `read_csv()` reads (first cut); `homes['price']` vs `homes[['price']]`; `.count()` vs `.shape[0]` on `year`; lowercase `'boeing'` (an empty table, no error); `and` (the truth-value error, second cut).
+- **Putting It Together** answers the Subsetting lesson's Embraer question: The Plan (a new picture, the count hidden), Build It (128), Check the Count (128 + 165 = 293, not 299), Find the Six (no `year`), and The Answer: 128 of 299, about 43%, or up to 134 depending on the six. The old spreadsheet challenge's "average seats" version is dropped: the newer Embraers have 20 or 55 seats, so the average matches no plane.
+- **New pictures:** the title figure (`planes.csv` → `pd.read_csv` → a 3,322 × 9 table, the `year` column lit as a Series and a mask lighting the kept rows) and The Plan, in `slides/images/dataframes-and-importing-*.svg`.
+- **Lecture notebook** rebuilt as the Try It workbook: setup with named raw URLs, follow-along cells per slide group (the upload commented out as optional), Try Its 1 to 4 with no solutions (Try It 2 saves `products.xlsx` to `/content` in Colab, then holds the prompt), a reload of `planes` before the DataFrames section, Try It 4 and Putting It Together, so a failed Try It 1 doesn't leave anyone stuck.
+- **Lesson addition:** Importing Data § A first look at a DataFrame gains `planes.describe()` and a sentence on `year`'s count; the companion notebook and freeze are updated.
+- **Course pages:** week 3's objective in BANA 4080 and 7025 now reads "Read CSV and Excel files into pandas DataFrames, from a URL or an upload"; JSON and databases are dropped. The lab is unchanged.
+- **Tests:** stage 3 joins `REDESIGNED`, so the template tests cover it.
+
 ## 2026-12-06: Stage 2 deck rebuilt on the shared-deck template (#135)
 
 Piece 5 of #70. The stage 2 deck (the Python data science ecosystem) was still the old week 2 deck, with sets, its own examples and think-pair-share. It now follows the template in 47 slides, about 77 minutes, and adds one thing to the template: the Ask AI Try It.

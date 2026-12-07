@@ -8,7 +8,7 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 
 - **A deck is the students' first look** at a stage's ideas. Most of the room hasn't read the lessons yet, so every idea starts from zero: why it matters, then one plain example, then a chance to predict and try. The lessons go deeper afterward, and the lab is where the ideas get fully applied.
 - **It doesn't re-teach the reading.** It covers the core idea of each lesson, lets students try it once, and a **More in Your Readings** slide lists what the lessons add.
-- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)).
+- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)), and stage 3 moves one idea across a section line (see [Stage 3](#stage-3)).
 - **It fits a 75-minute session:** about 35 slides, because each Try It takes 5 minutes with its answer. Stage 6 runs 38: about 5 minutes of opening, 15–20 per lesson section, 12 for Putting It Together and 4 of wrap-up, with a minute of slack and two named cuts.
 - **When it runs long, cut detail, not practice.** Variations on an idea (`np.select()`, defaults, `.apply()`, comprehensions in stage 6) go to the notes and the More in Your Readings slide. The Try Its, Predict Its and Putting It Together stay.
 
@@ -97,6 +97,13 @@ Stage 1's deck opens the path, and in a course it shares the first class with a 
   4. **Wrapping Up:** This Week (the readings, the lab, the cheat sheet) and Any Final Questions.
 
 Python Basics isn't in the deck: the lab teaches it hands-on, from its notebook, with no slides. Stage 1 has no Last Time, no Today's Question, no Putting It Together and no Key Takeaways, and it embeds no widget. `tests/wrangling_stages.py` records the exceptions (`DECK_SECTIONS`, `NO_WIDGETS`), so the template tests still cover everything else.
+
+## Stage 3
+
+Stage 3's deck builds each section around what a first-time student needs, in order: get the data in, see what you've got, keep only what you need. That moves one idea across a section line, on purpose:
+
+- **Attributes vs methods and the first-look methods** (`.shape`, `.head()`, `.dtypes`, `.info()`, `.describe()`) come from Importing Data § A first look at a DataFrame, but the deck teaches them in the Deeper Dive on DataFrames section (A Quick Look), where students look at what they loaded. The Deeper Dive lesson opens by recalling them, and the section divider's notes point students to Importing Data.
+- **Don't move them back** to the Importing Data section. The section dividers still follow the lessons' titles and order, so `make test-slides` checks them as usual.
 
 ## Slide types
 
