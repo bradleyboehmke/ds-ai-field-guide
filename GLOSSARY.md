@@ -92,6 +92,10 @@ _Avoid_: Quiz, poll, quick vote
 A step of one course's project, due in a given week. It belongs to the course, not the path, and is separate from that week's lab.
 _Avoid_: Milestone, lab
 
+**Project brief**:
+A course project's page on the site: what the project is for, its data, and which lessons feed it. Submission, points and the full question list stay in Canvas.
+_Avoid_: Project write-up (the Canvas or Google Doc version), project page
+
 ### Legacy
 
 **Module** / **Chapter**:
