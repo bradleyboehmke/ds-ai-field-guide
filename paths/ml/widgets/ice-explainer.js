@@ -185,7 +185,7 @@
       b.dataset.h = h; return b;
     });
     const viewButtons = [false, true].map(function (c) {
-      const b = button(c ? "centered" : "prices", function () { if (s.centered !== c) { s.centered = c; morph(); } });
+      const b = button(c ? "centered" : "prices", function () { if (s.centered !== c) { s.centered = c; go(); } });
       b.dataset.c = String(c); return b;
     });
     const smaller = button("◀ lower", function () { moveTo(index(s) - 1); });
@@ -312,7 +312,6 @@
       s.value = g[Math.max(0, Math.min(g.length - 1, k))];
       go();
     }
-    function morph() { go(); }
     // Trace the whole partial dependence line, left to right, in under 3 seconds.
     function sweepAll() {
       const g = grid(s);
