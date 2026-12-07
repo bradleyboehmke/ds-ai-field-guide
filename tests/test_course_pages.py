@@ -121,6 +121,44 @@ def test_regork_brief_links_every_checkpoint():
         assert f"{COLAB}courses/regork-project/checkpoints/{name}.ipynb" in html
 
 
+# BANA 4080's final project, the Churn Project: its brief is linked from week 14, which
+# still lists that week's reading.
+CHURN_WEEK = 14
+CHURN_BRIEF = SITE / "courses/bana-4080/churn-project/index.html"
+RAW = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/"
+
+
+def test_final_project_week_links_the_churn_brief():
+    body = week_body(page("bana-4080").read_text(encoding="utf-8"), CHURN_WEEK)
+    assert 'href="churn-project/index.html"' in body
+    assert "Open the project brief" in body
+    assert CHURN_BRIEF.exists()
+
+
+def test_final_project_week_still_lists_its_reading():
+    body = week_body(page("bana-4080").read_text(encoding="utf-8"), CHURN_WEEK)
+    readings = [text for _, text in section(body, "Read")]
+    assert "Modern ML Algorithms" in readings
+    brief, read = body.find("Open the project brief"), body.find('<p class="fg-label">Read</p>')
+    assert -1 < brief < read, "the project should come before the week's reading"
+
+
+def test_churn_brief_data_links_point_to_files_in_the_repo():
+    html = CHURN_BRIEF.read_text(encoding="utf-8")
+    files = sorted(set(re.findall(re.escape(RAW) + r"(data/[\w./-]+\.csv)", html)))
+    assert files == ["data/regork-telecom/customer_retention_training.csv",
+                     "data/regork-telecom/test_features.csv"]
+    missing = [f for f in files if not (ROOT / f).exists()]
+    assert missing == []
+
+
+def test_churn_test_features_have_no_labels():
+    # The competition is scored on hidden labels, which never enter the repo.
+    header = (ROOT / "data/regork-telecom/test_features.csv").open(encoding="utf-8").readline()
+    assert "Status" not in header.strip().split(",")
+    assert not list((ROOT / "data").rglob("*labels*"))
+
+
 @pytest.mark.parametrize("course", COURSES)
 def test_course_page_writes_decks_as_qmd(course):
     # views.lua turns a lecture.slides .qmd path into the rendered .html, as it does
@@ -207,3 +245,34 @@ def test_extension_lessons_are_marked_optional():
     items = re.findall(r"<li>(.*?)</li>", m.group(1), re.S)
     optional = {re.search(r">([^<]+)</a>", i).group(1): "optional" in i for i in items}
     assert optional == {"Introduction to ML and AI": False, "Before You Build": False, "Responsible ML": True}
+
+
+PROJECT_WITH_LESSONS_PAGE = ("---\nweeks:\n  - week: 14\n    title: Final project\n"
+                             "    project:\n      text: Finish the project.\n"
+                             "      href: bana-4080/churn-project/index.qmd\n"
+                             "    objectives:\n      - Explain gradient boosting\n"
+                             "    lessons:\n      - ../../paths/ml/modern-ml-algorithms.qmd\n"
+                             "    cheatsheet:\n      title: The cheat sheet\n"
+                             "      href: ../../resources/cheatsheets/modern-ml.qmd\n"
+                             "---\n\n::: {.course-weeks}\n:::\n")
+
+
+def test_views_filter_shows_a_project_weeks_lessons_after_the_brief():
+    # A project week that also has readings shows the project first, then a normal week.
+    body = week_body(run_views_filter(PROJECT_WITH_LESSONS_PAGE), 14)
+    assert 'class="fg-row fg-project"' in body
+    order = [body.find(s) for s in ("Finish the project.", "Open the project brief",
+                                    "By the end of the week", "Explain gradient boosting",
+                                    '<p class="fg-label">Read</p>', "The cheat sheet")]
+    assert -1 not in order, order
+    assert order == sorted(order)
+
+
+def test_views_filter_keeps_a_project_week_without_lessons_as_it_was():
+    # Week 7 has a project and a checkpoint but no readings: no objectives or Read list.
+    body = week_body(run_views_filter(CHECKPOINT_PAGE), 7)
+    assert "<p>Wrap up.</p>" in body
+    assert "Open the project brief" in body
+    assert "The last checkpoint" in body
+    assert '<p class="fg-label">Read</p>' not in body
+    assert "fg-cols" not in body

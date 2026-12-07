@@ -1,0 +1,112 @@
+---
+title: "The Churn Project"
+subtitle: "Predict which Regork Telecom customers will leave"
+description: "BANA 4080's final project: explore a telecom's customer data, build and tune classification models in a fixed workflow, then compete to rank customers by their risk of leaving, with every step tied to the lessons that teach it."
+---
+
+::: {.callout-important title="The question list, submission details and grading are in Canvas"}
+This page explains what the project is for, what data it uses, and which lessons prepare you for each part. The full question list, due dates, points, how to submit, and the Part 3 scoring are in Canvas and the [project write-up](https://docs.google.com/document/d/1vzHiu6PZjKxE2fmWofla6bwNTWdqJKK9XrVVl-Sk2Pw/edit).
+:::
+
+You're a data scientist at **Regork Telecom**, a company that sells phone, internet and streaming services. Customers keep leaving for competitors, and each one who leaves takes their monthly bill with them. Winning a new customer costs several times more than keeping one you already have, so the executive team wants to get ahead of it. They've asked you to:
+
+1. **Understand** which customers are most at risk of leaving.
+2. **Find the drivers**: what the customers who leave have in common.
+3. **Predict** which current customers will leave next.
+4. **Recommend** what Regork should do to keep them.
+
+Leaving is called **churn**, and a customer who leaves has **churned**. The project is a classification problem: for each customer, predict one of two outcomes, leave or stay.
+
+## How the project runs
+
+The project is **individual work**, in three parts, all done in **one Jupyter notebook**. You submit your answers through a Canvas quiz, along with the notebook and your Part 3 predictions. The quiz is a form for answers you've already worked out, so **finish the notebook before you open the quiz**. Debugging code with a quiz timer running is no fun.
+
+The three parts follow the order of a real project. You get to know the data, then build models the careful way, then build the best model you can.
+
+| Part | What you do | What it teaches |
+|---|---|---|
+| [1. Explore the data](#part-1-explore-the-data) | Find what predicts churn, and explain it to an executive | Telling signal from noise |
+| [2. Model it the careful way](#part-2-model-it-the-careful-way) | Follow a fixed workflow with three models | A reproducible, honest modeling process |
+| [3. The competition](#part-3-the-competition) | Build the best model you can, by any method | Choosing and tuning a model on your own |
+
+Optional checkpoints start in week 8. Like the Regork project's, they're short Colab notebooks that build the project a piece at a time, and they aren't graded. They'll appear on the [course page](../index.qmd) beside each week's readings.
+
+## Part 1: Explore the data
+
+The data engineering team has handed you everything they had: useful customer information mixed with columns that probably mean nothing. Part 1 is about telling the two apart. A column that predicts churn is **signal**. A column that only looks like it might, such as an internal code that's the same for customers who leave and customers who stay, is **noise**.
+
+That matters because of a saying you'll hear at work: "garbage in, garbage out". A model can't tell on its own which columns are meaningful, so it'll happily find patterns in noise that won't hold up on new customers. Your exploration decides what the model sees later.
+
+So the questions in Part 1 aren't only "what's the average?". They ask how churn rates differ across groups, which columns separate customers who leave from those who stay, and which don't. Then you write up what you found for an executive who doesn't read code: the two features that matter most, with numbers from your analysis, what they say about customer behavior, and what Regork should do about it.
+
+## Part 2: Model it the careful way
+
+Part 2 fixes almost every choice for you: the train and test split, the random seed, the preprocessing, the cross-validation, the three models (logistic regression, a decision tree and a random forest), and the grid of settings each one is tuned over. You then pick the best model by its cross-validated F1 score, rank its features with permutation importance, and score it once on the test set.
+
+Two of those rules feel strange, and both are on purpose:
+
+- **Every column goes in, noise included.** You may already know from Part 1 that some columns are junk. Leave them in anyway. Part 2 shows how each kind of model copes with noisy data, and Part 3 is where you get to clean it up.
+- **The split, the seed and the grids are fixed.** A **random seed** is the number that makes a "random" step, such as shuffling rows into a split, come out the same every time. With the same seed and settings, your scores match everyone else's. That's how the quiz can check them, and it's how a teammate at work can rerun your analysis and trust it. A result nobody can reproduce is hard to act on.
+
+Part 2 uses the **F1 score**, which balances precision (of the customers you flag, how many leave) and recall (of the customers who leave, how many you flag). It suits a yes-or-no decision: will this customer churn?
+
+## Part 3: The competition
+
+In Part 3 the guardrails come off. Use what you learned in Part 1 to drop the noise, build new features if they help, and try any model you like, tuned however you like. You'll then predict churn for 1,000 customers whose outcomes are hidden from you. Your score is how well those predictions match what really happened, compared with the rest of the class. The Part 3 write-up in Canvas explains the scoring curve, the points and the file to submit.
+
+The metric switches from F1 to **ROC AUC**, and the reason is how a retention team works. They can't call every customer, so they start with the riskiest and work down a list until the time or the budget runs out. What matters then is whether the customers who are going to leave are near the top of that list. AUC measures exactly that: pick one customer who left and one who stayed, and AUC is the chance your model gave the one who left the higher risk score. It scores your model's probabilities, not its yes-or-no predictions, so submit probabilities.
+
+## The data
+
+Both files describe Regork Telecom customers, one customer per row. They're in the field guide's shared data folder, so you can load them in Colab with one line each:
+
+```python
+import pandas as pd
+
+customers = pd.read_csv('https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/regork-telecom/customer_retention_training.csv')
+new_customers = pd.read_csv('https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/regork-telecom/test_features.csv')
+```
+
+| File | Rows | Has `Status`? | Used in |
+|---|---|---|---|
+| `customer_retention_training.csv` | 6,000 customers | Yes | All three parts |
+| `test_features.csv` | 1,000 customers | No, on purpose | Part 3 predictions |
+
+Check the shapes after loading: the training file has 35 columns and the test file has 34, because the test file leaves out `Status`. **`Status`** is the target, the column you predict. It's `Left` for a customer who churned and `Current` for one who stayed.
+
+The other 34 columns fall into five groups:
+
+- **Demographics:** `Gender`, `SeniorCitizen`, `Partner`, `Dependents`.
+- **Account:** `Tenure` (months as a customer), `Contract`, `PaperlessBilling`, `PaymentMethod`, `MonthlyCharges`, `TotalCharges`.
+- **Services:** `PhoneService`, `MultipleLines`, `InternetService`, `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies`.
+- **Usage metrics:** how customers use the app, email and phone, such as `NumAppLoginsLastMonth`, `EmailOpenRate`, `NumPageViews`, `AvgCallDuration`, `NumAppCrashes`, `NumPaymentFailures` and `DataOverageCount`.
+- **Internal flags:** `RandomIDHash`, `InternalCodeFlag`, `SurveyVersion`, `LegacySystemScore`, `PromoCategory`. These are codes from Regork's own systems, and the write-up warns that they may be noise. Part 1 asks you to find out.
+
+## Where each lesson fits
+
+Each part draws on a different set of lessons, mostly from the [Machine Learning with Python](../../../paths/ml/index.qmd) path. When you're stuck on a step, this is where to look.
+
+### Part 1: explore the data
+
+[Exploratory Data Analysis](../../../paths/wrangling/exploratory-data-analysis.qmd), from the wrangling path, walks through a whole exploration on real data: start from the question, check the data, look at one variable at a time, then compare groups and count them. Comparing churn rates across groups is that last step. Its findings template is a good shape for your executive write-up.
+
+[Before You Build](../../../paths/ml/before-you-build.qmd) covers framing a business request as a question a model can answer, and **data leakage**: a column that holds information the model won't have when it makes a real prediction. Ask of each column whether Regork would know it before a customer leaves.
+
+### Part 2: model it the careful way
+
+Every step of the fixed workflow has a lesson:
+
+- **The models.** [Logistic Regression](../../../paths/ml/logistic-regression.qmd), [Decision Trees](../../../paths/ml/decision-trees.qmd) and [Random Forests](../../../paths/ml/random-forests.qmd).
+- **The metrics.** [Evaluating Classification Models](../../../paths/ml/classification-evaluation.qmd) explains accuracy, precision, recall and F1, and why accuracy misleads when most customers stay.
+- **The split and cross-validation.** [Cross-validation](../../../paths/ml/cross-validation.qmd) explains why one test score isn't enough, how stratified folds keep the share of churners the same in every fold, and why the test set gets used once.
+- **The preprocessing.** [Preprocessing with Pipelines](../../../paths/ml/preprocessing-pipelines.qmd) covers filling in missing values, one-hot encoding and scaling, all inside a pipeline so nothing leaks from the test folds.
+- **The tuning.** [Hyperparameter Tuning](../../../paths/ml/hyperparameter-tuning.qmd) covers grid search over a whole pipeline.
+- **The feature ranking.** [Feature Importance](../../../paths/ml/feature-importance.qmd) explains permutation importance: how much worse the model predicts when one column is shuffled. It also shows a column of pure noise picking up credit in a tree's splits, which shuffling exposes.
+
+### Part 3: the competition
+
+- [Gradient Boosting](../../../paths/ml/gradient-boosting.qmd) grows small trees one after another, each fit to what the trees before it got wrong. On tables of numbers and categories like this one, it's often the most accurate model the course teaches.
+- The random search in [Hyperparameter Tuning](../../../paths/ml/hyperparameter-tuning.qmd#bigger-searches-forests-and-random-search) tries many more settings than a grid in the same time.
+- [Ranking customers by risk](../../../paths/ml/classification-evaluation.qmd#ranking-customers-by-risk), in Evaluating Classification Models, explains AUC, the Part 3 metric.
+
+Two techniques often help in competitions like this but are beyond the course: **ensembling** (averaging the predictions of several models) and **target encoding** (replacing each category with the churn rate of the customers in it). You're welcome to use them, but you don't need them to do well.
