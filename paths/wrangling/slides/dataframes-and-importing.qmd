@@ -95,7 +95,7 @@ def chips(pairs):
 | Slack | 1 |
 | **Total** | **75** |
 
-**First cut if you're behind:** Predict It 1, "Which Link Reads?"; say "use the Raw link, not the page" and move on. **Second cut:** Predict It 5, "Does `and` Work?"; say the answer (`and` raises "the truth value of a Series is ambiguous": use `&`) and move on.
+**First cut if you're behind:** Predict It 1, "Where Does It Look?"; say "a URL or a leading `/` says where to start; anything else starts in the working directory, `/content` in Colab" and move on. **Second cut:** Predict It 5, "Does `and` Work?"; say the answer (`and` raises "the truth value of a Series is ambiguous": use `&`) and move on.
 
 Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. The deck follows what a first-time student needs, in order: get the data in, see what you've got, keep only what you need.
 
@@ -259,33 +259,7 @@ The parentheses around the address let a long string run over three lines; Pytho
 
 `planes.shape` gives rows, then columns: 3,322 planes, 9 columns. That's the first check after any read: is it the size you expected?
 
-**Transition:** "But not every GitHub address is the file itself."
-:::
-
-## [Predict It]{.tag} Which Link Reads?
-
-Both point at `planes.csv`. Which can `pd.read_csv()` read?
-
-::: {.card-grid .cols-1 .compact}
-::: {.card}
-[A]{.card-title} `github.com/.../blob/main/data/planes.csv`
-:::
-
-::: {.card}
-[B]{.card-title} `raw.githubusercontent.com/.../main/data/planes.csv`
-:::
-:::
-
-. . .
-
-![](../images/importing-data-url.svg){fig-alt="Two addresses for planes.csv on GitHub. Left: github.com/.../blob/main/data/planes.csv is a web page, HTML with the file's rows shown inside it, so pd.read_csv() raises a ParserError. Right: raw.githubusercontent.com/.../main/data/planes.csv is the file itself, the plain text starting tailnum,year,type, so pd.read_csv() gives a DataFrame of 3,322 rows and 9 columns." width="62%" fig-align="center"}
-
-::: {.notes}
-**Timing: ~2 minutes.** First cut if you're behind.
-
-Read both links aloud. Ask for a show of hands: A, B, or both? Then reveal.
-
-Only B. Link A is what's in your browser when you view a file on GitHub: a **web page** that shows the file inside it. pandas reads the page's HTML, finds lines with different numbers of commas, and raises a `ParserError`. Link B is the **file itself**, plain text. On any GitHub file page, the **Raw** button takes you to it, and its address starts with `raw.githubusercontent.com`.
+One catch, if a student finds a file on GitHub themselves: the address in the browser is a web page that shows the file, and `pd.read_csv()` raises a `ParserError` on it. Click **Raw** on the file's page; the address that starts with `raw.githubusercontent.com` is the file itself.
 
 **Transition:** "What if the file is on your own computer, not on the web?"
 :::
@@ -318,9 +292,37 @@ Upload it again, or read it from a URL
 
 The catch: Colab runs your notebook on a machine Google deletes when it's idle. A fresh session means a fresh machine, and your upload is gone. Upload it again, or read it from a URL as the lecture notebook does.
 
-Paths on your own laptop (`data/planes.csv`, `../data/planes.csv`) are in the lesson, with an explorer to practice them. Don't teach them here.
-
 [your example: a time you or a student lost an uploaded file to a Colab restart]
+
+**Transition:** "So how does pandas know where to look? It depends on how the path starts."
+:::
+
+## [Predict It]{.tag} Where Does It Look?
+
+You uploaded `planes.csv` to Colab. Which of these read it?
+
+```python
+pd.read_csv('https://raw.githubusercontent.com/.../data/planes.csv')  # A
+pd.read_csv('/content/planes.csv')                                    # B
+pd.read_csv('data/planes.csv')                                        # C
+```
+
+. . .
+
+![](../../../slides/images/dataframes-and-importing-paths.svg){fig-alt="Where three paths send pd.read_csv() in Colab, after planes.csv was uploaded. A, a URL, starts on the internet and reads planes.csv from GitHub. B, the absolute path /content/planes.csv, starts at the top of Colab's disk, the / folder, and finds the upload in /content. C, the relative path data/planes.csv, starts in the working directory, /content, and looks for a data folder that isn't there, so it raises a FileNotFoundError." width="86%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** First cut if you're behind.
+
+Read the three lines aloud. Ask for a show of hands: which ones read the file? Then reveal.
+
+A and B. A path is directions, and what matters is where the directions start:
+
+- **A, a URL,** starts on the internet. It reads GitHub's copy, so the upload doesn't matter.
+- **B, an absolute path,** starts with `/`, the top of the disk, and walks down to `/content/planes.csv`, where the upload landed. It works from anywhere, but only on this machine: on a Mac it would start `/Users/...`, on Windows `C:\...`.
+- **C, a relative path,** starts in the working directory, `/content`, and looks for `/content/data/planes.csv`. There's no `data` folder, so pandas raises a `FileNotFoundError`. The fix is `'planes.csv'`, as on the last slide.
+
+C is the mistake they'll make: code copied from a project where the file sat in a `data` folder. When pandas can't find a file, ask "where does this path start?" `os.getcwd()` prints the working directory. The lesson has an explorer for practicing paths from different folders.
 
 **Transition:** "Your turn: get the planes into your notebook."
 :::
