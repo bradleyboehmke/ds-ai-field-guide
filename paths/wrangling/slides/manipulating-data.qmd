@@ -1,677 +1,1437 @@
 ---
-title: "Data Wrangling with Python"
-subtitle: "Stage 4: Manipulating data"
+title: "Manipulating data"
+subtitle: "Change your columns, summarize them, and combine tables."
+kicker: "Data Wrangling with Python · Stage 4"
+title-figure: ../../../slides/images/manipulating-data-title.svg
+title-figure-alt: "Two tables, transactions (household_id and sales_value: 900 with 0.50, 900 with 0.99, 1228 with 1.43) and demographics (household_id and income: 1 with 35-49K, 1001 with 50-74K, 1003 with 25-34K), are joined with .merge() on household_id, then grouped with .groupby() by income into one bar per income band, from Under 15K to 250K+, showing each band's spending per household. The bands from 125K up, apart from 200-249K, stand out in orange."
 format: revealjs
 footer: "Data Wrangling with Python · Stage 4"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
 execute:
   echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets used on this deck's slides (see SLIDE_STYLE_GUIDE.md § Widgets).
+# Both sit on concept slides, after the idea is taught, so no Predict It uses run-to-reveal.
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/groupby-explorer.css">
+      <link rel="stylesheet" href="../widgets/join-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/groupby-explorer.js"></script>
+      <script src="../widgets/join-explorer.js"></script>
+resources:
+  - ../../../slides/images/manipulating-data-title.svg
+  - ../../../slides/images/manipulating-data-rename.svg
+  - ../../../slides/images/manipulating-data-unit-price.svg
+  - ../../../slides/images/manipulating-data-replace-map.svg
+  - ../../../slides/images/manipulating-data-demo6.svg
+  - ../../../slides/images/manipulating-data-row-vs-summary.svg
+  - ../../../slides/images/manipulating-data-split-apply-combine.svg
+  - ../../../slides/images/manipulating-data-plan.svg
+  - ../widgets/groupby-explorer.js
+  - ../widgets/groupby-explorer.css
+  - ../widgets/join-explorer.js
+  - ../widgets/join-explorer.css
 ---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+from completejourney_py import get_data
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+# Complete Journey from the package, as the lab and the lecture notebook load it: the full
+# data, not the lessons' 100,000-row sample (SLIDE_STYLE_GUIDE.md § Stage 4).
+cj = get_data(which=['transactions', 'demographics'])
+transactions = cj['transactions']
+demographics = cj['demographics']
+
+# The Relational Data lesson's small tables, used by the join slides.
+purchases = pd.DataFrame({'household_id': [1, 1, 2, 4],
+                          'sales_value': [5.99, 1.00, 3.49, 2.50]})
+households = pd.DataFrame({'household_id': [1, 2, 3],
+                           'age': ['65+', '45-54', '25-34']})
+
+NAVY = '#0f2740'
+
+
+def chips(pairs):
+    """Markdown for 'expression → result' chips, one per test value. A result
+    marked wrong (third item True) gets a red chip."""
+    out = []
+    for pair in pairs:
+        expr, result, *wrong = pair
+        cls = '.res .bad' if wrong and wrong[0] else '.res'
+        out.append(f'`{expr}` → [{result}]{{{cls}}}')
+    return '\n\n'.join(out)
+```
 
 ## Welcome
 
-**Today's plan:**
+::: {.plan}
+1. **Manipulating Data**: change your columns
+2. **Summarizing Data**: boil rows down to answers
+3. **Relational Data**: combine two tables
+4. **Putting It Together**: answer one real question
+:::
 
-- Questions from last time
-- Meet the Complete Journey data
-- **Manipulating** data
-- **Summarizing** data
-- **Joining** data
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the grocery data loaded. Nothing to upload.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/manipulating-data.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 5 |
+| Manipulating Data (Try It 1) | 17 |
+| Summarizing Data (Try It 2) | 16 |
+| Relational Data (Try Its 3 and 4) | 22 |
+| Putting It Together (starts with The Plan) | 10 |
+| Wrap-up | 3 |
+| Slack | 2 |
+| **Total** | **75** |
+
+**First cut if you're behind:** Predict It 4, "Count or Size?"; say "`.count()` skips blanks, `.size` doesn't: 568 against 801" and move on. **Second cut:** Predict It 2, "Divide by Zero?"; say "the 8,869 rows with a quantity of 0 give 49 `inf` and 8,820 `NaN`" and move on. **Third cut:** Predict It 6, "A Key Entered Twice"; say "4 purchases become 5 rows" and go straight to `validate`.
+
+Most of the room hasn't read the lessons yet, and that's the plan: today is their first look.
+
+One thing is different from the readings on purpose. The deck runs on one dataset all session, the Complete Journey grocery data, loaded from the `completejourney_py` package the way the lab loads it: all 1.47 million transactions. The Manipulating Data and Summarizing Data lessons teach the same ideas on the Ames houses and the college COVID data, and the Relational Data lesson uses a 100,000-row sample of this same grocery data, so its counts are smaller than ours while its conclusions are the same. Say so now, so nobody is thrown when the numbers differ. (SLIDE_STYLE_GUIDE.md § Stage 4 records why.)
+
+Ask everyone to open the lecture notebook now and run the setup cell: it installs the package if Colab doesn't have it and loads the two tables, which takes a moment.
+
+**Transition:** "Quick look back before we start."
+:::
 
 ## Last Time {.smaller}
 
-::: {.callout}
-## Share with the Class
+::: {.card-grid .cols-2}
+::: {.card}
+[📥 Read it in]{.card-title}
 
-**Open floor for questions about:**
-
-- DataFrames vs. Series
-- Selecting columns, filtering rows, and `.loc[]`
-- Last Thursday's lab
+Then check `.shape`
 :::
 
-::: {.callout-tip}
-## Stuck on a problem?
+::: {.card}
+[📊 A column is a Series]{.card-title}
 
-Let me know which one, and we can work through it together in Thursday's lab.
+With its own methods: `.mean()`, `.count()`
 :::
 
-## Follow Along in the Notebook
+::: {.card}
+[✂️ Select, filter, or both]{.card-title}
 
-::: {.callout-tip}
-## Lecture Notebook
-
-Open the companion notebook in Colab now and follow along as we work through today's examples on manipulating, summarizing, and joining data.
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/lectures/manipulating-data.ipynb)
+Columns by name, rows by a mask, both with `.loc`
 :::
 
-## Meet the Complete Journey Data {.smaller}
+::: {.card}
+[🔍 Check the counts]{.card-title}
 
-:::: {.columns}
-::: {.column}
-**One year** of real grocery purchases from **2,000+ households**, spread across **several related tables**.
+A wrong filter gives no error
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+You can find the rows you need. Today: change them, summarize them, and combine tables.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Don't re-teach. Ask: "Which of these bit you in the lab?" and move on.
+
+The bridge is the point. Last time was about getting a table in and keeping the part you need. Real questions need more: a column the file doesn't have, one number instead of a million rows, and facts that live in a second table. That's today, in that order.
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Which income bands spend the most per household?
+:::
+
+- Complete Journey: 1.47 million grocery purchases by 2,469 households
+- One idea from each lesson gets us there
+
+::: {.notes}
+**Timing: ~2 minutes.** It's the Relational Data lesson's question. A grocery chain's marketing team is mailing coupons for a new premium product line. They can only afford to send them to some households, so they want the bands where each household reached already spends the most.
+
+The data is the Complete Journey grocery data, which 84.51°, the Kroger data science company where I lead a team of engineers, released publicly. One row per product bought, over a year, plus a table describing the households.
+
+Ask the room one thing: could you answer this with one table? (No: spending is in one table, income in another. Hold that thought until the third section.)
+
+**Transition:** "First, the columns we have aren't the columns we need."
+:::
+
+# [Lesson 1 of 3]{.lesson-label} Manipulating Data {#manipulating-data .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Manipulating Data]{.on} [Summarizing Data]{} [Relational Data]{}
+:::
+
+::: {.notes}
+**About 17 minutes for this section,** including Try It 1.
+
+The lesson teaches these ideas on the Ames houses; we do them on the grocery data.
+
+**Transition:** "Raw tables rarely come ready to answer a question."
+:::
+
+## The Column You Need Isn't There
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🏷️ Names you didn't pick]{.card-title}
+
+`sales_value`, `coupon_match_disc`: long, easy to mistype
+:::
+
+::: {.card}
+[🧮 Values you must work out]{.card-title}
+
+The file has the total paid, not the price of one item
+:::
+
+::: {.card}
+[🕳️ Gaps]{.card-title}
+
+Some households never said if they own their home
+:::
+:::
+
+::: {.takeaway}
+Fix the table first, or every answer inherits the mess.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Without these tools you'd work around the table instead of fixing it: typing long names every time, working out a unit price by hand, or reporting a share that quietly leaves out a third of the households because their answer is blank.
+
+[your example: a report where a column had to be built or cleaned before the real question could be asked]
+
+**Transition:** "Start with the easiest change: a name."
+:::
+
+## Rename a Column
 
 ```{python}
-# !pip install completejourney-py   # Colab only
-from completejourney_py import get_data
-
-cj_data = get_data()
-cj_data.keys()
+#| label: rename-once
+transactions.rename(columns={'sales_value': 'sales'}).columns[:6]
 ```
 
-Docs: [bit.ly/completejourney_py](https://bit.ly/completejourney_py)
-:::
-::: {.column}
-![](../../../slides/images/cj_data_relationships.png){width="90%"}
-:::
-::::
-
-## Small Group Brainstorm {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-
-In your group:
-
-1. Browse the **datasets** available in Complete Journey: [Complete Journey dataset guide](https://cunningjames.github.io/completejourney_py/user-guide/datasets/)
-2. Come up with **2–3 questions** a grocery retailer would want answered with this data.
-
-Example questions:
-
-- What income level is buying the most?
-- Which department and product is the most commonly purchased?
-- Which coupon was used the most?
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #brainstorm seconds=300 starton=slide}
+::: {.takeaway}
+A dictionary: old name → new name, after `columns=`.
 :::
 
-:::
-::::
+::: {.notes}
+**Timing: ~1.5 minutes.** `.rename()` takes a dictionary from old names to new ones. The `columns=` matters: leave it out and pandas looks for row labels with that name, finds none, and changes nothing, with no error.
 
-# Manipulating Data {background="#43464B"}
+The printout says `sales`. It looks like it worked.
 
-## What Would You Fix? {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-
-Real data rarely arrives ready for analysis. Import the raw Ames housing data in your notebook:
-
-```{python}
-import pandas as pd
-
-url = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/ames_raw.csv"
-ames = pd.read_csv(url)
-```
-
-Spend a couple of minutes looking through it with last time's tools: `.head()`, `.columns`, `.info()`, `.describe()`.
-
-**What would you want to change before you start an analysis?**
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #whatToFix seconds=120 starton=slide}
+**Transition:** "So: did `transactions` change?"
 :::
 
-:::
-::::
+## [Predict It]{.tag} Did the Name Change?
 
-## Four Common Data Issues {.smaller .scrollable}
-
-::: {.callout-note}
-Datasets can be messy in **many** different ways. Today we'll illustrate **four common data issues** you'll often need to address.
-:::
-
-1. **Inconsistent column names:** `MS SubClass`, `SalePrice`, `Year Remod/Add`
-2. **Columns we don't need:** `Order`, `PID`
-3. **Metrics that don't exist yet:** price per square foot?
-4. **Missing values:** lots of `NaN`
-
-```{python}
-ames.head()
-```
-
-## Cleaning Up Column Names {.smaller}
-
-:::: {.columns}
-::: {.column}
-**A few columns** → `rename()` with an `{old: new}` dict
-
-```{python}
-ames = ames.rename(columns={
-    'MS SubClass': 'ms_subclass',
-    'MS Zoning': 'ms_zoning'
-})
-ames.columns[:5]
-```
-:::
-::: {.column}
-**All 82 columns** → `.str` methods on `.columns`
-
-```{python}
-ames.columns = (
-    ames.columns
-    .str.lower()               # lowercase
-    .str.replace(' ', '_')     # spaces  -> underscores
-    .str.replace('/', '_')     # slashes -> underscores
-)
-ames.columns[:5]
-```
-:::
-::::
-
-::: {.callout-warning}
-## Assign it back, or nothing changes
-
-pandas methods **return a new result**; they don't change `ames` on their own. Running `ames.rename(...)` by itself prints a renamed copy and throws it away. That's why every example today starts with `ames = ...` or `ames.columns = ...`.
-:::
-
-## Selecting vs. Dropping Columns {.smaller}
-
-Last time you **selected** the columns you wanted. Sometimes it's easier to **drop** the ones you don't.
-
-:::: {.columns}
-::: {.column}
-**Keep columns of interest**
-
-```{python}
-cols = ['neighborhood', 'gr_liv_area', 'saleprice']
-ames[cols].head(3)
-```
-:::
-::: {.column}
-**Drop columns of disinterest**
-
-```{python}
-ames = ames.drop(columns=['order', 'pid'])
-ames.shape
-```
-:::
-::::
-
-::: {.callout-tip}
-Rule of thumb: keeping a **few** columns → select. Removing a **few** columns → drop.
-:::
-
-## Creating New Columns {.smaller}
-
-:::: {.columns}
-::: {.column}
-**Build a new metric** from existing columns
-
-```{python}
-ames['price_per_sqft'] = (
-    ames['saleprice'] / ames['gr_liv_area']
-)
-
-ames[['saleprice', 'gr_liv_area', 'price_per_sqft']].head(3)
-```
-:::
-::: {.column}
-**Translate values** with `.map()` and a dict
-
-```{python}
-months = {1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr',
-          5: 'May', 6: 'Jun', 7: 'Jul', 8: 'Aug',
-          9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dec'}
-
-ames['month_sold'] = ames['mo_sold'].map(months)
-ames[['mo_sold', 'month_sold']].head(3)
-```
-:::
-::::
-
-::: {.callout-note}
-The pattern is always the same: **`df['new_col'] = <something computed from other columns>`**.
-:::
-
-## Handling Missing Values {.smaller}
-
-:::: {.columns}
-::: {.column}
-**Step 1: Find it**
-
-```{python}
-ames.isnull().sum().sort_values(ascending=False).head()
-```
-
-**Step 2: Ask *why*.** 2,917 homes are missing `pool_qc`... and 2,917 homes have a `pool_area` of 0.
-:::
-::: {.column}
-**Step 3: Fill it with what it actually means**
-
-```{python}
-ames['pool_qc'] = ames['pool_qc'].fillna('no pool')
-ames['pool_qc'].value_counts()
-```
-:::
-::::
-
-::: {.callout-important}
-Missing isn't always an error. Here `NaN` means *"there's no pool"*, so the right fix is a label, not a deleted row or a made-up average. **Understand why data is missing before you decide how to handle it.**
-:::
-
-## Your Turn: Clean It Up {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-
-Back to Complete Journey. In your notebook:
-
-1. In `products`, create a `clean_category` column: `product_category` in **lowercase** with spaces replaced by **underscores**.
-    - *Optional:* some products are missing a category. See if you can fill these in with `"unknown"`.
-2. In `transactions`, create a `unit_price` column: `sales_value` divided by `quantity`.
-3. Sort `transactions` by `unit_price`, highest first. **What looks strange?**
+You ran the line on the last slide. Does `transactions` now have a `sales` column?
 
 ```python
-products = cj_data['products']
-transactions = cj_data['transactions']
-```
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #cleanUp seconds=300 starton=slide}
-:::
-
-:::
-::::
-
-## Your Turn Solutions {.smaller .scrollable}
-
-**1: Chain `.str` methods on a column, then assign the result to a new column:**
-
-```{python}
-products = cj_data['products']
-
-products['clean_category'] = (
-    products['product_category']
-    .str.lower()
-    .str.replace(' ', '_')
-)
-products[['product_category', 'clean_category']].head(3)
-```
-
-**Optional: fill the missing categories.** `.fillna()` is one more link in the chain:
-
-```{python}
-products['clean_category'] = (
-    products['product_category']
-    .str.lower()
-    .str.replace(' ', '_')
-    .fillna('unknown')
-)
-print(f"Missing categories filled: {products['product_category'].isnull().sum()}")
-products[['product_category', 'clean_category']].head(3)
+'sales' in transactions.columns
 ```
 
 . . .
 
-**2 & 3: Compute, then sort:**
+![](../../../slides/images/manipulating-data-rename.svg){fig-alt="Left, without assigning back: transactions.rename(columns={'sales_value': 'sales'}) builds a new table with the column renamed, but the name transactions still points at the original table, which still has sales_value, and the new table is thrown away. Right, assigned back: transactions = transactions.rename(...) builds the same new table and moves the name transactions onto it, so transactions.columns says sales." width="92%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Take hands: yes or no? Then reveal.
+
+No: it's `False`. This one catches nearly everyone. `.rename()` didn't change `transactions`: it built a new table and handed it back, and since nothing caught it, the new one was thrown away. Most DataFrame methods work this way. It's a safety feature: an experiment can't wreck your data by accident.
+
+To keep a change, assign it back: `transactions = transactions.rename(...)`. That moves the name onto the new table, like variables as labels in Python Basics.
+
+We won't actually rename it today, so the rest of the deck still says `sales_value`.
+
+**Transition:** "Next: a column the file doesn't have at all."
+:::
+
+## One Line, Every Row
 
 ```{python}
-transactions = cj_data['transactions']
-
+#| label: new-columns
+#| include: false
+transactions['total_disc'] = (transactions['retail_disc'] + transactions['coupon_disc']
+                              + transactions['coupon_match_disc'])
 transactions['unit_price'] = transactions['sales_value'] / transactions['quantity']
-transactions.sort_values('unit_price', ascending=False)[['product_id', 'sales_value', 'quantity', 'unit_price']].head(3)
 ```
 
-::: {.callout-warning}
-**`inf`?** Some transactions have a `quantity` of **0**, and dividing by zero gives infinity. The code ran fine; the *data* surprised us. Always sanity-check a new column before you build an analysis on it.
+![](../../../slides/images/manipulating-data-unit-price.svg){fig-alt="transactions['unit_price'] = transactions['sales_value'] / transactions['quantity'], worked row by row on the first six transactions. Row 0: 0.50 / 1 = 0.50. Row 1: 0.99 / 1 = 0.99. Row 2: 1.43 / 1 = 1.43. Row 3: 1.50 / 1 = 1.50. Row 4, highlighted: 2.78 / 2 = 1.39, two items at 1.39 each. Row 5: 5.49 / 1 = 5.49. Each row uses its own values, with no loop." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** `sales_value` is what the household paid for the line, not the price of one item. Row 4 bought two items for \$2.78, so one costs \$1.39. Dividing `sales_value` by `quantity` gives every row its own unit price.
+
+There's no loop. Arithmetic between two columns pairs them row by row and runs on every row at once. If you've filled a formula down a column in Excel, it's the same idea, without the dragging. It's called **vectorized** arithmetic.
+
+Assigning to a new name in brackets, `transactions['unit_price'] = ...`, adds a column at the end, and changes `transactions` itself: no `transactions =` needed here. The same way, the lecture notebook adds up the three discount columns into `total_disc`:
+
+`transactions['total_disc'] = transactions['retail_disc'] + transactions['coupon_disc'] + transactions['coupon_match_disc']`
+
+**Transition:** "Every row? Even the strange ones?"
 :::
 
-# Summarizing Data {background="#43464B"}
+## [Predict It]{.tag} Divide by Zero?
 
-## From Rows to Answers {.smaller}
-
-`transactions` has **1.4 million rows**. Nobody wants to read them; they want answers:
-
-- What are total sales?
-- Which households spend the most?
-- Which stores bring in the most revenue?
-
-![](../../../slides/images/summarizing-by-groups.png){fig-align="center"}
-
-::: {.callout-note}
-Most business questions are **aggregate** questions: they collapse many rows into a few numbers, often **one number per group**.
-:::
-
-## Summarizing the Whole Table {.smaller}
-
-:::: {.columns}
-::: {.column}
-**One statistic, one column**
-
-```{python}
-total_sales = transactions['sales_value'].sum()
-print(f"Total sales: ${total_sales:,.2f}")
-```
-:::
-::: {.column}
-**Several statistics, several columns** → `.agg()`
-
-```{python}
-transactions.agg({
-    'sales_value': ['sum', 'mean'],
-    'quantity': ['sum', 'max']
-})
-```
-:::
-::::
-
-::: {.callout-tip}
-`.agg()` takes a dict of **`{column: statistic(s)}`**. Common statistics: `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'count'`, `'nunique'`.
-:::
-
-## The Groupby Model {.smaller}
-
-Grouped aggregation always follows the same three steps: **split** the rows into groups, **apply** a summary to each group, **combine** the results into a new DataFrame.
-
-![](../../../slides/images/model-for-grouped-aggs.png){fig-align="center" width="70%"}
-
-```{python}
-transactions.groupby('store_id', as_index=False).agg({'sales_value': 'sum'}).head(3)
-```
-
-## Group → Aggregate → Sort {.smaller}
-
-**Business Question:** Who are our top 5 households by total spend, and how many shopping trips did it take them?
-
-```{python}
-(
-    transactions
-    .groupby('household_id', as_index=False)
-    .agg({'sales_value': 'sum', 'basket_id': 'nunique'})
-    .rename(columns={'basket_id': 'n_baskets'})
-    .nlargest(5, 'sales_value')
-)
-```
-
-::: {.callout-tip}
-- `'nunique'` counts **distinct** baskets: a basket with 20 items is still **one** trip.
-- The result is a *count* of baskets, not a basket ID, so `.rename()` it to say what it holds.
-- Want a group for every combination of two columns? Pass a list: `.groupby(['household_id', 'store_id'])`.
-- `as_index=False` keeps the group labels as a normal column instead of the index.
-:::
-
-## Your Turn: Summarize It {.smaller}
-
-:::: {.columns}
-::: {.column width="70%"}
-
-Using `transactions`:
-
-1. Find the **top 10 products** (`product_id`) by **total** `sales_value`.
-2. For each **store**, compute **total sales** and the **number of unique baskets**. Which store brings in the most revenue?
-3. Look back at your answer to #1. **Anything surprising about the #1 product?**
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #summarize seconds=300 starton=slide}
-:::
-
-:::
-::::
-
-## Your Turn Solutions {.smaller .scrollable}
-
-:::: {.columns}
-::: {.column}
-**1: Top 10 products**
-
-```{python}
-(
-    transactions
-    .groupby('product_id', as_index=False)
-    .agg({'sales_value': 'sum'})
-    .nlargest(10, 'sales_value')
-)
-```
-:::
-::: {.column}
-**2: Store performance**
-
-```{python}
-(
-    transactions
-    .groupby('store_id', as_index=False)
-    .agg({'sales_value': 'sum', 'basket_id': 'nunique'})
-    .rename(columns={'basket_id': 'n_baskets'})
-    .sort_values('sales_value', ascending=False)
-    .head()
-)
-```
-:::
-::::
+8,869 transactions have a `quantity` of 0. What does `sales_value / quantity` give for them?
 
 . . .
 
-::: {.callout-important}
-**3: Product `6534178` brings in about 10× more than any other product.** So... what *is* it?
+```{python}
+#| label: zero-quantity
+zero = transactions['quantity'] == 0
+price = transactions.loc[zero, 'unit_price']
+print(zero.sum(), np.isinf(price).sum(), price.isna().sum())
+```
 
-`transactions` can't tell us; it only stores the ID. The product details live in a **different table**.
+::: {.takeaway}
+49 `inf` and 8,820 `NaN`: a new column made missing values.
 :::
 
-# Joining Data {background="#43464B"}
+::: {.notes}
+**Timing: ~1.5 minutes.** Second cut if you're behind.
 
-## What Is Product 6534178? {.smaller}
+Ask: an error? Zero? Something else? Take a few guesses, then reveal.
 
-:::: {.columns}
-::: {.column}
-Organizations store data in **separate tables**: it's more efficient, and different teams collect different pieces.
+No error. A number divided by 0 gives `inf`, infinity: 49 rows had a sales value but no quantity. And 0 divided by 0 gives `NaN`, "not a number": 8,820 rows had neither. pandas did exactly what it was told, on every row, and didn't mention it.
 
-To answer a question that spans tables, we join them on a **key**: a column that appears in both.
+So after you make a column, check it: `.isna().sum()` and `.describe()` take a second. A column you build can quietly create missing values, and the next section's summaries will skip them without a word.
 
-- `product_id` → **transactions** + **products**
-- `household_id` → **transactions** + **demographics**
-- `coupon_upc` → **coupons** + **coupon_redemptions**
+**Transition:** "Another way to change values: swap them for others."
+:::
 
-::: {.callout-warning}
-A key needs the **same meaning and the same data type** in both tables. Otherwise rows fail to match, or match wrong.
+## `.replace()` Keeps, `.map()` Drops
+
+![](../../../slides/images/manipulating-data-replace-map.svg){fig-alt="The same partial dictionary, low = {'Under 15K': 'Low', '15-24K': 'Low', '25-34K': 'Low'}, used two ways on the income values Under 15K, 15-24K, 35-49K and 50-74K. With .replace(low), Under 15K and 15-24K become Low, and 35-49K and 50-74K, which aren't in the dictionary, are kept as they are. With .map(low), Under 15K and 15-24K become Low too, but 35-49K and 50-74K become NaN. On all 801 households, .replace leaves 0 missing values and .map leaves 589." width="100%" fig-align="center"}
+
+```{python}
+#| label: replace-map
+#| include: false
+low = {'Under 15K': 'Low', '15-24K': 'Low', '25-34K': 'Low'}
+replaced_missing = demographics['income'].replace(low).isna().sum()
+mapped_missing = demographics['income'].map(low).isna().sum()
+assert (replaced_missing, mapped_missing) == (0, 589)
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Say the team wanted to lump the three lowest income bands into one label, `'Low'`. A dictionary says what each old value becomes, and `.replace()` swaps them in. Values that aren't in the dictionary stay as they are, so a partial dictionary is safe.
+
+`.map()` looks the same, and you'll see it in other people's code and in AI answers. The difference is what happens to a value the dictionary doesn't list: `.map()` turns it into `NaN`. On all 801 households, `.map(low)` wipes out 589 incomes it had no entry for, with no warning.
+
+So: use `.replace()`. If you do use `.map()`, the dictionary must cover every value, and you count missing values before and after.
+
+**Transition:** "Speaking of missing values: the household table already has some."
+:::
+
+## Find the Gaps
+
+![](../../../slides/images/manipulating-data-demo6.svg){fig-alt="demo6, six households from demographics, with household_id, income, home_ownership and marital_status. Household 1 (35-49K, Homeowner, Married) and 1001 (50-74K, Homeowner, Unmarried) are complete. 1003 (25-34K) has no home_ownership. 1038 (Under 15K, Probable Renter, Unmarried) is complete. 1042 (75-99K, Homeowner) has no marital_status. 1066 (25-34K) has neither. pandas prints each gap as None. On all 801 households, demographics.isna().sum() finds 233 gaps in home_ownership, 137 in marital_status, and 0 in every other column." width="100%" fig-align="center"}
+
+```{python}
+#| label: demo6
+#| include: false
+cols = ['household_id', 'income', 'home_ownership', 'marital_status']
+demo6 = demographics.loc[[0, 1, 2, 13, 17, 24], cols]
+assert demographics['home_ownership'].isna().sum() == 233
+assert demographics['marital_status'].isna().sum() == 137
+```
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Six households from `demographics`, small enough to see whole: the lecture notebook calls them `demo6`. Point at the orange cells. In this table pandas prints a gap as `None` rather than `NaN`; both mean "missing", and `.isna()` finds both.
+
+`.isna()` asks every cell "are you missing?", and `.sum()` counts the `True` answers in each column. On all 801 households: 233 gaps in `home_ownership`, 137 in `marital_status`, none anywhere else.
+
+**Transition:** "So what do we do about them?"
+:::
+
+## Decide, Then Fill
+
+::: {.code-cards}
+::: {.code-card .wrong}
+[Drop every row with a gap]{.card-head}
+
+```{python}
+#| label: dropna
+kept = demographics.dropna()
+len(kept)
+```
+:::
+
+::: {.code-card}
+[Fill with what you know]{.card-head}
+
+```{python}
+#| label: fillna-demo6
+filled = demo6.fillna('Unknown')
+filled['home_ownership']
+```
 :::
 :::
-::: {.column}
-![](../../../slides/images/cj_data_relationships.png){width="90%"}
+
+::: {.takeaway}
+A gap here means "didn't say", so fill it with that.
 :::
-::::
 
-## Four Types of Joins {.smaller}
+::: {.notes}
+**Timing: ~1.5 minutes.** Left: `.dropna()` drops every row with a missing value anywhere. It keeps 488 of the 801 households. Throw away 313 households, nearly 40%, because one answer is blank, and every income band loses households too.
 
-The join type decides **what happens to rows that don't find a match**.
+Before you drop or fill, ask what a gap *means*. The lesson's Ames example has two kinds: `NaN` in `pool_qc` means "no pool" (a known value), and a blank `lot_frontage` was never recorded. Here the household simply didn't say whether it owns its home. Filling `'Homeowner'`, the most common answer, would claim something the data doesn't know. `'Unknown'` says exactly what we know.
 
-:::: {.columns}
-::: {.column}
-**Inner:** only rows with a match in **both** tables
+Right: `.fillna('Unknown')` writes the label into each gap. Like `.rename()`, it hands back a new table, so assign it.
 
-![](../../../slides/images/join-inner.png){width="75%"}
-
-**Right:** **all** rows from the right table, matches from the left
-
-![](../../../slides/images/join-right.png){width="75%"}
+**Transition:** "Your turn, on all 801 households."
 :::
-::: {.column}
-**Left:** **all** rows from the left table, matches from the right
 
-![](../../../slides/images/join-left.png){width="75%"}
+## [Try It 1]{.tag} Fill the Gaps {.try-it}
 
-**Outer:** **all** rows from **both** tables
+::: {.try-grid}
+::: {.try-task}
+**Fill the gaps in `demographics`:**
 
-![](../../../slides/images/join-outer-full.png){width="75%"}
+- count them with `.isna().sum()`
+- fill `home_ownership` and `marital_status` with `'Unknown'`
+- check with `.value_counts()`
+
+Save the result as `demo_filled`.
+
+[Lecture notebook · Try It 1: Fill the demographics gaps]{.nb}
 :::
-::::
 
-## Joining with `.merge()` {.smaller .scrollable}
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The setup cell loaded `demographics`. Click **Start** when the room is ready.
+
+The slips to watch for: forgetting to assign the result (the counts don't change: the rename lesson again), `fillna('unknown')` with a lowercase u (fine, but it won't match the deck), and `.value_counts()` before the fill, which shows no gaps at all. That last one is the point of the answer.
+
+**Transition:** "Who checked with `.value_counts()` before filling? What did it add up to?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+gaps = demographics.isna().sum()
+demo_filled = demographics.fillna(
+    {'home_ownership': 'Unknown',
+     'marital_status': 'Unknown'})
+counts = demo_filled[
+    'home_ownership'].value_counts()
+print(counts)
+```
+:::
+
+::: {.code-card}
+[Every test value]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+before = demographics['home_ownership'].value_counts()
+print(chips([
+    ('gaps before', f"{gaps['home_ownership']} and {gaps['marital_status']}"),
+    ("'Unknown' after the fill", f"{counts['Unknown']}"),
+    ('.value_counts() sum before', f'{before.sum()}, not 801', True),
+    ('.value_counts() sum after', f'{counts.sum()}'),
+    ('gaps left', f'{demo_filled.isna().sum().sum()}'),
+]))
+```
+:::
+:::
+
+::: {.takeaway}
+`.value_counts()` hides missing values unless you ask.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** `.isna().sum()` finds 233 gaps in `home_ownership` and 137 in `marital_status`, none elsewhere. A dictionary in `.fillna()` fills each column with its own value; here both get `'Unknown'`. After the fill, 233 households are `'Unknown'`, and the counts add up to 801.
+
+The red chip is the trap. Before the fill, `.value_counts()` on `home_ownership` listed Homeowner, Renter and the rest, and they summed to 568, not 801. It leaves the missing values out unless you write `.value_counts(dropna=False)`. A share worked out from those counts would be a share of 568 households, and nothing on screen would tell you.
+
+**Transition:** "The columns are fixed. Next: what do they add up to?"
+:::
+
+# [Lesson 2 of 3]{.lesson-label} Summarizing Data {#summarizing-data .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Manipulating Data]{} [Summarizing Data]{.on} [Relational Data]{}
+:::
+
+::: {.notes}
+**About 16 minutes for this section,** including Try It 2.
+
+The lesson teaches these ideas on eight Ames houses and the college COVID data; we stay on the grocery data.
+
+**Transition:** "We have 1.47 million rows. What do they tell us?"
+:::
+
+## 1.47 Million Rows, No Answer
+
+::: {.card-grid .cols-3}
+::: {.card}
+[👀 Too many to read]{.card-title}
+
+Nobody scrolls 1,469,307 purchases
+:::
+
+::: {.card}
+[1️⃣ A question wants a number]{.card-title}
+
+How much did we sell? What's a typical basket?
+:::
+
+::: {.card}
+[👥 Or one per group]{.card-title}
+
+How much did each household spend?
+:::
+:::
+
+::: {.takeaway}
+A summary boils many rows down to the number you report.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A table this size answers nothing until you boil it down. Every question a manager asks, total sales, the typical customer, the best store, is a summary of rows: one number, or one number per group.
+
+**Transition:** "Here's the difference between what we did last section and a summary."
+:::
+
+## Many Rows In, One Value Out
+
+![](../../../slides/images/manipulating-data-row-vs-summary.svg){fig-alt="Two kinds of calculation on transactions. Left, row by row: transactions['sales_value'] / transactions['quantity'] gives each row its own answer, 0.50, 0.99, 1.43, 1.50, 1.39, 5.49 and so on: 1,469,307 rows in, 1,469,307 out. Right, a summary: transactions['sales_value'].sum() collapses every sales value into one number, 4596039.58: 1,469,307 rows in, one value out." width="100%" fig-align="center"}
+
+```{python}
+#| label: total-sales
+#| include: false
+assert round(transactions['sales_value'].sum(), 2) == 4596039.58
+```
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Left is the last section: the unit price, one answer per row, so 1.47 million rows in and 1.47 million out. Right is a **summary**: `.sum()` takes every sales value and gives back one, \$4,596,039.58 of groceries in the year.
+
+`.mean()`, `.median()`, `.min()`, `.max()` and `.count()` are summaries too. You met them on a Series last time.
+
+**Transition:** "One summary per line gets slow."
+:::
+
+## Several Summaries at Once
+
+```{python}
+#| label: agg-list
+transactions['sales_value'].agg(['mean', 'median', 'max'])
+```
+
+::: {.takeaway}
+The average line is \$3.13, the middle one \$2.00.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** `.agg()` takes a list of summary names, as text, and runs each one. The result is a Series labeled by the summaries.
+
+Read it: the average line on a receipt is \$3.13, the middle one \$2.00, and the biggest \$840. That \$840 line pulls the mean above the median, which comes back in a minute.
+
+The lesson also shows `.describe()`, the quick look, and `.agg()` with a dictionary, to summarize several columns each its own way.
+
+**Transition:** "But the question is per household. That needs groups."
+:::
+
+## Split, Apply, Combine
+
+![](../../../slides/images/manipulating-data-split-apply-combine.svg){fig-alt="How t8.groupby('household_id')['sales_value'].sum() works on eight transactions from three households. Split: the rows are sorted into groups by household: household 83 has 10.99, 0.19 and 1.38; household 906 has 1.50, 2.78, 5.49 and 1.50; household 1228 has 1.43. Apply: .sum() runs on each group, giving 12.56 for 83, 11.27 for 906 and 1.43 for 1228. Combine: the three results come back as one Series, with the household IDs as its index." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Eight transactions from three households, `t8` in the lecture notebook. `.groupby()` works in three steps:
+
+1. **Split** the rows into groups, one per household.
+2. **Apply** the summary, `.sum()`, to each group on its own.
+3. **Combine** the results into one Series, one row per group.
+
+It's what you'd do with a shoebox of receipts: sort them into piles by household, total each pile, write the totals on one sheet. The code reads left to right the same way: group by this column, take that column, summarize it.
+
+Point at the result: the household IDs became the **index**, sorted, so 83 comes first.
+
+**Transition:** "Try the split yourself."
+:::
+
+## Try the Split Yourself {.scrollable}
+
+::: {.slide-widget}
+```{=html}
+<div class="groupby-explorer" data-name="t8" data-by="household_id" data-dtypes="int64,int64" data-group-cols="household_id" data-value-cols="quantity" data-csv="household_id,quantity&#10;1228,1&#10;906,1&#10;906,2&#10;906,1&#10;906,1&#10;83,1&#10;83,1&#10;83,2"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** The same eight transactions, with each one's `quantity`, the number of items. Ask before each click: how many rows will the result have?
+
+Click **sum**: 4, 5 and 1 items for households 83, 906 and 1228. Then **mean**: decimals now. Then **count**: the number of rows in each group, 3, 4 and 1. Then switch to no grouping: the whole column is one group, and you're back to a single value.
+
+The widget's row labels run 0 to 7; in the notebook, `t8` keeps the labels from `transactions`.
+
+**Transition:** "One summary per group is a start. Usually you want a few, with names."
+:::
+
+## Name Each Summary
+
+```{python}
+#| label: per-household
+per_hh = transactions.groupby('household_id').agg(
+    sales=('sales_value', 'sum'),
+    trips=('basket_id', 'nunique'),
+)
+print(len(per_hh))
+per_hh.head(3)
+```
+
+::: {.notes}
+**Timing: ~1.5 minutes.** **Named aggregation**: each new column gets a name, then a pair in parentheses, the column to summarize and the summary to run. `sales` totals each household's spending. `trips` counts its different baskets, `nunique`, one per shopping trip.
+
+2,469 rows, one per household. Read `trips` first: it's the count behind every other number. Household 1's \$2,416 comes from 51 trips; a household with 2 trips and the same total is a different customer. The lesson's habit: put a count beside every summary, so you know how many values stand behind it.
+
+**Transition:** "Quick check on that sales column."
+:::
+
+## [Predict It]{.tag} Mean or Median?
+
+Is the average household's spend above or below the median household's?
+
+. . .
+
+```{python}
+#| label: mean-median
+per_hh['sales'].agg(['mean', 'median']).round(2)
+```
+
+::: {.takeaway}
+A few big spenders pull the mean up.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Take hands: above, below, about the same? Then reveal.
+
+The mean is \$1,861, the median \$1,210: the mean is about \$650 higher. A few households spend a lot, which stretches the top end and drags the average toward them, while the middle household doesn't move. The same thing happened to Ames house prices last time.
+
+For "what does a typical household spend?", the median is the safer answer.
+
+**Transition:** "One more: does a count count everything?"
+:::
+
+## [Predict It]{.tag} Count or Size?
+
+Does `demographics['home_ownership'].count()` equal its `.size`?
+
+. . .
+
+::: {.code-cards}
+::: {.code-card .wrong}
+[`.count()`]{.card-head}
+
+```{python}
+#| label: count
+own = demographics[
+    'home_ownership']
+own.count()
+```
+:::
+
+::: {.code-card}
+[`.size`]{.card-head}
+
+```{python}
+#| label: size
+own.size
+```
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** First cut if you're behind.
+
+Ask: same, or different? Anyone who remembers Try It 1 will know.
+
+568 against 801. `.count()` counts the values that aren't missing; `.size` counts the rows, blanks included. Every summary skips blanks the same way, so a mean is a mean of the values that are there. In a grouped summary, `'size'` and `'count'` are the same pair.
+
+**Transition:** "Your turn: a grouped summary on the full data."
+:::
+
+## [Try It 2]{.tag} Sales per Trip {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write a `.groupby()` with named aggregation:**
+
+- per household, `sales` (sum) and `trips` (`nunique` baskets)
+- then a `sales_per_trip` column
+- then its median
+
+[Lecture notebook · Try It 2: Sales per trip]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The starter code has the `.groupby()` line in place. Click **Start** when the room is ready.
+
+The slips: `'count'` instead of `'nunique'` for trips (it counts products, not trips: about 600 per household instead of about 60), a missing comma between the named summaries, and `.median` without parentheses.
+
+**Transition:** "Who got about \$27?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+hh = transactions.groupby(
+    'household_id').agg(
+    sales=('sales_value', 'sum'),
+    trips=('basket_id', 'nunique'))
+hh['sales_per_trip'] = (
+    hh['sales'] / hh['trips'])
+print(len(hh))
+print(hh['sales_per_trip'].median())
+```
+:::
+
+::: {.code-card}
+[Every test value]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+by_line = transactions.groupby('household_id').agg(
+    sales=('sales_value', 'sum'), trips=('basket_id', 'count'))
+print(chips([
+    ('len(hh)', f'{len(hh):,} households'),
+    ('median sales_per_trip', f"${hh['sales_per_trip'].median():.2f}"),
+    ("with 'count' for trips", f"${(by_line['sales'] / by_line['trips']).median():.2f}", True),
+]))
+```
+:::
+:::
+
+::: {.takeaway}
+The typical household spends about \$27 a trip.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** One row per household, 2,469 of them. Dividing two columns of the summary gives each household its own spend per trip, the Manipulating Data idea on a grouped result. The median is \$27.30.
+
+The red chip: with `'count'` for trips, you count products, not baskets, and the "spend per trip" becomes the spend per product, about \$3.03. It ran, and it's wrong. Read the count column first.
+
+**Transition:** "Now a question one table can't answer."
+:::
+
+# [Lesson 3 of 3]{.lesson-label} Relational Data {#relational-data .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Manipulating Data]{} [Summarizing Data]{} [Relational Data]{.on}
+:::
+
+::: {.notes}
+**About 22 minutes for this section,** including Try Its 3 and 4.
+
+This lesson already uses the grocery data, but as a 100,000-row sample read from CSV files. Its counts are smaller than ours (56,372 matched transactions where we'll see 828,850), and its conclusions are the same. Tell the room before the first join, so nobody thinks their reading is wrong.
+
+**Transition:** "Which age group spends the most?"
+:::
+
+## One Question, Two Tables
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🛒 Spending is in `transactions`]{.card-title}
+
+One row per product bought
+:::
+
+::: {.card}
+[🏠 Age is in `demographics`]{.card-title}
+
+One row per household
+:::
+:::
+
+::: {.takeaway}
+To answer, line each purchase up with its household.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** "Which age group spends the most?" can't be answered from either table. A grocery chain keeps each purchase in one table and what it knows about each household in another. That isn't the database team being difficult: storing a household's age once, instead of on every one of its purchases, keeps the data small and means a change happens in one place. The price is that questions like this need both tables.
+
+**Transition:** "What links them?"
+:::
+
+## Keys Link the Tables
+
+![](../images/joining-data-keys.svg){fig-alt="How a key links two tables. On the left, purchases has four rows with household_id 1, 1, 2 and 4: a foreign key, so values can repeat. On the right, households has three rows with household_id 1, 2 and 3: a primary key, so each value appears once. Lines join both purchases by household 1 to household 1's row, and household 2's purchase to its row. Household 4's purchase has no matching household, and household 3 has no purchases. Many purchases, one household: a many-to-one relationship." width="80%" fig-align="center"}
+
+```{python}
+#| label: key-counts
+print(transactions['household_id'].nunique())
+print(demographics['household_id'].nunique())
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's picture, on two tiny tables: `purchases` stands in for `transactions`, `households` for `demographics`. A column used to match rows between tables is a **key**. In `households` each ID appears once: a **primary key**. In `purchases` an ID repeats on every purchase: a **foreign key**. Many purchases, one household: **many-to-one**.
+
+Point at the two that don't match: household 4 bought something but has no row; household 3 has a row but bought nothing.
+
+On the real tables: 2,469 households bought something, and only 801 have demographics. So most households in `transactions` have no row to match. Remember 2,469 against 801.
+
+**Transition:** "Join them and see what happens."
+:::
+
+## An Inner Join Drops Rows
+
+![](../images/joining-data-inner.svg){fig-alt="An inner join of purchases and households on household_id. purchases has four rows, for households 1, 1, 2 and 4; households has three rows, for households 1, 2 and 3. Rows whose key is in both tables are green. Household 4's purchase (orange) has no household row, and household 3 (pink) has no purchases. purchases.merge(households, on='household_id') gives three rows: household_id and sales_value from purchases, with age from households beside them. Household 1's age, 65+, appears on both of its purchases. The unmatched rows are dropped." width="54%" fig-align="center"}
+
+```{python}
+#| label: inner-full
+inner = transactions.merge(demographics, on='household_id')
+print(len(transactions), len(inner))
+```
+
+::: {.notes}
+**Timing: ~1.5 minutes.** `.merge()` on one table, pass the other, name the key with `on`. With no `how`, it's an **inner join**: only rows whose key is in both tables. In the picture, household 4's purchase and household 3 are gone.
+
+On the full data: 828,850 of 1,469,307 transactions kept. 43.6% dropped, the purchases of households with no demographics, and pandas didn't so much as clear its throat. (The lesson's sample keeps 56,372 of 100,000: the same 44%.) Sometimes that's what you want; if the question is total sales, you've lost nearly half. Only the row count tells you.
+
+**Transition:** "Inner isn't the only choice."
+:::
+
+## Four Ways to Join {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🟢 `how='inner'`]{.card-title}
+
+Only rows whose key is in both tables
+:::
+
+::: {.card}
+[⬅️ `how='left'`]{.card-title}
+
+Every row of the left table, matched or not
+:::
+
+::: {.card}
+[➡️ `how='right'`]{.card-title}
+
+Every row of the right table
+:::
+
+::: {.card}
+[↔️ `how='outer'`]{.card-title}
+
+Every row of both
+:::
+:::
+
+::: {.takeaway}
+Ask which table must keep all its rows.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The table you call `.merge()` on is the **left** one; the one you pass in is the **right**. The other three joins keep unmatched rows and fill the gaps with `NaN`.
+
+The left join is the one you'll use most. If you've used VLOOKUP in Excel, it will feel familiar: look up each purchase's household and copy its details across. Where VLOOKUP shows `#N/A`, pandas shows `NaN`.
+
+**Transition:** "Let's test that on the small tables."
+:::
+
+## [Predict It]{.tag} How Many Rows?
+
+`purchases`: households 1, 1, 2, 4. `households`: 1, 2, 3. How many rows does each `how` give?
+
+. . .
+
+![](../images/joining-data-join-types.svg){fig-alt="Two small tables and the four ways to join them on household_id. purchases has four rows, for households 1, 1, 2 and 4. households has three rows, for households 1, 2 and 3. Rows whose key is in both tables are green, household 4 is only in purchases (orange), and household 3 is only in households (pink). An inner join keeps the 3 green rows. A left join keeps all 4 purchases, with NaN for household 4's age. A right join keeps every household, 4 rows, with NaN for household 3's sales. An outer join keeps all 5 rows." width="82%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Ask for four numbers: inner, left, right, outer. Write a few guesses down, then reveal.
+
+3, 4, 4, 5. Inner keeps the three green rows. Left keeps all four purchases, and household 4's `age` is `NaN`. Right keeps every household: household 1 twice (two purchases), 2 once, and 3 with `NaN` for `sales_value`. Outer keeps everything, five rows.
+
+The surprise is usually right: 4, not 3. A household with two purchases appears twice in any join.
+
+**Transition:** "Click through them yourself."
+:::
+
+## Try Every `how` {.scrollable}
+
+::: {.slide-widget}
+```{=html}
+<div class="join-explorer" data-mode="how"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The lesson's join explorer, on the same two tables. Click each `how`. Green rows matched, orange and pink didn't, and a crossed-out row is one the join drops. Point at which column gets the `NaN` for left (age) and for right (sales_value).
+
+**Transition:** "On a million rows you can't see the colors. So ask pandas for them."
+:::
+
+## Where Did Each Row Come From?
+
+```{python}
+#| label: indicator-small
+purchases.merge(households, on='household_id',
+                how='outer', indicator=True)
+```
+
+::: {.takeaway}
+Count `_merge` after every join you're not sure of.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** `indicator=True` adds a `_merge` column: `both` when the key was found in both tables, `left_only` or `right_only` when it wasn't. It's the picture's three colors, as a column.
+
+On the full tables, `_merge.value_counts()` tells you how many transactions found a household. That's Try It 3.
+
+**Transition:** "The other way a join goes wrong: it adds rows."
+:::
+
+## [Predict It]{.tag} A Key Entered Twice
+
+Household 2's row is in `households` twice. A left join of the 4 purchases gives how many rows?
+
+. . .
+
+![](../images/joining-data-duplicate-key.svg){fig-alt="How a repeated key multiplies rows. purchases has one row for household 2, with sales_value 3.49. households_dup has household 2 entered twice, both with age 45-54. Lines join the one purchase to both rows. purchases.merge(households_dup, on='household_id', how='left') gives two identical rows, household 2, 3.49, 45-54, so the purchase's 3.49 is counted twice in any total. validate='many_to_one' raises an error instead." width="50%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Third cut if you're behind.
+
+Ask: a left join keeps every left row, so 4? Take hands, then reveal.
+
+5. A join pairs every left row with every right row that has the same key. Household 2's one purchase matches both copies, so it appears twice, and any total of `sales_value` counts its \$3.49 twice. (VLOOKUP would quietly take the first match; pandas quietly takes them all.) In five rows you can see it. In 1.47 million, the result is just a bit bigger than expected, and nobody notices until your revenue doesn't match finance's.
+
+**Transition:** "One argument turns that into an error."
+:::
+
+## Let `validate` Catch It {.scrollable}
+
+::: {.slide-widget}
+```{=html}
+<div class="join-explorer" data-mode="check"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The explorer starts on `households_dup`. Tick `indicator=True` to see which rows matched. Then tick `validate='many_to_one'` and the join stops with a `MergeError`: you told pandas the right table has one row per key, and it doesn't. Switch to `households` and the same `validate` passes.
+
+`'m:1'` is the short way to write `'many_to_one'`. On the real tables it passes, because each household has one demographics row.
+
+**Transition:** "Your turn: join the real tables, and check the join."
+:::
+
+## [Try It 3]{.tag} Join and Check {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Left join `transactions` to `demographics`** on `household_id`:
+
+- with `validate='m:1'` and `indicator=True`
+- then `len()` of the result
+- then `['_merge'].value_counts()`
+
+[Lecture notebook · Try It 3: Join and check]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Click **Start** when the room is ready. The join takes a few seconds on 1.47 million rows; that's normal.
+
+The slips: no `how='left'` (an inner join: 828,850 rows and no `left_only` at all), `validate='m:1'` misspelled as `'1:m'` (a `MergeError`, because `transactions` repeats the key), and `checked['merge']` without the underscore.
+
+**Transition:** "How many rows did you get? Same as `transactions`?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+checked = transactions.merge(
+    demographics, on='household_id',
+    how='left', validate='m:1',
+    indicator=True)
+print(len(checked))
+print(checked['_merge'].value_counts())
+```
+:::
+
+::: {.code-card}
+[Every test value]{.card-head}
+
+```{python}
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+merge_counts = checked['_merge'].value_counts()
+print(chips([
+    ('len(checked)', f'{len(checked):,} = len(transactions)'),
+    ("'both'", f"{merge_counts['both']:,}"),
+    ("'left_only'", f"{merge_counts['left_only']:,}"),
+    ('without how=', f'{len(inner):,} rows', True),
+]))
+```
+:::
+:::
+
+::: {.takeaway}
+A left join keeps every transaction, matched or not.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** 1,469,307 rows: the same as `transactions`, so nothing was dropped or repeated, and `validate` passed. 828,850 transactions found a household; 640,457 didn't. They're still in the table, with `NaN` in every demographics column.
+
+Hold on to those 640,457. The next Try It is about where they end up.
+
+**Transition:** "Now hand the age question to an AI."
+:::
+
+## [Ask AI · Try It 4]{.tag .ask-ai} Spend by Age {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI**, then run what comes back.
+
+**What to check:**
+
+- Where do the 640,457 unmatched transactions end up?
+- Does the top group have an age?
+
+[Lecture notebook · Try It 4: Spend by age group]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 4 cell holds the prompt, ready to copy. It's the Relational Data lesson's AI in practice prompt, word for word, except that it says the data is already in `transactions` and `demographics`, loaded from `completejourney_py`.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). This is public data, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The job isn't to get code, it's to check it. Point at the two checks: a left join keeps the unmatched transactions, so where are they in the answer? And is the "age group" at the top actually an age?
+
+Replies vary, so neighbors will get different code. Click **Start** when the room is ready.
+
+**Transition:** "Which age group won? Did anyone get `nan`?"
+:::
+
+## [Try It 4]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-reply
+#| include: false
+# The recorded reply's code (Relational Data § AI in practice), run on the package's data.
+merged = transactions.merge(
+    demographics[['household_id', 'age', 'income']],
+    on='household_id',
+    how='left',
+    validate='m:1',
+)
+sales_by_age = (
+    merged.groupby('age', dropna=False)['sales_value']
+          .sum()
+          .sort_values(ascending=False)
+)
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+# The AI's last lines, run for real
+top_group = sales_by_age.index[0]
+share = (sales_by_age.iloc[0]
+    / merged['sales_value'].sum())
+print(f"{top_group} spends the most: "
+      f"{share:.1%}")
+
+# Its suggested fix
+print(len(sales_by_age),
+      len(sales_by_age.dropna()))
+```
+:::
+
+::: {.code-card}
+[What one AI wrote (from the lesson)]{.card-head}
 
 ```python
-# how = 'inner', 'left', 'right', or 'outer'
-left_df.merge(right_df, on='key_column', how='inner')
+merged = transactions.merge(
+  demographics[...],
+  on='household_id',
+  how='left', validate='m:1')
+sales_by_age = (merged
+  .groupby('age',
+    dropna=False)
+  ['sales_value'].sum()
+  .sort_values(...))
 ```
 
-::: {.callout-tip}
-`pd.merge(left_df, right_df, on='key_column', how='inner')` does the same thing; you'll see both.
+- If `NaN` comes out on top, try `sales_by_age.dropna()`
+:::
 :::
 
-. . .
+::: {.takeaway}
+It ran with no error, and `nan` won.
+:::
 
-**Mystery solved:** summarize first, then join on the product details.
+::: {.notes}
+**Timing: ~1.5 minutes.** On the right, the code from the reply recorded in the lesson (Claude Sonnet 5.5, 2026-11-30), cut down. It's a careful start: a left join, with a comment saying why, and `validate`. `dropna=False` keeps the `NaN` group in the `.groupby()`.
+
+On the left, its last lines run for real on our data: "nan spends the most: 42.9%". The top "age group" is the households with no demographics: the 640,457 unmatched transactions from Try It 3. Not an age.
+
+The reply saw this coming and suggested `.dropna()`. Run it: 7 groups before, 7 after. Nothing errored, and nothing changed. `.dropna()` on a Series removes missing *values*, and none of the totals is missing. The `NaN` is the group's *label*, in the index, so `.dropna()` leaves it alone.
+
+Ask: "Whose AI put `nan` on top? Whose didn't?"
+
+**Transition:** "So what's the fix?"
+:::
+
+## The Fix: Leave Out `dropna=False`
 
 ```{python}
-top_products = (
-    transactions
-    .groupby('product_id', as_index=False)
-    .agg({'sales_value': 'sum'})
-    .nlargest(5, 'sales_value')
-)
-
-product_info = products[['product_id', 'department', 'product_type']]
-top_products.merge(product_info, on='product_id', how='left')
+#| label: ai-fix
+known = (merged.groupby('age')['sales_value'].sum()
+         .sort_values(ascending=False))
+share_of_all = known.iloc[0] / merged['sales_value'].sum()
+print(known.index[0], f'{share_of_all:.1%} of all sales')
 ```
 
-::: {.callout-important}
-Four of our top five "products" are **gasoline**, from the kiosk at the store. Our real grocery best seller is a gallon of milk. **A join turned an ID into an insight.**
+::: {.takeaway}
+After a left join, ask where the unmatched rows end up.
 :::
 
-## Predict It {.smaller}
+::: {.notes}
+**Timing: ~1 minute.** In the lesson, the follow-up prompt reports the `nan` and the `.dropna()` that did nothing, and the reply admits its suggestion was wrong. `.groupby()` drops `NaN` groups by default, so the fix is to leave out `dropna=False`.
+
+45-54 is the answer: 21.1% of all sales. Then report the 43% from households with no demographics beside it, because any claim about age groups covers only the households that gave their age.
+
+The lesson's take: the left join is the part students worry about, and the assistant got it right. The mistake came after, when the join's `NaN`s turned into a group of their own.
+
+[your example: a dashboard or report where an "Unknown" or blank group ended up on top]
+
+**Transition:** "Now all three lessons, on today's question."
+:::
+
+# [All three lessons]{.lesson-label} Putting It Together {#putting-it-together .pit-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Manipulating Data]{.on} [Summarizing Data]{.on} [Relational Data]{.on}
+:::
+
+::: {.notes}
+**About 10 minutes for this section.** Back to today's question: which income bands spend the most per household? Students follow along in the notebook's Putting It Together cells.
+
+**Transition:** "Here's the plan."
+:::
+
+## The Plan
+
+![](../../../slides/images/manipulating-data-plan.svg){fig-alt="The plan for today's question. Two tables: transactions, 1,469,307 rows with household_id and sales_value, and demographics, 801 rows with household_id and income. Step 1, a left join on household_id (Lesson 3), with validate='m:1' and indicator=True, keeps every transaction and adds its household's income, and is checked: rows in equals rows out. Step 2, income.fillna('Unknown') (Lesson 1) gives the households with no income a label. Step 3, .groupby('income') (Lesson 2) totals each band's sales, counts its households with nunique, and divides them into per_household. The result is one row per income band, from Under 15K to 250K+ plus Unknown, where every per_household value is still a question mark." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1 minute.** One idea from each lesson. A checked left join, so every transaction stays and none is counted twice. A fill, so the households with no income get a label instead of vanishing from the groups, the AI's mistake. A grouped summary with a household count beside the sales, so we can divide.
+
+Ask for a guess: which band will spend the most per household?
+
+**Transition:** "Build it."
+:::
+
+## Build It
+
+```{python}
+#| label: pit-build
+spend = transactions.merge(
+    demographics[['household_id', 'income']],
+    on='household_id', how='left',
+    validate='m:1', indicator=True,
+)
+print(len(transactions), len(spend))
+spend['income'] = spend['income'].fillna('Unknown')
+spend['income'].value_counts().head(3)
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Only two columns of `demographics` are needed, so the join takes just those. The row counts match: nothing lost or repeated.
+
+Then the fill: every `NaN` income becomes `'Unknown'`. The fill comes *after* the join, because it's the join that creates those `NaN`s: the households weren't in `demographics` at all. `'Unknown'` tops the counts with 640,457 transactions, the same number as `left_only` in Try It 3.
+
+**Transition:** "Now one row per band."
+:::
+
+## Summarize
+
+```{python}
+#| label: pit-summarize
+by_income = spend.groupby('income').agg(
+    sales=('sales_value', 'sum'),
+    households=('household_id', 'nunique'),
+)
+by_income['per_household'] = (by_income['sales']
+                              / by_income['households']).round(2)
+print(by_income['households'].sum(), round(by_income['sales'].sum(), 2))
+```
+
+::: {.takeaway}
+2,469 households and every dollar: nothing fell out.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Named aggregation: total sales and the number of different households in each band. Then a new column, the Manipulating Data idea, divides one by the other.
+
+Check before you answer: the bands hold 2,469 households and \$4,596,039.58, every household and every dollar in `transactions`. Without the fill, the `'Unknown'` group would have vanished, and those numbers would be 801 and about \$2.6 million.
+
+**Transition:** "So which band wins? Depends how you ask."
+:::
+
+## Total vs Per Household
 
 :::: {.columns}
-::: {.column width="70%"}
+::: {.column width="44%"}
+```{python}
+#| label: pit-sorted
+#| output: false
+by_income.sort_values(
+    'per_household',
+    ascending=False)
+```
 
-- `transactions` has **1,469,307** rows from **2,469** households.
-- `demographics` has one row for each of **801** households.
-
-If we join them on `household_id`, **how many rows come back?**
-
-1. With an **inner** join?
-2. With a **left** join (`transactions` on the left)?
-
-**Write down your guesses, then run both in your notebook.**
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #predict seconds=120 starton=slide}
+- 50-74K has the most sales, \$639,046, from 192 households
+- 250K+ is 11 households; 200-249K is 5
 :::
 
+::: {.column width="56%" .pit-table}
+```{python}
+#| label: pit-table
+#| echo: false
+# The same table, with the bands that rest on fewer than 20 households highlighted.
+(by_income.sort_values('per_household', ascending=False)
+    .rename_axis(None)
+    .style
+    .set_table_styles([{'selector': 'th, td', 'props': 'white-space: nowrap'}])
+    .apply(lambda row: [f'background-color: #fde8d7; color: {NAVY}; font-weight: 600'
+                        if row['households'] < 20 else '' for _ in row], axis=1)
+    .format({'sales': '{:,.0f}', 'per_household': '{:,.0f}'}))
+```
 :::
 ::::
 
-## The Join Type Changes Your Data {.smaller}
+::: {.notes}
+**Timing: ~3 minutes.** Sorted by total sales, the team would pick 50-74K, at \$639,046. But only because it has 192 households, the most of any band. The team is choosing households, not totals, so per household is the number that matters, and the denominator changes the answer.
 
-```{python}
-demographics = cj_data['demographics']
+Per household, the bands from 125K up spend about \$4,500 to \$6,100 each, against about \$2,400 to \$3,500 for every band under \$100K. The exception is 200-249K, at \$3,074.
 
-inner = transactions.merge(demographics, on='household_id', how='inner')
-left = transactions.merge(demographics, on='household_id', how='left')
+Now read the count beside the summary, the habit from the second section. The highlighted rows rest on fewer than 20 households: 250K+ is 11, 175-199K is 11, 200-249K is 5. One household moves those numbers. The top of the ranking is the least certain part of it. Read the high bands as a group.
 
-print(f"transactions: {len(transactions):,} rows")
-print(f"inner join:   {len(inner):,} rows")
-print(f"left join:    {len(left):,} rows  ({left['age'].isnull().sum():,} with no demographics)")
-```
+And look at the bottom row: `'Unknown'`, 1,668 households at \$1,182 each.
 
-. . .
-
-::: {.callout-important}
-Only 801 of 2,469 households filled out a demographic survey.
-
-- **Inner** quietly drops more than **40%** of all transactions.
-- **Left** keeps every transaction, but fills the missing demographics with `NaN`.
-
-Neither one is wrong, but **you** have to choose, and know what you've chosen, before you summarize.
+**Transition:** "So what do we tell the marketing team?"
 :::
 
-## Your Turn: Join It {.smaller}
+## The Answer
 
-:::: {.columns}
-::: {.column width="70%"}
-
-**Business Question:** Our marketing team wants to know which **age group** spends the most.
-
-1. Join `transactions` and `demographics`. Which join type makes sense here?
-2. For each `age` group, compute **total sales** and the **number of unique households**.
-3. **Bonus:** add a `spend_per_household` column. Does the same age group still come out on top?
-
-:::
-::: {.column width="30%"}
-
-::: {.timer #join seconds=300 starton=slide}
+::: {.big-question}
+Higher-income households spend more per household: about \$4,500 to \$6,100 from 125K up.
 :::
 
-:::
-::::
+- The top bands rest on very few households: 11, 11 and 5
+- **Caveat:** 1,668 of 2,469 households, 43% of sales, have no demographics, so this covers only the 801 that do
 
-## Your Turn Solution {.smaller .scrollable}
+::: {.notes}
+**Timing: ~2 minutes.** The answer in the team's terms: mail the coupons to the bands from \$125K up, read as a group, not band by band.
 
-**Join → group → aggregate**, then use the first section's skill to build a new column:
+The caveat is the 1,668 households with no income on file: two-thirds of the households and 43% of the sales. They spend much less per household (\$1,182) than the 801 who gave their demographics, so the pattern may not hold for them, and there's no income to mail by anyway. Report the answer with the count it covers.
 
-```{python}
-age_spend = (
-    transactions
-    .merge(demographics, on='household_id', how='inner')
-    .groupby('age', as_index=False)
-    .agg({'sales_value': 'sum', 'household_id': 'nunique'})
-    .rename(columns={'household_id': 'n_households'})
-)
+Ask the room: what would you want next? (Income for the unknown households; or the same table by age, the AI's question, done right.)
 
-age_spend['spend_per_household'] = age_spend['sales_value'] / age_spend['n_households']
-age_spend.sort_values('spend_per_household', ascending=False)
-```
-
-. . .
-
-::: {.callout-important}
-**45–54 spends the most in total, but they're also the biggest group.** Per household, **35–44** comes out on top.
-
-Total vs. per-household is exactly the kind of decision that changes a marketing recommendation. Every step today (**manipulate, summarize, join**) played a part in getting there.
+**Transition:** "Let's wrap up."
 :::
 
-# Let's Wrap This Up {background="#43464B"}
+## Key Takeaways {.smaller}
 
-## What You Learned {.smaller .scrollable}
+::: {.card-grid .cols-2}
+::: {.card}
+[🔁 Assign it back]{.card-title}
 
-| Code | What it does |
-|------|--------------|
-| `df = df.rename(columns={'old': 'new'})` | Rename specific columns |
-| `df.columns = df.columns.str.lower().str.replace(' ', '_')` | Clean **every** column name at once |
-| `df = df.drop(columns=['a', 'b'])` | Remove columns you don't need |
-| `df['new'] = df['a'] / df['b']` | Create a new column from existing ones |
-| `df['col'].map({old: new})` | Translate values using a dict |
-| `df.isnull().sum()` | Count missing values in each column |
-| `df['col'] = df['col'].fillna(value)` | Fill missing values, once you know *why* they're missing |
-| `df.agg({'col': ['sum', 'mean']})` | Several statistics across the whole table |
-| `df.groupby('grp', as_index=False).agg({...})` | One row of statistics **per group** |
-| `'nunique'` | Count **distinct** values (baskets, households) |
-| `df.sort_values('col', ascending=False)` · `df.nlargest(n, 'col')` | Rank your results |
-| `left.merge(right, on='key', how='inner')` | Join tables; `how` decides what happens to unmatched rows |
+`.rename()` and `.fillna()` hand back a new table
 
-::: {.callout-important}
-**The ideas underneath all of it:**
-
-1. **Assign it back.** pandas returns new results: save them, or they're gone.
-2. **Question → manipulate → summarize → join → interpret.** Most business questions use all three skills.
-3. **Check what your join did.** Compare row counts before and after, every time.
+[Lesson 1]{.card-lesson}
 :::
 
-## Thursday's Lab & Questions {.smaller}
+::: {.card}
+[🕳️ Decide each gap]{.card-title}
 
-::: {.callout-tip}
-## This Week's Lab: RetailMax Analytics
+By what it means, before you drop or fill it
 
-You'll play a junior analyst answering questions from leadership with the Complete Journey data, manipulating, summarizing, and joining to find the answers. [Open the lab in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/labs/manipulating-data.ipynb).
-
-Read [Manipulating Data](../manipulating-data.qmd), [Summarizing Data](../aggregating-data.qmd) and [Relational Data](../joining-data.qmd) **before** Thursday so you can hit the ground running!
+[Lesson 1]{.card-lesson}
 :::
 
-::: {.callout-important}
-See your course page for this week's homework.
+::: {.card}
+[🔢 Report the count]{.card-title}
+
+Beside every summary: how many values stand behind it
+
+[Lesson 2]{.card-lesson}
 :::
 
-**Any final questions?**
+::: {.card}
+[🔗 Check every join]{.card-title}
 
-- Manipulating, summarizing, or joining?
-- Choosing a join type?
-- Thursday's lab?
+It can drop or repeat rows: use `indicator` and `validate`
+
+[Lesson 3]{.card-lesson}
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again.
+
+A change sticks only when you assign it back. A gap means something, so decide what before you drop or fill it. Put a count beside every summary: the 250K+ band is 11 households. And a join can drop rows (the inner join lost 43.6%) or repeat them (a duplicate key), with no error either way: count the rows, and use `indicator` and `validate`.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🧹 Clean names with `.str`]{.card-title}
+
+Lowercase every column name in one line
+:::
+
+::: {.card}
+[🗑️ `.drop()`]{.card-title}
+
+Remove the columns you don't need
+:::
+
+::: {.card}
+[🧮 `.transform` and `as_index`]{.card-title}
+
+A group's result on every row, and groups as a column
+:::
+
+::: {.card}
+[🏷️ `left_on` / `right_on`]{.card-title}
+
+Join on keys with different names
+:::
+
+::: {.card}
+[👥 Group by two columns]{.card-title}
+
+Every combination, and how small groups get
+:::
+
+::: {.card}
+[🧪 The lessons' examples]{.card-title}
+
+Ames, colleges, and a 100,000-row sample of this data
+:::
+:::
+
+Read [Manipulating Data](../manipulating-data.qmd), [Summarizing Data](../aggregating-data.qmd) and [Relational Data](../joining-data.qmd).
+
+::: {.rule-card}
+**Want more? Optional extensions:** [Method Chaining](../method-chaining.qmd), [Reshaping Data: Wide and Long](../reshaping-data.qmd) and [Working with Dates and Times](../dates-and-times.qmd).
+:::
+
+::: {.notes}
+**Timing: ~0.5 minutes.** These are the parts of each lesson we skipped. Manipulating Data cleans all 82 Ames column names with `.str`, and drops columns with `.drop()`. Summarizing Data covers `.transform()`, getting groups back as a column with `as_index=False` or `.reset_index()`, and grouping by two columns. Relational Data joins on keys with different names, `left_on` and `right_on`.
+
+The lessons teach on the Ames houses, the college COVID data, and a 100,000-row sample of the grocery data, so their numbers differ from today's. The ideas are the same.
+
+The three lessons are required reading, each with a companion notebook. Method Chaining, Reshaping Data and Working with Dates and Times are optional extensions; dates is a good one for this data, which has a timestamp on every purchase.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "And the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 4 lab: From Business Question to Analysis"}
+- The same Complete Journey data, from `completejourney_py`
+- Questions from departments across a grocery chain
+- Change, summarize and join tables to answer them
+:::
+
+[Open the lab in Colab](https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/labs/manipulating-data.ipynb)
+
+::: {.notes}
+**Timing: ~0.5 minutes.** The lab puts students at a grocery chain's analytics team, answering questions from different departments with the same data we used today, plus the products table. Try the questions without AI first; if you're stuck, ask, and make sure you understand any code you use.
+
+[your example: which day the lab is, and what to bring]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- When does a change to a DataFrame stick?
+- Why put a count beside a summary?
+- How do you know a join kept the right rows?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Manipulating Data cheat sheet](../../../resources/cheatsheets/manipulating-data.qmd) has today's syntax on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: when you assign the result back (or assign to a column); because a summary of 5 households isn't a summary of 192; compare the row counts before and after, and count `_merge`.
+:::

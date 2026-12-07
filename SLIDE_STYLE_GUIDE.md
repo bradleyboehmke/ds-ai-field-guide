@@ -8,7 +8,7 @@ The direction comes from the later BANA 4080 machine-learning decks (weeks 11–
 
 - **A deck is the students' first look** at a stage's ideas. Most of the room hasn't read the lessons yet, so every idea starts from zero: why it matters, then one plain example, then a chance to predict and try. The lessons go deeper afterward, and the lab is where the ideas get fully applied.
 - **It doesn't re-teach the reading.** It covers the core idea of each lesson, lets students try it once, and a **More in Your Readings** slide lists what the lessons add.
-- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)), and stage 3 moves one idea across a section line (see [Stage 3](#stage-3)).
+- **One section per lesson, in lesson order**, using the lesson's terms and examples. A student should be able to search the lesson for anything on a slide. Stage 1 is the one exception (see [Stage 1](#stage-1)), stage 3 moves one idea across a section line (see [Stage 3](#stage-3)), and stage 4 swaps the lessons' examples for one running dataset (see [Stage 4](#stage-4)).
 - **It fits a 75-minute session:** about 35 slides, because each Try It takes 5 minutes with its answer. Stage 6 runs 38: about 5 minutes of opening, 15–20 per lesson section, 12 for Putting It Together and 4 of wrap-up, with a minute of slack and two named cuts.
 - **When it runs long, cut detail, not practice.** Variations on an idea (`np.select()`, defaults, `.apply()`, comprehensions in stage 6) go to the notes and the More in Your Readings slide. The Try Its, Predict Its and Putting It Together stay.
 
@@ -104,6 +104,14 @@ Stage 3's deck builds each section around what a first-time student needs, in or
 
 - **Attributes vs methods and the first-look methods** (`.shape`, `.head()`, `.dtypes`, `.info()`, `.describe()`) come from Importing Data § A first look at a DataFrame, but the deck teaches them in the Deeper Dive on DataFrames section (A Quick Look), where students look at what they loaded. The Deeper Dive lesson opens by recalling them, and the section divider's notes point students to Importing Data.
 - **Don't move them back** to the Importing Data section. The section dividers still follow the lessons' titles and order, so `make test-slides` checks them as usual.
+
+## Stage 4
+
+Stage 4's deck runs on one dataset from start to finish: the Complete Journey grocery data, loaded from the `completejourney_py` package (`transactions`, 1,469,307 rows, and `demographics`, 801 households), as the stage's lab loads it. That departs from the lessons' examples on purpose:
+
+- **Manipulating Data and Summarizing Data teach on Ames, small Ames tables and the college COVID data.** The deck teaches every idea on Complete Journey instead, so each section builds on tables the room already knows, and the deck, lecture notebook and lab share one dataset. Their pictures are redrawn as deck pictures on small Complete Journey subsets (`slides/images/manipulating-data-*.svg`: six `transactions` rows, the six-household `demo6`, eight transactions from three households), and the lesson pictures stay as they are.
+- **Relational Data already uses Complete Journey, but as a 100,000-row CSV sample**, so its counts are smaller than the deck's (56,372 matched transactions against 828,850) while its conclusions are the same. Its pictures are used unchanged: their `purchases` and `households` tables are already Complete Journey shaped. The deck's speaker notes and More in Your Readings tell students about the sample.
+- **Don't move the deck back** to the lessons' Ames and college examples. The section dividers still follow the lessons' titles and order, so `make test-slides` checks them as usual.
 
 ## Slide types
 
