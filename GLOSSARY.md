@@ -64,6 +64,14 @@ _Avoid_: Module, session
 The hands-on session tied to a stage, shared by every course that teaches that stage.
 _Avoid_: Assignment, homework
 
+**Project lab**:
+A lab that a course gives to project group work, kept with the project and shared by every course that runs it. In the weeks it's used, it takes the place of that stage's lab.
+_Avoid_: Group work session, project workshop
+
+**Homework question**:
+A lab challenge whose answer students submit for a grade, marked as such in the lab. Labs carry no homework numbers, points or due dates: those stay in Canvas.
+_Avoid_: Homework problem, graded challenge, quiz question
+
 **Deck**:
 The slides for one stage, kept on the path and shared by every course that teaches that stage. It gives students a first look at the stage's ideas before they read the lessons.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
