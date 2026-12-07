@@ -24,9 +24,9 @@ The appraisal office from [Feature Importance](feature-importance.qmd) now price
 
 - **How much did each feature push this home's estimate up or down?** A dollar amount per feature, for one home.
 - **Which reasons do we give this homeowner?** The few that moved their price the most, in a form they can follow.
-- **Do the per-home answers add up to the big picture, and what can't they tell us?** If the office explains a thousand homes, it should see the same ranking it already trusts, and it shouldn't promise more than the numbers say.
+- **Do the per-home answers add up to the big picture, and what can't they tell us?** Explaining many homes should give the ranking the office already trusts, and the office shouldn't promise more than the numbers say.
 
-**SHAP** (SHapley Additive exPlanations) answers the first by splitting a prediction into one contribution per feature that add up exactly to the price. A **waterfall plot** answers the second, by drawing those contributions as steps from the average price to this one. Averaging the contributions over many homes answers the third, and the AI in practice section shows the one question SHAP is most often asked and can't answer.
+**SHAP** (SHapley Additive exPlanations) answers the first, by splitting a prediction into one contribution per feature that add up exactly to the price. A **waterfall plot** answers the second, by drawing those contributions as steps. Averaging them over many homes answers the third.
 
 ```{python}
 #| label: site-only
@@ -37,7 +37,7 @@ warnings.filterwarnings('ignore')
 
 ## One prediction, split into contributions
 
-Start with the first question: how much did each feature move one home's price? A model's prediction for a home is one number, so you need a starting point to measure "moved" from. SHAP uses the **base value**: the model's average prediction over a set of comparison homes, called the **background**. Every feature's **SHAP value** is then a dollar amount, positive if the feature pushed this home's price above the base value and negative if it pulled it below, and the SHAP values always add up to the gap between the base value and this home's prediction.
+Start with the first question: how much did each feature move one home's price? "Moved" needs a starting point, and SHAP uses the **base value**: the model's average prediction over a set of comparison homes, called the **background**. Each feature's **SHAP value** is a dollar amount, positive if it pushed this home's price above the base value and negative if it pulled it below. A home's SHAP values always add up to the gap between the base value and its prediction.
 
 Let's work one out by hand, on the depth 2 tree and ten homes from Feature Importance:
 
@@ -57,7 +57,7 @@ tree = DecisionTreeRegressor(max_depth=2, random_state=42).fit(homes[cols], home
 print(export_text(tree, feature_names=cols))
 ```
 
-Explain the ninth home (row 8): quality 8 and 1,970 square feet, which the tree prices at \$281,000. The ten homes are the background, so the base value is the tree's average prediction over them. To ask what the tree would say if it *knew* only some of this home's features, fill those columns in with this home's values for all ten homes, leave the others as they are, and average the predictions:
+Explain row 8: quality 8 and 1,970 square feet, which the tree prices at \$281,000. The ten homes are the background. To ask what the tree would say if it *knew* only some of this home's features, set those columns to this home's values in all ten rows, leave the others alone, and average the predictions:
 
 ```{python}
 #| label: average-prediction
@@ -75,23 +75,21 @@ print('Knows living area only:', round(average_prediction(home, ['living_area'])
 print('Knows both (the prediction):', round(average_prediction(home, cols)))
 ```
 
-Now add the features one at a time. Learn quality first, and the average climbs from \$150,093 to \$184,251, a jump of \$34,159 (before rounding, the two averages are \$150,092.60 and \$184,251.25); then living area takes it the rest of the way, \$96,749. Learn living area first, and *it* gets \$58,907, then quality gets \$72,000. Each feature's credit depends on the order, because the tree's quality split sits under its living area split: quality is worth more once the tree knows the home is large.
+Now add the features one at a time. Learn quality first, and the average climbs from \$150,093 to \$184,251, a jump of \$34,159 (the unrounded averages are \$150,092.60 and \$184,251.25). Then living area takes it the rest of the way, \$96,749. Learn living area first, and *it* gets \$58,907, then quality gets \$72,000. Each feature's credit depends on the order, because the tree's quality split sits under its living area split: quality is worth more once the tree knows the home is large.
 
 ![](images/shap-orders.svg){fig-alt="Two staircases from the base value, 150,093 dollars, to the ninth home's prediction, 281,000 dollars. Quality first: quality adds 34,159, then living area 96,749. Living area first: living area adds 58,907, then quality 72,000. Below, the SHAP values are each feature's average over the two orders: quality 53,079 and living area 77,828, which add up to the same 130,907 dollar gap."}
 
-SHAP's answer is to average over every order. With two features there are two orders, so quality's SHAP value is the average of \$34,159 and \$72,000, which is \$53,079, and living area's is the average of \$96,749 and \$58,907, which is \$77,828. Together they're \$130,907, exactly the gap from \$150,093 to \$281,000.
+SHAP's answer is to average over every order. Quality's SHAP value is the average of \$34,159 and \$72,000, \$53,079, and living area's is the average of \$96,749 and \$58,907, \$77,828. Together they're \$130,907, exactly the gap from \$150,093 to \$281,000.
 
 ::: {.callout-math title="Reading the equation: SHAP values add up to the prediction"}
 $$f(x) = \phi_0 + \sum_{j=1}^{p} \phi_j$$
 
-**Take it a piece at a time.** $f(x)$ is the model's prediction for one home $x$, here \$281,000. $\phi_0$ (phi zero) is the base value, the average prediction over the background homes, here \$150,093. $\phi_j$ is feature $j$'s SHAP value for this home, and the sum runs over all $p$ features, here two. Each $\phi_j$ is the jump in the average prediction when feature $j$ is learned, averaged over every order the features could be learned in. Because every order ends at the same prediction, the averages always add up to the full gap: SHAP never loses or invents a dollar.
+**Take it a piece at a time.** $f(x)$ is the model's prediction for one home $x$, here \$281,000. $\phi_0$ (phi zero) is the base value, here \$150,093. $\phi_j$ is feature $j$'s SHAP value for this home, and the sum runs over all $p$ features, here two. Each $\phi_j$ is feature $j$'s jump in the average prediction, averaged over every order the features could be learned in. Every order ends at the same prediction, so the averages always add up to the full gap: SHAP never loses or invents a dollar.
 
 The averaging over orders comes from game theory, where Lloyd Shapley used it to split a team's winnings fairly among its players. Here the "players" are features and the "winnings" are the gap between the base value and the prediction.
 
-**Go deeper:** **The Math Behind SHAP** derives Shapley values and why they're the only split with these properties. The SHAP Explainer below plays out the orders one step at a time.
+**Go deeper:** **The Math Behind SHAP** derives Shapley values, and why averaging over orders is the only way to split the gap that meets a short list of fairness rules. The SHAP Explainer below plays out the orders one step at a time.
 :::
-
-In words: a home's prediction = the base value + one SHAP value per feature, and each SHAP value is that feature's average jump over every order.
 
 The `shap` library computes the same thing. `TreeExplainer` reads the tree's splits directly, and `data=` sets the background:
 
@@ -116,7 +114,11 @@ print('Base value:', round(small_values.base_values[8]))
 print('SHAP values for row 8:', small_values.values[8].round())
 ```
 
-The same \$150,093, \$53,079 and \$77,828 as the hand calculation. Before you load each home in the Explainer, predict whether its two contributions will have the same sign. The canvas draws each order as a staircase from the base value, then the average of the two as the SHAP values:
+The same \$150,093, \$53,079 and \$77,828 as the hand calculation.
+
+The Explainer below starts one of the ten homes at the base value. Pick an order, and each "Learn the next feature" adds one feature's jump as a bar. "Average (SHAP)" draws the SHAP values, with the two jumps each one averages.
+
+Before you load row 1 (quality 6, 981 square feet): will its two SHAP values have the same sign?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/shap-explainer.css">
@@ -127,7 +129,7 @@ The same \$150,093, \$53,079 and \$77,828 as the hand calculation. Before you lo
 ::: {.notebook-only}
 The lesson has a SHAP Explainer that adds the two features in each order, one step at a time, then averages the steps into SHAP values. Open it in the lesson to try it.
 
-**Try it:** explain row 1 instead of row 8 (quality 6, 981 square feet). Predict the sign of each SHAP value before you run it.
+**Try it:** in the cell above, change both 8s to 1 to explain row 1 (quality 6, 981 square feet). Predict the sign of each SHAP value before you run it.
 
 **Your turn:** use `average_prediction()` to work out row 1's two SHAP values by hand, and check them against `small_values.values[1]`.
 
@@ -147,7 +149,7 @@ print('Living area:', round(((area - base) + (both - qual)) / 2))
 print(small_values.values[1].round())
 ```
 
-Quality adds about \$14,159 and living area takes off about \$21,464: a quality rating of 6 is above these homes' average, but 981 square feet is small.
+Quality adds about \$14,159 and living area takes off about \$21,464: a rating of 6 is above these homes' average, but 981 square feet is small.
 :::
 :::
 
@@ -174,9 +176,9 @@ model = HistGradientBoostingRegressor(random_state=42).fit(X_train, y_train)
 print('Test R²:', round(model.score(X_test, y_test), 3))
 ```
 
-An explanation is only worth reading if the model predicts well, for the same reason a ranking is: it describes this model. 0.874 on unseen homes is good enough to explain.
+An explanation describes this model, so it's only worth reading if the model predicts well. 0.874 on unseen homes is good enough.
 
-With five features there are 120 orders to average over, and a boosted model has 100 trees, so nobody adds them up by hand. `TreeExplainer` uses the trees' structure to get the exact average without trying every order. For the background, use 100 training homes picked at random; the shap documentation suggests 100 to 1,000:
+With five features there are 120 orders, and the model has 100 trees. `TreeExplainer` uses the trees' structure to get the exact average without trying every order. For the background, use 100 random training homes (the shap documentation suggests 100 to 1,000):
 
 ```{python}
 #| label: ames-explainer
@@ -188,9 +190,9 @@ print('Base value:', round(shap_values.base_values[0]))
 print('Average prediction on the background homes:', round(model.predict(background).mean()))
 ```
 
-The base value is the model's average price over the 100 background homes, \$177,787. `shap_values` holds one row of five SHAP values for each of the 586 test homes, in the same order as `X_test`'s rows.
+The base value is the model's average price over the 100 background homes, \$177,787. `shap_values` holds five SHAP values for each of the 586 test homes, in `X_test`'s row order.
 
-That order matters when you look one up. The homeowner's home has the row label 2045 in `X_test`, but `shap_values` has no labels, only positions. `X_test.index.get_loc()` turns a label into its position, the same difference between `.loc` and `.iloc` you met in [Subsetting Data](../wrangling/subsetting-data.qmd):
+The homeowner's home has the row label 2045 in `X_test`, but `shap_values` has no labels, only positions. `X_test.index.get_loc()` turns a label into its position, the difference between `.loc` and `.iloc` from [Subsetting Data](../wrangling/subsetting-data.qmd):
 
 ```{python}
 #| label: ames-home
@@ -209,7 +211,7 @@ shap.plots.waterfall(shap_values[home])
 
 ![](images/shap-waterfall.svg){fig-alt="How to read a waterfall plot. The bottom line, E[f(X)], is the base value: the average prediction over the background homes. Each bar is one feature, labelled with this home's value; a red bar pointing right pushed the price up by its amount, and a blue bar pointing left pulled it down. Features are sorted by size, largest at the top. The top line, f(x), is this home's prediction, where the last bar ends."}
 
-Read it from the bottom up. `E[f(X)]` is the base value, the average prediction. Each bar is one feature, labelled with this home's value: red bars push the price up, blue bars pull it down, and the biggest are at the top. `f(x)` is where the last bar ends, the prediction. For this home, the living area adds about \$85,000 and the basement about \$26,000, but the quality rating of 5 takes off about \$32,000 and having no garage about \$24,000. That's an answer the homeowner can follow: the size is worth a lot, and the model takes some back for an ordinary finish and no garage.
+Read it from the bottom up: from the base value, `E[f(X)]`, through one bar per feature, to the prediction, `f(x)`. For this home, the living area adds about \$85,000 and the basement about \$26,000, but the quality rating of 5 takes off about \$32,000 and having no garage about \$24,000. That's an answer the homeowner can follow: the size is worth a lot, and the model takes some back for an ordinary finish and no garage.
 
 Check the addition by hand: the base value plus the five SHAP values should give the model's own prediction.
 
@@ -219,7 +221,11 @@ print('Base value + SHAP values:', round(shap_values.base_values[home] + shap_va
 print("The model's prediction:", round(model.predict(X_test.loc[[2045]])[0]))
 ```
 
-Both are \$233,417. In the Explainer below, pick a home and predict which feature will be its biggest step before you play it. Each step adds one feature's SHAP value, largest first:
+Both are \$233,417.
+
+The Explainer below builds the same waterfall one step at a time, from the base value at the top. Each "Add the next feature" adds one SHAP value as a bar, largest first, and the code strip shows the line that prints it. Home 1195 is a typical home, and home 2445 is one of the most expensive in the test set.
+
+Before you load home 2445 (quality 10, 3,627 square feet): which feature will be its biggest step?
 
 ```{=html}
 <div class="shap-explainer" data-mode="waterfall" data-preset="home-2045"></div>
@@ -245,12 +251,12 @@ contributions.sort_values(ascending=False).round()
 :::
 
 ::: {.callout-ai title="Using AI to explain one prediction"}
-When you ask an assistant to explain a row, name it by its label and say what `X_test`'s index holds. Code that writes `shap_values[2045]` runs, because SHAP indexes by position, and explains a different home or fails with an index error. Ask for `X_test.index.get_loc()`, and check that the base value plus the SHAP values gives `model.predict()` for that row.
+When you ask an assistant to explain a row, name it by its label and say what `X_test`'s index holds. SHAP indexes by position, so `shap_values[2045]` asks for position 2045: with 586 test homes that's an index error, and with a label under 586 it quietly explains a different home. Ask for `X_test.index.get_loc()`, and check that the base value plus the SHAP values gives `model.predict()` for that row.
 :::
 
 ## From one home to all of them
 
-The third question: do the per-home answers add up to the ranking the office already trusts? `shap_values` holds the SHAP values for all 586 test homes. A feature that moves prices a lot moves them up for some homes and down for others, so average the *sizes* of its SHAP values, ignoring the sign. The **mean absolute SHAP value** is how far, in dollars, a feature typically moves a price away from the base value. Here it is beside permutation importance from Feature Importance:
+The third question: do the per-home answers add up to the ranking the office already trusts? A feature that matters moves some prices up and others down, so average the *sizes* of its SHAP values over the 586 test homes, ignoring the sign. The **mean absolute SHAP value** is how far, in dollars, a feature typically moves a price from the base value. Here it is beside permutation importance:
 
 ```{python}
 #| label: global
@@ -263,7 +269,7 @@ pd.DataFrame({
 }, index=features).sort_values('mean_abs_shap', ascending=False)
 ```
 
-The two agree on the top three: quality moves a typical price by about \$25,000, then living area, then the basement. They swap the last two. They measure different things: mean absolute SHAP is a size in dollars, and permutation importance is a loss in R², which grows with the *square* of the errors, so a feature that moves every price a little (year built) costs less R² than one that moves a few prices a lot.
+The two agree on the top three: quality moves a typical price by about \$25,000, then living area, then the basement. They swap the last two, year built and garage size, which are both small next to the top three. The two measure different things. Mean absolute SHAP is how far a feature moves the model's prices, in dollars. Permutation importance is how much accuracy the model loses when the feature is scrambled, in R², which counts *squared* errors. Features that are close on one can trade places on the other.
 
 ![](images/shap-local-global.svg){fig-alt="From local to global. On the left, three homes' SHAP values as rows of colored dots, one dot per feature. In the middle, all 586 homes' dots for one feature stacked along a line, which is one row of a beeswarm plot. On the right, the average size of those dots, ignoring sign, which is one bar of the mean absolute SHAP ranking."}
 
@@ -275,7 +281,7 @@ The ranking throws away which direction a feature pushes. The **beeswarm plot** 
 shap.plots.beeswarm(shap_values)
 ```
 
-For quality, living area and basement size, red dots sit on the right: high values push prices up, as you'd expect. The long red tails are the large, high-quality homes, where one feature can add over \$100,000.
+For quality, living area and basement size, red dots sit on the right: high values push prices up. The long red tails are the large, high-quality homes, where one feature can add over \$100,000.
 
 A **scatter plot** of one feature's SHAP values against its values shows the shape of its effect, in the model's own terms:
 
@@ -285,12 +291,12 @@ A **scatter plot** of one feature's SHAP values against its values shows the sha
 shap.plots.scatter(shap_values[:, 'Gr Liv Area'])
 ```
 
-Living area's contribution climbs with size, crossing 0 near 1,500 square feet. The four largest homes don't follow the line: the model has few homes that big to learn from, so it can't add much more for the extra space. The spread of dots at one size shows that the same area is worth different amounts in different homes, because the trees combine area with the other features. **How Features Drive Predictions: PDP and ICE** draws the same kind of curve another way: it changes one feature for every home and watches the prediction.
+Living area's contribution climbs with size, crossing 0 near 1,500 square feet. The two homes over 4,000 square feet don't follow the line: the model has very few homes that big to learn from, and a tree can't predict past what it has seen, so the extra space adds little. The spread of dots at one size shows that the same area is worth different amounts in different homes, because the trees combine area with the other features. **How Features Drive Predictions: PDP and ICE** draws the same kind of curve another way: it changes one feature for every home and watches the prediction.
 
 Two things a SHAP value can't tell you, both from how it's built:
 
-- **It's a comparison with the average home, not with a changed one.** Home 2045's \$23,717 for "no garage" is how much the missing garage pulled its price below the base value. It isn't what building a garage would add: change the garage and the other features' contributions shift too. AI in practice puts a number on this.
-- **Related features share their credit,** as they did for permutation importance. Add `Garage Area` beside `Garage Cars`, and the garage's contribution splits between the two columns. Because SHAP values add up, you can add the pair back together, which Putting it together does.
+- **It compares a home with the average home, not with a changed one.** Home 2045's -\$23,717 for "no garage" isn't what building one would add, because changing the garage shifts the other features' contributions too. AI in practice puts a number on this.
+- **Related features share their credit,** as in permutation importance. Add `Garage Area` beside `Garage Cars`, and the garage's contribution splits between them. SHAP values add, so Putting it together adds the pair back up.
 
 ::: {.notebook-only}
 **Try it:** make the scatter plot for `'Overall Qual'`. Predict whether its dots will form a smooth curve or steps.
@@ -334,7 +340,7 @@ shap_values = explainer(X_test)
 print('Base value:', round(shap_values.base_values[0]))
 ```
 
-The office's reasons should come from a model that predicts well, and this one does. This function turns one home's SHAP values into reasons. It looks up the row by its label, adds the two garage columns into one item (SHAP values add up, so their sum is the garage's whole contribution), and sorts by size:
+A test R² of 0.904 is good enough to give reasons from. This function turns one home's SHAP values into reasons. It looks up the row by its label, adds the two garage columns into one item (SHAP values add up, so their sum is the garage's whole contribution), and sorts by size:
 
 ```{python}
 #| label: pit-reasons
@@ -364,9 +370,9 @@ The two match to within a dollar, the rounding in `reasons()`. Now the second ho
 reasons(1195)
 ```
 
-Notice how differently the two estimates are built. Home 2045's price rests on its size, and home 1195's is held down mainly by its finish: no fireplace and a remodel year that's old for Ames take off about \$8,000 each.
+The two estimates are built differently. Home 2045's rests on its size, and home 1195's is held down mainly by its quality rating, with about \$8,000 off for having no fireplace and \$8,000 off for never having been remodeled since it was built in 1965.
 
-**The answer:** for home 2045, the model starts from the average estimate of about \$177,000, adds about \$80,000 for 3,086 square feet of living area, and takes off about \$30,000 for an average quality rating of 5 and \$12,000 for having no garage, landing at about \$254,000. For home 1195, the quality rating of 5 takes off about \$24,000, the large basement adds about \$12,000, and having no fireplace and an older remodel take off about \$8,000 each, landing at about \$148,000. The caveat to give both owners: these are the reasons this model priced their home, measured against an average home. They aren't a list of improvements and what each would add.
+**The answer:** both estimates start from the model's average, about \$177,000. For home 2045, 3,086 square feet of living area adds about \$80,000 and three full bathrooms about \$17,000, while an average quality rating of 5 takes off about \$30,000 and having no garage about \$12,000, landing at about \$254,000. For home 1195, the quality rating of 5 takes off about \$24,000, the large basement adds about \$12,000, and having no fireplace and no remodel take off about \$8,000 each, landing at about \$148,000. The caveat to give both owners: these are the reasons this model priced their home, measured against an average home. They aren't a list of improvements and what each would add.
 
 ## AI in practice
 
@@ -435,7 +441,7 @@ print(change.round(0))
 print("Sum of deltas:", change["delta"].sum().round(0))  # equals the price change
 ```
 
-**The check.** The assistant caught the misreading in the prompt, and its code runs. A second stall raises this home's estimate by \$226, not \$5,345. The table shows why the two numbers differ: the garage's own SHAP value does climb by \$4,695, but the other four features' values fall by \$4,469 together, because in a boosted model the garage's worth depends on the rest of the house. Check the arithmetic yourself: 4,695 − 4,469 = 226, the same as the change in price.
+**The check.** The assistant caught the misreading in the prompt, and its code runs. A second stall raises this home's estimate by \$226, not \$5,345. In the table, the garage's own SHAP value climbs by \$4,695, but the other four fall by \$4,469 together, because in a boosted model the garage's worth depends on the rest of the house. Check the arithmetic: 4,695 − 4,469 = 226, the change in price.
 
 ::: {.callout-note title="Try it: compare similar homes"}
 Download [`ames_raw.csv`](../../data/ames_raw.csv) and open it in Excel or Google Sheets. Filter to homes with `Overall Qual` of 5 or less and `Gr Liv Area` under 1,400, and compare the typical `SalePrice` of one-car and two-car homes. Is the gap closer to \$226 or to several thousand dollars?
@@ -455,7 +461,7 @@ The follow-up, in the same conversation:
 
 > I ran it. The estimate goes from \$100,198 with one stall to \$100,424 with two, so only \$226 more. The sweep gives \$87,049 for 0 stalls, \$100,198 for 1, \$100,424 for 2, and \$103,141 for 3 or 4. Your SHAP comparison shows Garage Cars moving from -5,345 to -650 (+4,695), but Overall Qual, Gr Liv Area, Year Built and Total Bsmt SF all go down, by 4,469 together. Why do the other features' SHAP values change when only the garage changed? And can I tell the homeowner a second stall is worth \$226?
 
-The reply explained that a boosted tree "isn't additive": its splits on the garage sit alongside splits on quality and size, so changing the garage moves the credit the other features earn. On the \$226, "I wouldn't": the steps of \$13,149, \$226, \$2,717 and \$0 are "a tree model carving Garage Cars into a few splits", not how a market behaves, and \$226 is tiny next to the model's typical error. It suggested looking at the same change across every one-car home:
+The reply explained that a boosted tree "isn't additive": its garage splits sit alongside splits on quality and size, so changing the garage moves the credit the other features earn. On the \$226, "I wouldn't": steps of \$13,149, \$226, \$2,717 and \$0 are "a tree model carving Garage Cars into a few splits", not how a market behaves. It suggested the same change across every one-car home:
 
 ```{python}
 #| label: ai-fix
@@ -473,10 +479,10 @@ print(f"10th-90th pct: ${np.percentile(effect, 10):,.0f} to ${np.percentile(effe
 print(f"row 2861 is at percentile {(effect < effect[one_car.index.get_loc(2861)]).mean():.0%}")
 ```
 
-Across the 148 one-car test homes, the model adds a median of about \$6,500 for a second stall, and home 2861's \$226 sits at the 9th percentile. The reply's advice was to give the homeowner the typical effect for homes like theirs, with its wide range (\$826 to \$13,327 for the middle 80%), and to say plainly that it's what the model predicts, not what building a stall would earn in a sale. That's a better answer than either \$5,345 or \$226, and it isn't a SHAP value at all: it changes one feature for many homes and looks at the predictions, which is the idea behind **How Features Drive Predictions: PDP and ICE**.
+Across the 148 one-car test homes, the model adds a median of about \$6,500 for a second stall, and home 2861's \$226 is near the bottom, at the 9th percentile. The reply's advice: give the homeowner the typical effect for homes like theirs, with its wide range (\$826 to \$13,327 for the middle 80%), as what the model predicts, not what a new stall would earn in a sale. That answer isn't a SHAP value at all. It changes one feature for many homes and watches the predictions, the idea behind **How Features Drive Predictions: PDP and ICE**.
 
 ::: {.callout-note title="My take"}
-When someone asks "what if I changed this?", I stop reaching for SHAP. A SHAP value explains the price the model gave; a what-if is a new prediction, and the model's what-ifs are only as good as the homes it learned from that looked like the changed one.
+When the question is "what if I changed this?", put SHAP away. A SHAP value explains the price the model gave. A what-if is a new prediction, and the model's what-ifs are only as good as the homes it learned from that look like the changed one.
 :::
 
 ## Check yourself
@@ -536,8 +542,8 @@ Work these in the companion notebook. Each one says what to load, so you can sta
 
 1. **SHAP values by hand.** Build the ten-home `homes` table and depth 2 `tree` from the lesson. For row 0 (quality 3, 797 square feet), work out both SHAP values by averaging each feature's jump over the two orders, then check them with `shap.TreeExplainer(tree, data=homes[cols])`.
 2. **Waterfall for another home.** Load `data/ames_raw.csv`, keep the five features from the lesson, drop missing rows, split with `test_size=0.2, random_state=42`, and fit `HistGradientBoostingRegressor(random_state=42)`. Explain the test homes with a background of `X_train.sample(100, random_state=42)`, and draw the waterfall for the home labelled 2445. Which feature adds the most, and does the base value plus the SHAP values match `model.predict()`?
-3. **The background moves the base value.** With the same model, make a second explainer whose background is `X_train.sample(100, random_state=1)`. Print both base values and home 2045's `Gr Liv Area` SHAP value from each. Does the story for home 2045 change?
-4. **Sign or size.** With the same `shap_values`, print each feature's mean SHAP value and its mean absolute SHAP value side by side. Which one ranks the features, and why does the other one fail at it?
+3. **A different background.** With the same model, make a second explainer with `X_train.sample(100, random_state=1)` as the background. Print both base values and home 2045's `Gr Liv Area` SHAP value from each. Does home 2045's story change?
+4. **Sign or size.** Print each feature's mean SHAP value and mean absolute SHAP value side by side. Which one ranks the features, and why does the other fail?
 
 ::: {.notebook-only}
 ::: {.answer}
@@ -566,7 +572,7 @@ print('Living area:', round(((area - base) + (both - qual)) / 2))
 print(shap.TreeExplainer(tree, data=homes[cols])(homes[cols]).values[0].round())
 ```
 
-Both are negative: about -\$37,291 for quality and -\$30,543 for living area. A quality 3 home of 797 square feet is below the average of these ten on both counts.
+Both are negative, about -\$37,291 and -\$30,543: a quality 3 home of 797 square feet is below these ten on both counts.
 :::
 
 ::: {.answer}
@@ -597,7 +603,7 @@ print('Base values:', round(shap_values.base_values[i]), round(other.base_values
 print('Gr Liv Area:', round(shap_values[i, 'Gr Liv Area'].values), round(other[i, 'Gr Liv Area'].values))
 ```
 
-The base value moves from about \$177,787 to \$178,401, and living area's SHAP value from about \$85,045 to \$84,807. The story for home 2045 stays the same, because 100 random homes give about the same average either way. A background that isn't a fair sample, such as only expensive homes, would move every SHAP value.
+The base value moves from about \$177,787 to \$178,401, and living area's SHAP value from \$85,045 to \$84,807, so the story stays the same. A background that isn't a fair sample, such as only expensive homes, would move every SHAP value.
 :::
 
 ::: {.answer}
@@ -608,25 +614,32 @@ pd.DataFrame({
 }, index=features).round()
 ```
 
-The mean absolute value ranks them. The signed mean is small for every feature, because each one pushes some prices up and pulls others down, and those cancel.
+The mean absolute value ranks them. The signed means are all small, because pushes up and pulls down cancel.
 :::
 :::
-
-Once the reasons function from Putting it together works, ask your assistant to turn it into a short letter a homeowner could read.
 
 ::: {.callout-ai-challenge title="AI challenge: a reasons letter for any home"}
-Ask your AI assistant for a function `reason_letter(label)` that takes a row label from `X_test`, using the ten-feature model, `explainer` and `shap_values` from Putting it together, and returns a few sentences: the estimate, the average estimate it starts from, and the three features that moved it most, each with its dollar amount and whether it raised or lowered the price, with the two garage columns reported as one. Run it on homes 2045 and 1195, then check:
+Ask your AI assistant for a function `reason_letter(label)` that uses the ten-feature model, `explainer` and `shap_values` from Putting it together. (Rerun those cells first: later sections reuse the names.) Given a row label from `X_test`, it returns a few sentences: the estimate, the average it starts from, and the three features that moved it most, each with its dollar amount and direction, the two garage columns as one. Run it on homes 2045 and 1195, then check:
 
 - [ ] It looks the home up with `X_test.index.get_loc(label)`, not `shap_values[label]`. For 2045, the estimate it states matches `model.predict(X_test.loc[[2045]])`.
 - [ ] The starting point it states is the base value, the same for every home.
 - [ ] Its three reasons for 2045 match the top three of `reasons(2045)` from the lesson, with the garage as one item.
 - [ ] Every amount is rounded to whole dollars, with no reason worded as what a change *would* add ("a garage would add \$X").
 
-Watch the wording more than the code. A letter that says "adding a garage would raise your price by \$X" reads naturally and is exactly the claim SHAP can't make.
+Watch the wording more than the code. "Adding a garage would raise your price by \$X" reads naturally, and it's exactly the claim SHAP can't make.
 
 ::: {.notebook-only}
 ::: {.answer}
 ```python
+# AI in practice and Practice reused these names, so rebuild the ten-feature model first.
+ames = pd.read_csv('data/ames_raw.csv').dropna(subset=pit_features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[pit_features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+model = HistGradientBoostingRegressor(random_state=42).fit(X_train, y_train)
+explainer = shap.TreeExplainer(model, data=X_train.sample(100, random_state=42))
+shap_values = explainer(X_test)
+
 def reason_letter(label):
     i = X_test.index.get_loc(label)
     top = reasons(label).head(3)
@@ -647,16 +660,16 @@ print(reason_letter(1195))
 ## What to avoid
 
 - *"A SHAP value is what changing that feature would do to the price."* It compares the home with the average home. Home 2861's garage SHAP value was -\$5,345, but a second stall raised its estimate by \$226.
-- *"The SHAP values add up to the sale price."* They add up to the model's prediction, minus the base value. Where the model is wrong, the explanation explains the wrong number.
+- *"The SHAP values add up to the sale price."* With the base value, they add up to the model's prediction. Where the model is wrong, they explain the wrong number.
 - *"`shap_values[2045]` is the home labelled 2045."* SHAP indexes by position. Use `X_test.index.get_loc(2045)`, then check that the base value plus the SHAP values gives `model.predict()` for that row.
-- *"The base value is the average sale price."* It's the model's average prediction over the background homes, so a different background gives a different base value, and every SHAP value shifts to match.
+- *"The base value is the average sale price."* It's the model's average prediction over the background homes. A different background gives a different base value, and the SHAP values shift to match.
 - *"A classifier's SHAP values are changes in probability."* TreeExplainer explains the model's raw output. For a boosted classifier such as `HistGradientBoostingClassifier`, that's log odds, not probability (a forest's raw output is a probability). Check the units of the base value before you write a sentence in percent.
-- *"SHAP values show what causes prices."* Like importance scores, they describe what the model does. Related features share credit, and a feature the model leans on isn't one that makes a home worth more.
+- *"SHAP values show what causes prices."* Like importance scores, they describe the model. A feature the model leans on isn't one that makes a home worth more.
 
 ## Going deeper
 
 - **The Math Behind SHAP**: Shapley values from game theory, and why averaging over every order is the only fair way to split the gap.
-- **How Features Drive Predictions: PDP and ICE**: changes one feature for every home and watches the prediction, the what-if question SHAP can't answer, drawn as a curve.
+- **How Features Drive Predictions: PDP and ICE**: changes one feature for every home and watches the prediction, the what-if that SHAP can't answer.
 - **LIME and Counterfactual Explanations**: explain one prediction with a small local model, or with the smallest change that would flip it.
 - **Interpretable Models**: coefficients, GAMs and EBMs, models you can read directly instead of explaining after the fact.
 - **[Feature Importance](feature-importance.qmd)**: permutation importance, the global ranking that mean absolute SHAP values echo.
@@ -664,8 +677,8 @@ print(reason_letter(1195))
 
 ## Sources
 
-- Lundberg and Lee, ["A Unified Approach to Interpreting Model Predictions"](https://arxiv.org/abs/1705.07874) (NeurIPS 2017): SHAP values, and that they are the only additive explanation with its consistency properties.
+- Lundberg and Lee, ["A Unified Approach to Interpreting Model Predictions"](https://arxiv.org/abs/1705.07874) (NeurIPS 2017): SHAP values as Shapley values of a prediction.
 - Lundberg et al., ["From local explanations to global understanding with explainable AI for trees"](https://www.nature.com/articles/s42256-019-0138-9) (Nature Machine Intelligence, 2020): TreeExplainer's exact SHAP values for tree models.
-- [shap `TreeExplainer` documentation](https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html): `data=` sets the background, the interventional method is used when a background is given, and 100 to 1,000 background samples are suggested; and the model's raw output is what's explained by default (log odds for a boosted classifier, checked by running it), read 2026-12-07 for shap 0.48.0.
+- [shap `TreeExplainer` documentation](https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html): `data=` sets the background, 100 to 1,000 background rows are suggested, and the model's raw output is explained by default (log odds for a boosted classifier, checked by running it), read 2026-12-07 for shap 0.48.0.
 - [shap plots: waterfall, beeswarm and scatter](https://shap.readthedocs.io/en/latest/api.html#plots): the three plots in this lesson, read 2026-12-07.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-07.
