@@ -169,7 +169,7 @@ local function course_weeks()
 
     -- A project week shows the project first. One with readings (the final project week)
     -- then goes on like a normal week; one without (the midterm week) stops there.
-    if w.project and not empty then
+    if w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
       if project_href then
         table.insert(out, '<p>' .. link(project_href, "Open the project brief", "fg-button") .. '</p>')

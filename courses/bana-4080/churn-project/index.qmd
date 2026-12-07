@@ -19,7 +19,7 @@ Leaving is called **churn**, and a customer who leaves has **churned**. The proj
 
 ## How the project runs
 
-The project is **individual work**, in three parts, all done in **one Jupyter notebook**. You submit your answers through a Canvas quiz, along with the notebook and your Part 3 predictions. The quiz is a form for answers you've already worked out, so **finish the notebook before you open the quiz**. Debugging code with a quiz timer running is no fun.
+The project is individual work, in three parts, all done in one Jupyter notebook. You submit your answers through a Canvas quiz, along with the notebook and your Part 3 predictions. The quiz is a form for answers you've already worked out, so finish the notebook before you open the quiz. Debugging code with a quiz timer running is no fun.
 
 The three parts follow the order of a real project. You get to know the data, then build models the careful way, then build the best model you can.
 
@@ -37,16 +37,16 @@ The data engineering team has handed you everything they had: useful customer in
 
 That matters because of a saying you'll hear at work: "garbage in, garbage out". A model can't tell on its own which columns are meaningful, so it'll happily find patterns in noise that won't hold up on new customers. Your exploration decides what the model sees later.
 
-So the questions in Part 1 aren't only "what's the average?". They ask how churn rates differ across groups, which columns separate customers who leave from those who stay, and which don't. Then you write up what you found for an executive who doesn't read code: the two features that matter most, with numbers from your analysis, what they say about customer behavior, and what Regork should do about it.
+So the questions in Part 1 aren't only "what's the average?". They ask how churn rates differ across groups, which columns separate customers who leave from those who stay, and which don't. Then you explain what you found to an executive who doesn't read code. Back each finding with numbers from your analysis, and say what it means for Regork.
 
 ## Part 2: Model it the careful way
 
-Part 2 fixes almost every choice for you: the train and test split, the random seed, the preprocessing, the cross-validation, the three models (logistic regression, a decision tree and a random forest), and the grid of settings each one is tuned over. You then pick the best model by its cross-validated F1 score, rank its features with permutation importance, and score it once on the test set.
+Part 2 fixes almost every choice for you: the split, the random seed, the preprocessing and the cross-validation. It also fixes the three models (logistic regression, a decision tree and a random forest) and the settings each is tuned over. You pick the best model by its cross-validated F1 score, which is explained below. Then you rank its features by **permutation importance** (how much worse it predicts when a column is shuffled) and score it once on the test set.
 
-Two of those rules feel strange, and both are on purpose:
+Two of those rules can feel like busywork, so here's why they're there:
 
 - **Every column goes in, noise included.** You may already know from Part 1 that some columns are junk. Leave them in anyway. Part 2 shows how each kind of model copes with noisy data, and Part 3 is where you get to clean it up.
-- **The split, the seed and the grids are fixed.** A **random seed** is the number that makes a "random" step, such as shuffling rows into a split, come out the same every time. With the same seed and settings, your scores match everyone else's. That's how the quiz can check them, and it's how a teammate at work can rerun your analysis and trust it. A result nobody can reproduce is hard to act on.
+- **The split, the seed and the grids are fixed.** A **random seed** is the number that makes a "random" step, such as shuffling rows into a split, come out the same every time. With the same seed and settings, your scores match everyone else's. That's how the quiz can check them, and it's how a teammate at work can rerun your analysis and get your numbers before they act on them.
 
 Part 2 uses the **F1 score**, which balances precision (of the customers you flag, how many leave) and recall (of the customers who leave, how many you flag). It suits a yes-or-no decision: will this customer churn?
 
@@ -54,7 +54,7 @@ Part 2 uses the **F1 score**, which balances precision (of the customers you fla
 
 In Part 3 the guardrails come off. Use what you learned in Part 1 to drop the noise, build new features if they help, and try any model you like, tuned however you like. You'll then predict churn for 1,000 customers whose outcomes are hidden from you. Your score is how well those predictions match what really happened, compared with the rest of the class. The Part 3 write-up in Canvas explains the scoring curve, the points and the file to submit.
 
-The metric switches from F1 to **ROC AUC**, and the reason is how a retention team works. They can't call every customer, so they start with the riskiest and work down a list until the time or the budget runs out. What matters then is whether the customers who are going to leave are near the top of that list. AUC measures exactly that: pick one customer who left and one who stayed, and AUC is the chance your model gave the one who left the higher risk score. It scores your model's probabilities, not its yes-or-no predictions, so submit probabilities.
+The metric switches from F1 to **ROC AUC**, and the reason is how a retention team works. They can't call every customer, so they start with the riskiest and work down a list until the time or the budget runs out. What matters then is whether the customers who are going to leave are near the top of that list. AUC measures exactly that: pick one customer who left and one who stayed, and AUC is the chance your model gave the one who left the higher risk score. It scores your model's predicted probabilities, not its yes-or-no predictions.
 
 ## The data
 
@@ -86,24 +86,24 @@ The other 34 columns fall into five groups:
 
 Each part draws on a different set of lessons, mostly from the [Machine Learning with Python](../../../paths/ml/index.qmd) path. When you're stuck on a step, this is where to look.
 
-### Part 1: explore the data
+### Lessons for Part 1
 
 [Exploratory Data Analysis](../../../paths/wrangling/exploratory-data-analysis.qmd), from the wrangling path, walks through a whole exploration on real data: start from the question, check the data, look at one variable at a time, then compare groups and count them. Comparing churn rates across groups is that last step. Its findings template is a good shape for your executive write-up.
 
 [Before You Build](../../../paths/ml/before-you-build.qmd) covers framing a business request as a question a model can answer, and **data leakage**: a column that holds information the model won't have when it makes a real prediction. Ask of each column whether Regork would know it before a customer leaves.
 
-### Part 2: model it the careful way
+### Lessons for Part 2
 
 Every step of the fixed workflow has a lesson:
 
 - **The models.** [Logistic Regression](../../../paths/ml/logistic-regression.qmd), [Decision Trees](../../../paths/ml/decision-trees.qmd) and [Random Forests](../../../paths/ml/random-forests.qmd).
 - **The metrics.** [Evaluating Classification Models](../../../paths/ml/classification-evaluation.qmd) explains accuracy, precision, recall and F1, and why accuracy misleads when most customers stay.
-- **The split and cross-validation.** [Cross-validation](../../../paths/ml/cross-validation.qmd) explains why one test score isn't enough, how stratified folds keep the share of churners the same in every fold, and why the test set gets used once.
+- **The split and cross-validation.** [Cross-validation](../../../paths/ml/cross-validation.qmd) explains why one test score isn't enough and why the test set gets used once. Stratified folds keep the share of churners the same in every fold.
 - **The preprocessing.** [Preprocessing with Pipelines](../../../paths/ml/preprocessing-pipelines.qmd) covers filling in missing values, one-hot encoding and scaling, all inside a pipeline so nothing leaks from the test folds.
 - **The tuning.** [Hyperparameter Tuning](../../../paths/ml/hyperparameter-tuning.qmd) covers grid search over a whole pipeline.
 - **The feature ranking.** [Feature Importance](../../../paths/ml/feature-importance.qmd) explains permutation importance: how much worse the model predicts when one column is shuffled. It also shows a column of pure noise picking up credit in a tree's splits, which shuffling exposes.
 
-### Part 3: the competition
+### Lessons for Part 3
 
 - [Gradient Boosting](../../../paths/ml/gradient-boosting.qmd) grows small trees one after another, each fit to what the trees before it got wrong. On tables of numbers and categories like this one, it's often the most accurate model the course teaches.
 - The random search in [Hyperparameter Tuning](../../../paths/ml/hyperparameter-tuning.qmd#bigger-searches-forests-and-random-search) tries many more settings than a grid in the same time.

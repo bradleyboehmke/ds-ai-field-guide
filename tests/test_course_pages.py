@@ -32,7 +32,7 @@ REGORK = {
     7: "checkpoint-6-report",
 }
 CHECKPOINTS = {"bana-4080": REGORK, "bana-7025": REGORK}
-PROJECT_WEEK = 7
+REGORK_WEEK = 7
 
 
 def page(course):
@@ -110,7 +110,7 @@ def test_week_links_its_checkpoint(course, week):
 
 @pytest.mark.parametrize("course", COURSES)
 def test_project_week_links_the_regork_brief(course):
-    body = week_body(page(course).read_text(encoding="utf-8"), PROJECT_WEEK)
+    body = week_body(page(course).read_text(encoding="utf-8"), REGORK_WEEK)
     assert 'href="../regork-project/index.html"' in body
     assert (SITE / "courses/regork-project/index.html").exists()
 
@@ -124,15 +124,21 @@ def test_regork_brief_links_every_checkpoint():
 # BANA 4080's final project, the Churn Project: its brief is linked from week 14, which
 # still lists that week's reading.
 CHURN_WEEK = 14
-CHURN_BRIEF = SITE / "courses/bana-4080/churn-project/index.html"
 RAW = "https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/"
+
+
+def churn_brief():
+    path = SITE / "courses/bana-4080/churn-project/index.html"
+    if not path.exists():
+        pytest.fail(f"{path.relative_to(ROOT)} not found: render the site first (make site)")
+    return path
 
 
 def test_final_project_week_links_the_churn_brief():
     body = week_body(page("bana-4080").read_text(encoding="utf-8"), CHURN_WEEK)
     assert 'href="churn-project/index.html"' in body
     assert "Open the project brief" in body
-    assert CHURN_BRIEF.exists()
+    churn_brief()
 
 
 def test_final_project_week_still_lists_its_reading():
@@ -144,7 +150,7 @@ def test_final_project_week_still_lists_its_reading():
 
 
 def test_churn_brief_data_links_point_to_files_in_the_repo():
-    html = CHURN_BRIEF.read_text(encoding="utf-8")
+    html = churn_brief().read_text(encoding="utf-8")
     files = sorted(set(re.findall(re.escape(RAW) + r"(data/[\w./-]+\.csv)", html)))
     assert files == ["data/regork-telecom/customer_retention_training.csv",
                      "data/regork-telecom/test_features.csv"]
