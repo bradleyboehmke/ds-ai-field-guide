@@ -531,7 +531,7 @@ The level-2 headings, in this order. The test matches each by how its heading st
 "Aligned to the readings" means the lessons the course page lists for that week:
 
 - each Part A section practices one of them;
-- anything no listed lesson covers is cut or moved to the Extension (a homework question can instead give a one-line hint for a tool the lessons haven't covered);
+- anything no listed lesson covers is cut or moved to the Extension (a challenge can instead ask students to find a tool the lessons haven't covered: its hints say where to look, such as what to search for, but don't show the code);
 - code uses the same APIs and terms as the lessons;
 - no lab repeats a lecture notebook Try It, or a lesson's Practice exercise, word for word.
 
