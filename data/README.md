@@ -21,6 +21,16 @@ Notebooks opened in Colab read them from the repository's raw GitHub URL.
   median home value in units of $100,000, capped at 5.00001 ($500,001) by the census. Used in
   Gradient Boosting.
 
+- `regork-telecom/customer_retention_training.csv` and `regork-telecom/test_features.csv`: the data for
+  BANA 4080's final project, the Churn Project (`courses/bana-4080/churn-project/`), copied byte for byte
+  from uc-bana-4080 `planning/projects/final/data/` (commit c1169bb). The training file has 6,000
+  Regork Telecom customers, 34 feature columns and the target `Status` (`Left` or `Current`). The test
+  file has 1,000 more customers and the same 34 features, with no `Status` column on purpose: Part 3 of
+  the project is scored on their hidden labels, which stay out of the repo. The project write-up names
+  the five internal-flag columns (`RandomIDHash`, `InternalCodeFlag`, `SurveyVersion`,
+  `LegacySystemScore`, `PromoCategory`) as possible noise. Don't change either file: the Canvas
+  quiz's answer key depends on them.
+
 ## Built here
 
 - `ames_sales_export.csv`: the 2,930 sales in `ames_raw.csv`, rewritten as a messy business export for

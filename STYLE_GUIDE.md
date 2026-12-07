@@ -502,6 +502,69 @@ From the 4080 and 7025 chapters:
 - numbered references ("Chapter 23", "Module 8"), replaced by links
 - "midterm" vs "semester" project wording inside lessons (it goes on the course page)
 
+## Labs
+
+A **lab** is the hands-on session for a stage, shared by every course that teaches it (`paths/<path>/labs/<stage>.ipynb`). Every lab follows one structure, so students know where the guided part ends and the challenges start without reading the whole notebook. The rebuilt [Getting Started lab](paths/wrangling/labs/getting-started.ipynb) is the reference. `tests/test_notebook_text.py` checks the structure and the homework markers of every lab listed in `STANDARD_LABS` (`tests/wrangling_stages.py`); a lab joins the list when it's reviewed.
+
+### Structure
+
+The level-2 headings, in this order. The test matches each by how its heading starts.
+
+```
+# Lab: <title>              with the Open in Colab badge, and one or two sentences on why it matters
+## What this lab practices  objectives, and a table of the lessons it goes with, one per Part A section
+## Setup                    save a copy in Drive, imports, data loading: everything Part A needs
+## Part A: Guided practice  one ### section per core lesson of the week (A1., A2., ...)
+## Q&A and transition       a few minutes and two or three prompts
+## Part B: Challenges       easiest first: fill in the blanks, then a start, then from scratch
+## Extension (optional)     only if the group finishes early; may be left out
+## Wrap-up                  timed; what they practiced, the one or two errors they'll hit, what to reread
+```
+
+- **Part A sections are whole numbers.** No A2.5: an idea that needs its own section belongs to a lesson, and a lesson gets one section. Use `####` headings inside a section for its steps.
+- **A lesson with no code to practice** (such as an introduction) gets no Part A section. "What this lab practices" says so in a line.
+- **Troubleshooting is one short list in the wrap-up,** or nothing. Reflection prompts go.
+- **Times** go on Part A, the Q&A, Part B and the wrap-up, and add up to the class session (75 minutes in both courses).
+
+### Aligned to the readings
+
+"Aligned to the readings" means the lessons the course page lists for that week:
+
+- each Part A section practices one of them;
+- anything no listed lesson covers is cut or moved to the Extension, unless a Part B challenge asks students to find it (see Part B challenges);
+- code uses the same APIs and terms as the lessons;
+- no lab repeats a lecture notebook Try It, or a lesson's Practice exercise, word for word.
+
+### Homework questions
+
+A **homework question** is a Part B challenge whose answer some courses grade ([ADR 0005](docs/adr/0005-homework-questions-live-in-shared-labs.md)). Its heading is a normal challenge heading, followed by one marker line that says what its result will be asked about:
+
+```markdown
+### Challenge 1: Ticket revenue
+
+> **📝 Homework question.** You'll be asked: what is the total revenue?
+```
+
+- **📝 is the one emoji in labs.** Lessons use none; the marker needs to be found at a glance.
+- **Markers appear only in Part B.** Guided practice is never mistaken for graded work. The test fails a marker anywhere else.
+- **No homework numbers, points or due dates.** The courses number homework differently, and grading stays in Canvas. Part B's intro says only that some courses grade the marked challenges.
+- **Frozen.** A homework question's task, data, seed and answer don't change: changing one means changing a Canvas quiz in both courses. Wording fixes, clearer instructions, hints, starter code and bug fixes are fine. A change that would alter an answer or remove a homework question isn't made: the PR lists it for the instructor to decide.
+- **Order isn't frozen.** Homework questions can be reordered to fit Part B's progression (below). The PR's Canvas follow-up gives their new numbers.
+
+### Part B challenges
+
+These rules hold for every challenge, homework question or not.
+
+- **Part B gets harder as it goes.** Challenge 1 gives most of the code, with `____` blanks to fill in. Challenge 2 gives a few lines with blanks, and students write the lines that finish the task. From Challenge 3 on, students start from an empty cell. Part B's intro says so.
+- **A challenge can ask students to find a tool** the lessons haven't covered. Its hints say where to look (how the tool works, or what to search for) but never show the code.
+- **Each step says what it works on and what to do with the result.** Name the value a step starts from, and say whether to print the result or save it. When steps could chain, say whether they do: "check for `"King"` in the original `movie_title`", not "check if `"King"` is in the title" after a step that uppercases it.
+- **Other challenges are free.** Cut, simplify or merge them so Part B fits the session alongside the homework questions.
+- **Starter cells must run, or say they won't.** A starter cell with `____` blanks gets the `raises-exception` cell tag, so `make test-notebooks` runs the lab as it ships.
+
+### Answer keys
+
+Each lab has one answer-key notebook, `instructor/labs/<stage>-answer-key.ipynb`. It's the lab with every homework question's cell filled in and run, ending in a table of the recorded answers and the questions' old homework numbers. The `instructor/` folder is gitignored: answer keys are never committed, because the repo is public. Work on a lab therefore runs in the main checkout, not a cloud agent or a fresh worktree.
+
 ## Decisions
 
 Recorded 2026-11-28 from the review page. All four recommendations were accepted.

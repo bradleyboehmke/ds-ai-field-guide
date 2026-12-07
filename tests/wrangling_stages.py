@@ -21,3 +21,8 @@ NO_WIDGETS = {1}
 # (ADR 0003): (course, week) -> the slug of the wrapped deck. The wrapper is
 # courses/<course>/slides/<slug>.qmd, and the course page links it instead of the shared deck.
 COURSE_INTROS = {("bana-4080", 1): "getting-started", ("bana-7025", 1): "getting-started"}
+
+# Stages whose labs follow the lab standard (STYLE_GUIDE.md § Labs): the lab rule in
+# test_notebook_text.py checks their sections and homework-question markers. Each stage
+# joins when its lab is reviewed.
+STANDARD_LABS = {1}

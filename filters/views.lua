@@ -10,7 +10,9 @@
 --   ::: {.course-weeks}     course page: one expandable row per entry in the page's
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
 --                           the lesson files themselves; lecture.notebook and
---                           lab.notebook are repo paths, linked in Colab
+--                           lab.notebook are repo paths, linked in Colab; a week
+--                           with a `project:` block shows the project first, then
+--                           its readings if it has any
 --
 -- `field-guide.views` picks the look, "panels" or "timeline": either one string
 -- for every view, or a map {landing, paths, courses}.
@@ -165,13 +167,18 @@ local function course_weeks()
       '<span class="fg-quick">' .. (empty and '<span class="fg-count">Coming soon</span>' or table.concat(quick, "")) .. '</span>' .. CHEV .. '</summary>')
     table.insert(out, '<div class="fg-week-body">')
 
-    if empty then
-      table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
-    elseif w.project then
+    -- A project week shows the project first. One with readings (the final project week)
+    -- then goes on like a normal week; one without (the midterm week) stops there.
+    if w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
       if project_href then
         table.insert(out, '<p>' .. link(project_href, "Open the project brief", "fg-button") .. '</p>')
       end
+    end
+
+    if empty then
+      table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
+    elseif w.project and not w.lessons then
       if checkpoint then
         table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
         table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
