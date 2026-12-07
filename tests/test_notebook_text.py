@@ -35,6 +35,7 @@ def test_notebook_source_has_no_em_dash(notebook):
 LAB_SECTIONS = ["What this lab practices", "Setup", "Part A", "Q&A", "Part B", "Extension", "Wrap-up"]
 OPTIONAL_LAB_SECTIONS = {"Extension"}
 HOMEWORK_MARKER = "📝 Homework question"
+# STANDARD_LABS lists wrangling stages, so these are wrangling labs.
 STANDARD_LAB_PATHS = [ROOT / f"paths/wrangling/labs/{STAGES[n]}.ipynb" for n in sorted(STANDARD_LABS)]
 
 
@@ -53,16 +54,18 @@ def lab_lines(notebook):
     return lines
 
 
-def lab_section(heading):
-    """The standard section a level-2 heading opens, or None if it opens none."""
-    return next((s for s in LAB_SECTIONS if heading.startswith(s)), None)
+def lab_section(line):
+    """The standard section a line opens, if it's a level-2 heading that opens one."""
+    if line.startswith("## "):
+        return next((s for s in LAB_SECTIONS if line[3:].strip().startswith(s)), None)
+    return None
 
 
 @pytest.mark.parametrize("notebook", STANDARD_LAB_PATHS, ids=[p.stem for p in STANDARD_LAB_PATHS])
 def test_lab_has_the_standard_sections_in_order(notebook):
-    headings = [line[3:].strip() for line in lab_lines(notebook) if line.startswith("## ")]
-    found = [s for s in map(lab_section, headings) if s]
+    found = [s for s in map(lab_section, lab_lines(notebook)) if s]
     expected = [s for s in LAB_SECTIONS if s in found or s not in OPTIONAL_LAB_SECTIONS]
+    headings = [line for line in lab_lines(notebook) if line.startswith("## ")]
     assert found == expected, f"level-2 headings: {headings}"
 
 
@@ -70,8 +73,7 @@ def test_lab_has_the_standard_sections_in_order(notebook):
 def test_lab_homework_questions_sit_in_part_b(notebook):
     section, outside = None, []
     for line in lab_lines(notebook):
-        if line.startswith("## "):
-            section = lab_section(line[3:].strip()) or section
+        section = lab_section(line) or section
         if HOMEWORK_MARKER in line and section != "Part B":
             outside.append((section, line.strip()))
     assert outside == [], f"homework-question markers outside Part B: {outside}"

@@ -518,13 +518,13 @@ The level-2 headings, in this order. The test matches each by how its heading st
 ## Q&A and transition       a few minutes and two or three prompts
 ## Part B: Challenges       homework questions first, then any other challenges
 ## Extension (optional)     only if the group finishes early; may be left out
-## Wrap-up                  what they practiced, the one or two errors they'll hit, what to reread
+## Wrap-up                  timed; what they practiced, the one or two errors they'll hit, what to reread
 ```
 
 - **Part A sections are whole numbers.** No A2.5: an idea that needs its own section belongs to a lesson, and a lesson gets one section. Use `####` headings inside a section for its steps.
 - **A lesson with no code to practice** (such as an introduction) gets no Part A section. "What this lab practices" says so in a line.
 - **Troubleshooting is one short list in the wrap-up,** or nothing. Reflection prompts go.
-- **Times** go on Part A, the Q&A and Part B, and add up to the class session (75 minutes in both courses).
+- **Times** go on Part A, the Q&A, Part B and the wrap-up, and add up to the class session (75 minutes in both courses).
 
 ### Aligned to the readings
 
