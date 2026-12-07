@@ -156,7 +156,7 @@ How many of the Embraer planes flying out of New York were built in 2004 or late
 - One idea from each lesson gets us there
 
 ::: {.notes}
-**Timing: ~1 minute.** A company that maintains Embraer regional jets is asking. It's pricing a service contract for the newer models and wants to know how many planes the contract could cover, and their tail numbers to contact the airlines.
+**Timing: ~2 minutes.** A company that maintains Embraer regional jets is asking. It's pricing a service contract for the newer models and wants to know how many planes the contract could cover, and their tail numbers to contact the airlines.
 
 Ask the room: how would you do this in a spreadsheet? Filter on the maker, filter on the year, count. Now: could you repeat it tomorrow, exactly the same way, when the file is updated? Code can.
 
@@ -228,7 +228,7 @@ One `read_` function per format. Every one gives back a DataFrame.
 :::
 
 ::: {.notes}
-**Timing: ~1.5 minutes.** These are the lesson's four cards. pandas has a `read_` function for each common format, and they all hand back the same thing: a DataFrame. Learn to work with a DataFrame once and it doesn't matter where the data came from.
+**Timing: ~1 minute.** These are the lesson's four cards. pandas has a `read_` function for each common format, and they all hand back the same thing: a DataFrame. Learn to work with a DataFrame once and it doesn't matter where the data came from.
 
 Today we use the first two: CSV, then an Excel workbook in the Ask AI Try It. JSON and Parquet you'll meet later; the extension lesson, Reading and Writing Messier Files, saves and reads Parquet.
 
@@ -251,9 +251,9 @@ A web address works like a file path. Nothing to upload.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** `pd.read_csv()` takes a path to a file, or a web address. Give it an address and pandas downloads the file and reads it, so nothing needs to be on your disk. Every data file for this course lives on GitHub, so this is how the lecture notebook and the lessons' companion notebooks load data in Colab.
+**Timing: ~1.5 minutes.** `pd.read_csv()` takes a path to a file, or a web address. Give it an address and pandas downloads the file and reads it, so nothing needs to be on your disk. Every data file for this course lives on GitHub, so this is how the lecture notebook and the lessons' companion notebooks load data in Colab.
 
-The parentheses around the address just let a long string run over three lines; Python glues the pieces together.
+The parentheses around the address let a long string run over three lines; Python glues the pieces together.
 
 `planes.shape` gives rows, then columns: 3,322 planes, 9 columns. That's the first check after any read: is it the size you expected?
 
@@ -312,7 +312,7 @@ Upload it again, or read it from a URL
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Show it live if you can. `files.upload()` opens a file picker; the file is saved on the machine Colab runs on, in `/content`, Colab's working folder. Because that's where Python is working, `'planes.csv'` on its own finds it. You can also drag a file into the Files panel, the folder icon on Colab's left side.
+**Timing: ~1.5 minutes.** Show it live if you can. `files.upload()` opens a file picker; the file is saved on the machine Colab runs on, in `/content`, Colab's working folder. Because that's where Python is working, `'planes.csv'` on its own finds it. You can also drag a file into the Files panel, the folder icon on Colab's left side.
 
 The catch: Colab runs your notebook on a machine Google deletes when it's idle. A fresh session means a fresh machine, and your upload is gone. Upload it again, or read it from a URL as the lecture notebook does.
 
@@ -350,7 +350,7 @@ Expect
 ::: {.notes}
 **Timing: 2 minutes on the timer.** The setup cell names each file's raw GitHub address, so `planes_url` is ready. Click **Start** when the room is ready.
 
-The usual slips: `pd` not defined (the setup cell wasn't run), `planes.shape()` with parentheses (a `TypeError`, which we'll see why in the next section), and the URL typed in by hand with the `blob` address instead of the raw one.
+The usual slips: `pd` not defined (the setup cell wasn't run), `planes.shape()` with parentheses (a `TypeError`; the next section shows why), and the URL typed in by hand with the `blob` address instead of the raw one.
 
 Everyone needs `planes` for the rest of class. If anyone is stuck, the next section's first cell reloads it.
 
@@ -448,9 +448,13 @@ print(df.shape)
 ::: {.code-card}
 [What one AI wrote (from the lesson)]{.card-head}
 
-- Read `/content/products.xlsx` with `pd.read_excel()`
-- Print the rows and columns
-- Add `sheet_name=` if the products are on another sheet
+```python
+df = pd.read_excel(
+    "/content/products.xlsx")
+rows, cols = df.shape
+```
+
+- Said `sheet_name=` picks another sheet, if needed
 :::
 :::
 
@@ -459,7 +463,7 @@ It ran with no error, and read an empty sheet.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** On the right, the reply recorded in the lesson (Claude Sonnet 5.5, 2026-11-29), cut down. The path is right for an upload to Colab, and the code runs.
+**Timing: ~3 minutes.** On the right, the code from the reply recorded in the lesson (Claude Sonnet 5.5, 2026-11-29), cut down to the read and the shape. The path is right for an upload to Colab, and the code runs.
 
 On the left, the check, run for real (here with this site's copy of the file). `(0, 0)`: zero rows, zero columns, no error. A 4 MB file of products isn't empty. `read_excel()` reads the **first sheet** unless you say otherwise, and in this workbook the first sheet, `metadata`, is empty. The products are on a sheet called `products data`. Name it with `sheet_name=`, and the shape is 151,141 products in 5 columns.
 
@@ -513,7 +517,7 @@ A few lines tell you what you've got. Skip them, and errors hide.
 :::
 
 ::: {.notes}
-**Timing: ~1.5 minutes.** Without a first look, you analyze a table you don't know. Each card is a mistake that gives no error: a read that dropped rows, an ID column turned into numbers, a column where a fifth of the values are blank and every average quietly skips them. You'd find out when someone else checks your numbers.
+**Timing: ~1 minute.** Without a first look, you analyze a table you don't know. Each card is a mistake that gives no error: a read that dropped rows, an ID column turned into numbers, a column where a fifth of the values are blank and every average quietly skips them. You'd find out when someone else checks your numbers.
 
 [your example: a time an analysis went wrong because nobody looked at the data first]
 
@@ -572,7 +576,7 @@ planes.describe()
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Run the five in the lecture notebook as you talk; the slide shows the last one. `.shape` is an attribute; the other four with parentheses are methods.
+**Timing: ~2.5 minutes.** Run the five in the lecture notebook as you talk; the slide shows the last one. `.shape` is an attribute; the other four with parentheses are methods.
 
 - `.shape` is `(3322, 9)`.
 - `.head()` shows the first five rows, so you see real values.
@@ -615,7 +619,7 @@ Never do math on it? Read it as text.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** The Ames Housing data: every house sold in Ames, Iowa from 2006 to 2010. Each has a 10-digit ID, `PID`, and the file stores the first as `0526301100`.
+**Timing: ~1.5 minutes.** The Ames Housing data: every house sold in Ames, Iowa from 2006 to 2010. Each has a 10-digit ID, `PID`, and the file stores the first as `0526301100`.
 
 Left: pandas sees digits and makes the column a number, and a number has no leading zero. 2,929 of the 2,930 IDs lose it. No error, no warning. And an ID that's lost its zero won't match the same ID stored as text somewhere else.
 
@@ -689,7 +693,7 @@ print(chips([(f'.{m}()', getattr(prices, m)())
 :::
 
 ::: {.notes}
-**Timing: ~2.5 minutes.** `prices` is the `price` Series, saved to a name so the lines stay short. Every method works on the whole column at once.
+**Timing: ~2 minutes.** `prices` is the `price` Series, saved to a name so the lines stay short. Every method works on the whole column at once.
 
 Read the chips down. `.min()` and `.max()`: 105,000 and 244,000. `.mean()`, the average: 186,900.0. `.median()`, the middle once they're in order: 192,700.0. Both always give a decimal. `.count()` is 6: it counts values, not their total; `.sum()` is the total. `.idxmax()` is 3: not a price, but the **label** of the row with the highest price, because the index travels with the values.
 
@@ -774,7 +778,7 @@ So comparing `.count()` with the shape is a one-line check for blanks before you
 
 ::: {.try-grid}
 ::: {.try-task}
-**Using `ames['SalePrice']`**, print:
+**Summarize `ames['SalePrice']`** with print():
 
 - its `.count()`, beside `ames.shape[0]`
 - the mean and the median
@@ -878,7 +882,7 @@ Shrink the table to the question, then check what you kept.
 :::
 
 ::: {.notes}
-**Timing: ~1.5 minutes.** Almost every question is about part of a table: one manufacturer, one year range, a few columns. Without subsetting you'd scroll through 3,322 rows by eye, which is the spreadsheet way, and it doesn't repeat.
+**Timing: ~1 minute.** Almost every question is about part of a table: one manufacturer, one year range, a few columns. Without subsetting you'd scroll through 3,322 rows by eye, which is the spreadsheet way, and it doesn't repeat.
 
 The other reason: a smaller table is easier to check and to share. The company asking today's question wants tail numbers and models, not engine types and speeds.
 
@@ -890,7 +894,7 @@ The other reason: a smaller table is easier to check and to share. The company a
 ![](../images/subsetting-data-select-filter.svg){fig-alt="Three ways to make the planes table smaller. Selecting keeps some columns, every row: planes[['year', 'seats']]. Filtering keeps some rows, every column: planes[planes['year'] > 2000]. Both keeps only the cells where the kept rows and kept columns cross: planes.loc[rows, ['year', 'seats']], with the rows given by a condition." width="100%" fig-align="center"}
 
 ::: {.notes}
-**Timing: ~1.5 minutes.** The lesson's picture. Keeping some columns is **selecting**: it answers "which columns?" with names. Keeping some rows is **filtering**: it answers "which rows?" with a condition each row passes or fails. Most questions need both, and `.loc` does both in one step.
+**Timing: ~1 minute.** The lesson's picture. Keeping some columns is **selecting**: it answers "which columns?" with names. Keeping some rows is **filtering**: it answers "which rows?" with a condition each row passes or fails. Most questions need both, and `.loc` does both in one step.
 
 Today's question: select `tailnum`, `model` and `year`; filter to Embraer planes from 2004 on.
 
@@ -975,7 +979,7 @@ planes.loc[embraer, ['tailnum', 'year', 'seats']].head(3)
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** `.loc` takes two things, separated by a comma: which rows, then which columns. The rows can be a mask; the columns a list of names. It's the usual way to filter and select together.
+**Timing: ~1.5 minutes.** `.loc` takes two things, separated by a comma: which rows, then which columns. The rows can be a mask; the columns a list of names. It's the usual way to filter and select together.
 
 You could do it in two steps, filter then select, and get the same table. The lesson shows why one `.loc` call matters when you change values, and how `.loc` (labels) differs from `.iloc` (positions). Neither is for today.
 
@@ -1112,7 +1116,7 @@ The red chip is the trap: `'Boeing'` gives `(0, 3)`, with no error. If you'd bee
 
 ## The Plan
 
-![](../../../slides/images/dataframes-and-importing-plan.svg){fig-alt="The plan for today's question. Step 1, read it (Lesson 1): pd.read_csv(url) reads planes.csv. Step 2, check it (Lesson 2): planes.shape should be (3322, 9). Step 3, filter and select (Lesson 3): the mask (manufacturer == 'EMBRAER') & (year >= 2004), then .loc[mask, cols] with cols tailnum, model and year. The result is a table with the columns tailnum, model and year, where every value, and the number of rows, is still a question mark." width="100%" fig-align="center"}
+![](../../../slides/images/dataframes-and-importing-plan.svg){fig-alt="The plan for today's question. Step 1, read it (Lesson 1): pd.read_csv(url) reads planes.csv. Step 2, check it (Lesson 2): planes.shape should be (3322, 9). Step 3, filter and select (Lesson 3): new_embraer = ((planes['manufacturer'] == 'EMBRAER') & (planes['year'] >= 2004)), then planes.loc[new_embraer, ['tailnum', 'model', 'year']]. The result is a table with the columns tailnum, model and year, where every value, and the number of rows, is still a question mark." width="100%" fig-align="center"}
 
 ::: {.notes}
 **Timing: ~1 minute.** One step from each lesson. Read the file and check its shape. Two conditions, the maker and the year, joined with `&`. Then `.loc` keeps the rows and the three columns the company wants. The count is still a question mark.
@@ -1148,7 +1152,7 @@ print(result.shape)
 embraer = planes['manufacturer'] == 'EMBRAER'
 older = embraer & (planes['year'] < 2004)
 print(embraer.sum(), older.sum())
-print(128 + older.sum())
+print(len(result) + older.sum())
 ```
 
 ::: {.takeaway}
@@ -1190,11 +1194,11 @@ This ties back to A Quick Look: `year` was `float64`, with a count of 3,252, bec
 128 of the 299 Embraer planes, about 43%, were built in 2004 or later.
 :::
 
-- `result` lists their tail numbers and models
-- **Caveat:** 6 planes have no year, so it's 128 to 134. Look those six up before quoting a number.
+- `result` lists their tail numbers
+- **Caveat:** 6 have no year, so 128 to 134
 
 ::: {.notes}
-**Timing: ~2 minutes.** The answer in the company's terms: a count, a share, and the list they asked for. The caveat is the six planes with no year: they could be old or new, so the contract could cover anywhere from 128 to 134 planes. Report the range and the reason, not just 128.
+**Timing: ~2 minutes.** The answer in the company's terms: a count, a share, and the list they asked for. The caveat is the six planes with no year: look them up before quoting a number. They could be old or new, so the contract could cover anywhere from 128 to 134 planes. Report the range and the reason, not just 128.
 
 Ask the room: what would you want to know next? (Those six planes' years, from the airlines; or how many seats the newer models have.)
 
