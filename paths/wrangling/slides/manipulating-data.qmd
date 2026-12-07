@@ -228,7 +228,7 @@ Fix the table first, or every answer inherits the mess.
 
 [your example: a report where a column had to be built or cleaned before the real question could be asked]
 
-**Transition:** "Start with the easiest change: a name."
+**Transition:** "Start with a name."
 :::
 
 ## Rename a Column
@@ -252,7 +252,7 @@ The printout says `sales`. It looks like it worked.
 
 ## [Predict It]{.tag} Did the Name Change?
 
-You ran the line on the last slide. Does `transactions` now have a `sales` column?
+After the last slide's line, does `transactions` have a `sales` column?
 
 ```python
 'sales' in transactions.columns
@@ -277,23 +277,25 @@ We won't actually rename it today, so the rest of the deck still says `sales_val
 ## One Line, Every Row
 
 ```{python}
-#| label: new-columns
+#| label: unit-price
 #| include: false
-transactions['total_disc'] = (transactions['retail_disc'] + transactions['coupon_disc']
-                              + transactions['coupon_match_disc'])
 transactions['unit_price'] = transactions['sales_value'] / transactions['quantity']
 ```
 
-![](../../../slides/images/manipulating-data-unit-price.svg){fig-alt="transactions['unit_price'] = transactions['sales_value'] / transactions['quantity'], worked row by row on the first six transactions. Row 0: 0.50 / 1 = 0.50. Row 1: 0.99 / 1 = 0.99. Row 2: 1.43 / 1 = 1.43. Row 3: 1.50 / 1 = 1.50. Row 4, highlighted: 2.78 / 2 = 1.39, two items at 1.39 each. Row 5: 5.49 / 1 = 5.49. Each row uses its own values, with no loop." width="100%" fig-align="center"}
+![](../../../slides/images/manipulating-data-unit-price.svg){fig-alt="transactions['unit_price'] = transactions['sales_value'] / transactions['quantity'], worked row by row on the first six transactions. Row 0: 0.50 / 1 = 0.50. Row 1: 0.99 / 1 = 0.99. Row 2: 1.43 / 1 = 1.43. Row 3: 1.50 / 1 = 1.50. Row 4, highlighted: 2.78 / 2 = 1.39, two items at 1.39 each. Row 5: 5.49 / 1 = 5.49. Each row uses its own values, with no loop." width="84%" fig-align="center"}
+
+```{python}
+#| label: total-disc
+transactions['total_disc'] = (transactions['retail_disc']
+    + transactions['coupon_disc'] + transactions['coupon_match_disc'])
+```
 
 ::: {.notes}
 **Timing: ~2 minutes.** `sales_value` is what the household paid for the line, not the price of one item. Row 4 bought two items for \$2.78, so one costs \$1.39. Dividing `sales_value` by `quantity` gives every row its own unit price.
 
 There's no loop. Arithmetic between two columns pairs them row by row and runs on every row at once. If you've filled a formula down a column in Excel, it's the same idea, without the dragging. It's called **vectorized** arithmetic.
 
-Assigning to a new name in brackets, `transactions['unit_price'] = ...`, adds a column at the end, and changes `transactions` itself: no `transactions =` needed here. The same way, the lecture notebook adds up the three discount columns into `total_disc`:
-
-`transactions['total_disc'] = transactions['retail_disc'] + transactions['coupon_disc'] + transactions['coupon_match_disc']`
+Assigning to a new name in brackets, `transactions['unit_price'] = ...`, adds a column at the end, and changes `transactions` itself: no `transactions =` needed here. The code under the picture does the same with three columns: it adds the three discounts into `total_disc`, each row's total discount.
 
 **Transition:** "Every row? Even the strange ones?"
 :::
@@ -402,7 +404,7 @@ A gap here means "didn't say", so fill it with that.
 ::: {.notes}
 **Timing: ~1.5 minutes.** Left: `.dropna()` drops every row with a missing value anywhere. It keeps 488 of the 801 households. Throw away 313 households, nearly 40%, because one answer is blank, and every income band loses households too.
 
-Before you drop or fill, ask what a gap *means*. The lesson's Ames example has two kinds: `NaN` in `pool_qc` means "no pool" (a known value), and a blank `lot_frontage` was never recorded. Here the household simply didn't say whether it owns its home. Filling `'Homeowner'`, the most common answer, would claim something the data doesn't know. `'Unknown'` says exactly what we know.
+Before you drop or fill, ask what a gap *means*. The lesson's Ames example has two kinds: `NaN` in `pool_qc` means "no pool" (a known value), and a blank `lot_frontage` was never recorded. Here the household didn't say whether it owns its home. Filling `'Homeowner'`, the most common answer, would claim something the data doesn't know. `'Unknown'` says exactly what we know.
 
 Right: `.fillna('Unknown')` writes the label into each gap. Like `.rename()`, it hands back a new table, so assign it.
 
@@ -883,7 +885,7 @@ The left join is the one you'll use most. If you've used VLOOKUP in Excel, it wi
 
 ## [Predict It]{.tag} How Many Rows?
 
-`purchases`: households 1, 1, 2, 4. `households`: 1, 2, 3. How many rows does each `how` give?
+How many rows does each `how` give for `purchases` (1, 1, 2, 4) and `households` (1, 2, 3)?
 
 . . .
 
@@ -926,7 +928,7 @@ Count `_merge` after every join you're not sure of.
 :::
 
 ::: {.notes}
-**Timing: ~1.5 minutes.** `indicator=True` adds a `_merge` column: `both` when the key was found in both tables, `left_only` or `right_only` when it wasn't. It's the picture's three colors, as a column.
+**Timing: ~1 minute.** `indicator=True` adds a `_merge` column: `both` when the key was found in both tables, `left_only` or `right_only` when it wasn't. It's the picture's three colors, as a column.
 
 On the full tables, `_merge.value_counts()` tells you how many transactions found a household. That's Try It 3.
 
@@ -935,7 +937,7 @@ On the full tables, `_merge.value_counts()` tells you how many transactions foun
 
 ## [Predict It]{.tag} A Key Entered Twice
 
-Household 2's row is in `households` twice. A left join of the 4 purchases gives how many rows?
+With household 2 in `households` twice, how many rows does a left join of 4 purchases give?
 
 . . .
 
@@ -989,7 +991,7 @@ Ask: a left join keeps every left row, so 4? Take hands, then reveal.
 ::: {.notes}
 **Timing: 3 minutes on the timer.** Click **Start** when the room is ready. The join takes a few seconds on 1.47 million rows; that's normal.
 
-The slips: no `how='left'` (an inner join: 828,850 rows and no `left_only` at all), `validate='m:1'` misspelled as `'1:m'` (a `MergeError`, because `transactions` repeats the key), and `checked['merge']` without the underscore.
+The slips: no `how='left'` (an inner join: 828,850 rows and no `left_only` at all), `validate='m:1'` reversed as `'1:m'` (a `MergeError`, because `transactions` repeats the key), and `checked['merge']` without the underscore.
 
 **Transition:** "How many rows did you get? Same as `transactions`?"
 :::
@@ -1251,7 +1253,7 @@ by_income.sort_values(
     ascending=False)
 ```
 
-- 50-74K has the most sales, \$639,046, from 192 households
+- Of the known bands, 50-74K sells most: \$639,046, from 192 households
 - 250K+ is 11 households; 200-249K is 5
 :::
 
@@ -1272,7 +1274,7 @@ by_income.sort_values(
 ::::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Sorted by total sales, the team would pick 50-74K, at \$639,046. But only because it has 192 households, the most of any band. The team is choosing households, not totals, so per household is the number that matters, and the denominator changes the answer.
+**Timing: ~3 minutes.** Sorted by total sales, leaving out `'Unknown'`, the team would pick 50-74K, at \$639,046. But only because it has 192 households, the most of any band. The team is choosing households, not totals, so per household is the number that matters, and the denominator changes the answer.
 
 Per household, the bands from 125K up spend about \$4,500 to \$6,100 each, against about \$2,400 to \$3,500 for every band under \$100K. The exception is 200-249K, at \$3,074.
 
@@ -1286,16 +1288,16 @@ And look at the bottom row: `'Unknown'`, 1,668 households at \$1,182 each.
 ## The Answer
 
 ::: {.big-question}
-Higher-income households spend more per household: about \$4,500 to \$6,100 from 125K up.
+From 125K up, households spend the most: about \$4,500 to \$6,100 each.
 :::
 
-- The top bands rest on very few households: 11, 11 and 5
-- **Caveat:** 1,668 of 2,469 households, 43% of sales, have no demographics, so this covers only the 801 that do
+- But 200-249K is 5 households, at \$3,074
+- **Caveat:** 1,668 of 2,469 households (43% of sales) have no demographics
 
 ::: {.notes}
-**Timing: ~2 minutes.** The answer in the team's terms: mail the coupons to the bands from \$125K up, read as a group, not band by band.
+**Timing: ~2 minutes.** The answer in the team's terms: mail the coupons to the bands from \$125K up, read as a group, not band by band. The top bands rest on very few households (11, 11 and 5), and 200-249K's 5 households spend only \$3,074 each, so don't rank them one by one.
 
-The caveat is the 1,668 households with no income on file: two-thirds of the households and 43% of the sales. They spend much less per household (\$1,182) than the 801 who gave their demographics, so the pattern may not hold for them, and there's no income to mail by anyway. Report the answer with the count it covers.
+The caveat is the 1,668 households with no income on file, so the answer covers only the 801 that have one: two-thirds of the households and 43% of the sales. They spend much less per household (\$1,182) than the 801 who gave their demographics, so the pattern may not hold for them, and there's no income to mail by anyway. Report the answer with the count it covers.
 
 Ask the room: what would you want next? (Income for the unknown households; or the same table by age, the AI's question, done right.)
 
