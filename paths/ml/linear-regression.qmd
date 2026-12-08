@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/line-fitter.js
   - widgets/line-fitter.css
+  - widgets/squares-explainer.js
+  - widgets/squares-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -160,6 +162,8 @@ $$\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
 **Go deeper:** The Math Behind Linear Regression shows how the line with the smallest total is found without trying every line.
 :::
 
+![](images/linear-regression-squares.svg){fig-alt="The eight weeks with the fitted line, and each week's miss drawn as a square whose side is the miss. Week 6 misses by 782 dollars and week 2 by 672, so theirs are the two biggest squares; week 1 misses by 32 and its square is a speck. The squares' areas add up to 1,510,531, the smallest total any line can have. On the right, one 1,000-dollar miss makes a square of area 1,000,000, twice the two 500-dollar misses' 250,000 + 250,000."}
+
 The smallest total of squared misses is why you'll hear it called **least squares**. The next lesson measures those misses.
 
 scikit-learn, the library most Python data teams use for machine learning, fits it in three lines. `X` holds the **features**, the columns you predict from, as a table (hence the double brackets). `y` holds the **target**, the column you predict:
@@ -214,13 +218,21 @@ Each additional \$1,000 of TV budget is associated with about 47.5 more units so
 :::
 :::
 
-Fitting by hand is the best way to see what "least squares" means. Move the intercept and slope below and watch the misses: each dashed line is how far one week's sales are from your line, and the total squares them and adds them up. Try to beat the fitted line, then press **Best fit** to see it.
+The squares Explainer below draws that picture for the line `.fit()` found. Each week's miss is a square whose side is the miss, so its area is the squared miss, and the bar on the right stacks the eight areas into the total. Drag a week's dot and the line refits, and every square resizes. Turn on **Your line** to set the intercept and slope yourself with the two square handles, and try to beat the fitted line's total.
+
+Before you load **week 8 at \$4,000**: will the line tilt, and will the total area go up by more or less than week 8's square would be if the line stayed put?
 
 ```{=html}
-<div class="line-fitter" data-mode="line"></div>
+<link rel="stylesheet" href="widgets/squares-explainer.css">
+<div class="squares-explainer" data-mode="fit" data-preset="lesson"></div>
+<script src="widgets/squares-explainer.js"></script>
 ```
 
-You can't beat it. Any other line has a bigger total of squared misses, and that's the line `.fit()` found.
+::: {.notebook-only}
+The lesson has a squares Explainer that draws each week's miss as a square and adds the areas up to the total the fitted line makes as small as it can. Open it in the lesson to try it.
+:::
+
+The line tilts nearly flat, its slope falling from 1.65 to 0.37, so that the other weeks share week 8's miss. On the old line, week 8 alone would have missed by \$3,409, a square of about 11.6 million. After the refit the total rises by only about 5.2 million, to 6,736,539. And you can't beat the fitted line with your own: any other line has a bigger total area, and that's the line `.fit()` found.
 
 ## More than one feature
 

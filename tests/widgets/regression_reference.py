@@ -7,7 +7,6 @@ Used by line-fitter.test.js and error-explorer.test.js. Each case has a "kind":
 
 - "corr": pandas' .corr() of two columns, and what print(round(r, 2)) shows.
 - "fit": the intercept and slope LinearRegression fits with one feature.
-- "sse": the line fitter's code for a hand-set line, run as shown, and what it prints.
 - "metrics": the error explorer's three print lines for actual and predicted values,
   where the predictions come from the line fitted to "x" and "fit_y".
 """
@@ -30,12 +29,6 @@ for case in cases:
     elif kind == "fit":
         model = LinearRegression().fit(pd.DataFrame({"x": case["x"]}), case["y"])
         results.append({"intercept": model.intercept_, "slope": model.coef_[0]})
-    elif kind == "sse":
-        weeks = pd.DataFrame({"ad_spend": case["x"], "weekly_sales": case["y"]})
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            exec("\n".join(case["code"]), {"weeks": weeks})
-        results.append({"printed": buf.getvalue().splitlines()})
     elif kind == "metrics":
         model = LinearRegression().fit(pd.DataFrame({"x": case["x"]}), case["fit_y"])
         predicted = model.predict(pd.DataFrame({"x": case["x"]}))
