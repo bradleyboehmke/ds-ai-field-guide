@@ -108,6 +108,20 @@ _Avoid_: Milestone, lab
 A course project's page on the site: what the project is for, its data, and which lessons feed it. Submission, points and the full question list stay in Canvas.
 _Avoid_: Project write-up (the Canvas or Google Doc version), project page
 
+### Records
+
+**Change note**:
+One change's detailed record: what changed and why, at the level a future maintainer needs. Each merged change adds its own; an issue can have several.
+_Avoid_: Changelog entry, fragment, news file
+
+**Weekly summary**:
+One week's overview of the change notes merged that week, for someone keeping up with the guide. The changelog holds only weekly summaries; the change notes hold the detail.
+_Avoid_: Release notes, digest, changelog entry
+
+**Week**:
+A Monday-to-Sunday ISO week, by the date a change merged to `main`. A change belongs to the week it merged in, not the week it was written.
+_Avoid_: Sprint, iteration
+
 ### Legacy
 
 **Module** / **Chapter**:

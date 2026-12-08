@@ -77,7 +77,7 @@ test-widgets:
 # em dashes (render the site first), and each path's sidebar matches its stages and
 # lessons (no render needed).
 test-slides:
-	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py tests/test_path_structure.py
+	uv run --locked --project paths/wrangling --group test pytest tests/test_slides.py tests/test_course_pages.py tests/test_notebook_text.py tests/test_path_structure.py tests/test_changelog.py
 
 # Re-record what real Python prints for the Python playground's test cases,
 # and what pandas gives for the DataFrame and subsetting explorers and the Explainers.
