@@ -1,7 +1,9 @@
-// Squares Explainer, for the Correlation and Linear Regression lesson.
+// Squares Explainer, for the Correlation and Linear Regression lesson (fit mode)
+// and Evaluating Regression Models (r2 mode).
 //
 // Markup (load the stylesheet and script once, at the first embed):
 //   <div class="squares-explainer" data-mode="fit" data-preset="lesson"></div>
+//   <div class="squares-explainer" data-mode="r2" data-preset="lesson"></div>
 //
 // data-mode is the lesson's idea. "fit" (Correlation and Linear Regression) draws
 // least squares: the eight ad weeks, the line LinearRegression fits, and each
@@ -26,8 +28,20 @@
 // the tests check against LinearRegression on edited weeks. preset(), fit(),
 // squares(), total(), code(), printed() and live() are exported and tested in
 // tests/widgets/squares-explainer.test.js.
+//
+// "r2" (Evaluating Regression Models) draws R² as two piles of squares: each week's
+// miss from the lesson's line as a primary square, and its miss from the weeks'
+// average, the baseline r2_score compares with, as a grey one. Two bars stack the
+// piles, and a gauge line reads R² = 1 − line pile ÷ average pile. data-preset is
+// "lesson", "big-surprise" (week 4 at $8,300, the error explorer's preset) or
+// "worse-than-average" (weeks 1 and 8 swap sales: the average's pile stays put and
+// the line's outgrows it, so R² drops below 0). Readers drag a week's sales; the line
+// stays where the lesson fit it, as in the error explorer, until "Refit" fits it to
+// the weeks on screen, which makes R² equal r². Its logic is exported as `r2` and
+// tested in the same file: a preset's piles and R² come from DATA.r2, recorded with
+// r2_score, and a dragged state's from r2Piles(), checked against r2_score.
 (function () {
-  const DATA = {"fit":{"base":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,7800]},"presets":{"lesson":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,7800],"intercept":3605.2145823719434,"slope":1.653899400092293},"week8-4000":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,4000],"intercept":4906.368251038302,"slope":0.3737886479003228},"big-miss":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4750,5200,5000,5800,7250,6700,6500,7450],"intercept":4000.0000000000005,"slope":1.4999999999999996},"far-right":{"x":[500,800,1000,1200,1500,1800,2000,4500],"y":[4400,5600,4900,5300,6300,5800,7100,5500],"intercept":5288.798904984601,"slope":0.19470742557317222}}}};
+  const DATA = {"fit":{"base":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,7800]},"presets":{"lesson":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,7800],"intercept":3605.2145823719434,"slope":1.653899400092293},"week8-4000":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4400,5600,4900,5300,6300,5800,7100,4000],"intercept":4906.368251038302,"slope":0.3737886479003228},"big-miss":{"x":[500,800,1000,1200,1500,1800,2000,2300],"y":[4750,5200,5000,5800,7250,6700,6500,7450],"intercept":4000.0000000000005,"slope":1.4999999999999996},"far-right":{"x":[500,800,1000,1200,1500,1800,2000,4500],"y":[4400,5600,4900,5300,6300,5800,7100,5500],"intercept":5288.798904984601,"slope":0.19470742557317222}}},"r2":{"x":[500,800,1000,1200,1500,1800,2000,2300],"line":{"intercept":3605.2145823719434,"slope":1.653899400092293},"presets":{"lesson":{"y":[4400,5600,4900,5300,6300,5800,7100,7800],"line_pile":1510530.6875865243,"average_pile":8920000.0,"r2":0.8306579946651879},"big-surprise":{"y":[4400,5600,4900,8300,6300,5800,7100,7800],"line_pile":8771167.512690354,"average_pile":13195000.0,"r2":0.3352658194247553},"worse-than-average":{"y":[7800,5600,4900,5300,6300,5800,7100,4400],"line_pile":21754259.3447162,"average_pile":8920000.0,"r2":-1.4388183121879146}}}};
 
   const PRESETS = [
     ["lesson", "the eight weeks"],
@@ -136,8 +150,9 @@
 
   // The lines that turn the lesson's weeks into the ones on screen. One to three
   // changed weeks are set with .loc; more, and the table is written out.
-  function setup(pts) {
-    const base = DATA.fit.base, out = [];
+  function setup(pts) { return setupFrom(DATA.fit.base, pts); }
+  function setupFrom(base, pts) {
+    const out = [];
     const changed = [];
     for (let i = 0; i < pts.x.length; i++) if (pts.x[i] !== base.x[i] || pts.y[i] !== base.y[i]) changed.push(i);
     if (!changed.length) return out;
@@ -192,10 +207,110 @@
     return "Fitted line: sales = " + equation(fit(s)) + ". Total area " + commas(pyRound(t)) + ", the least any line can make. " + biggest;
   }
 
+  // ---------- r2 mode ----------
+  const R2_PRESETS = [
+    ["lesson", "as recorded"],
+    ["big-surprise", "one big surprise"],
+    ["worse-than-average", "line worse than the average"],
+  ];
+  const R2_NOTES = {
+    "lesson": "The lesson's eight weeks. The line's pile is about a sixth of the average's: the line removed 83% of the baseline's squared misses.",
+    "big-surprise": "Week 4's sales jump to $8,300, as in the error explorer below. Its square to the line, $2,710 on a side, is most of the line's pile. The average rises to $6,275 to meet it, so the grey pile grows too, but by less.",
+    "worse-than-average": "Weeks 1 and 8 swap sales. The same eight sales around the same $5,900 average, so the grey pile hasn't changed. The line still climbs, so its squares at both ends balloon, and its pile outgrows the grey one.",
+  };
+  const R2_PRINT = "print(round(r2_score(weeks['weekly_sales'], predicted), 2))";
+  const R2_FIT = ["model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+                  "predicted = model.predict(weeks[['ad_spend']])"];
+
+  // A state is { key, y, fitY }: the preset, the weeks' sales on screen, and the
+  // sales the line was refit to (null for the lesson's line).
+  function r2Preset(key) { return { key: key, y: DATA.r2.presets[key].y.slice(), fitY: null }; }
+  function r2Line(s) { return s.fitY ? leastSquares(DATA.r2.x, s.fitY) : DATA.r2.line; }
+  // model.predict: x × slope + intercept.
+  function r2Predicted(s) { const l = r2Line(s); return DATA.r2.x.map(function (x) { return x * l.slope + l.intercept; }); }
+
+  // The two piles and R² as r2_score computes them: the squared misses from the
+  // predictions, over the squared misses from the average (np.average), each
+  // summed with NumPy's pairwise sum. When every week has the same sales the
+  // average misses nothing, and r2_score gives 1.0 if the line misses nothing
+  // either, 0.0 otherwise.
+  function r2Piles(y, predicted) {
+    const avg = npSum(y) / y.length;
+    const line = npSum(y.map(function (v, i) { return (v - predicted[i]) ** 2; }));
+    const average = npSum(y.map(function (v) { return (v - avg) ** 2; }));
+    const r2 = average === 0 ? (line === 0 ? 1 : 0) : 1 - line / average;
+    return { line: line, average: average, r2: r2, mean: avg };
+  }
+
+  // A preset as loaded uses its recorded numbers; anything dragged or refit is computed.
+  function r2Of(s) {
+    const p = DATA.r2.presets[s.key];
+    const y = s.y, piles = r2Piles(y, r2Predicted(s));
+    if (p && !s.fitY && same(p.y, y)) return { line: p.line_pile, average: p.average_pile, r2: p.r2, mean: piles.mean };
+    return piles;
+  }
+
+  // Each week's two squares: its miss from the line, and from the average.
+  function r2Squares(s) {
+    const pred = r2Predicted(s), avg = r2Of(s).mean;
+    return s.y.map(function (v, i) {
+      return { week: i + 1, line: v - pred[i], average: v - avg, lineArea: (v - pred[i]) ** 2, averageArea: (v - avg) ** 2 };
+    });
+  }
+
+  // Pearson's r between ad spend and sales, as weeks['ad_spend'].corr() gives it;
+  // null when every week has the same sales.
+  function r2Corr(y) {
+    const x = DATA.r2.x, mx = mean(x), my = mean(y);
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < x.length; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; }
+    return syy === 0 ? null : sxy / Math.sqrt(sxx * syy);
+  }
+
+  function r2Code(s) {
+    const base = { x: DATA.r2.x, y: DATA.fit.base.y }, now = { x: DATA.r2.x, y: s.y };
+    if (!s.fitY) return setupFrom(base, now).concat([R2_PRINT]);
+    const fitted = { x: DATA.r2.x, y: s.fitY };
+    return setupFrom(base, fitted).concat(R2_FIT, setupFrom(fitted, now), [R2_PRINT]);
+  }
+
+  // How Python prints round(v, 2): 0.83, -1.44, 0.0, -0.0.
+  function pyRound2(v) {
+    const t = fixed(v, 2), n = Number(t);
+    if (n === 0) return t.charAt(0) === "-" ? "-0.0" : "0.0";
+    return pyFloat(n);
+  }
+  function r2Printed(s) { return [pyRound2(r2Of(s).r2)]; }
+  function minus(t) { return t.replace(/^-/, "−"); }
+  function r2Text(v) { return minus(fixed(v, 2)); }
+
+  function r2Gauge(s) {
+    const q = r2Of(s);
+    if (q.average === 0) return "Every week sold the same, so the average misses nothing and R² = 1 − a ÷ 0 is undefined. scikit-learn reports " + r2Printed(s)[0] + ".";
+    return "R² = 1 − " + commas(pyRound(q.line)) + " ÷ " + commas(pyRound(q.average)) + " = " + r2Text(q.r2);
+  }
+
+  function r2Live(s) {
+    const q = r2Of(s);
+    if (q.average === 0) {
+      return "Every week sold " + money(s.y[0]) + ", so the average misses nothing. " +
+        (q.line === 0 ? "The line misses nothing either, and r2_score reports 1.0." : "The line's squares total " + commas(pyRound(q.line)) + ", and r2_score reports 0.0.");
+    }
+    let out = r2Gauge(s) + ": the line's squares over the average's, around ȳ = " + money(q.mean) + ".";
+    if (q.line > q.average) out += " The line's pile is bigger, so R² is below 0: predicting " + money(q.mean) + " every week would miss less.";
+    if (s.fitY && same(s.fitY, s.y)) out += " The line is refit to these weeks, so R² is r squared: r = " + r2Text(r2Corr(s.y)) + ".";
+    else if (s.fitY) out += " The line was refit to earlier weeks and held there.";
+    return out;
+  }
+
+  const R2 = { PRESETS: R2_PRESETS, preset: r2Preset, line: r2Line, predicted: r2Predicted, piles: r2Piles, of: r2Of,
+               squares: r2Squares, corr: r2Corr, code: r2Code, printed: r2Printed, pyRound2: pyRound2,
+               gauge: r2Gauge, live: r2Live };
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { DATA: DATA, PRESETS: PRESETS, YOURS: YOURS, preset: preset, leastSquares: leastSquares,
                        fit: fit, line: line, squares: squares, npSum: npSum, total: total, pyRound: pyRound,
-                       pyFloat: pyFloat, fixed: fixed, setup: setup, code: code, printed: printed, live: live };
+                       pyFloat: pyFloat, fixed: fixed, setup: setup, code: code, printed: printed, live: live, r2: R2 };
     return;
   }
 
@@ -220,7 +335,7 @@
     return b;
   }
 
-  const W = 600, H = 360, L = 56, R = 488, T = 14, B = 318, BAR_X = 528, BAR_W = 34;
+  const W = 600, H = 360, L = 56, R = 488, R_FIT = R, T = 14, B = 318, BAR_X = 528, BAR_W = 34;
   const ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const reduced = function () { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
   function niceTicks(lo, hi, n) {
@@ -232,8 +347,9 @@
   }
 
   // The axes for a preset, fixed while the reader drags. Ad spend always starts
-  // at $0, where the intercept handle sits.
-  function frame(pts) {
+  // at $0, where the intercept handle sits. The r2 mode's plot is narrower, to fit two bars.
+  function frame(pts, right) {
+    const R = right || R_FIT;
     const x1 = Math.max(2500, Math.ceil((Math.max.apply(null, pts.x) + 300) / 500) * 500);
     const y0 = Math.min(3000, Math.floor((Math.min.apply(null, pts.y) - 600) / 1000) * 1000);
     const y1 = Math.max(9000, Math.ceil((Math.max.apply(null, pts.y) + 600) / 1000) * 1000);
@@ -562,7 +678,297 @@
     load(state.key, null);
   }
 
-  function start() { document.querySelectorAll(".squares-explainer").forEach(mount); }
+  // ---------- r2 mode ----------
+  // Same plot as the fit mode, with two bars: the line's pile and the average's.
+  const R2_R = 440, BAR1 = 466, BAR2 = 532, BW = 40;
+
+  function mountR2(root) {
+    const keys = R2_PRESETS.map(function (p) { return p[0]; });
+    const start = keys.indexOf(root.dataset.preset) >= 0 ? root.dataset.preset : "lesson";
+    const state = r2Preset(start);
+    let show = "both";
+    const x = DATA.r2.x;
+    let fr = frame({ x: x, y: state.y }, R2_R), drawn = null, anim = 0, dragging = null, barMax = 0;
+    const id = ++mounted;
+
+    const row = el("div", "sq-row");
+    row.appendChild(el("span", "sq-label", "preset"));
+    const presetButtons = R2_PRESETS.map(function (p) {
+      const b = button(p[1], function () { load(p[0]); });
+      b.dataset.key = p[0];
+      row.appendChild(b);
+      return b;
+    });
+    const row2 = el("div", "sq-row");
+    row2.appendChild(el("span", "sq-label", "squares"));
+    const showButtons = [["both", "both"], ["line", "line's"], ["average", "average's"]].map(function (p) {
+      const b = button(p[1], function () { show = p[0]; controls(); });
+      b.dataset.show = p[0];
+      row2.appendChild(b);
+      return b;
+    });
+    const row3 = el("div", "sq-row");
+    row3.appendChild(el("span", "sq-label", "line"));
+    const refit = button("Refit", function () {
+      state.fitY = state.y.slice();
+      scaleBar(false);
+      controls(); readout(true);
+      animate(target());
+    });
+    const reset = button("reset", function () { load(state.key); });
+    row3.appendChild(refit);
+    row3.appendChild(reset);
+    [row, row2, row3].forEach(function (r) { root.appendChild(r); });
+
+    const chart = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "sq-chart sq-r2", role: "group",
+                               "aria-label": "The ad weeks with a line and their average, each week's miss from the line drawn as a colored square and its miss from the average as a grey one, and a bar of each pile's total area",
+                               "aria-describedby": "sq-live-" + id });
+    const clip = svg("clipPath", { id: "sq-clip-" + id });
+    clip.appendChild(svg("rect", { x: L, y: T, width: R2_R - L, height: B - T }));
+    const defs = svg("defs"); defs.appendChild(clip);
+    const axis = svg("g", { class: "sq-axis", "aria-hidden": "true" });
+    const avgLayer = svg("g", { "clip-path": "url(#sq-clip-" + id + ")", class: "sq-avgsq" });
+    const sqLayer = svg("g", { "clip-path": "url(#sq-clip-" + id + ")", class: "sq-linesq" });
+    const meanEl = svg("line", { class: "sq-mean", "clip-path": "url(#sq-clip-" + id + ")" });
+    const meanText = svg("text", { class: "sq-meantext", "aria-hidden": "true" });
+    const lineEl = svg("line", { class: "sq-line", "clip-path": "url(#sq-clip-" + id + ")" });
+    const ptLayer = svg("g");
+    const bars = svg("g", { "aria-hidden": "true" });
+    function makeBar(bx, cls, name) {
+      const g = { frame: svg("rect", { x: bx, width: BW, y: T, height: B - T, class: "sq-barframe" }), segs: svg("g"),
+                  text: svg("text", { x: bx + BW / 2, "text-anchor": "middle", class: "sq-bartext" }) };
+      for (let i = 0; i < 8; i++) g.segs.appendChild(svg("rect", { x: bx, width: BW, class: cls }));
+      [g.frame, g.segs, g.text].forEach(function (e) { bars.appendChild(e); });
+      bars.appendChild(svg("text", { x: bx + BW / 2, y: H - 22, "text-anchor": "middle", class: "sq-axis-label" }, name));
+      bars.appendChild(svg("text", { x: bx + BW / 2, y: H - 8, "text-anchor": "middle", class: "sq-axis-label" }, "pile"));
+      return g;
+    }
+    const lineBar = makeBar(BAR1, "sq-seg", "line's"), avgBar = makeBar(BAR2, "sq-seg sq-grey", "avg's");
+    [defs, axis, avgLayer, sqLayer, meanEl, meanText, lineEl, ptLayer, bars].forEach(function (e) { chart.appendChild(e); });
+    const wrap = el("div", "sq-figure");
+    wrap.appendChild(chart);
+    root.appendChild(wrap);
+
+    const gauge = el("p", "sq-gauge");
+    root.appendChild(gauge);
+    const codeBox = el("pre", "sq-code");
+    root.appendChild(codeBox);
+    const note = el("p", "sq-note");
+    root.appendChild(note);
+    const hint = el("p", "sq-hint");
+    hint.id = "sq-hint-" + id;
+    hint.textContent = "Drag a week's dot up or down, or Tab to it and use the up and down arrow keys: $100 a press, $1,000 with Shift. Ad spend stays put in this view, and so does the line until you press Refit.";
+    root.appendChild(hint);
+    const status = el("p", "sq-live");
+    status.id = "sq-live-" + id;
+    status.setAttribute("aria-live", "polite");
+    root.appendChild(status);
+
+    for (let i = 0; i < 8; i++) {
+      avgLayer.appendChild(svg("rect", { class: "sq-sq sq-grey" }));
+      sqLayer.appendChild(svg("rect", { class: "sq-sq" }));
+      const g = svg("g", { class: "sq-pt", tabindex: "0", role: "img", "aria-roledescription": "movable point",
+                           "aria-describedby": hint.id });
+      g.dataset.i = i;
+      g.appendChild(svg("circle", { r: 14, class: "sq-hit" }));
+      g.appendChild(svg("circle", { r: 5, class: "sq-dot" }));
+      ptLayer.appendChild(g);
+    }
+
+    function drawAxes() {
+      axis.innerHTML = "";
+      niceTicks(0, fr.x1, 5).forEach(function (t) {
+        axis.appendChild(svg("line", { x1: fr.px(t), x2: fr.px(t), y1: T, y2: B, class: "sq-grid" }));
+        axis.appendChild(svg("text", { x: fr.px(t), y: B + 15, "text-anchor": "middle" }, "$" + commas(t)));
+      });
+      niceTicks(fr.y0, fr.y1, 5).forEach(function (t) {
+        axis.appendChild(svg("line", { x1: L, x2: R2_R, y1: fr.py(t), y2: fr.py(t), class: "sq-grid" }));
+        axis.appendChild(svg("text", { x: L - 5, y: fr.py(t) + 4, "text-anchor": "end" }, "$" + commas(t)));
+      });
+      axis.appendChild(svg("text", { x: (L + R2_R) / 2, y: H - 8, "text-anchor": "middle", class: "sq-axis-label" }, "ad_spend"));
+      axis.appendChild(svg("text", { x: L + 4, y: T + 12, class: "sq-axis-label" }, "↑ weekly_sales"));
+    }
+
+    // What's on screen: each week's sales in pixels, the line's ends and the average.
+    function target() {
+      const l = r2Line(state);
+      return { y: state.y.map(fr.py), a: [fr.py(l.intercept), fr.py(l.intercept + l.slope * fr.x1)], m: fr.py(r2Of(state).mean) };
+    }
+
+    function paint(g) {
+      const lineAt = function (px) { return g.a[0] + (g.a[1] - g.a[0]) * (px - L) / (R2_R - L); };
+      lineEl.setAttribute("x1", L); lineEl.setAttribute("x2", R2_R);
+      lineEl.setAttribute("y1", g.a[0]); lineEl.setAttribute("y2", g.a[1]);
+      meanEl.setAttribute("x1", L); meanEl.setAttribute("x2", R2_R);
+      meanEl.setAttribute("y1", g.m); meanEl.setAttribute("y2", g.m);
+      meanText.setAttribute("x", L + 4); meanText.setAttribute("y", g.m - 5);
+      const lineAreas = [], avgAreas = [];
+      for (let i = 0; i < 8; i++) {
+        const px = fr.px(x[i]);
+        // The line's square opens to the right, the average's to the left, so
+        // they don't sit on top of each other; either flips at the plot's edge.
+        const ly = lineAt(px), side = Math.abs(g.y[i] - ly);
+        const r = sqLayer.childNodes[i];
+        r.setAttribute("x", px + side > R2_R ? px - side : px); r.setAttribute("y", Math.min(ly, g.y[i]));
+        r.setAttribute("width", side); r.setAttribute("height", side);
+        const aside = Math.abs(g.y[i] - g.m);
+        const ar = avgLayer.childNodes[i];
+        ar.setAttribute("x", px - aside < L ? px : px - aside); ar.setAttribute("y", Math.min(g.m, g.y[i]));
+        ar.setAttribute("width", aside); ar.setAttribute("height", aside);
+        lineAreas.push((side / fr.ky) ** 2); avgAreas.push((aside / fr.ky) ** 2);
+        ptLayer.childNodes[i].setAttribute("transform", "translate(" + px + "," + g.y[i] + ")");
+      }
+      const k = (B - T) / barMax;
+      [[lineBar, lineAreas], [avgBar, avgAreas]].forEach(function (pair) {
+        const bar = pair[0], areas = pair[1];
+        let y = B, sum = 0;
+        areas.forEach(function (a, i) {
+          const h = a * k, seg = bar.segs.childNodes[i];
+          seg.setAttribute("y", y - h); seg.setAttribute("height", Math.max(0, h));
+          y -= h; sum += a;
+        });
+        bar.text.setAttribute("y", Math.max(T + 12, B - sum * k - 6));
+        bar.text.textContent = sum >= 1e6 ? fixed(sum / 1e6, 1) + "M" : commas(fixed(sum / 1e3, 0)) + "k";
+      });
+    }
+
+    // Both bars share one scale: the bigger pile fills about 70% of it, and it
+    // grows when a drag pushes a pile past the top.
+    function scaleBar(grow) {
+      const q = r2Of(state), need = Math.max(q.line, q.average);
+      if (!grow) barMax = Math.max(need / 0.7, 1e6);
+      else if (need > barMax * 0.95) barMax = need * 1.25;
+    }
+
+    function labels() {
+      for (let i = 0; i < 8; i++) {
+        ptLayer.childNodes[i].setAttribute("aria-label", "Week " + (i + 1) + ": ad spend $" + commas(x[i]) +
+          ", sales $" + commas(state.y[i]));
+      }
+    }
+
+    function readout(announce) {
+      const q = r2Of(state);
+      codeBox.textContent = r2Code(state).join("\n") + "\n" + r2Printed(state)[0];
+      gauge.textContent = r2Gauge(state);
+      gauge.classList.toggle("sq-below", q.average > 0 && q.r2 < 0);
+      meanText.textContent = "average ȳ = " + money(q.mean);
+      const p = DATA.r2.presets[state.key];
+      note.textContent = state.fitY
+        ? (same(state.fitY, state.y)
+          ? "The line, refit to these weeks. A refit line can never do worse than the average, a flat line it could have picked, so R² is at least 0. With one feature it's r squared."
+          : "The line stays where you refit it. Drag far enough and it can fall behind the average again.")
+        : same(p.y, state.y) ? R2_NOTES[state.key]
+        : "Your edited weeks, against the lesson's line. The grey squares follow the new average.";
+      if (announce) status.textContent = r2Live(state);
+    }
+
+    function controls() {
+      presetButtons.forEach(function (b) {
+        const on = b.dataset.key === state.key;
+        b.classList.toggle("sq-on", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      showButtons.forEach(function (b) {
+        const on = b.dataset.show === show;
+        b.classList.toggle("sq-on", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      avgLayer.style.display = show === "line" ? "none" : "";
+      sqLayer.style.display = show === "average" ? "none" : "";
+      refit.classList.toggle("sq-on", !!state.fitY);
+      refit.setAttribute("aria-pressed", !!state.fitY);
+    }
+
+    function animate(to) {
+      cancelAnimationFrame(anim);
+      const from = drawn;
+      if (!from || reduced()) { paint(to); drawn = to; return; }
+      const t0 = performance.now(), dur = 700;
+      function step(now) {
+        const t = ease(Math.min(1, (now - t0) / dur));
+        const lerp = function (a, b) { return a + (b - a) * t; };
+        const g = { y: to.y.map(function (v, i) { return lerp(from.y[i], v); }),
+                    a: [lerp(from.a[0], to.a[0]), lerp(from.a[1], to.a[1])], m: lerp(from.m, to.m) };
+        paint(g);
+        drawn = t < 1 ? g : to;
+        if (t < 1) anim = requestAnimationFrame(step);
+      }
+      anim = requestAnimationFrame(step);
+    }
+
+    function load(key) {
+      const fresh = r2Preset(key);
+      state.key = key; state.y = fresh.y; state.fitY = null;
+      const old = fr;
+      fr = frame({ x: x, y: state.y }, R2_R);
+      if (old.y0 !== fr.y0 || old.y1 !== fr.y1) drawn = null;
+      drawAxes();
+      scaleBar(false);
+      controls(); labels(); readout(true);
+      animate(target());
+    }
+
+    function change(announce) {
+      cancelAnimationFrame(anim);
+      scaleBar(true);
+      const to = target();
+      paint(to); drawn = to;
+      labels(); readout(announce);
+    }
+
+    function setSales(i, v) { state.y[i] = Math.max(fr.y0, Math.min(fr.y1, v)); }
+    function toSvg(evt) {
+      const m = chart.getScreenCTM().inverse(), p = chart.createSVGPoint();
+      p.x = evt.clientX; p.y = evt.clientY;
+      return p.matrixTransform(m);
+    }
+    function which(t) {
+      const g = t.closest && t.closest(".sq-pt");
+      return g ? Number(g.dataset.i) : null;
+    }
+
+    chart.addEventListener("pointerdown", function (evt) {
+      if (!evt.isPrimary || evt.button !== 0) return;
+      const i = which(evt.target);
+      if (i === null) return;
+      evt.preventDefault();
+      dragging = { week: i };
+      chart.setPointerCapture(evt.pointerId);
+      ptLayer.childNodes[i].focus({ preventScroll: true });
+    });
+    chart.addEventListener("pointermove", function (evt) {
+      if (!dragging) return;
+      setSales(dragging.week, Math.round(fr.dy(toSvg(evt).y) / 10) * 10);
+      change(false);
+    });
+    function drop() {
+      if (!dragging) return;
+      dragging = null;
+      readout(true);
+    }
+    chart.addEventListener("pointerup", drop);
+    chart.addEventListener("pointercancel", drop);
+
+    chart.addEventListener("keydown", function (evt) {
+      const i = which(evt.target);
+      if (i === null) return;
+      const dir = { ArrowUp: 1, ArrowDown: -1 }[evt.key];
+      if (!dir) return;
+      evt.preventDefault();
+      setSales(i, state.y[i] + dir * (evt.shiftKey ? 1000 : 100));
+      change(true);
+    });
+
+    drawAxes();
+    load(state.key);
+  }
+
+  function start() {
+    document.querySelectorAll(".squares-explainer").forEach(function (root) {
+      if (root.dataset.mode === "r2") mountR2(root); else mount(root);
+    });
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

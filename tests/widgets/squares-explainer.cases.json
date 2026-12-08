@@ -395,5 +395,239 @@
    "predicted = intercept + slope * weeks['ad_spend']",
    "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
   ]
+ },
+ {
+  "kind": "r2",
+  "key": "lesson",
+  "code": [
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2",
+  "key": "big-surprise",
+  "code": [
+   "weeks.loc[3, 'weekly_sales'] = 8300",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2",
+  "key": "worse-than-average",
+  "code": [
+   "weeks.loc[0, 'weekly_sales'] = 7800",
+   "weeks.loc[7, 'weekly_sales'] = 4400",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "week 6's sales up to 7,000",
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   7000,
+   7100,
+   7800
+  ],
+  "fit": null,
+  "code": [
+   "weeks.loc[5, 'weekly_sales'] = 7000",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "five weeks changed",
+  "y": [
+   5000,
+   5000,
+   5000,
+   6000,
+   6000,
+   6000,
+   7000,
+   7000
+  ],
+  "fit": null,
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [5000, 5000, 5000, 6000, 6000, 6000, 7000, 7000]})",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "refit the lesson's weeks",
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "fit": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "predicted = model.predict(weeks[['ad_spend']])",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "refit the swapped weeks",
+  "y": [
+   7800,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   4400
+  ],
+  "fit": [
+   7800,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   4400
+  ],
+  "code": [
+   "weeks.loc[0, 'weekly_sales'] = 7800",
+   "weeks.loc[7, 'weekly_sales'] = 4400",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "predicted = model.predict(weeks[['ad_spend']])",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "refit the swapped weeks, then week 4 up to 6,500",
+  "y": [
+   7800,
+   5600,
+   4900,
+   6500,
+   6300,
+   5800,
+   7100,
+   4400
+  ],
+  "fit": [
+   7800,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   4400
+  ],
+  "code": [
+   "weeks.loc[0, 'weekly_sales'] = 7800",
+   "weeks.loc[7, 'weekly_sales'] = 4400",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "predicted = model.predict(weeks[['ad_spend']])",
+   "weeks.loc[3, 'weekly_sales'] = 6500",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "refit one big surprise, then drag four weeks",
+  "y": [
+   4000,
+   5000,
+   5000,
+   8300,
+   6000,
+   5800,
+   7100,
+   7800
+  ],
+  "fit": [
+   4400,
+   5600,
+   4900,
+   8300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks.loc[3, 'weekly_sales'] = 8300",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "predicted = model.predict(weeks[['ad_spend']])",
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [4000, 5000, 5000, 8300, 6000, 5800, 7100, 7800]})",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "every week at $6,000",
+  "y": [
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000
+  ],
+  "fit": null,
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000]})",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
+ },
+ {
+  "kind": "r2-edit",
+  "name": "every week at $6,000, refit",
+  "y": [
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000
+  ],
+  "fit": [
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000,
+   6000
+  ],
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000]})",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "predicted = model.predict(weeks[['ad_spend']])",
+   "print(round(r2_score(weeks['weekly_sales'], predicted), 2))"
+  ]
  }
 ]
