@@ -5,6 +5,8 @@
 // weeks, LinearRegression's fit, each miss and what they print, in
 // squares-explainer.expected.json. scripts/build_widget_data.py writes the Explainer's data
 // line from it. After changing a case, regenerate both with `make widget-fixtures`.
+// The r2 mode's cases ("r2" and "r2-edit") start from the Evaluating Regression Models
+// lesson's metrics cell and record both piles of squares and r2_score.
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const W = require("../../paths/ml/widgets/squares-explainer.js");
@@ -57,7 +59,7 @@ pairs.filter(([c]) => c.kind === "yours").forEach(([c, want]) => {
 });
 
 test("the squares' areas add up to the sum of squared misses scikit-learn's fit implies", () => {
-  pairs.filter(([c]) => c.kind !== "yours").forEach(([c, want]) => {
+  pairs.filter(([c]) => c.kind === "preset" || c.kind === "edit").forEach(([c, want]) => {
     const s = { key: c.key || "lesson", pts: { x: want.x, y: want.y }, yours: null };
     const sse = want.misses.reduce((t, m) => t + m * m, 0);
     const areas = W.squares(s).map((q) => q.area);
@@ -125,4 +127,100 @@ test("week 8 at $4,000: the line tilts, and the total rises by less than week 8'
   assert.ok(W.fit(w8).slope < 0.4 && old.slope > 1.6);
   assert.ok(W.total(w8) - W.total(lesson) < oldMiss ** 2);
   assert.equal(Math.round(oldMiss), -3409);
+});
+
+// ---------- r2 mode ----------
+const R2 = W.r2;
+const r2State = (c) => c.kind === "r2" ? R2.preset(c.key) : { key: "lesson", y: c.y.slice(), fitY: c.fit ? c.fit.slice() : null };
+
+test("r2: every preset is a tested case, in the order the buttons show", () => {
+  assert.deepEqual(R2.PRESETS.map((p) => p[0]), pairs.filter(([c]) => c.kind === "r2").map(([c]) => c.key));
+});
+
+test("r2: the lesson's line is the one LinearRegression fit to the lesson's weeks", () => {
+  const lesson = pairs.find(([c]) => c.kind === "r2" && c.key === "lesson")[1];
+  assert.deepEqual(W.DATA.r2.line, { intercept: lesson.intercept, slope: lesson.slope });
+  assert.deepEqual(W.DATA.r2.line, { intercept: W.DATA.fit.presets.lesson.intercept, slope: W.DATA.fit.presets.lesson.slope });
+});
+
+pairs.filter(([c]) => c.kind === "r2" || c.kind === "r2-edit").forEach(([c, want]) => {
+  test(`r2 ${c.key || c.name}: the weeks, the line, both piles, the code strip and what it prints`, () => {
+    const s = r2State(c);
+    assert.deepEqual({ x: W.DATA.r2.x, y: s.y }, { x: want.x, y: want.y }, "the weeks the code builds");
+    assert.deepEqual(R2.code(s), c.code);
+    assert.deepEqual(R2.printed(s), want.printed);
+    const l = R2.line(s);
+    close(l.intercept, want.intercept, 1e-8, "intercept_");
+    close(l.slope, want.slope, 1e-11, "coef_");
+    R2.predicted(s).forEach((p, i) => close(p, want.predicted[i], 1e-8, `week ${i + 1}'s prediction`));
+    const q = R2.of(s);
+    close(q.line, want.line_pile, 1e-5, "the line's pile");
+    close(q.average, want.average_pile, 1e-5, "the average's pile");
+    close(q.r2, want.r2, 1e-12, "r2_score");
+    if (c.kind === "r2") {
+      // A preset as loaded shows the recorded numbers, and the function agrees with them.
+      assert.equal(q.r2, want.r2);
+      const fresh = R2.piles(s.y, R2.predicted(s));
+      close(fresh.r2, want.r2, 1e-12, "r2Piles on the preset");
+    }
+  });
+});
+
+test("r2: R² is 1 − the line's pile ÷ the average's, and the squares add up to each pile", () => {
+  pairs.filter(([c]) => c.kind === "r2" || c.kind === "r2-edit").forEach(([c, want]) => {
+    const s = r2State(c), q = R2.squares(s);
+    const linePile = q.reduce((t, v) => t + v.lineArea, 0), avgPile = q.reduce((t, v) => t + v.averageArea, 0);
+    q.forEach((v) => { assert.equal(v.lineArea, v.line ** 2); assert.equal(v.averageArea, v.average ** 2); });
+    close(linePile, want.line_pile, 1e-5, `${c.key || c.name}: line's squares`);
+    close(avgPile, want.average_pile, 1e-5, `${c.key || c.name}: average's squares`);
+    if (want.average_pile > 0) close(1 - linePile / avgPile, want.r2, 1e-12, `${c.key || c.name}: 1 − ratio`);
+  });
+});
+
+test("r2: line worse than the average — same grey pile as the lesson, a bigger line pile, R² below 0", () => {
+  const lesson = R2.of(R2.preset("lesson")), worse = R2.of(R2.preset("worse-than-average"));
+  assert.equal(worse.average, lesson.average);
+  assert.ok(worse.line > worse.average);
+  assert.ok(worse.r2 < 0);
+  assert.deepEqual(R2.printed(R2.preset("worse-than-average")), ["-1.44"]);
+});
+
+test("r2: a refit line gives R² = r², from pandas' .corr()", () => {
+  pairs.filter(([c]) => c.kind === "r2-edit" && c.fit && c.fit.join() === c.y.join()).forEach(([c, want]) => {
+    const s = r2State(c), r = R2.corr(s.y);
+    if (want.r === null) { assert.equal(r, null); return; }
+    close(r, want.r, 1e-12, `${c.name}: r`);
+    close(r * r, want.r2, 1e-12, `${c.name}: r²`);
+    assert.match(R2.live(s), /refit to these weeks, so R² is r squared/);
+  });
+  // r for the lesson's own weeks is the lesson's 0.91.
+  close(R2.corr(R2.preset("lesson").y), 0.9114044078592047, 1e-12, "lesson r");
+});
+
+test("r2: Python's round(v, 2) as printed", () => {
+  assert.equal(R2.pyRound2(0.8306579946651879), "0.83");
+  assert.equal(R2.pyRound2(-1.4388183121879146), "-1.44");
+  assert.equal(R2.pyRound2(0), "0.0");
+  assert.equal(R2.pyRound2(1), "1.0");
+  assert.equal(R2.pyRound2(0.3), "0.3");
+  assert.equal(R2.pyRound2(-0.001), "-0.0");
+  assert.equal(R2.pyRound2(0.125), "0.12");
+});
+
+test("r2: the gauge and the live line restate the state", () => {
+  assert.equal(R2.gauge(R2.preset("lesson")), "R² = 1 − 1,510,531 ÷ 8,920,000 = 0.83");
+  assert.equal(R2.live(R2.preset("lesson")),
+    "R² = 1 − 1,510,531 ÷ 8,920,000 = 0.83: the line's squares over the average's, around ȳ = $5,900.");
+  assert.equal(R2.live(R2.preset("big-surprise")),
+    "R² = 1 − 8,771,168 ÷ 13,195,000 = 0.34: the line's squares over the average's, around ȳ = $6,275.");
+  assert.equal(R2.live(R2.preset("worse-than-average")),
+    "R² = 1 − 21,754,259 ÷ 8,920,000 = −1.44: the line's squares over the average's, around ȳ = $5,900. " +
+    "The line's pile is bigger, so R² is below 0: predicting $5,900 every week would miss less.");
+  const swapped = R2.preset("worse-than-average");
+  assert.equal(R2.live({ ...swapped, fitY: swapped.y.slice() }),
+    "R² = 1 − 7,927,070 ÷ 8,920,000 = 0.11: the line's squares over the average's, around ȳ = $5,900. " +
+    "The line is refit to these weeks, so R² is r squared: r = −0.33.");
+  const flat = { key: "lesson", y: Array(8).fill(6000), fitY: null };
+  assert.equal(R2.live(flat), "Every week sold $6,000, so the average misses nothing. The line's squares total 7,489,469, and r2_score reports 0.0.");
+  assert.equal(R2.live({ ...flat, fitY: flat.y.slice() }), "Every week sold $6,000, so the average misses nothing. The line misses nothing either, and r2_score reports 1.0.");
 });

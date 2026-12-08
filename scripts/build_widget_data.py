@@ -167,7 +167,12 @@ def squares_explainer(x):
     k = by_kind("squares-explainer", x)
     presets = {c["key"]: {"x": r["x"], "y": r["y"], "intercept": r["intercept"], "slope": r["slope"]}
                for c, r in k["preset"]}
-    return {"fit": {"base": {"x": presets["lesson"]["x"], "y": presets["lesson"]["y"]}, "presets": presets}}
+    r2 = {c["key"]: {"y": r["y"], "line_pile": r["line_pile"], "average_pile": r["average_pile"], "r2": r["r2"]}
+          for c, r in k["r2"]}
+    lesson = k["r2"][0][1]
+    return {"fit": {"base": {"x": presets["lesson"]["x"], "y": presets["lesson"]["y"]}, "presets": presets},
+            "r2": {"x": lesson["x"], "line": {"intercept": lesson["intercept"], "slope": lesson["slope"]},
+                   "presets": r2}}
 
 
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
