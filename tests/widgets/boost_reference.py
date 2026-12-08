@@ -1,8 +1,8 @@
-"""Run the boost explorer's test cases in real scikit-learn and print the results.
+"""Run the boost Explainer's test cases in real scikit-learn and print the results.
 
-Usage: python tests/widgets/boost_reference.py tests/widgets/boost-explorer.cases.json
+Usage: python tests/widgets/boost_reference.py tests/widgets/boost-explainer.cases.json
 `make widget-fixtures` runs it (in the ml environment, from the project root) and saves
-boost-explorer.expected.json. Used by boost-explorer.test.js, and
+boost-explainer.expected.json. Used by boost-explainer.test.js, and
 scripts/build_widget_data.py writes the Explainer's data line from it.
 
 Every case runs on the Gradient Boosting lesson's setup: data/california_housing.csv,

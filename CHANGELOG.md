@@ -2,6 +2,12 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-08: boost-explorer renamed to boost-explainer (#157)
+
+Part of #153. The Gradient Boosting lesson's boost explorer was already an Explainer, so it now follows the naming rule in `STYLE_GUIDE.md` § Explainers. Its behaviour doesn't change.
+
+- **Renamed:** `paths/ml/widgets/boost-explorer.{js,css}` and the `.boost-explorer` class become `boost-explainer`, and so do `tests/widgets/boost-explorer.{test.js,cases.json,expected.json}`. The reference script keeps its name, `tests/widgets/boost_reference.py`.
+- **Updated references:** the lesson's `resources:` and three embeds, the `widget-fixtures` target, `scripts/build_widget_data.py`, `scripts/build_notebook.py` and the ML addendum in `STYLE_GUIDE.md`. The fixture re-records byte for byte.
 ## 2026-12-07: Stage 4 deck rebuilt on the shared-deck template (#140)
 
 Piece 8 of #70. The stage 4 deck (Manipulating data) was still the old week 4 deck: a "Joining Data" section, Share with the Class, Small Group Brainstorm, What Would You Fix? and Your Turn slides, `.map()` taught as the way to translate values, no speaker notes, and a "Thursday's Lab" slide. It now follows the template in 51 slides (title and dividers included), about 73 of 75 minutes.
