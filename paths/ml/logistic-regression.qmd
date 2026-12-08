@@ -236,13 +236,19 @@ default_data.groupby('student')[['defaulted', 'balance']].mean().round(3)
 
 ![](images/logistic-regression-students.svg){fig-alt="Two comparisons of students and non-students. As groups, 4.3 percent of students defaulted against 2.9 percent of non-students, and students carried bigger balances, 988 dollars against 772. At the same 1,500 dollar balance, the model gives a student a 5.5 percent chance of default and a non-student 9.9 percent."}
 
-Students as a group default more often, but only because of their balances. At the same balance, they default less. Toggle between a student and a non-student below, and compare the two curves at the same balance.
+Students as a group default more often, but only because of their balances. At the same balance, they default less. The Explainer below puts both halves of that on one balance axis. On top are `both_model`'s two curves. Underneath, each group's balances are sorted into \$250 bins, students above the line and non-students below it. A bar's height is that bin's share of its group, and its solid part is the customers who defaulted, so a group's solid area adds up to its default rate: 4.3% for students and 2.9% for non-students. Switch between **As groups** and **At the same balance**, and drag the orange cursor along the balances.
+
+Before you switch views: whose balances reach further right, and are the curves high or low out there?
 
 ```{=html}
-<div class="default-curve" data-mode="student"></div>
+<div class="default-curve" data-mode="student" data-view="groups"></div>
 ```
 
-The student curve sits to the right of the other one everywhere: a student needs a bigger balance to reach the same chance of default.
+The student curve sits to the right of the other one everywhere: a student needs a bigger balance to reach the same chance of default. But students sit further right too. 14.4% of them owe \$1,500 or more, against 6.9% of non-students, and that's where both curves climb. Their extra defaults come from their balances, not from being students.
+
+::: {.notebook-only}
+The lesson has a default-curve Explainer that draws each group's balances under the two curves, so you can see how students default more as a group but less at the same balance. Open it in the lesson to try it.
+:::
 
 ::: {.notebook-only}
 **Your turn:** what chance of default does `both_model` give a student and a non-student, each with a \$2,000 balance?
