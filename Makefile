@@ -43,6 +43,8 @@ test-notebooks:
 	    $$(ls -d $(addprefix paths/$$p/,$(NOTEBOOK_DIRS)) 2>/dev/null) || exit 1; \
 	done
 	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints
+	# The Churn Project's checkpoints need scikit-learn, so they run in the ml environment.
+	uv run --locked --project paths/ml --group test pytest --nbmake courses/bana-4080/churn-project/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
 # test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
