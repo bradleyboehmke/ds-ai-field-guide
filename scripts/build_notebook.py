@@ -75,6 +75,7 @@ WIDGET_NAMES = {
     "boost-explainer": "boost Explainer",
     "bin-explorer": "bin explorer",
     "ice-explainer": "ICE Explainer",
+    "shap-explainer": "SHAP Explainer",
 }
 
 

@@ -2,12 +2,25 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-08: Explaining Predictions with SHAP, ML stage 8 lesson 3 (#74)
+
+Wave 2 of #74. New lesson `paths/ml/shap.qmd` (stage 8, order 3), continuing Feature Importance's appraisal office: a homeowner asks why their 3,086-square-foot home is priced at about \$233,000, a question a global ranking can't answer.
+
+- **Sections.** One prediction, split into contributions (the ten-home tree from Feature Importance, both orders of adding the two features worked out by hand with an `average_prediction()` helper, SHAP values as the average jump, the $f(x) = \phi_0 + \sum_j \phi_j$ math callout, and `shap.TreeExplainer(tree, data=homes[cols])` giving the same numbers); Explaining one home's price (a default `HistGradientBoostingRegressor` on Feature Importance's five Ames features and split, a background of 100 training homes, `get_loc()` to find a row by label, the waterfall plot for home 2045); From one home to all of them (mean absolute SHAP beside permutation importance, beeswarm, scatter for living area, and what a SHAP value can't tell you). Putting it together gives two homeowners their reasons from a ten-feature model, with the two garage columns added into one item.
+- **AI in practice** uses real recordings in `notes/ml/shap/`. The student asks how much a second garage stall would add, expecting the garage's SHAP value (-\$5,345) back. The assistant refused to read the SHAP value that way and predicted again: +\$226, because the other features' contributions shift. The follow-up shows \$226 is a low outlier (median +\$6,500 across one-car homes), which leads to PDP and ICE.
+- **Explainer.** `shap-explainer` (orders and waterfall modes; presets rows 8, 1 and 0 and homes 2045, 1195 and 2445), checked against a shap and scikit-learn reference in `tests/widgets/` and added to `make widget-fixtures`. It uses shap's waterfall colours (red up, blue down), since it previews that plot.
+- **Illustrations.** `shap-orders.svg`, `shap-waterfall.svg` and `shap-local-global.svg`.
+- **Dependency.** `shap==0.48.0` in the ml environment. The notebook installs it in Colab only if it's missing.
+- **Elsewhere.** Sidebar entry after PDP and ICE; Feature Importance's and PDP and ICE's Going deeper link the lesson, and the lesson links PDP and ICE (re-rendered); a SHAP section and four pitfalls in the `model-interpretation` cheat sheet; companion notebook built.
+- **Length.** About 4,200 words of prose, over the 3,000 target and under the 4,500 split line.
+
 ## 2026-12-08: boost-explorer renamed to boost-explainer (#157)
 
 Part of #153. The Gradient Boosting lesson's boost explorer was already an Explainer, so it now follows the naming rule in `STYLE_GUIDE.md` § Explainers. Its behaviour doesn't change.
 
 - **Renamed:** `paths/ml/widgets/boost-explorer.{js,css}` and the `.boost-explorer` class become `boost-explainer`, and so do `tests/widgets/boost-explorer.{test.js,cases.json,expected.json}`. The reference script keeps its name, `tests/widgets/boost_reference.py`.
 - **Updated references:** the lesson's `resources:` and three embeds, the `widget-fixtures` target, `scripts/build_widget_data.py`, `scripts/build_notebook.py` and the ML addendum in `STYLE_GUIDE.md`. The fixture re-records byte for byte.
+
 ## 2026-12-07: How Features Drive Predictions: PDP and ICE, ML stage 8 lesson 2 (#74)
 
 Wave 2 of #74. New lesson `paths/ml/pdp-ice.qmd` (stage 8, order 2), seeded from the Phase 2 Feature Importance's partial dependence section (`notes/ml/pdp-ice/seed-from-feature-importance.md`). The appraisal office from Feature Importance knows *which* features its forest leans on; now it asks *how* the estimate moves with living area, whether every home moves the same way, and where the answer can be trusted.
