@@ -53,6 +53,49 @@ drop = model.score(X_test, y_test) - model.score(shuffled, y_test)
 
 ---
 
+## [How Features Drive Predictions: PDP and ICE](../../paths/ml/pdp-ice.qmd) {.unnumbered}
+
+> A **partial dependence plot** shows how a model's prediction moves, on average, as one feature changes: set every row's feature to one value, predict, and average, then repeat across a grid. An **ICE curve** is the same calculation for one row, so the partial dependence is the average of the ICE curves. Both describe the model, not what changing the feature would cause.
+
+**Partial dependence by hand** (one grid value):
+
+```python
+at = X_test.copy()
+at['Gr Liv Area'] = 2000
+forest.predict(at).mean()
+```
+
+**With scikit-learn** (convert whole-number columns to floats first, or it warns):
+
+```python
+from sklearn.inspection import partial_dependence, PartialDependenceDisplay
+
+result = partial_dependence(forest, X_test, ['Gr Liv Area'], method='brute')
+result['grid_values'][0], result['average'][0]
+
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Overall Qual', 'Gr Liv Area'], method='brute')
+```
+
+`method='brute'` runs the loop above. For tree models, the default with `kind='average'` takes a shortcut through the trees that gives somewhat different numbers.
+
+**ICE curves**, with the average on top, each line shifted to start at 0:
+
+```python
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Gr Liv Area'], kind='both', centered=True)
+
+both = partial_dependence(forest, X_test, ['Gr Liv Area'], kind='both')
+ice = both['individual'][0]              # one row per home, one column per grid value
+rise = ice[:, -1] - ice[:, 0]            # each home's rise across the grid
+```
+
+**A grid of your own:** `custom_values={'Gr Liv Area': np.arange(500, 5001, 500)}`. By default the grid spans the 5th to 95th percentiles, and the tick marks on the plot's x-axis are the deciles of the data.
+
+| | Partial dependence | ICE |
+|---|---|---|
+| **Shows** | The average prediction as one feature changes | Each row's prediction as one feature changes |
+| **Answers** | How does the estimate move for a typical row? | Does every row move the same way? |
+| **Hides** | Rows that respond differently (interactions) | Nothing, but hundreds of lines need centering to read |
+
 ## [Explaining Predictions with SHAP](../../paths/ml/shap.qmd) {.unnumbered}
 
 > **SHAP values** split one prediction into one contribution per feature: how far that feature pushed the prediction above or below the **base value**, the model's average prediction over a set of background rows. They always add up: base value + SHAP values = the prediction.
@@ -114,6 +157,10 @@ model.predict(changed) - model.predict(X_test.loc[[2861]])
 | Reporting a ranking as the full list | Check which columns reached the model; a numeric-only model never sees text columns |
 | Reading importance as cause and effect | Importance describes what the model uses, not what changes the outcome |
 | Ranking features of a weak model | Check the test score first; a poor model's ranking isn't worth reading |
+| Reading a partial dependence curve as cause and effect | It shows how the model's estimate moves with one input, others held fixed; a real change moves other features too |
+| Quoting the average curve for every row | Draw centered ICE lines first; if they fan out, say whose rows rise more |
+| Trusting the curve past the data | A forest goes flat where it has few rows; count the training rows under that part of the curve |
+| Ignoring related features | Setting one feature builds rows that don't exist, such as a large home with a one-car garage |
 | Reading a SHAP value as what a change would do | It compares the row with the average row; change the feature and predict again |
 | Indexing `shap_values` by row label | Use `X_test.index.get_loc(label)`; check base value + SHAP values = `model.predict()` |
 | Ranking by the signed average SHAP value | Pushes up and down cancel; average the absolute values |

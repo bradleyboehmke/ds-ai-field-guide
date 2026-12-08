@@ -6,7 +6,7 @@ STAGES = {1: "getting-started", 2: "data-science-ecosystem", 3: "dataframes-and-
 
 # Stages whose decks follow the shared-deck template (#70; SLIDE_STYLE_GUIDE.md). Each stage
 # joins when its deck is rebuilt, and the template tests in test_slides.py then cover it.
-REDESIGNED = {1, 2, 3, 6}
+REDESIGNED = {1, 2, 3, 4, 6}
 
 # Stage 1 opens the path, so its deck isn't one section per lesson (SLIDE_STYLE_GUIDE.md
 # § Stage 1): it tours the field guide, sets up Colab, and covers AI, and Python Basics is
@@ -25,4 +25,4 @@ COURSE_INTROS = {("bana-4080", 1): "getting-started", ("bana-7025", 1): "getting
 # Stages whose labs follow the lab standard (STYLE_GUIDE.md § Labs): the lab rule in
 # test_notebook_text.py checks their sections and homework-question markers. Each stage
 # joins when its lab is reviewed.
-STANDARD_LABS = {1}
+STANDARD_LABS = {1, 2}

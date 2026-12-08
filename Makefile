@@ -130,10 +130,12 @@ widget-fixtures:
 	uv run --project paths/ml python -I tests/widgets/kmeans_reference.py tests/widgets/kmeans-explorer.cases.json > tests/widgets/kmeans-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/pca_reference.py tests/widgets/pca-explorer.cases.json > tests/widgets/pca-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/shuffle_reference.py tests/widgets/shuffle-explorer.cases.json > tests/widgets/shuffle-explorer.expected.json
-	uv run --project paths/ml python -I tests/widgets/boost_reference.py tests/widgets/boost-explorer.cases.json > tests/widgets/boost-explorer.expected.json
-	python3 scripts/build_widget_data.py boost-explorer
+	uv run --project paths/ml python -I tests/widgets/boost_reference.py tests/widgets/boost-explainer.cases.json > tests/widgets/boost-explainer.expected.json
+	python3 scripts/build_widget_data.py boost-explainer
 	uv run --project paths/ml python -I tests/widgets/bin_reference.py tests/widgets/bin-explorer.cases.json > tests/widgets/bin-explorer.expected.json
 	python3 scripts/build_widget_data.py bin-explorer
+	uv run --project paths/ml python -I tests/widgets/ice_reference.py tests/widgets/ice-explainer.cases.json > tests/widgets/ice-explainer.expected.json
+	python3 scripts/build_widget_data.py ice-explainer
 	uv run --project paths/ml python -I tests/widgets/shap_reference.py tests/widgets/shap-explainer.cases.json > tests/widgets/shap-explainer.expected.json
 	python3 scripts/build_widget_data.py shap-explainer
 

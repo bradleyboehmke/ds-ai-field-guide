@@ -291,7 +291,7 @@ A **scatter plot** of one feature's SHAP values against its values shows the sha
 shap.plots.scatter(shap_values[:, 'Gr Liv Area'])
 ```
 
-Living area's contribution climbs with size, crossing 0 near 1,500 square feet. The two homes over 4,000 square feet don't follow the line: the model has very few homes that big to learn from, and a tree can't predict past what it has seen, so the extra space adds little. The spread of dots at one size shows that the same area is worth different amounts in different homes, because the trees combine area with the other features. **How Features Drive Predictions: PDP and ICE** draws the same kind of curve another way: it changes one feature for every home and watches the prediction.
+Living area's contribution climbs with size, crossing 0 near 1,500 square feet. The two homes over 4,000 square feet don't follow the line: the model has very few homes that big to learn from, and a tree can't predict past what it has seen, so the extra space adds little. The spread of dots at one size shows that the same area is worth different amounts in different homes, because the trees combine area with the other features. **[How Features Drive Predictions: PDP and ICE](pdp-ice.qmd)** draws the same kind of curve another way: it changes one feature for every home and watches the prediction.
 
 Two things a SHAP value can't tell you, both from how it's built:
 
@@ -479,7 +479,7 @@ print(f"10th-90th pct: ${np.percentile(effect, 10):,.0f} to ${np.percentile(effe
 print(f"row 2861 is at percentile {(effect < effect[one_car.index.get_loc(2861)]).mean():.0%}")
 ```
 
-Across the 148 one-car test homes, the model adds a median of about \$6,500 for a second stall, and home 2861's \$226 is near the bottom, at the 9th percentile. The reply's advice: give the homeowner the typical effect for homes like theirs, with its wide range (\$826 to \$13,327 for the middle 80%), as what the model predicts, not what a new stall would earn in a sale. That answer isn't a SHAP value at all. It changes one feature for many homes and watches the predictions, the idea behind **How Features Drive Predictions: PDP and ICE**.
+Across the 148 one-car test homes, the model adds a median of about \$6,500 for a second stall, and home 2861's \$226 is near the bottom, at the 9th percentile. The reply's advice: give the homeowner the typical effect for homes like theirs, with its wide range (\$826 to \$13,327 for the middle 80%), as what the model predicts, not what a new stall would earn in a sale. That answer isn't a SHAP value at all. It changes one feature for many homes and watches the predictions, the idea behind **[How Features Drive Predictions: PDP and ICE](pdp-ice.qmd)**.
 
 ::: {.callout-note title="My take"}
 When the question is "what if I changed this?", I'd put SHAP away. A SHAP value explains the price the model gave. A what-if is a new prediction, and the model's what-ifs are only as good as the homes it learned from that look like the changed one.
@@ -669,7 +669,7 @@ print(reason_letter(1195))
 ## Going deeper
 
 - **The Math Behind SHAP**: Shapley values from game theory, and why averaging over every order is the only fair way to split the gap.
-- **How Features Drive Predictions: PDP and ICE**: changes one feature for every home and watches the prediction, the what-if that SHAP can't answer.
+- **[How Features Drive Predictions: PDP and ICE](pdp-ice.qmd)**: changes one feature for every home and watches the prediction, the what-if that SHAP can't answer.
 - **LIME and Counterfactual Explanations**: explain one prediction with a small local model, or with the smallest change that would flip it.
 - **Interpretable Models**: coefficients, GAMs and EBMs, models you can read directly instead of explaining after the fact.
 - **[Feature Importance](feature-importance.qmd)**: permutation importance, the global ranking that mean absolute SHAP values echo.

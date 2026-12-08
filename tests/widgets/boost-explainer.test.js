@@ -1,16 +1,16 @@
-// The boost explorer (paths/ml/widgets/boost-explorer.js) against scikit-learn.
-// boost-explorer.cases.json lists every state the Explainer can show: each number of
+// The boost Explainer (paths/ml/widgets/boost-explainer.js) against scikit-learn.
+// boost-explainer.cases.json lists every state the Explainer can show: each number of
 // trees in the residual mode, each district, learning rate and number of trees in the
 // gradient mode, and each learning rate and tree count in the trees mode, with the code
 // it shows. tests/widgets/boost_reference.py runs that code on the Gradient Boosting
-// lesson's California split and records boost-explorer.expected.json, and
+// lesson's California split and records boost-explainer.expected.json, and
 // scripts/build_widget_data.py writes the Explainer's data line from it.
 // After changing a case, regenerate both with `make widget-fixtures`.
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const W = require("../../paths/ml/widgets/boost-explorer.js");
-const cases = require("./boost-explorer.cases.json");
-const expected = require("./boost-explorer.expected.json");
+const W = require("../../paths/ml/widgets/boost-explainer.js");
+const cases = require("./boost-explainer.cases.json");
+const expected = require("./boost-explainer.expected.json");
 
 const pairs = cases.map((c, i) => [c, expected[i]]);
 const want = (kind) => pairs.find(([c]) => c.kind === kind)[1];

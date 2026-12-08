@@ -72,8 +72,9 @@ WIDGET_NAMES = {
     "kmeans-explorer": "k-means explorer",
     "pca-explorer": "PCA explorer",
     "tree-explorer": "tree explorer",
-    "boost-explorer": "boost Explainer",
+    "boost-explainer": "boost Explainer",
     "bin-explorer": "bin explorer",
+    "ice-explainer": "ICE Explainer",
     "shap-explainer": "SHAP Explainer",
 }
 

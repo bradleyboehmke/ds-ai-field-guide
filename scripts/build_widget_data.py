@@ -11,8 +11,9 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py date-explainer
     python3 scripts/build_widget_data.py boundary-explainer
     python3 scripts/build_widget_data.py venn-explainer
-    python3 scripts/build_widget_data.py boost-explorer
+    python3 scripts/build_widget_data.py boost-explainer
     python3 scripts/build_widget_data.py bin-explorer
+    python3 scripts/build_widget_data.py ice-explainer
     python3 scripts/build_widget_data.py shap-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
@@ -127,8 +128,8 @@ def by_kind(name, x):
     return out
 
 
-def boost_explorer(x):
-    k = by_kind("boost-explorer", x)
+def boost_explainer(x):
+    k = by_kind("boost-explainer", x)
     return {
         "sample": k["sample"][0][1],
         "loops": {str(c["rate"]): {"trees": r["trees"], "rmse": r["rmse"]} for c, r in k["loop"]},
@@ -144,6 +145,16 @@ def bin_explorer(x):
     }
 
 
+def ice_explainer(x):
+    k = by_kind("ice-explainer", x)
+    lines = {}
+    for c, r in k["lines"]:
+        lines.setdefault(c["feature"], {})[c["homes"]] = {
+            "actual": r["actual"], "preds": [[round(v, 2) for v in p] for p in r["preds"]]}
+    grids = {c["feature"]: c["grid"] for c, _ in k["lines"]}
+    return {"grids": grids, "lines": lines}
+
+
 def shap_explainer(x):
     k = by_kind("shap-explainer", x["cases"])
     return {"features": x["features"], "cols": x["cols"],
@@ -156,8 +167,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
-           "boost-explorer": boost_explorer, "bin-explorer": bin_explorer,
-           "shap-explainer": shap_explainer}
+           "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
+           "ice-explainer": ice_explainer, "shap-explainer": shap_explainer}
 
 
 def main(name):
