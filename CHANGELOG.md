@@ -2,6 +2,21 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-07: Stage 4 deck rebuilt on the shared-deck template (#140)
+
+Piece 8 of #70. The stage 4 deck (Manipulating data) was still the old week 4 deck: a "Joining Data" section, Share with the Class, Small Group Brainstorm, What Would You Fix? and Your Turn slides, `.map()` taught as the way to translate values, no speaker notes, and a "Thursday's Lab" slide. It now follows the template in 51 slides (title and dividers included), about 73 of 75 minutes.
+
+- **Sections:** Manipulating Data, Summarizing Data and Relational Data, in lesson order, each opening with a why it matters slide.
+- **Complete Journey throughout,** loaded from `completejourney_py` (`transactions`, 1,469,307 rows and 2,469 households; `demographics`, 801 households), as the lab loads it. The Manipulating and Summarizing lessons teach on Ames and the college data, and Relational Data uses a 100,000-row sample; the deck departs from them on purpose so the stage has one running dataset. `SLIDE_STYLE_GUIDE.md` § Stage 4 records why, and the notes and More in Your Readings tell students about the sample. The old deck's `products` table and gasoline mystery are gone.
+- **Try Its:** 1, fill the `demographics` gaps with `'Unknown'` (233 filled; `.value_counts()` had summed to 568, not 801); 2, sales per trip per household (2,469 rows, median \$27.30, beside `'count'` for trips giving \$3.03); 3, a left join checked with `validate='m:1'` and `indicator=True` (828,850 both, 640,457 left only, 1,469,307 rows); 4 (Ask AI), the Relational Data lesson's age-group prompt, whose answer slide runs the recorded reply's code on the package ("nan spends the most: 42.9%", a `.dropna()` that changes nothing), then the fix (45-54, 21.1% of all sales).
+- **Predict Its:** `.rename()` without assigning back; `sales_value / quantity` on the 8,869 zero-quantity rows (49 `inf`, 8,820 `NaN`; second cut); mean against median household spend (\$1,861 against \$1,210); `.count()` against `.size` (568 against 801; first cut); rows from each join type on `purchases`/`households` (3, 4, 4, 5); a duplicate key turning 4 purchases into 5 rows (third cut). Each reveals with a fragment.
+- **Widgets:** `groupby-explorer` on the eight-transaction subset through its data attributes (it summarizes `int64` columns only, so it shows `quantity`), and `join-explorer` in its how and check modes, each on a concept slide after the Predict It it would give away. No widget code changes.
+- **Putting It Together** answers the Relational Data lesson's income question: The Plan, Build It (a checked left join, then `income` filled with `'Unknown'`), Summarize (sales, households, per household; 2,469 households and every dollar accounted for), Total vs Per Household (50-74K leads on total at \$639,046; per household the bands from 125K up spend about \$4,500 to \$6,100, except 200-249K; the top bands are 11, 11 and 5 households), and The Answer with the caveat that 1,668 of 2,469 households, 43% of sales, have no demographics.
+- **New pictures** in `slides/images/manipulating-data-*.svg`: the title figure, rename, unit price row by row, `.replace()` against `.map()`, `demo6`'s gaps, row by row against a summary, split-apply-combine and The Plan. The Relational Data lesson's four pictures are used as they are.
+- **Lecture notebook** rebuilt as the Try It workbook: setup that installs `completejourney_py` if missing and loads both tables, follow-along cells per slide group, Try Its 1 to 4 with starter code and no solutions (Try It 4 holds the prompt and the checks), and Putting It Together.
+- **Unchanged:** the lab, the week 4 course-page objectives, the lessons and the widgets.
+- **Tests:** stage 4 joins `REDESIGNED`, so the template tests cover it.
+
 ## 2026-12-07: The Python Data Science Ecosystem lab takes the week 2 homework (#143)
 
 The second lab review on the lab standard (#142). Sections 2 and 3 of the old week 2 homework (BANA 4080 Homework 1, BANA 7025 Homework 2) move into the stage 2 lab as homework questions, so students work in one notebook for the week.
