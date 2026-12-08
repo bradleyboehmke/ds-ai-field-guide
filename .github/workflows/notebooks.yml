@@ -1,5 +1,6 @@
 # Runs every companion notebook, lecture notebook and lab top to bottom in its
-# path's environment, and the course project checkpoints in the wrangling one.
+# path's environment, the course project checkpoints in the wrangling one, and the
+# BANA 4080 Churn Project's checkpoints in the ml one.
 #
 # Weekly, to catch what breaks without any change here: a data link that moved,
 # a package that stopped installing. Also on any change to a notebook or an
@@ -22,6 +23,7 @@ on:
       - "paths/*/lectures/**"
       - "paths/*/labs/**"
       - "courses/*/checkpoints/**"
+      - "courses/*/*/checkpoints/**"
       - "courses/*/labs/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
@@ -88,6 +90,11 @@ jobs:
       - name: Run course project checkpoints and project labs
         if: matrix.path == 'wrangling'
         run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints courses/*/labs
+
+      # The Churn Project's checkpoints need scikit-learn, so they run in the ml environment.
+      - name: Run Churn Project checkpoints
+        if: matrix.path == 'ml'
+        run: uv run --locked --project paths/ml --group test pytest --nbmake --nbmake-timeout=600 courses/bana-4080/churn-project/checkpoints
 
   # The record-and-replay wrapper the AI Engineering experiments call Claude through.
   llm-replay:

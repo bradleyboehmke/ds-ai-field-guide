@@ -31,7 +31,23 @@ REGORK = {
     6: "checkpoint-5-dig-deeper",
     7: "checkpoint-6-report",
 }
-CHECKPOINTS = {"bana-4080": REGORK, "bana-7025": REGORK}
+# BANA 4080's final project, the Churn Project, has its own checkpoints in weeks 8-13, in
+# its folder next to the brief. Each map names the folder its checkpoints live in.
+CHURN = {
+    8: "checkpoint-1-first-look",
+    9: "checkpoint-2-signal-noise",
+    10: "checkpoint-3-first-model",
+    11: "checkpoint-4-trees",
+    12: "checkpoint-5-workflow",
+    13: "checkpoint-6-competition",
+}
+REGORK_DIR = "courses/regork-project/checkpoints"
+CHURN_DIR = "courses/bana-4080/churn-project/checkpoints"
+CHECKPOINTS = {
+    "bana-4080": {**{w: (REGORK_DIR, n) for w, n in REGORK.items()},
+                  **{w: (CHURN_DIR, n) for w, n in CHURN.items()}},
+    "bana-7025": {w: (REGORK_DIR, n) for w, n in REGORK.items()},
+}
 REGORK_WEEK = 7
 
 
@@ -123,7 +139,8 @@ def test_lab_with_homework_questions_says_canvas_grades_them(course, week):
 def test_week_links_its_checkpoint(course, week):
     body = week_body(page(course).read_text(encoding="utf-8"), week)
     checkpoints = [href for href, _ in section(body, "Project checkpoint")]
-    expected = f"courses/regork-project/checkpoints/{CHECKPOINTS[course][week]}.ipynb"
+    folder, name = CHECKPOINTS[course][week]
+    expected = f"{folder}/{name}.ipynb"
     assert checkpoints == [COLAB + expected]
     assert (ROOT / expected).exists()
 
@@ -167,6 +184,12 @@ def test_final_project_week_still_lists_its_reading():
     assert "Modern ML Algorithms" in readings
     brief, read = body.find("Open the project brief"), body.find('<p class="fg-label">Read</p>')
     assert -1 < brief < read, "the project should come before the week's reading"
+
+
+def test_churn_brief_links_every_checkpoint():
+    html = churn_brief().read_text(encoding="utf-8")
+    for name in CHURN.values():
+        assert f"{COLAB}{CHURN_DIR}/{name}.ipynb" in html
 
 
 def test_churn_brief_data_links_point_to_files_in_the_repo():

@@ -13,13 +13,15 @@ from wrangling_stages import HOMEWORK_MARKER, STAGES, STANDARD_LABS, STANDARD_PR
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOKS = sorted(p for top in ("paths", "courses")
                    for folder in ("lectures", "labs", "checkpoints")
-                   for p in (ROOT / top).glob(f"*/{folder}/*.ipynb"))
+                   for pattern in (f"*/{folder}/*.ipynb", f"*/*/{folder}/*.ipynb")
+                   for p in (ROOT / top).glob(pattern))
 
 
 def test_notebooks_found():
     assert ROOT / "paths/wrangling/lectures/visualization-and-eda.ipynb" in NOTEBOOKS
     assert ROOT / "courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb" in NOTEBOOKS
     assert ROOT / "courses/regork-project/labs/proposal.ipynb" in NOTEBOOKS
+    assert ROOT / "courses/bana-4080/churn-project/checkpoints/checkpoint-1-first-look.ipynb" in NOTEBOOKS
 
 
 @pytest.mark.parametrize("notebook", NOTEBOOKS, ids=[str(p.relative_to(ROOT)) for p in NOTEBOOKS])
