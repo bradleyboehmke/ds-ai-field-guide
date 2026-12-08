@@ -2,6 +2,18 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-08: The Manipulating Data lab becomes the week 4 homework (#145)
+
+The stage 4 lab ("From Business Question to Analysis") already held the week 4 homework: its Q0 to Q12 matched the homework notebook in both courses word for word. It's now rebuilt on the lab standard (#142), so students work in one notebook for the week.
+
+- **Lab rebuilt** at the same path, titled "Lab: From Business Question to Analysis" to match the course pages. Part A (about 20 minutes), one section per lesson, on Complete Journey: A1 makes columns from arithmetic (`full_price`), a comparison (`homeowner`, and why `household_size` is text) and `.map()` (age bands); A2 summarizes by group with named aggregation and sorts (stores, weeks); A3 joins household totals to `demographics` inner and left (801 against 2,469 households), then chains three tables. None works a homework question or repeats a lecture notebook Try It.
+- **Steps beyond the lessons,** each because a homework question uses it: `.dt` (Q1) and `.str.contains()` (Q9) in A1, linking Working with Dates and Times and Working with Text, and the top row in each group, sort then `.groupby().head(1)` (Q12), in A2. "What this lab practices" says so.
+- **Homework questions:** Q0 to Q12 make up Part B, each marked, with numbers and order unchanged so Canvas quizzes that cite "Q5" still match. Tasks, data, steps and answers are unchanged. Changed: Q6's text names the real column, `kids_count`, not `kid_count`; Q6's starter drops `fillna(0)` (`kids_count` has no blanks, so the answer doesn't change); Q0's four starter cells become one that prints its results; Q1's sort blank becomes `.____(ascending=____)`, since `sort_values(ascending=False)` didn't fit `____()`; Q4 gains a one-line start; each question says what you'll be asked. Part B's progression: Q0 and Q1 fill in the blanks, Q2 to Q6 give a start, Q7 to Q12 start empty.
+- **Framing trimmed:** the RetailMax intro, "Business Impact" lines, "billion-dollar decisions" and the Real-World Application close are gone; each question keeps one sentence of who asks and why. The data facts move to Setup. The progress tracker is dropped: the question headings already list the work, and Colab's table of contents shows them.
+- **Standard:** `STYLE_GUIDE.md` § Labs, Homework questions, gains "Old numbers can stay", for homework questions whose numbers Canvas quizzes cite.
+- **Answer key** in `instructor/labs/` (not committed). Two notes for the instructor: Q10 gives COUPON/MISC ITEMS whether "highest income level" means 250K+ or the TA guide's most common band, 50-74K; Q12's "Count/sum quantity" gives different answers (summing: COUPON/MISC ITEMS for every level; counting rows: mostly SOFT DRINKS).
+- **Tests:** stage 4 joins `STANDARD_LABS`.
+
 ## 2026-12-08: boost-explorer renamed to boost-explainer (#157)
 
 Part of #153. The Gradient Boosting lesson's boost explorer was already an Explainer, so it now follows the naming rule in `STYLE_GUIDE.md` § Explainers. Its behaviour doesn't change.
