@@ -1,0 +1,399 @@
+[
+ {
+  "kind": "preset",
+  "key": "lesson",
+  "code": [
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "week8-4000",
+  "code": [
+   "weeks.loc[7, 'weekly_sales'] = 4000",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "big-miss",
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [4750, 5200, 5000, 5800, 7250, 6700, 6500, 7450]})",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "far-right",
+  "code": [
+   "weeks.loc[7, ['ad_spend', 'weekly_sales']] = [4500, 5500]",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "week 4's sales up to 6,000",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   4400,
+   5600,
+   4900,
+   6000,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks.loc[3, 'weekly_sales'] = 6000",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "week 1 dragged to $2,400 of ad spend",
+  "x": [
+   2400,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks.loc[0, 'ad_spend'] = 2400",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "week 6 up $1,000, week 2 down $100",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   4400,
+   5500,
+   4900,
+   5300,
+   6300,
+   6800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks.loc[1, 'weekly_sales'] = 5500",
+   "weeks.loc[5, 'weekly_sales'] = 6800",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "week 8 at $4,000, then week 7 down to 5,000",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   5000,
+   4000
+  ],
+  "code": [
+   "weeks.loc[6, 'weekly_sales'] = 5000",
+   "weeks.loc[7, 'weekly_sales'] = 4000",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "far-right week dragged to $5,000 and 9,000",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   5000
+  ],
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   9000
+  ],
+  "code": [
+   "weeks.loc[7, ['ad_spend', 'weekly_sales']] = [5000, 9000]",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "four weeks moved",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1730,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   6000,
+   5600,
+   4310,
+   5300,
+   6300,
+   5800,
+   7100,
+   3000
+  ],
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1730, 1800, 2000, 2300], 'weekly_sales': [6000, 5600, 4310, 5300, 6300, 5800, 7100, 3000]})",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "every week at $1,000 of ad spend",
+  "x": [
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000
+  ],
+  "y": [
+   4400,
+   5600,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000], 'weekly_sales': [4400, 5600, 4900, 5300, 6300, 5800, 7100, 7800]})",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "sales falling with ad spend",
+  "x": [
+   500,
+   800,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   7800,
+   7100,
+   5800,
+   6300,
+   5300,
+   4900,
+   5600,
+   4400
+  ],
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [7800, 7100, 5800, 6300, 5300, 4900, 5600, 4400]})",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "two weeks share an ad spend",
+  "x": [
+   500,
+   1000,
+   1000,
+   1200,
+   1500,
+   1800,
+   2000,
+   2300
+  ],
+  "y": [
+   4400,
+   8130,
+   4900,
+   5300,
+   6300,
+   5800,
+   7100,
+   7800
+  ],
+  "code": [
+   "weeks.loc[1, ['ad_spend', 'weekly_sales']] = [1000, 8130]",
+   "model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])",
+   "print(round(((weeks['weekly_sales'] - model.predict(weeks[['ad_spend']])) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "lesson",
+  "intercept": 4000,
+  "slope": 1,
+  "code": [
+   "intercept = 4000",
+   "slope = 1.0",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "lesson",
+  "intercept": 3605,
+  "slope": 1.65,
+  "code": [
+   "intercept = 3605",
+   "slope = 1.65",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "lesson",
+  "intercept": 3610,
+  "slope": 1.65,
+  "code": [
+   "intercept = 3610",
+   "slope = 1.65",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "lesson",
+  "intercept": 0,
+  "slope": 3,
+  "code": [
+   "intercept = 0",
+   "slope = 3.0",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "week8-4000",
+  "intercept": 5000,
+  "slope": 0.5,
+  "code": [
+   "weeks.loc[7, 'weekly_sales'] = 4000",
+   "intercept = 5000",
+   "slope = 0.5",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "big-miss",
+  "intercept": 3000,
+  "slope": 2,
+  "code": [
+   "weeks = pd.DataFrame({'ad_spend': [500, 800, 1000, 1200, 1500, 1800, 2000, 2300], 'weekly_sales': [4750, 5200, 5000, 5800, 7250, 6700, 6500, 7450]})",
+   "intercept = 3000",
+   "slope = 2.0",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "far-right",
+  "intercept": 6000,
+  "slope": -0.25,
+  "code": [
+   "weeks.loc[7, ['ad_spend', 'weekly_sales']] = [4500, 5500]",
+   "intercept = 6000",
+   "slope = -0.25",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ },
+ {
+  "kind": "yours",
+  "key": "lesson",
+  "intercept": 7000,
+  "slope": 0,
+  "code": [
+   "intercept = 7000",
+   "slope = 0.0",
+   "predicted = intercept + slope * weeks['ad_spend']",
+   "print(round(((weeks['weekly_sales'] - predicted) ** 2).sum()))"
+  ]
+ }
+]

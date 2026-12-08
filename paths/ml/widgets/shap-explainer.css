@@ -1,0 +1,38 @@
+/* SHAP Explainer (widgets/shap-explainer.js). Uses the theme's Bootstrap variables, so it
+   follows the site's light and dark modes. It previews shap's waterfall plot, so its bars
+   use that plot's colours: red for a feature that pushes the price up, blue for one that
+   pulls it down. */
+.shap-explainer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.shap-explainer .sx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.shap-explainer .sx-row[hidden] { display: none; }
+.shap-explainer .sx-label { margin: 0 .2rem 0 0; min-width: 3.4rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.shap-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.shap-explainer button:hover:not(:disabled),
+.shap-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.shap-explainer button:disabled { opacity: .45; cursor: default; }
+.shap-explainer button.sx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.shap-explainer .sx-chart { display: block; width: 100%; height: auto; margin: .2rem 0; }
+.shap-explainer .sx-up { fill: #ff0051; }
+.shap-explainer .sx-down { fill: #008bfb; }
+.shap-explainer .sx-guide { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 3 3; }
+.shap-explainer .sx-dot { fill: var(--bs-primary); }
+.shap-explainer .sx-name { fill: currentColor; font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.shap-explainer .sx-val { fill: currentColor; font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.shap-explainer .sx-in { fill: #fff; font-weight: 600; }
+.shap-explainer .sx-axis { fill: var(--bs-secondary-color); font-size: 11px; }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.shap-explainer .sx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.shap-explainer .sx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .shap-explainer * { transition: none !important; }
+}
