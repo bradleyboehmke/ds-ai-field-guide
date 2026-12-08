@@ -13,3 +13,7 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`, created lazily. See `docs/agents/domain.md`.
+
+### Change notes
+
+Every PR adds a change note, `changelog.d/<slug>.md`, and never edits `CHANGELOG.md`: a scheduled job writes the weekly summaries there. See `changelog.d/README.md`. The weekly job itself follows `docs/agents/weekly-summary.md`.

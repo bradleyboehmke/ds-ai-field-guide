@@ -1,0 +1,9 @@
+# Squares Explainer: least squares as squares (#158)
+
+Part of #153. Correlation and Linear Regression's "Fitting a line" now draws its least-squares callout instead of only stating it.
+
+- **Explainer.** New `paths/ml/widgets/squares-explainer.{js,css}`, `data-mode="fit"` (the mode #159's `r2` joins). It draws the eight ad weeks and the fitted line, with each week's miss as a literal square, and a bar that stacks the areas into the total (1,510,531). Readers drag a week's dot on either axis, or move it with the arrow keys, and the line refits. "Your line" carries over the line fitter's intercept and slope as two handles, and the bar sets its total against the fitted line's. Presets: the eight weeks, week 8 at \$4,000 (the notebook's Try it), one \$1,000 miss against two \$500 misses (made-up weeks built so `LinearRegression` leaves exactly those misses), and a far-right week that pivots the line.
+- **Exactness.** `tests/widgets/squares_reference.py` runs each state's code strip on the lesson's `weeks` with `LinearRegression` and records the weeks, the fit, each miss and what prints. `scripts/build_widget_data.py squares-explainer` writes the data line. Dragged states use a closed-form fit, which the tests check against scikit-learn on nine edited sets of weeks, including every week at one ad spend. The squares' areas sum to the SSE, and no hand-set line beats the fit.
+- **Illustration.** `linear-regression-squares.svg`, after the least-squares callout.
+- **Line fitter.** Its `line` embed is replaced, so the `line` mode, its helpers and its `sse` cases in `regression.cases.json` are removed, and `regression.expected.json` is re-recorded (the remaining results are unchanged). The `correlation` mode stays.
+- **Elsewhere.** `make widget-fixtures`, the notebook builder's widget names, and the rebuilt companion notebook.

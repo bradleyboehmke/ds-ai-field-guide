@@ -111,14 +111,15 @@ notes/<path>/<lesson>/  recorded AI prompts and responses for AI in practice (no
 styles/                 site CSS
 _templates/             starting point for new lessons (not rendered)
 _freeze/                stored code results (committed)
-.github/workflows/      publish and notebook-test workflows
+.github/workflows/      publish, notebook-test, frozen-results and changelog workflows
+changelog.d/            change notes, one per change; filed by week once summarized
 ```
 
 ## Documentation
 
 - **Writing:** [`STYLE_GUIDE.md`](STYLE_GUIDE.md) for lessons, [`SLIDE_STYLE_GUIDE.md`](SLIDE_STYLE_GUIDE.md) for slides
 - **Vocabulary:** [`GLOSSARY.md`](GLOSSARY.md)
-- **Decisions:** [`CHANGELOG.md`](CHANGELOG.md), [`docs/adr/`](docs/adr/) and [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md)
+- **Decisions:** [`CHANGELOG.md`](CHANGELOG.md) (weekly summaries) and the change notes in [`changelog.d/`](changelog.d/), [`docs/adr/`](docs/adr/) and [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md)
 - **Agent workflow:** [`docs/agents/`](docs/agents/)
 
 ## Contributing

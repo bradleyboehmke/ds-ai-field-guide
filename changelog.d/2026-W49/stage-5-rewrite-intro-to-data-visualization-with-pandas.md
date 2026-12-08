@@ -1,0 +1,8 @@
+# Stage 5 rewrite: Intro to Data Visualization with Pandas
+
+- **Rewritten to the style guide, in the author's voice.** Four topic sections, each named for the question its chart answers: how values are spread (histogram, box plot), comparing groups (bar charts, top N plus Other), change over time (`resample()`, line charts) and two numbers together (scatter plots). Then Putting it together, AI in practice, Check yourself, Practice with an AI challenge, What to avoid, Going deeper and Sources. The Matplotlib styling section moves to Advanced Data Visualization.
+- **Putting it together answers the scenario's old question,** how spending varies by age group: 45–54 has the biggest total only because it has the most households, while 35–44 spends the most per household. The caveat is that only 801 of 2,469 households have demographics.
+- **AI in practice** asks for a monthly sales trend. The recorded code plots four hours of New Year's Day 2018 as a month, and the assistant's suggested `.iloc[1:-1]` would also drop a full January. Recordings are in `notes/wrangling/data-viz-pandas/`.
+- **Five SVG illustrations** (question to chart, histogram bins, Series to `barh`, `resample()` buckets, one row per dot) and **one widget, the plot explorer,** with histogram, bars and resample modes. Its data comes from real pandas via `tests/widgets/plot_reference.py`, and `scripts/build_plot_explorer.py` writes it into the widget. `make widget-fixtures` runs both.
+- **The companion notebook installs `completejourney_py`** when it's missing, since Colab doesn't ship it.
+- **Word count:** 3,048 → 3,212 in total, but 2,966 of prose on the site; the rest is notebook-only answers.

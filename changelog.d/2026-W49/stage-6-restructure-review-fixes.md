@@ -1,0 +1,3 @@
+# Stage 6 restructure: review fixes
+
+- **Review fixes (#48):** the three core lessons share one stage-rule callout ("The stage rule: things, not rows"), now also stated in Repeating Work with Loops; Conditional Statements' Objective names a risk; reusable-functions quotes its recording exactly and says how the assistant's checks differ from the lesson's; uneven quiz options, long sentences and the cheat sheet's `switch` and `.apply()` claims are fixed; three orphan SVGs are deleted; `build_notebook.py` now points f-string `data/` paths at GitHub, so More Control Flow's notebook runs the recorded loop; the call binder builds its `def` line from its constants. Word counts: 2,771, 2,626, 2,835, 2,214 and 2,008.
