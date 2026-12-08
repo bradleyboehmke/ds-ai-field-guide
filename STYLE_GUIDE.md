@@ -442,6 +442,13 @@ The illustration still carries the idea in the notebook and on a quick read. An 
 
 **Randomness.** The browser makes no random numbers. Each random step is a real pandas call with `random_state=k`, for k counting up from 0, recorded as a fixture and shown in the code strip, so a reader can rerun any draw in their notebook. Record only what the canvas needs. The resampling Explainer stores the rows drawn for the first 20 resamples, which the stacking animation shows, and only the means for all 1,000. So "Resample once" works 20 times, and after that its hint points to "Resample 1,000×". When the library has its own random step, as seaborn's `errorbar=('ci', 95)` does, record the library's own result too (with `seed=0`) and draw it beside the Explainer's, labelled as the library's run ("seaborn's run"). The two differ a little, and that's worth seeing: two bootstrap runs never agree exactly.
 
+**In the ML path.** An ML Explainer draws a fitted model, not a summary of a table, so the path adds three rules and a note on fixtures to the ones above. The boost explorer in Gradient Boosting already follows them.
+
+- **Fitted models are fixtures.** A preset's numbers come from fitting the lesson's own scikit-learn model in the reference script, on the lesson's split: coefficients, cut points and leaf values, scores, `predict` output. The browser never fits a model to make up a preset. A state the reader makes by dragging (a moved week, a moved home, a line set by hand) is computed by an exported function, such as closed-form least squares, a scan of every cut point, a count of pairs in order or a penalized solver, and the tests check that function against scikit-learn on edited inputs, not only on the presets.
+- **Stepping through a fit shows the real steps.** When the canvas plays a fit one step at a time (k-means' assign and update, boosting's trees, a split scan across cut points), each intermediate state is recorded from the library or computed by the tested function, never eased in or approximated for the animation. The motion runs between true states. The boost explorer's `residual` mode records each tree's cut points and step values from the hand-built loop the lesson shows, and its `gradient` mode moves one district's prediction by the learning rate times that tree's value, so every frame is a prediction NumPy would print.
+- **Upgrade a widget mode rather than add a second interactive.** When an Explainer covers the same idea as an existing widget mode in the same section, it replaces that embed or upgrades the mode in place, and it keeps that mode's controls: the Decision Trees split Explainer upgrades the tree explorer's `split` mode and keeps its cut-point slider and "Best split" button. A section never has two interactives for one idea. An upgraded mode that draws its own random numbers, such as the tree explorer's `forest` mode, switches to recorded draws under **Randomness**.
+- **ML fixtures use the ML environment.** An ML reference script runs with `uv run --project paths/ml`, as a line in the same `widget-fixtures` target, so scikit-learn's version is the one the lessons pin (`tests/widgets/boost_reference.py` writes `boost-explorer.expected.json`).
+
 **Look and motion.** Explainers use the site theme: Bootstrap variables, checked in light and dark mode, on the page's own background. The 3Blue1Brown quality comes from motion, not from a dark canvas:
 
 - **Shapes ease rather than jump.** Both pilots use the same cubic ease-in-out. Points slide to a new preset, rectangles grow out from the crosshair, a resample's mean slides into the pile as a tick, and the pile's middle 95% lifts onto the bar as a whisker.
@@ -531,7 +538,7 @@ The level-2 headings, in this order. The test matches each by how its heading st
 "Aligned to the readings" means the lessons the course page lists for that week:
 
 - each Part A section practices one of them;
-- anything no listed lesson covers is cut or moved to the Extension, unless a Part B challenge asks students to find it (see Part B challenges);
+- anything no listed lesson covers is cut or moved to the Extension, with two exceptions: a Part B challenge that asks students to find it (see Part B challenges), and a homework question that needs it, which gets a short step in the closest Part A section, a link to the lesson that covers it, and a line in "What this lab practices" saying so;
 - code uses the same APIs and terms as the lessons;
 - no lab repeats a lecture notebook Try It, or a lesson's Practice exercise, word for word.
 
