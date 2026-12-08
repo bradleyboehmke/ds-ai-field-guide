@@ -137,7 +137,7 @@ def style(fig, height=420, width=1000):
 | Slack | 1 |
 | **Total** | **75** |
 
-**First cut if you're behind:** Predict It 1, "Join the Coupons"; say "2,102 redemptions become 2,265,375 rows, so count your rows before and after a join" and move on. **Second cut:** the Chart Before and After slide; say "a chart's title should state its finding" and go straight to What We Can and Cannot Say. Don't cut the Try Its: finding a question is what the lab needs them ready for.
+**First cut if you're behind:** Predict It 1, "Join the Coupons"; say "2,102 redemptions become 2,169,956 rows, so count your rows before and after a join" and move on. **Second cut:** the Chart Before and After slide; say "a chart's title should state its finding" and go straight to What We Can and Cannot Say. Don't cut the Try Its: finding a question is what the lab needs them ready for.
 
 Today is different from the other lectures. We're not teaching the stage's lessons. This is the lecture where the Regork project starts for real: what it asks for, how it's graded, what good work looks like on this data, and time to start finding your team's question. The readings teach charts and exploratory analysis; we'll spend six minutes placing them, and the lessons do the rest.
 
@@ -397,13 +397,14 @@ There's a fourth, and you're going to predict it.
 
 ## [Predict It]{.tag} Join the Coupons
 
-2,102 coupon redemptions, joined to `coupons` on `coupon_upc`. How many rows?
+2,102 coupon redemptions, joined to `coupons` on both keys they share. How many rows?
 
 . . .
 
 ```{python}
 #| label: coupon-join
-joined = coupon_redemptions.merge(coupons, on='coupon_upc')
+joined = coupon_redemptions.merge(
+    coupons, on=['coupon_upc', 'campaign_id'])
 print(len(coupon_redemptions), len(joined))
 ```
 
@@ -416,7 +417,9 @@ One coupon covers many products: count rows before and after.
 
 Ask for guesses: about 2,000? Fewer, because some don't match? More? Take three or four, then reveal.
 
-2,265,375 rows. Over a thousand times as many. `coupons` has one row per coupon *and product it can be used on*, so one coupon for "any cereal" matches hundreds of products, and every redemption gets copied once per product. No error, no warning: just a table that looks normal and is wrong. Sum anything over it and you'll count each redemption hundreds of times.
+2,169,956 rows. Over a thousand times as many. `coupons` has one row per coupon *and product it can be used on*, so one coupon for "any cereal" matches hundreds of products, and every redemption gets copied once per product. No error, no warning: just a table that looks normal and is wrong. Sum anything over it and you'll count each redemption hundreds of times.
+
+Notice the join uses both keys the tables share, `coupon_upc` and `campaign_id`. 151 of the 981 coupon codes run in more than one campaign, so joining on `coupon_upc` alone matches some redemptions to the wrong campaign's coupons too, and gives 2,265,375 rows. When two tables share more than one key, join on all of them.
 
 The habit from last time: count the rows before and after every join, and know what one row means in each table. The brief calls this one out by name.
 
@@ -1249,7 +1252,10 @@ Ask: "Did anyone's AI make a claim about the data that didn't survive a check?"
 #| include: false
 # The numbers the speaker notes quote from the visible chunks and the recorded replies.
 # If the data changes, the render stops here.
-assert (len(coupon_redemptions), len(joined)) == (2_102, 2_265_375)
+assert (len(coupon_redemptions), len(joined)) == (2_102, 2_169_956)
+assert len(coupon_redemptions.merge(coupons, on='coupon_upc')) == 2_265_375
+assert (coupons.groupby('coupon_upc')['campaign_id'].nunique() > 1).sum() == 151
+assert coupons['coupon_upc'].nunique() == 981
 assert by_coupon['median'].round(2).tolist() == [16.27, 53.21]
 assert (round(spend.median(), 2), round(spend.mean(), 2)) == (17.5, 29.49)
 assert dept['household_id'].nunique() == 2_350 and dept['basket_id'].nunique() == 50_756
