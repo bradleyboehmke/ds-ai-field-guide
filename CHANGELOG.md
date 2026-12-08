@@ -2,6 +2,18 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-08: Regork project labs for the weeks of project group work (#146)
+
+In weeks 5 and 6, both courses give the lab session to Regork project group work, and their course pages linked no lab. Two **project labs** ([ADR 0005](docs/adr/0005-homework-questions-live-in-shared-labs.md)) now sit with the project in `courses/regork-project/labs/`, shared by BANA 4080 and BANA 7025.
+
+- **`proposal.ipynb`, the week 5 project lab.** Part A forms the team (the Canvas group sign-up, from the old ideation lab's step 0) and picks the team's idea, pointing back to the project deck's worked example and Try Its (#141) and to the well-done examples on the Canvas project page. Part B is the old week 5 project proposal homework: its eight sections (Team, Title and Business Question, Problem Statement and Decision-Maker Value, Data Plan, Proposed Analyses, Anticipated Visualizations, Preliminary Exploration, What Did You Find?) are homework questions, with their tasks and requirements unchanged. The intro no longer says the lab brainstormed three ideas and pitched one; em dashes became colons or commas, and "Kernel → Restart & Clear Output" became Colab's **Edit > Clear all outputs**. The old lab's three-ideas worksheet, presentation prep and coupon worked example are dropped. Setup loads three tables, like the checkpoints. Times: Part A 20, Q&A 5, Part B 45, wrap-up 5.
+- **`dig-deeper.ipynb`, the week 6 project lab:** a short agenda with no homework questions: check in on the proposal feedback, work in Checkpoint 5 (linked, not copied), and copy your best cells into the team project notebook.
+- **Checkpoint 4** is renamed "Explore your team's question". Its Step 1 restates the question the team picked for the proposal instead of picking one, and keeps the question block, to update when the proposal feedback comes back. Checkpoints 1 and 3 now point to the proposal, not Checkpoint 4, as where the team picks its question.
+- **Course pages:** weeks 5 and 6 of both courses link the project labs. A lab entry with `homework: true` (weeks 1, 2, 4 and 5) gets a line saying its homework questions are graded in Canvas (`filters/views.lua`). The intro sentences say weeks 5 and 6 have project labs. The brief's "How the project runs" describes them.
+- **STYLE_GUIDE.md § Labs** says where project labs live and how the standard applies to them.
+- **Tests:** `PROJECT_LABS` in `tests/wrangling_stages.py` maps (course, week) to a project lab, like `COURSE_INTROS`, and `test_week_links_its_lab` expects it. A new course-page test checks the Canvas line appears exactly when the lab has homework markers. The proposal lab joins the lab rule through `STANDARD_PROJECT_LABS`; the agenda lab is exempt. `make test-notebooks` and the notebooks workflow run `courses/*/labs` with the checkpoints.
+- **Answer key:** `instructor/labs/proposal-answer-key.ipynb` (gitignored), a sample completed proposal on private-label share by income.
+
 ## 2026-12-08: The Manipulating Data lab becomes the week 4 homework (#145)
 
 The stage 4 lab ("From Business Question to Analysis") already held the week 4 homework: its Q0 to Q12 matched the homework notebook in both courses word for word. It's now rebuilt on the lab standard (#142), so students work in one notebook for the week.
