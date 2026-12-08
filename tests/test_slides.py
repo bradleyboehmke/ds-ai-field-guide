@@ -11,7 +11,8 @@ from urllib.parse import urlparse
 import pytest
 import json
 
-from wrangling_stages import COURSE_INTROS, DECK_SECTIONS, NO_WIDGETS, REDESIGNED, STAGES
+from wrangling_stages import (COURSE_INTROS, DECK_SECTIONS, NO_WIDGETS, PROJECT_DECK_SECTIONS,
+                              REDESIGNED, STAGES)
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -26,6 +27,8 @@ DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 def test_decks_found():
     # The six wrangling stage decks (#19), at least.
     assert {f"paths/wrangling/slides/{slug}" for slug in STAGES.values()} <= set(DECK_IDS)
+    # And each project deck (ADR 0004), kept with its project.
+    assert {f"courses/{p}/slides/{p}" for p in PROJECT_DECK_SECTIONS} <= set(DECK_IDS)
 
 
 @dataclass(frozen=True)
@@ -212,17 +215,42 @@ def test_every_slides_folder_can_reach_the_shared_styles():
 # ---------------------------------------------------------------------------
 
 WRANGLING = ROOT / "paths/wrangling"
-REDESIGNED_IDS = [f"stage-{n}" for n in sorted(REDESIGNED)]
 WIDGETS = sorted(p.stem for p in (WRANGLING / "widgets").glob("*.js"))
 
 
-@pytest.fixture(scope="module", params=sorted(REDESIGNED), ids=REDESIGNED_IDS)
+@dataclass(frozen=True)
+class TemplateDeck:
+    """A deck held to the shared-deck template: a rebuilt stage deck, or a project deck."""
+    rendered: Path        # its .html in _site
+    notebook: Path        # its lecture notebook
+    sections: list[str]   # its section dividers' headings, in order
+    widgets: str          # "required", "none" (NO_WIDGETS), or "optional" (a project deck)
+
+
+def template_decks():
+    decks = {f"stage-{n}": TemplateDeck(SITE / f"paths/wrangling/slides/{STAGES[n]}.html",
+                                        WRANGLING / f"lectures/{STAGES[n]}.ipynb",
+                                        DECK_SECTIONS.get(n) or core_lessons(n),
+                                        "none" if n in NO_WIDGETS else "required")
+             for n in sorted(REDESIGNED)}
+    # A project deck (ADR 0004) lives with its project, its lecture notebook beside it. It
+    # needs no lesson widget, but any it embeds must load as on a stage deck.
+    for project in sorted(PROJECT_DECK_SECTIONS):
+        decks[project] = TemplateDeck(SITE / f"courses/{project}/slides/{project}.html",
+                                      ROOT / f"courses/{project}/lectures/{project}.ipynb",
+                                      PROJECT_DECK_SECTIONS[project], "optional")
+    return decks
+
+
+
+
+@pytest.fixture(scope="module", params=["stage-%d" % n for n in sorted(REDESIGNED)]
+                + sorted(PROJECT_DECK_SECTIONS))
 def shared_deck(request):
-    stage = request.param
-    rendered = SITE / f"paths/wrangling/slides/{STAGES[stage]}.html"
-    if not rendered.exists():
-        pytest.fail(f"{rendered.relative_to(ROOT)} not found: render the site first (make site)")
-    return stage, rendered, rendered.read_text(encoding="utf-8")
+    deck = template_decks()[request.param]
+    if not deck.rendered.exists():
+        pytest.fail(f"{deck.rendered.relative_to(ROOT)} not found: render the site first (make site)")
+    return deck, deck.rendered, deck.rendered.read_text(encoding="utf-8")
 
 
 def slides(html):
@@ -286,14 +314,14 @@ def test_shared_deck_names_no_week_or_weekday(shared_deck):
 
 
 def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
-    stage, _, html = shared_deck
+    deck, _, html = shared_deck
     dividers = []
     for tag, body in slides(html):
         if "lesson-divider" in classes(tag):
             heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S).group(1)
             heading = re.sub(r'<span class="lesson-label">.*?</span>', "", heading, flags=re.S)
             dividers.append(text_of(heading))
-    assert dividers == DECK_SECTIONS.get(stage, core_lessons(stage))
+    assert dividers == deck.sections
 
 
 def test_every_slide_has_speaker_notes(shared_deck):
@@ -305,8 +333,7 @@ def test_every_slide_has_speaker_notes(shared_deck):
     assert missing == []
 
 
-def lecture_notebook_try_its(stage):
-    notebook = WRANGLING / f"lectures/{STAGES[stage]}.ipynb"
+def lecture_notebook_try_its(notebook):
     cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
     found = set()
     for cell in cells:
@@ -317,7 +344,7 @@ def lecture_notebook_try_its(stage):
 
 
 def test_every_try_it_has_a_timer_and_a_notebook_cell(shared_deck):
-    stage, _, html = shared_deck
+    deck, _, html = shared_deck
     try_its = [(slide_id(tag), body) for tag, body in slides(html) if "try-it" in classes(tag)]
     assert try_its, "the deck has no Try It slides"
     numbers = []
@@ -329,7 +356,7 @@ def test_every_try_it_has_a_timer_and_a_notebook_cell(shared_deck):
         assert len(badge) == 1, f"{sid} doesn't name its lecture notebook cell"
         numbers.append(int(badge[0]))
     assert numbers == list(range(1, len(numbers) + 1)), "Try Its aren't numbered 1, 2, 3, ..."
-    assert set(numbers) <= lecture_notebook_try_its(stage)
+    assert set(numbers) <= lecture_notebook_try_its(deck.notebook)
 
 
 def test_every_try_it_is_followed_by_its_solution(shared_deck):
@@ -342,12 +369,13 @@ def test_every_try_it_is_followed_by_its_solution(shared_deck):
 
 
 def test_embedded_widgets_load(shared_deck):
-    stage, rendered, html = shared_deck
+    deck, rendered, html = shared_deck
     used = [w for w in WIDGETS if re.search(rf'<div class="{w}"', html)]
-    if stage in NO_WIDGETS:
+    if deck.widgets == "none":
         assert used == [], "the deck embeds a widget: take it out of NO_WIDGETS"
         return
-    assert used, "the deck embeds no lesson widget"
+    if deck.widgets == "required":
+        assert used, "the deck embeds no lesson widget"
     scripts = {resolve(rendered, src) for src in script_srcs(html)}
     styles = {resolve(rendered, href) for href in stylesheet_hrefs(html)}
     for widget in used:

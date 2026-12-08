@@ -76,6 +76,10 @@ _Avoid_: Homework problem, graded challenge, quiz question
 The slides for one stage, kept on the path and shared by every course that teaches that stage. It gives students a first look at the stage's ideas before they read the lessons.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
 
+**Project deck**:
+The slides that introduce a course project, kept with the project and shared by every course that runs it. In the week a project is introduced, it takes the place of that stage's deck; the stage's deck stays on the path.
+_Avoid_: Kickoff deck, project lecture, week-N deck
+
 **Course intro**:
 A course's own opening slides, placed ahead of a deck in a week where that course differs from the others (such as the first class, which covers the course's intent and projects).
 _Avoid_: Course deck, welcome slides

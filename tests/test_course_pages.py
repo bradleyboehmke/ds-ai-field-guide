@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from wrangling_stages import COURSE_INTROS, HOMEWORK_MARKER, PROJECT_LABS, STAGES
+from wrangling_stages import COURSE_INTROS, HOMEWORK_MARKER, PROJECT_DECK_WEEKS, PROJECT_LABS, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -86,6 +86,10 @@ def test_week_links_its_stage_deck(course, week):
     # A week with a course intro links the course's wrapper deck (ADR 0003).
     if (course, week) in COURSE_INTROS:
         assert target == (SITE / f"courses/{course}/slides/{COURSE_INTROS[course, week]}.html").resolve()
+    # The week a project is introduced links the project deck instead (ADR 0004).
+    elif (course, week) in PROJECT_DECK_WEEKS:
+        project = PROJECT_DECK_WEEKS[course, week]
+        assert target == (SITE / f"courses/{project}/slides/{project}.html").resolve()
     else:
         assert target == (SITE / f"paths/wrangling/slides/{STAGES[week]}.html").resolve()
     assert target.exists(), f"{slides[0]} does not resolve to a file in _site"
@@ -99,6 +103,9 @@ def test_week_links_its_lecture_notebook(course, week):
         assert notebooks == []
         return
     expected = f"paths/wrangling/lectures/{STAGES[week]}.ipynb"
+    if (course, week) in PROJECT_DECK_WEEKS:
+        project = PROJECT_DECK_WEEKS[course, week]
+        expected = f"courses/{project}/lectures/{project}.ipynb"
     assert notebooks == [COLAB + expected]
     assert (ROOT / expected).exists()
 

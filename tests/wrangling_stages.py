@@ -6,7 +6,7 @@ STAGES = {1: "getting-started", 2: "data-science-ecosystem", 3: "dataframes-and-
 
 # Stages whose decks follow the shared-deck template (#70; SLIDE_STYLE_GUIDE.md). Each stage
 # joins when its deck is rebuilt, and the template tests in test_slides.py then cover it.
-REDESIGNED = {1, 2, 3, 4, 6}
+REDESIGNED = {1, 2, 3, 4, 5, 6}
 
 # Stage 1 opens the path, so its deck isn't one section per lesson (SLIDE_STYLE_GUIDE.md
 # § Stage 1): it tours the field guide, sets up Colab, and covers AI, and Python Basics is
@@ -21,6 +21,18 @@ NO_WIDGETS = {1}
 # (ADR 0003): (course, week) -> the slug of the wrapped deck. The wrapper is
 # courses/<course>/slides/<slug>.qmd, and the course page links it instead of the shared deck.
 COURSE_INTROS = {("bana-4080", 1): "getting-started", ("bana-7025", 1): "getting-started"}
+
+# Project decks (ADR 0004): (course, week) -> the project whose deck that week's lecture is.
+# In the week a project is introduced, the course page links the project deck,
+# courses/<project>/slides/<project>.qmd, and its lecture notebook,
+# courses/<project>/lectures/<project>.ipynb, in place of the stage's deck and notebook.
+PROJECT_DECK_WEEKS = {(course, 5): "regork-project" for course in ("bana-4080", "bana-7025")}
+
+# Each project deck's sections, declared explicitly as stage 1's are (DECK_SECTIONS), since
+# the one-section-per-lesson rule doesn't apply. The template tests in test_slides.py cover
+# these decks too.
+PROJECT_DECK_SECTIONS = {"regork-project": ["Exploring and Explaining Data", "The Regork Project",
+                                            "What Good Looks Like", "Finding Your Question"]}
 
 # Stages whose labs follow the lab standard (STYLE_GUIDE.md § Labs): the lab rule in
 # test_notebook_text.py checks their sections and homework-question markers. Each stage
