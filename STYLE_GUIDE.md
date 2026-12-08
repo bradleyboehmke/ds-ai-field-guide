@@ -557,6 +557,7 @@ A **homework question** is a Part B challenge whose answer some courses grade ([
 - **No homework numbers, points or due dates.** The courses number homework differently, and grading stays in Canvas. Part B's intro says only that some courses grade the marked challenges.
 - **Frozen.** A homework question's task, data, seed and answer don't change: changing one means changing a Canvas quiz in both courses. Wording fixes, clearer instructions, hints, starter code and bug fixes are fine. A change that would alter an answer or remove a homework question isn't made: the PR lists it for the instructor to decide.
 - **Order isn't frozen.** Homework questions can be reordered to fit Part B's progression (below). The PR's Canvas follow-up gives their new numbers.
+- **Old numbers can stay.** When a lab's homework questions already carry numbers that Canvas quizzes cite, such as Q0 to Q12, they can keep them as their headings (`### Q5: Spending by income level`) in place of Challenge numbers, and keep their order. Part B's intro then describes the progression by those numbers.
 
 ### Part B challenges
 
