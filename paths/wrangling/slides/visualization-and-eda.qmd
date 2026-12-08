@@ -97,13 +97,13 @@ def chips(pairs):
 |---|---:|
 | Welcome, Last Time, today's question | 5 |
 | Intro to Data Visualization with Pandas (Try It 1) | 17 |
-| Advanced Data Visualization (Try It 2) | 18 |
+| Advanced Data Visualization (Ask AI Try It 2) | 19 |
 | Exploratory Data Analysis (Try It 3) | 18 |
 | Putting It Together (starts with The Plan) | 12 |
 | Wrap-up | 4 |
-| **Total** | **74** |
+| **Total** | **75** |
 
-That leaves about a minute of slack, so know your cuts. **First cut if you're behind:** the "What Each Call Changes" Predict It; say "the lesson has the same widget". Second cut: the Bokeh slide, as one sentence: "a chart that's a web page, so readers can hover and zoom."
+That leaves no slack, so know your cuts. **First cut if you're behind:** the "What Each Call Changes" Predict It; say "the lesson has the same widget". Second cut: the Bokeh slide, as one sentence: "a chart that's a web page, so readers can hover and zoom."
 
 Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Keep it light on syntax, heavy on "what would you expect to see?"
 
@@ -289,7 +289,7 @@ The rule: before you read a trend off a line chart, check that the first and las
 **Transition:** "Your turn to make one."
 :::
 
-## [Try It]{.tag} Trips per Week {.try-it}
+## [Try It 1]{.tag} Trips per Week {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -305,7 +305,7 @@ Then check the edges with
 `.head(2)` `.tail(2)`
 :::
 
-[Lecture notebook · Try It 1]{.nb}
+[Lecture notebook · Try It 1: Trips per week]{.nb}
 :::
 
 ::: {.try-clock}
@@ -334,14 +334,13 @@ trips = transactions.set_index('transaction_timestamp')['basket_id']
 ::: {.solution-code}
 ```{python}
 #| label: try-it-1
-#| fig-width: 8
-#| fig-height: 3.2
 weekly_trips = (
     trips
     .resample('W')
     .nunique()
 )
-weekly_trips.plot.line();
+weekly_trips.plot.line(
+    figsize=(8, 3.5));
 ```
 :::
 
@@ -373,7 +372,7 @@ So the line dives at both ends, and neither dive is real. Ask: "If your manager 
 :::
 
 ::: {.notes}
-**About 18 minutes for this section,** including Try It 2.
+**About 19 minutes for this section,** including Ask AI Try It 2.
 
 **Transition:** "Here's the same data, drawn twice."
 :::
@@ -515,70 +514,108 @@ The hover on the picture is the tallest spike in the year: December 23, \$24,994
 
 For readers who'll ask their own questions, Bokeh. For a printed report or a slide, a Matplotlib picture.
 
-**Transition:** "Your turn: a seaborn chart, finished through `ax`."
+**Transition:** "Your turn: ask an AI for a chart that's going on a slide, then check it."
 :::
 
-## [Try It]{.tag} Spend by Age {.try-it}
+## [Ask AI · Try It 2]{.tag .ask-ai} Spend by Income {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
-**Write a seaborn box plot** of spend by age, from `profiles`:
+**Paste the prompt into Colab's AI**, then run what comes back.
 
-- `sns.boxplot()` with `x='spend'`, `y='age'`
-- draw it on `ax`
-- `ax.set_title()` gives it a title
+**What to check:**
 
-Which group has the highest median?
+- Which bar dips, and which is tallest?
+- How many households stand behind each bar?
 
-[Lecture notebook · Try It 2]{.nb}
+[Lecture notebook · Try It 2: Spend by income]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-2 seconds=180 starton=interaction}
+::: {.timer #try-it-2 seconds=240 starton=interaction}
 :::
 :::
 :::
 
 ::: {.notes}
-**Timing: 3 minutes on the timer.** `profiles` has one row per household, for the 801 households with demographics. (The lesson builds the same table and calls it `households`.) The starter cell has `fig, ax = plt.subplots(...)` in place. Click **Start** when the room is ready.
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 2 cell holds the prompt, ready to copy. It's the Advanced Data Visualization lesson's AI in practice prompt, word for word, except that it says the data is already in `transactions` and `demographics`, loaded from `completejourney_py`: a manager wants a slide comparing how much each income group spends, and the prompt asks for a clean seaborn bar chart.
 
-A **box plot** shows each group's whole spread: the box is the middle half of the households, the line inside it is the median.
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). This is public data, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
 
-The usual slip: forgetting `ax=ax`, so seaborn draws on a new chart and the title lands on an empty one.
+The job isn't to get a chart, it's to check it. Most replies will look ready for a slide. Point at the second check: the chart doesn't say how many households each bar averages, so they'll have to count. They saw the answer a few minutes ago, in the whiskers.
 
-**Transition:** "Which age group won?"
+Replies vary, so neighbors will get different code. Click **Start** when the room is ready.
+
+**Transition:** "Who'd put that dip on a slide? How many households is it?"
 :::
 
-## [Try It 2]{.tag} One Answer {.solution}
+## [Try It 2]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-reply
+#| include: false
+# The recorded reply's code (Advanced Data Visualization § AI in practice), run on the package's data.
+household_spend = (
+    transactions
+    .groupby('household_id', as_index=False)['sales_value']
+    .sum()
+    .rename(columns={'sales_value': 'total_spend'})
+)
+spend_income = household_spend.merge(
+    demographics[['household_id', 'income']], on='household_id', how='inner'
+)
+income_order = [
+    'Under 15K', '15-24K', '25-34K', '35-49K', '50-74K', '75-99K',
+    '100-124K', '125-149K', '150-174K', '175-199K', '200-249K', '250K+',
+]
+spend_income['income'] = pd.Categorical(
+    spend_income['income'], categories=income_order, ordered=True
+)
+avg_spend = spend_income.groupby('income', observed=True)['total_spend'].mean()
+# The numbers the card and the notes quote.
+assert round(avg_spend['200-249K']) == 3074 and round(avg_spend['250K+']) == 6143
+```
 
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
 #| label: try-it-2
-fig, ax = plt.subplots(figsize=(8, 4))
-sns.boxplot(data=profiles,
-            x='spend', y='age', ax=ax)
-ax.set_title('Spend by age group');
+# Count what's behind each bar
+counts = (spend_income['income']
+    .value_counts()
+    .reindex(income_order))
+print(counts['50-74K'])
+counts.tail(3)
 ```
 :::
 
 ::: {.code-card}
-[Median spend, every age]{.card-head}
+[What one AI wrote (from the lesson)]{.card-head}
 
-```{python}
-#| label: try-it-2-results
-#| echo: false
-#| output: asis
-medians = profiles.groupby('age')['spend'].median()
-print(chips((age, f'${m:,.0f}') for age, m in medians.items()))
+```python
+spend = (transactions
+  .groupby('household_id')
+  ['sales_value'].sum())
+spend_income = spend.merge(
+  demographics, how='inner')
+sns.barplot(data=avg_spend,
+  x='income', y='total_spend')
 ```
+
+- Climbs with income, dips at 200–249K (\$3,074), tallest at 250K+ (\$6,143)
 :::
+:::
+
+::: {.takeaway}
+A clean chart, and its dip is five households.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** The card gives each group's median, the line inside its box. 35–44 is highest, at about \$3,038.
+**Timing: ~2 minutes.** Ask a student who got a chart to describe it. The recorded reply is careful: it totals spend per household before averaging, puts the income groups in order, and warns that the inner join keeps only the 801 households with demographics. It looks ready for a slide.
 
-Then look at the boxes, not the lines: every box overlaps its neighbours. Plenty of 65+ households outspend plenty of 35–44 ones. That's what a bar of averages would have hidden.
+Then the check, run for real: 192 households behind the 50–74K bar, 11 behind 175–199K, 5 behind the dip at 200–249K and 11 behind the tallest bar. One unusual household moves a five-household average by hundreds of dollars, and the chart gives the reader no way to tell. It's the whisker from the Predict It, with the whisker taken off.
+
+What the AI left out: the counts. The lesson goes on to tell the assistant what the counts showed; it then merges the three top groups into "175K+", adds confidence intervals, and writes the household count under each label. The fix came after someone counted.
 
 **Transition:** "Charts are the tools. Next: a plan for using them."
 :::
@@ -692,7 +729,7 @@ Click **top income groups**. Who spends most per household, and on how many?
 ::: {.notes}
 **Timing: ~3 minutes.** Start with **biggest total by age**: 45–54 wins, because it has 288 households. Then **per household by age**: 35–44 wins. A total is a group's size times its average, so the biggest group wins on totals whatever its households do.
 
-Now the Predict It. Ask: "Will the richest group spend the most per household? On how many households?" Click **top income groups**. 250K+ does spend the most, about \$6,143, but on 11 households, and 200–249K rests on 5. One household that moved away could flip either.
+Now the Predict It. Ask: "Will the richest group spend the most per household? On how many households?" Click **top income groups**. 250K+ does spend the most, about \$6,143, but on 11 households, and 200–249K rests on 5: the dip they counted in Try It 2. One household that moved away could flip either.
 
 The rule of thumb from the lesson: flag any group under about 30, and say so wherever its number appears. That's why the `size` column sits next to the mean.
 
@@ -711,7 +748,7 @@ So any finding from `profiles` describes frequent shoppers. The join ran, the av
 **Transition:** "Your turn to find the gap in dollars."
 :::
 
-## [Try It]{.tag} Who's Missing? {.try-it}
+## [Try It 3]{.tag} Who's Missing? {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -721,7 +758,7 @@ So any finding from `profiles` describes frequent shoppers. The join ran, the av
 2. Group `households` by the flag
 3. Take the median `spend`
 
-[Lecture notebook · Try It 3]{.nb}
+[Lecture notebook · Try It 3: Who's missing?]{.nb}
 :::
 
 ::: {.try-clock}
