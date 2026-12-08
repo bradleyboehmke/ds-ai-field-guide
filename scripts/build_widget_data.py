@@ -11,7 +11,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py date-explainer
     python3 scripts/build_widget_data.py boundary-explainer
     python3 scripts/build_widget_data.py venn-explainer
-    python3 scripts/build_widget_data.py boost-explorer
+    python3 scripts/build_widget_data.py boost-explainer
     python3 scripts/build_widget_data.py bin-explorer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
@@ -126,8 +126,8 @@ def by_kind(name, x):
     return out
 
 
-def boost_explorer(x):
-    k = by_kind("boost-explorer", x)
+def boost_explainer(x):
+    k = by_kind("boost-explainer", x)
     return {
         "sample": k["sample"][0][1],
         "loops": {str(c["rate"]): {"trees": r["trees"], "rmse": r["rmse"]} for c, r in k["loop"]},
@@ -148,7 +148,7 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
-           "boost-explorer": boost_explorer, "bin-explorer": bin_explorer}
+           "boost-explainer": boost_explainer, "bin-explorer": bin_explorer}
 
 
 def main(name):

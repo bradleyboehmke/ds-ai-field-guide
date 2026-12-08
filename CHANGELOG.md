@@ -2,6 +2,13 @@
 
 Structural decisions for the Data Science & AI Field Guide, newest first. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## 2026-12-08: boost-explorer renamed to boost-explainer (#157)
+
+Part of #153. The Gradient Boosting lesson's boost explorer was already an Explainer, so it now follows the naming rule in `STYLE_GUIDE.md` § Explainers. Its behaviour doesn't change.
+
+- **Renamed:** `paths/ml/widgets/boost-explorer.{js,css}` and the `.boost-explorer` class become `boost-explainer`, and so do `tests/widgets/boost-explorer.{test.js,cases.json,expected.json}`. The reference script keeps its name, `tests/widgets/boost_reference.py`.
+- **Updated references:** the lesson's `resources:` and three embeds, the `widget-fixtures` target, `scripts/build_widget_data.py`, `scripts/build_notebook.py` and the ML addendum in `STYLE_GUIDE.md`. The fixture re-records byte for byte.
+
 ## 2026-12-07: The Python Data Science Ecosystem lab takes the week 2 homework (#143)
 
 The second lab review on the lab standard (#142). Sections 2 and 3 of the old week 2 homework (BANA 4080 Homework 1, BANA 7025 Homework 2) move into the stage 2 lab as homework questions, so students work in one notebook for the week.

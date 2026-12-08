@@ -12,8 +12,8 @@ prerequisites:
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/gradient-boosting.ipynb"
 resources:
-  - widgets/boost-explorer.js
-  - widgets/boost-explorer.css
+  - widgets/boost-explainer.js
+  - widgets/boost-explainer.css
   - widgets/bin-explorer.js
   - widgets/bin-explorer.css
 ---
@@ -93,9 +93,9 @@ Now the idea. A forest's trees never see each other, and the forest averages the
 The Explainer below does this on 300 training districts with one feature, median income. The top panel is value against income, with the fit as a step line. The bottom panel shows the residuals, with the next tree's steps dashed over them. Each tree here has depth 2, so it makes at most four steps. Before you add the first tree: where on the income axis will it put its biggest step up?
 
 ```{=html}
-<link rel="stylesheet" href="widgets/boost-explorer.css">
-<div class="boost-explorer" data-mode="residual"></div>
-<script src="widgets/boost-explorer.js"></script>
+<link rel="stylesheet" href="widgets/boost-explainer.css">
+<div class="boost-explainer" data-mode="residual"></div>
+<script src="widgets/boost-explainer.js"></script>
 ```
 
 The first tree jumps at the high incomes, where the average was furthest off. Each tree after it finds a smaller pattern in what's left, and the fit's staircase gets finer. By 30 trees it has many steps, some of them chasing a handful of districts: that's where overfitting starts, and the next section deals with it.
@@ -134,7 +134,7 @@ The name comes from the residuals. For squared error, $\frac{1}{2}(y - F)^2$, th
 In words: the new prediction is the old one plus the learning rate times a tree fit to the misses. The Explainer's gradient mode draws that for one district. The bowl is its squared error for every prediction it could get, with the bottom at its real value. The residual points downhill, and the orange arrow is the step the next tree takes: ν times the tree's value for this district. Before you add a tree to the pricey district at learning rate 0.1: will the first step reach the bottom?
 
 ```{=html}
-<div class="boost-explorer" data-mode="gradient"></div>
+<div class="boost-explainer" data-mode="gradient"></div>
 ```
 
 Not close: small steps need many trees. A step can even point away from the bottom, because a tree predicts one value for a whole leaf, the leaf's average residual, so a district can get its neighbours' correction. Many small trees, each a little right on average, add up.
@@ -211,7 +211,7 @@ That's the opposite of a forest. In Random Forests, test RMSE leveled off as tre
 The Explainer's trees mode puts both models on one canvas: boosting's test RMSE at the learning rate you pick, its training RMSE dashed, and the forest's test RMSE. Before you pick "too many trees": which curve will still be flat at 1,000 trees?
 
 ```{=html}
-<div class="boost-explorer" data-mode="trees" data-preset="rate-1-vs-0.1"></div>
+<div class="boost-explainer" data-mode="trees" data-preset="rate-1-vs-0.1"></div>
 ```
 
 The forest's. It levels off near \$49,300 and stays there; boosting at 1.0 turns up after 17 trees. A smaller learning rate pushes the bottom of the curve to the right and down, which is why most boosted models use something like 0.1 or less, and many more trees.
