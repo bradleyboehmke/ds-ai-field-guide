@@ -26,3 +26,17 @@ COURSE_INTROS = {("bana-4080", 1): "getting-started", ("bana-7025", 1): "getting
 # test_notebook_text.py checks their sections and homework-question markers. Each stage
 # joins when its lab is reviewed.
 STANDARD_LABS = {1, 2, 3, 4}
+
+# Weeks where a course gives the lab to Regork project group work (ADR 0005): (course, week)
+# -> the slug of the project lab, courses/regork-project/labs/<slug>.ipynb. The course page
+# links it in place of the stage's lab, the way COURSE_INTROS swaps the deck.
+PROJECT_LABS = {(course, week): slug for course in ("bana-4080", "bana-7025")
+                for week, slug in ((5, "proposal"), (6, "dig-deeper"))}
+
+# Project labs that follow the lab standard where it fits: the lab rule in
+# test_notebook_text.py checks them too. The dig-deeper lab is a short agenda, with no
+# guided part or challenges, so it's left out.
+STANDARD_PROJECT_LABS = {"proposal"}
+
+# The line that marks a lab challenge as a homework question (STYLE_GUIDE.md § Labs).
+HOMEWORK_MARKER = "📝 Homework question"

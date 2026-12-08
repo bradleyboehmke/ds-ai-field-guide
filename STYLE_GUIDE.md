@@ -513,6 +513,8 @@ From the 4080 and 7025 chapters:
 
 A **lab** is the hands-on session for a stage, shared by every course that teaches it (`paths/<path>/labs/<stage>.ipynb`). Every lab follows one structure, so students know where the guided part ends and the challenges start without reading the whole notebook. The rebuilt [Getting Started lab](paths/wrangling/labs/getting-started.ipynb) is the reference. `tests/test_notebook_text.py` checks the structure and the homework markers of every lab listed in `STANDARD_LABS` (`tests/wrangling_stages.py`); a lab joins the list when it's reviewed.
 
+A **project lab** ([ADR 0005](docs/adr/0005-homework-questions-live-in-shared-labs.md)) gives a course's lab session to project group work. It lives with its project (`courses/<project>/labs/<name>.ipynb`), not on a path, and follows this standard where it fits: the Regork proposal lab has every section, with Part A for forming the team and the proposal's sections as Part B's homework questions (each keeps its section heading, and its marker says what the team submits: "You'll submit: …"); an agenda lab with no guided part or challenges doesn't. `STANDARD_PROJECT_LABS` lists the project labs the test checks. Its answer key is `instructor/labs/<name>-answer-key.ipynb`.
+
 ### Structure
 
 The level-2 headings, in this order. The test matches each by how its heading starts.
