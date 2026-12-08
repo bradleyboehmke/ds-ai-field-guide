@@ -234,6 +234,18 @@ The ROC curve draws the same count. Walk down the twenty customers from riskiest
 
 ![](images/classification-evaluation-roc.svg){fig-alt="The ROC curve for the twenty customers. Walking down the list from riskiest to safest, the curve steps up for each of the 4 defaulters and right for each of the 16 customers who paid, on a grid of 64 squares, one per defaulter-and-payer pair. 55 squares lie under the curve, so AUC is 55 of 64, 0.86. The cutoff at 0.5 sits at a false alarm rate of 2 in 16 and recall of 2 in 4. The cutoff at 0.18 sits at 5 in 16 and 4 in 4. A dashed diagonal shows a random ranking, AUC 0.5."}
 
+The Explainer below draws that grid for the twenty customers. Each dot on the chance axis is a customer, red if they defaulted, and the staircase walks down the list they make. Drag a customer's dot and the list re-sorts: passing another customer flips the square they share. Hover a square to see its two customers. The dashed line is the 0.50 cutoff, and the orange point marks where it sits on the curve.
+
+Before you halve every chance: what happens to AUC, and to recall at 50%?
+
+```{=html}
+<div class="threshold-explorer" data-mode="roc" data-preset="lesson"></div>
+```
+
+::: {.notebook-only}
+The lesson has an AUC Explainer that draws each defaulter-and-payer pair as a square under the ROC curve, and lets you drag the chances and watch the squares flip. Open it in the lesson to try it.
+:::
+
 A perfect ranking puts all four defaulters first, so the curve climbs straight up and fills the grid. The real model:
 
 ```{python}
