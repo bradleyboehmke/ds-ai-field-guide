@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from wrangling_stages import COURSE_INTROS, STAGES
+from wrangling_stages import COURSE_INTROS, HOMEWORK_MARKER, PROJECT_LABS, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -107,12 +107,32 @@ def test_week_links_its_lecture_notebook(course, week):
 def test_week_links_its_lab(course, week):
     body = week_body(page(course).read_text(encoding="utf-8"), week)
     labs = [href for href, _ in section(body, "Lab")]
-    if week not in LABS:
+    # In the project weeks, the lab is a project lab, shared by both courses (ADR 0005).
+    if (course, week) in PROJECT_LABS:
+        expected = f"courses/regork-project/labs/{PROJECT_LABS[course, week]}.ipynb"
+    elif week in LABS:
+        expected = f"paths/wrangling/labs/{STAGES[week]}.ipynb"
+    else:
         assert labs == []
         return
-    expected = f"paths/wrangling/labs/{STAGES[week]}.ipynb"
     assert labs[0] == COLAB + expected
     assert (ROOT / expected).exists()
+
+
+CANVAS_LINE = "Homework questions are graded in Canvas"
+
+
+@pytest.mark.parametrize("course,week", CASES)
+def test_lab_with_homework_questions_says_canvas_grades_them(course, week):
+    # A lab entry says its homework questions are graded in Canvas (ADR 0005) exactly when
+    # the lab has some, so the page and the lab agree.
+    body = week_body(page(course).read_text(encoding="utf-8"), week)
+    labs = [href for href, _ in section(body, "Lab") if href.startswith(COLAB)]
+    if not labs:
+        assert CANVAS_LINE not in body
+        return
+    lab = (ROOT / labs[0][len(COLAB):]).read_text(encoding="utf-8")
+    assert (CANVAS_LINE in body) == (HOMEWORK_MARKER in lab)
 
 
 @pytest.mark.parametrize("course,week", [(c, w) for c in COURSES for w in CHECKPOINTS[c]])
@@ -203,7 +223,9 @@ def test_course_page_names_notebooks_by_repo_path(course):
     source = (ROOT / f"courses/{course}/index.qmd").read_text(encoding="utf-8")
     assert "colab.research.google.com" not in source
     notebooks = re.findall(r"^\s+notebook: (\S+)$", source, re.M)
-    assert len(notebooks) == len(STAGES) - len(NO_LECTURE) + len(LABS) + len(CHECKPOINTS[course])
+    project_labs = [w for c, w in PROJECT_LABS if c == course]
+    assert len(notebooks) == (len(STAGES) - len(NO_LECTURE) + len(LABS) + len(project_labs)
+                              + len(CHECKPOINTS[course]))
     missing = [n for n in notebooks if not (ROOT / n).exists()]
     assert missing == []
 

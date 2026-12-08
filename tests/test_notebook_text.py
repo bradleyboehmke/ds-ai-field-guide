@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from wrangling_stages import STAGES, STANDARD_LABS
+from wrangling_stages import HOMEWORK_MARKER, STAGES, STANDARD_LABS, STANDARD_PROJECT_LABS
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOKS = sorted(p for top in ("paths", "courses")
@@ -20,6 +20,7 @@ NOTEBOOKS = sorted(p for top in ("paths", "courses")
 def test_notebooks_found():
     assert ROOT / "paths/wrangling/lectures/visualization-and-eda.ipynb" in NOTEBOOKS
     assert ROOT / "courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb" in NOTEBOOKS
+    assert ROOT / "courses/regork-project/labs/proposal.ipynb" in NOTEBOOKS
     assert ROOT / "courses/bana-4080/churn-project/checkpoints/checkpoint-1-first-look.ipynb" in NOTEBOOKS
 
 
@@ -36,9 +37,11 @@ def test_notebook_source_has_no_em_dash(notebook):
 # is the start of the heading's text. The Extension is optional.
 LAB_SECTIONS = ["What this lab practices", "Setup", "Part A", "Q&A", "Part B", "Extension", "Wrap-up"]
 OPTIONAL_LAB_SECTIONS = {"Extension"}
-HOMEWORK_MARKER = "📝 Homework question"
 # STANDARD_LABS lists wrangling stages, so these are wrangling labs.
-STANDARD_LAB_PATHS = [ROOT / f"paths/wrangling/labs/{STAGES[n]}.ipynb" for n in sorted(STANDARD_LABS)]
+# Project labs (ADR 0005) live with the Regork project, and join where the standard fits.
+STANDARD_LAB_PATHS = ([ROOT / f"paths/wrangling/labs/{STAGES[n]}.ipynb" for n in sorted(STANDARD_LABS)]
+                      + [ROOT / f"courses/regork-project/labs/{slug}.ipynb"
+                         for slug in sorted(STANDARD_PROJECT_LABS)])
 
 
 def lab_lines(notebook):

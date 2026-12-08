@@ -10,7 +10,8 @@
 --   ::: {.course-weeks}     course page: one expandable row per entry in the page's
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
 --                           the lesson files themselves; lecture.notebook and
---                           lab.notebook are repo paths, linked in Colab; a week
+--                           lab.notebook are repo paths, linked in Colab (a lab
+--                           with `homework: true` says Canvas grades it); a week
 --                           with a `project:` block shows the project first, then
 --                           its readings if it has any
 --
@@ -212,6 +213,10 @@ local function course_weeks()
       if lab or w.cheatsheet then
         table.insert(out, '<section><p class="fg-label">' .. (lab and "Lab" or "Reference") .. '</p><ul class="fg-links">')
         if lab then table.insert(out, '<li>' .. link(lab_href, str(lab.title)) .. ' <span class="fg-sub">Colab</span></li>') end
+        -- A lab with homework questions (ADR 0005) says where they're graded.
+        if lab and lab.homework then
+          table.insert(out, '<li class="fg-note">Homework questions are graded in Canvas.</li>')
+        end
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end

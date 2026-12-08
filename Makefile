@@ -33,16 +33,16 @@ site:
 notebook:
 	python3 scripts/build_notebook.py $(LESSON)
 
-# Run every companion notebook, lecture notebook, lab and course project checkpoint top
-# to bottom, as the weekly GitHub Actions check does. Checkpoints use the wrangling data,
-# so they run in the wrangling environment. Experiments that call Claude replay their
+# Run every companion notebook, lecture notebook, lab and course project checkpoint and
+# project lab top to bottom, as the weekly GitHub Actions check does. Checkpoints and
+# project labs use the wrangling data, so they run in the wrangling environment. Experiments that call Claude replay their
 # recordings, with no API key (see paths/ai-engineering/src/field_guide_llm).
 test-notebooks:
 	@export FIELD_GUIDE_LLM_MODE=replay; for p in $$(ls -d $(addprefix paths/*/,$(NOTEBOOK_DIRS)) 2>/dev/null | cut -d/ -f2 | sort -u); do \
 	  uv run --locked --project paths/$$p --group test pytest --nbmake \
 	    $$(ls -d $(addprefix paths/$$p/,$(NOTEBOOK_DIRS)) 2>/dev/null) || exit 1; \
 	done
-	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints
+	uv run --locked --project paths/wrangling --group test pytest --nbmake courses/*/checkpoints courses/*/labs
 	# The Churn Project's checkpoints need scikit-learn, so they run in the ml environment.
 	uv run --locked --project paths/ml --group test pytest --nbmake courses/bana-4080/churn-project/checkpoints
 
