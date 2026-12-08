@@ -22,6 +22,7 @@ on:
       - "paths/*/lectures/**"
       - "paths/*/labs/**"
       - "courses/*/checkpoints/**"
+      - "courses/*/labs/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
@@ -83,10 +84,10 @@ jobs:
       - name: Run notebooks
         run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)
 
-      # Course project checkpoints use the wrangling data, so they run in its environment.
-      - name: Run course project checkpoints
+      # Course project checkpoints and project labs use the wrangling data, so they run in its environment.
+      - name: Run course project checkpoints and project labs
         if: matrix.path == 'wrangling'
-        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints
+        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints courses/*/labs
 
   # The record-and-replay wrapper the AI Engineering experiments call Claude through.
   llm-replay:
