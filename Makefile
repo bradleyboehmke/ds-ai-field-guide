@@ -138,6 +138,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py ice-explainer
 	uv run --project paths/ml python -I tests/widgets/shap_reference.py tests/widgets/shap-explainer.cases.json > tests/widgets/shap-explainer.expected.json
 	python3 scripts/build_widget_data.py shap-explainer
+	uv run --project paths/ml python -I tests/widgets/squares_reference.py tests/widgets/squares-explainer.cases.json > tests/widgets/squares-explainer.expected.json
+	python3 scripts/build_widget_data.py squares-explainer
 
 preview:
 	quarto preview

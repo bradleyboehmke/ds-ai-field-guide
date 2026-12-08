@@ -76,6 +76,7 @@ WIDGET_NAMES = {
     "bin-explorer": "bin explorer",
     "ice-explainer": "ICE Explainer",
     "shap-explainer": "SHAP Explainer",
+    "squares-explainer": "squares Explainer",
 }
 
 

@@ -15,6 +15,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py bin-explorer
     python3 scripts/build_widget_data.py ice-explainer
     python3 scripts/build_widget_data.py shap-explainer
+    python3 scripts/build_widget_data.py squares-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -162,13 +163,21 @@ def shap_explainer(x):
             "waterfall": {str(c["label"]): r for c, r in k["waterfall"]}}
 
 
+def squares_explainer(x):
+    k = by_kind("squares-explainer", x)
+    presets = {c["key"]: {"x": r["x"], "y": r["y"], "intercept": r["intercept"], "slope": r["slope"]}
+               for c, r in k["preset"]}
+    return {"fit": {"base": {"x": presets["lesson"]["x"], "y": presets["lesson"]["y"]}, "presets": presets}}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
            "resampling-explainer": resampling_explainer, "date-explainer": date_explainer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
            "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
-           "ice-explainer": ice_explainer, "shap-explainer": shap_explainer}
+           "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
+           "squares-explainer": squares_explainer}
 
 
 def main(name):
