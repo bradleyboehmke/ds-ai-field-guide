@@ -1,0 +1,1513 @@
+---
+title: "The Regork project"
+subtitle: "Find a growth opportunity in a year of grocery data, and see what good looks like."
+kicker: "Data Wrangling with Python · Project"
+title-figure: ../../../slides/images/regork-project-title.svg
+title-figure-alt: "A broad brief, find a growth opportunity, is narrowed to one question using the eight Complete Journey tables, and the answer goes to two audiences: a technical report for the data science manager, and a 3-minute presentation for the CEO."
+format: revealjs
+footer: "Data Wrangling with Python · The Regork Project"
+# The project deck (ADR 0004): it takes the place of the stage 5 deck in the week the
+# Regork project is introduced, in every course that runs the project. It follows the
+# shared-deck template (SLIDE_STYLE_GUIDE.md), with its four sections declared in
+# tests/wrangling_stages.py (PROJECT_DECK_SECTIONS), as stage 1's are.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+resources:
+  - ../../../slides/images/regork-project-title.svg
+  - ../../../slides/images/regork-project-process.svg
+  - ../../../slides/images/cj_data_relationships.png
+  - ../../../slides/images/regork-project-readings.svg
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from completejourney_py import get_data
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+# The project's data, from the package, as the checkpoints and the lecture notebook load it.
+# Every number on the slides and in the notes is computed here, on the full data (#141).
+cj = get_data(which=['transactions', 'products', 'demographics',
+                     'coupons', 'coupon_redemptions'])
+transactions = cj['transactions']
+products = cj['products']
+demographics = cj['demographics']
+coupons = cj['coupons']
+coupon_redemptions = cj['coupon_redemptions']
+
+NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#9fb0c2'
+FONT = dict(family='Source Sans 3', size=16)
+INCOME = ['Under 15K', '15-24K', '25-34K', '35-49K', '50-74K', '75-99K', '100-124K',
+          '125-149K', '150-174K', '175-199K', '200-249K', '250K+']
+
+# The worked example's table: one row per basket (a shopping trip).
+baskets = (transactions
+    .groupby(['household_id', 'basket_id'])
+    .agg(spend=('sales_value', 'sum'),
+         coupon_disc=('coupon_disc', 'sum'),
+         items=('product_id', 'size'))
+    .reset_index())
+baskets['coupon'] = baskets['coupon_disc'] > 0
+baskets['per_item'] = baskets['spend'] / baskets['items']
+baskets['has_demo'] = baskets['household_id'].isin(demographics['household_id'])
+
+by_coupon = baskets.groupby('coupon')['spend'].agg(['count', 'mean', 'median'])
+median_ratio = by_coupon.loc[True, 'median'] / by_coupon.loc[False, 'median']
+mean_ratio = by_coupon.loc[True, 'mean'] / by_coupon.loc[False, 'mean']
+
+with_income = baskets.merge(demographics[['household_id', 'income']], on='household_id')
+by_income = (with_income.groupby(['income', 'coupon'], observed=True)['spend']
+             .median().unstack().reindex(INCOME))
+by_income['ratio'] = by_income[True] / by_income[False]
+by_income['households'] = (with_income.groupby('income', observed=True)['household_id']
+                           .nunique().reindex(INCOME))
+
+# The numbers the notes quote. If the data changes, the render stops here (the deck's last chunk checks the rest).
+assert len(baskets) == 155_848 == transactions['basket_id'].nunique()
+assert baskets['coupon'].sum() == 9_827
+assert round(median_ratio, 1) == 3.3 and round(mean_ratio, 1) == 2.5
+assert (by_income['ratio'] > 1).all()
+assert round(by_income['ratio'].min(), 1) == 2.0 and round(by_income['ratio'].max(), 1) == 3.9
+assert by_income.loc[['175-199K', '200-249K', '250K+'], 'households'].tolist() == [11, 5, 11]
+assert baskets['has_demo'].sum() == 81_817
+assert len(products) == 92_331 and len(coupons) == 116_204
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips. A result marked wrong (third item True)
+    gets a red chip."""
+    out = []
+    for pair in pairs:
+        expr, result, *wrong = pair
+        cls = '.res .bad' if wrong and wrong[0] else '.res'
+        out.append(f'`{expr}` → [{result}]{{{cls}}}')
+    return '\n\n'.join(out)
+
+
+def style(fig, height=420, width=1000):
+    fig.update_layout(height=height, width=width, plot_bgcolor='white', font=FONT,
+                      margin=dict(l=60, r=20, t=50, b=50))
+    fig.update_yaxes(gridcolor='#e6edf5')
+    return fig
+```
+
+## Welcome
+
+::: {.plan}
+1. **Exploring and Explaining Data**: what the readings are for
+2. **The Regork Project**: the brief, the data, the rules
+3. **What Good Looks Like**: one question, start to finish
+4. **Finding Your Question**: size it, plot it, judge it
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the Regork data loaded. Nothing to upload.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/courses/regork-project/lectures/regork-project.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 4 |
+| Exploring and Explaining Data | 6 |
+| The Regork Project (Predict It 1) | 20 |
+| What Good Looks Like (Predict Its 2 and 3) | 25 |
+| Finding Your Question (Try Its 1, 2 and 3) | 15 |
+| Wrap-up | 4 |
+| Slack | 1 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the Coupons Live in Two Places slide; say "the redemption tables can't say which basket a coupon went into, and joining them to `coupons` turns 2,102 rows into 2,169,956, so count your rows before and after a join" and move on. **Second cut:** the Chart Before and After slide; say "a chart's title should state its finding" and go straight to What We Can and Cannot Say. Don't cut the Try Its: finding a question is what the lab needs them ready for.
+
+Today is different from the other lectures. We're not teaching the stage's lessons. This is the lecture where the Regork project starts for real: what it asks for, how it's graded, what good work looks like on this data, and time to start finding your team's question. The readings teach charts and exploratory analysis; we'll spend six minutes placing them, and the lessons do the rest.
+
+Some of you have done Checkpoints 1 to 3; plenty haven't read the brief yet. Both are fine. Nothing today assumes you have.
+
+Ask everyone to open the lecture notebook now and run the setup cell: it installs `completejourney_py` if Colab doesn't have it and loads five tables, which takes a minute.
+
+**Transition:** "Quick look back first."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🔁 Change your columns]{.card-title}
+
+New columns, renamed ones, gaps filled: assign it back
+:::
+
+::: {.card}
+[🧮 Summarize by group]{.card-title}
+
+`.groupby()` and `.agg()`, with a count beside each summary
+:::
+
+::: {.card}
+[🔗 Join two tables]{.card-title}
+
+On a key, and count the rows before and after
+:::
+
+::: {.card}
+[🕳️ Who's missing?]{.card-title}
+
+Only 801 of 2,469 households have demographics
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+You can now answer a question with data. Today: pick a good one.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Don't re-teach. Last time was manipulating, summarizing and joining, all on the grocery data you're about to spend weeks with. Every card is a tool the project needs.
+
+The bridge is the point. Answering a question is the part you've practiced. The project's hard part comes first: choosing a question that's worth answering and that this data can answer.
+
+**Transition:** "Here's the question we'll answer today."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Should Regork send more coupons?
+:::
+
+- The kind of question a CEO asks: short, and about money
+- By the end, the answer, with its caveats
+
+::: {.notes}
+**Timing: ~1.5 minutes.** This is a real kind of question: coupons cost money, and someone has to decide whether to send more of them. It's also what the project asks of you: a business question, answered with this data, ending in something Regork should do.
+
+Ask for a gut answer: hands up for yes, for no. Remember the split; we'll come back to it in the third section.
+
+We won't answer it by teaching; we'll answer it by doing an exploratory analysis in front of you, the way your report should.
+
+**Transition:** "First, where exploring sits in what you've learned."
+:::
+
+# [Part 1 of 4]{.lesson-label} Exploring and Explaining Data {#exploring-and-explaining-data .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Exploring and Explaining Data]{.on} [The Regork Project]{} [What Good Looks Like]{} [Finding Your Question]{}
+:::
+
+::: {.notes}
+**About 6 minutes for this section.** It's not a lesson recap. It shows where the readings fit, so students know what they're for.
+
+**Transition:** "Every project like this does six kinds of work."
+:::
+
+## Where Exploring Fits
+
+![](../../../slides/images/regork-project-process.svg){fig-alt="The six kinds of work in the Regork project, left to right. Frame the question (stages 1 and 2, Checkpoint 1), get to know the data (stage 3, Checkpoint 2) and shape it around the question (stage 4, Checkpoint 3) are behind you. Explore and find the story (stage 5, Checkpoint 4) is highlighted in orange: it's this week. Dig deeper from several angles (stage 6, Checkpoint 5) and communicate to each audience (every stage, Checkpoint 6) are ahead, drawn dashed." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This picture is from the project brief's section Where each lesson fits. Walk it left to right.
+
+You've done the first three: framing a question and setting up (stages 1 and 2), getting to know a table (stage 3), and shaping it with new columns, summaries and joins (stage 4). This week is exploring: charts, and a full exploratory analysis. Next is digging deeper, checking a finding from several angles with functions and loops. Communicating runs through all of it, and it's what the report and the presentation are graded on.
+
+Each step has a checkpoint. Checkpoint 4 is this week's.
+
+**Transition:** "Three readings this week."
+:::
+
+## Three Lessons This Week {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[⚡ Quick plots]{.card-title}
+
+`.plot()` straight from a DataFrame, while you explore
+
+[Intro to Data Visualization with Pandas](../../../paths/wrangling/data-viz-pandas.qmd)
+:::
+
+::: {.card}
+[🎨 Polished charts]{.card-title}
+
+Matplotlib and seaborn, for the report and the talk
+
+[Advanced Data Visualization](../../../paths/wrangling/advanced-data-viz.qmd)
+:::
+
+::: {.card}
+[🔎 A full EDA]{.card-title}
+
+From a question to written findings, on this data
+
+[Exploratory Data Analysis](../../../paths/wrangling/exploratory-data-analysis.qmd)
+:::
+:::
+
+::: {.takeaway}
+Quick plots to explore, polished ones to explain.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The first lesson is for you: quick plots, straight from pandas, while you're still figuring out what's going on. The second is for your reader: charts with a title that states the finding, labelled axes, nothing extra. The third puts it all together on the Complete Journey data, from a question to findings a manager can act on. Its findings template is a good skeleton for your report's analysis section.
+
+We won't teach chart libraries today. You'll meet them in the readings, and in about forty minutes an AI will write some plotting code for you, which is a good reason to learn to read it.
+
+**Transition:** "The third lesson gives exploring a shape."
+:::
+
+## The EDA Loop
+
+![](../../../paths/wrangling/images/exploratory-data-analysis-loop.svg){fig-alt="The steps of an exploratory analysis, in order: ask a question, check the data, build the table at the level of the question, look at one variable at a time, compare groups and count them, ask who's missing, and write the findings. An arrow loops from the findings back to the question, because each answer raises a new question." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the Exploratory Data Analysis lesson's own picture, so you'll see the same steps in the reading.
+
+Ask a question. Check the data before you chart it. Build the table at the level of the question: if you compare trips, one row per trip. Look at one variable at a time. Compare groups, and count how many are in each. Ask who's missing. Write the findings. Then the loop: every answer raises a better question.
+
+EDA, exploratory data analysis, isn't "plot everything and see". It's this loop. We'll walk it on Today's Question in the third section.
+
+**Transition:** "One more thing before the project."
+:::
+
+## Don't Skip the Readings {background-image="../../../slides/images/regork-project-readings.svg" background-size="cover" background-opacity="0.2"}
+
+::: {.big-statement}
+Lecture and lab focus on the project. The readings help you do it well.
+:::
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🔎 A sound EDA]{.card-title}
+
+The loop, step by step, on this data
+:::
+
+::: {.card}
+[🎨 Polished charts]{.card-title}
+
+The ones that go in your report and talk
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Say this plainly, because the rest of today won't teach the readings. The lecture and the lab both point at the project: what it asks for, what good looks like, and your team's question. That's on purpose, not because the readings matter less.
+
+The readings are where the project's quality comes from. Exploratory Data Analysis is the process your report's analysis section should follow, and it's what the ten EDA points reward. The two visualization lessons are how a first plot becomes a chart with a title that states the finding, which is what the report and the CEO's three minutes are graded on. Skip them and you'll have a question but no way to answer it well.
+
+[your example: a project or analysis where a careful process or a clear chart made the difference]
+
+**Transition:** "Now the project itself."
+:::
+
+# [Part 2 of 4]{.lesson-label} The Regork Project {#the-regork-project .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Exploring and Explaining Data]{} [The Regork Project]{.on} [What Good Looks Like]{} [Finding Your Question]{}
+:::
+
+::: {.notes}
+**About 20 minutes for this section,** including Predict It 1. Assume nobody has read the brief.
+
+**Transition:** "You work for a grocery chain."
+:::
+
+## The Brief
+
+**Regork** is a national grocery chain. You're one of its data scientists, and your manager asks:
+
+::: {.big-question}
+Find a growth opportunity for Regork.
+:::
+
+Somewhere Regork could invest to raise revenue and profit. Your team will:
+
+1. **Define a business question** about one opportunity
+2. **Answer it** with Regork's data
+3. **Report it** to two audiences
+
+::: {.notes}
+**Timing: ~2.5 minutes.** Set the scene first, because the whole project is a role play. Regork is a national grocery chain, and you're a data scientist on its analytics team. You're not a student writing a report for a professor; you're an analyst whose manager has handed you a goal. Your manager wants a growth opportunity: somewhere the company could put money to raise revenue and profit. That's the whole brief.
+
+It's broad on purpose. That's how most real analytics work starts: someone senior names a goal, and your job is to narrow it to a question the data can answer, find what matters, and say what to do about it.
+
+[your example: a request at work that arrived this broad, and how you narrowed it]
+
+**Transition:** "Two audiences. That matters more than it sounds."
+:::
+
+## Two Deliverables, Two Audiences
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📓 Technical report]{.card-title}
+
+For your **data science manager**: a notebook, shared as HTML. Sound logic, code that carries it out, findings explained.
+:::
+
+::: {.card}
+[🎤 Presentation]{.card-title}
+
+For the **CEO**: 3 minutes or less, recorded. No code. The findings that matter and what to do.
+:::
+:::
+
+::: {.takeaway}
+Same analysis, two readers: write for each one.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Your manager reviews the notebook the way a technical lead reviews any analysis before it goes to leadership: is the logic sound, does the code do what you say, are the findings explained, do they matter to the business?
+
+The CEO never sees the notebook. They have three minutes and no interest in your code. So the presentation is a few findings and a recommendation, with visuals. Walking through your notebook on screen isn't a presentation, and the rubric says so.
+
+[your example: presenting the same work to a technical lead and to an executive]
+
+**Transition:** "Here's the data you'll answer it with."
+:::
+
+## Eight Tables, Three Traps
+
+:::: {.columns}
+::: {.column width="58%"}
+![](../../../slides/images/cj_data_relationships.png){fig-alt="The eight Complete Journey tables and how they link. demographics (801 rows) links to transactions (1,469,307 rows) and campaigns (6,589 rows) by household_id. transactions links to products (92,331 rows) by product_id. campaigns links to campaign_descriptions (27 rows) by campaign_id. coupons (116,204 rows) links to products by product_id and to campaign_descriptions by campaign_id. coupon_redemptions (2,102 rows) links to demographics by household_id and to campaigns by campaign_id. promotions (20,940,529 rows) links to products by product_id."}
+:::
+
+::: {.column width="42%"}
+::: {.card-grid .cols-1}
+::: {.card}
+[🕳️ 801 of 2,469]{.card-title}
+
+households have demographics
+:::
+
+::: {.card}
+[🏷️ `sales_value`]{.card-title}
+
+isn't the shelf price
+:::
+
+::: {.card}
+[🐘 `promotions`]{.card-title}
+
+almost 21 million rows
+:::
+:::
+
+::: {style="font-size:0.6em"}
+All tables and columns: [Complete Journey docs](https://cunningjames.github.io/completejourney_py/user-guide/datasets/)
+:::
+:::
+::::
+
+::: {.notes}
+**Timing: ~3 minutes.** The link on the slide is the `completejourney_py` package's Dataset Overview, which describes every table and column: it's the page to have open whenever a column name isn't obvious. Complete Journey: a year of grocery purchases (2017) by 2,469 households, released by 84.51°, the Kroger data science company where I lead a team of engineers. Eight tables. The big one is `transactions`: one row is one product in one basket, a shopping trip. `products` says what each product is, `demographics` describes households, and five tables cover campaigns, coupons and in-store promotions.
+
+The three traps, from the brief:
+
+- **Only 801 of 2,469 households have demographics.** Any finding by age, income or household type describes that third of the shoppers, and your report has to say so.
+- **`sales_value` isn't the price on the shelf.** It's what the retailer received. The documentation gives the formula for the shelf price, using the discount columns.
+- **`promotions` has almost 21 million rows.** Load it only if your question needs it, and filter it first. Colab will run out of memory if you're careless.
+
+There's a fourth, in the coupon tables. We'll get to it after a guess.
+
+**Transition:** "First, a guess about coupons."
+:::
+
+## [Predict It]{.tag} Baskets with a Coupon
+
+What share of the 155,848 baskets in `transactions` used a coupon?
+
+. . .
+
+```{python}
+#| label: coupon-share
+used = transactions['coupon_disc'] > 0
+coupon_baskets = transactions.loc[used, 'basket_id'].nunique()
+all_baskets = transactions['basket_id'].nunique()
+print(coupon_baskets, all_baskets)
+print(f'{coupon_baskets / all_baskets:.1%}')
+```
+
+::: {.takeaway}
+About 1 basket in 16 used a coupon.
+:::
+
+::: {.notes}
+**Timing: ~2.5 minutes.** Ask for guesses: a third? A quarter? Less? Take three or four, then reveal.
+
+6.3%: 9,827 of 155,848 baskets. Most people guess higher, because coupons feel everywhere. That's why you count instead of assuming.
+
+How we counted: `coupon_disc` is the discount from a manufacturer's coupon on one line of a basket. A line with a `coupon_disc` above 0 had a coupon, and `.nunique()` on `basket_id` counts the different baskets those lines are in, not the lines themselves (there are 21,889 couponed lines).
+
+Why not the tables with "coupon" in their names? That's the next slide.
+
+**Transition:** "Coupons show up in two places, and only one answers this question."
+:::
+
+## Coupons Live in Two Places
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🧾 `coupon_disc` in `transactions`]{.card-title}
+
+A coupon discount on one line of a basket: 21,889 lines
+:::
+
+::: {.card}
+[🎟️ `coupon_redemptions`]{.card-title}
+
+2,102 campaign coupons redeemed, with no `basket_id`
+:::
+:::
+
+```{python}
+#| label: coupon-join
+joined = coupon_redemptions.merge(
+    coupons, on=['coupon_upc', 'campaign_id'])
+print(len(coupon_redemptions), len(joined))
+```
+
+::: {.takeaway}
+Pick the table whose rows match your question, and count rows after every join.
+:::
+
+::: {.notes}
+**Timing: ~2.5 minutes.** First cut if you're behind.
+
+Two tables, two different things. `coupon_disc` marks every coupon used on a line of a basket. `coupon_redemptions` holds only the 2,102 coupons from Regork's own campaigns that households redeemed, with the household and the date but no `basket_id`, so it can't tell you which basket a coupon went into. For "what share of baskets used a coupon?", `transactions` is the right table. For "did a campaign's coupons get used?", the redemption tables are.
+
+And the fourth trap. Join the redemptions to `coupons` on both keys they share, `coupon_upc` and `campaign_id`, and 2,102 rows become 2,169,956. Over a thousand times as many. `coupons` has one row per coupon *and product it can be used on*, so one coupon for "any cereal" matches hundreds of products, and every redemption gets copied once per product. No error, no warning: just a table that looks normal and is wrong. Sum anything over it and you'll count each redemption hundreds of times.
+
+Why both keys: 151 of the 981 coupon codes run in more than one campaign, so joining on `coupon_upc` alone matches some redemptions to the wrong campaign's coupons too, and gives 2,265,375 rows. When two tables share more than one key, join on all of them.
+
+The habit from last time: count the rows before and after every join, and know what one row means in each table. The brief calls this one out by name.
+
+**Transition:** "A few rules, so nobody breaks one by accident."
+:::
+
+## The Rules
+
+::: {.card-grid .cols-3}
+::: {.card}
+[👥 A team of 2 to 4]{.card-title}
+
+Groups are set up in Canvas
+:::
+
+::: {.card}
+[🔗 Two tables or more]{.card-title}
+
+Joined in a way that serves your question
+:::
+
+::: {.card}
+[📦 This data only]{.card-title}
+
+Another source needs the instructor's written OK
+:::
+:::
+
+::: {.takeaway}
+Dates, sign-up and file names live in Canvas.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Three rules.
+
+A team of two to four. Group sign-up is in Canvas.
+
+At least two tables, joined meaningfully. "Meaningfully" means the join serves your question: `transactions` to `products` to know what was bought, or to `demographics` to know who bought it. A join you never use doesn't count.
+
+This data only, unless the instructor approves another source in writing. Weather or census data can be great; ask first.
+
+Nothing on these slides has a date on it, on purpose. Deadlines, group sign-up, file names and how to submit are in Canvas, and Canvas wins if anything here disagrees.
+
+**Transition:** "So how is it graded?"
+:::
+
+## How It's Graded
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📓 Report: 40 points]{.card-title}
+
+Introduction 5 · Packages 5 · **Exploratory data analysis 10** · Summary 5 · Formatting & other requirements 15
+:::
+
+::: {.card}
+[🎤 Presentation: 35 points]{.card-title}
+
+Introduction 5 · **Findings 10** · Summary 5 · Formatting & other requirements 15
+:::
+:::
+
+::: {.rule-card}
+**The full rubric is in Canvas.** Open it now; we'll walk through it together.
+:::
+
+::: {.notes}
+**Timing: ~3.5 minutes.** **Open the Canvas rubric now and walk through it on screen.** The slide gives only the structure; the rubric's wording lives in Canvas, and it's the version that counts.
+
+Points to make while it's open:
+
+- 75 points: 40 for the report, 35 for the presentation. The presentation is worth almost as much as the report, so don't leave it for the last night.
+- Formatting is 15 on each side. On the report that's code style, code that's broken into small steps and checks for errors, and a notebook that runs top to bottom and matches the HTML. On the presentation it's three minutes or less, professional slides, and a story that's believable.
+- Both sides end with a summary that includes a recommendation and the limitations. A finding with no "so what" loses points twice.
+
+Ask: "Which part surprised you?"
+
+**Transition:** "The ten EDA points are the heart of it. Here's what they reward."
+:::
+
+## What Good EDA Means {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[💡 Not self-evident]{.card-title}
+
+Slice, combine, build new columns: don't just plot the raw data
+:::
+
+::: {.card}
+[📊 Plots and tables]{.card-title}
+
+Show findings more than one way
+:::
+
+::: {.card}
+[🎯 One graph, one point]{.card-title}
+
+Titled, labelled, the right scale
+:::
+
+::: {.card}
+[🧾 Tables that compare]{.card-title}
+
+Small, styled to point at what matters
+:::
+
+::: {.card}
+[✍️ Explained briefly]{.card-title}
+
+Clear about what you found and why it matters
+:::
+
+::: {.card}
+[🧭 A recommendation]{.card-title}
+
+What Regork should do, and its limits
+:::
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** These are the rubric's EDA criteria, in plain words, plus the recommendation the summary asks for. They're the definition of good for this project.
+
+The first is the one students miss. "Uncover new information that is not self-evident": a bar chart of sales by department is what anyone gets in five minutes. A finding comes from slicing the data a way nobody has yet, building a new column, or joining tables to compare something.
+
+The next section shows all six on one question.
+
+**Transition:** "Last thing about how the project runs."
+:::
+
+## Six Checkpoints
+
+| | Checkpoint | Working |
+|---|---|---|
+| 1 | Find growth ideas in the data | On your own |
+| 2 | Get to know your data | On your own |
+| 3 | Join the tables and find a first answer | On your own |
+| **4** | **Explore your team's question** | **Team** |
+| 5 | Dig deeper from several angles | Team |
+| 6 | Assemble the report and the presentation | Team |
+
+::: {.takeaway}
+Optional and ungraded: each one moves the project forward.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Six short Colab notebooks, each separate from the lab, linked from the project brief and the course page. They're not required and not graded. They're there so the project moves a little every week instead of all at once at the end.
+
+The first three come before teams form, so you do them alone and bring your ideas to your team. If you skipped them, you're not behind: they're the steps we just did in the lectures, on project data.
+
+Checkpoint 4 is this week's, and it's the first team one: explore your team's question with plots and a table. It follows a worked example on a different question from today's, so it won't give away what we're about to do.
+
+**Transition:** "Enough rules. What does good actually look like?"
+:::
+
+# [Part 3 of 4]{.lesson-label} What Good Looks Like {#what-good-looks-like .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Exploring and Explaining Data]{} [The Regork Project]{} [What Good Looks Like]{.on} [Finding Your Question]{}
+:::
+
+::: {.notes}
+**About 25 minutes for this section,** including Predict Its 2 and 3. We take Today's Question around the EDA loop, one step per slide. Students can follow along in the notebook's What Good Looks Like cells.
+
+**Transition:** "Every analysis starts with a question. Most start with a bad one."
+:::
+
+## From Weak to Sharp
+
+::: {.card-grid .cols-1}
+::: {.card}
+[❌ How do customers shop?]{.card-title}
+
+No who, no what, no decision
+:::
+
+::: {.card}
+[🟡 Do coupons work?]{.card-title}
+
+Work at what? For whom?
+:::
+
+::: {.card}
+[✅ Do baskets with a coupon spend more, in every income band, and should Regork send more coupons?]{.card-title}
+
+**Who:** shoppers by income · **On what:** a trip's spend · **Do:** send more, or not
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A good question names **who** would spend more, **on what**, and **what Regork would do** about it. That's the brief's test, and you'll use it on your own idea in a few minutes.
+
+"How do customers shop?" can't be answered: you'd never know you were done. "Do coupons work?" is closer, but work at what? The sharp one tells you which tables to join, which table to build (one row per basket), what to compare (with and without a coupon), how to slice it (income), and the decision it feeds.
+
+[your example: a project of your own that started too broad, and the question it became]
+
+**Transition:** "Step two of the loop: check the data before you trust it."
+:::
+
+## Check the Data First
+
+```{python}
+#| label: check-coupons
+disc = transactions['coupon_disc']
+print(disc.min(), disc.max())
+used = disc > 0
+print(used.sum(), transactions.loc[used, 'basket_id'].nunique())
+```
+
+::: {.rule-card}
+**EDA loop · check the data.** Discounts are positive here, so "used a coupon" means a `coupon_disc` above 0. Now it's a definition you can state in your report.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** We counted these baskets in the second section. Before building on that count, check the definition behind it: what "used a coupon" means in this table. `coupon_disc` is the discount from a manufacturer's coupon on that line. Is it stored as a negative number, like a refund? Check: it runs from 0 to 55.93, so here a discount is positive. (Some versions of this data store discounts as negatives. An AI will happily assume either; we'll see that later.)
+
+So "used a coupon" means a `coupon_disc` above 0. That's 21,889 product lines, in 9,827 different baskets. Ten seconds of checking, and the definition is now something you can write in your report.
+
+**Transition:** "But `transactions` is one row per product. Our question is about trips."
+:::
+
+## One Row per Basket
+
+```{python}
+#| label: baskets
+#| eval: false
+baskets = (transactions
+    .groupby(['household_id', 'basket_id'])
+    .agg(spend=('sales_value', 'sum'),
+         coupon_disc=('coupon_disc', 'sum'),
+         items=('product_id', 'size'))
+    .reset_index())
+baskets['coupon'] = baskets['coupon_disc'] > 0
+```
+
+```{python}
+#| label: baskets-count
+print(len(transactions), len(baskets))
+```
+
+::: {.rule-card}
+**EDA loop · build the table at the level of the question.** We compare trips, so one row is one trip. One row per product would answer a different question.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** The question compares baskets, so the table has to be one row per basket. Group by household and basket, add up each trip's spend, count its product lines, and flag the trips with a coupon. 1,469,307 product lines become 155,848 baskets.
+
+Compare products instead of baskets and you'd be asking a different question: whether couponed *products* cost more. That's the Summarizing Data lesson from last time, used for the project.
+
+**Transition:** "Before comparing groups, look at the one variable we care about."
+:::
+
+## Look at One Variable
+
+```{python}
+#| label: spend-hist
+#| echo: false
+#| fig-align: center
+spend = baskets['spend']
+fig = go.Figure(go.Histogram(x=spend[spend < 150], xbins=dict(size=2.5),
+                             marker_color=BLUE, hovertemplate='$%{x}: %{y:,} baskets<extra></extra>'))
+# Plotly reads two dollar signs in one string as math, so each label has one.
+for value, name, color, pos in ((spend.median(), 'median', NAVY, 'top left'),
+                                (spend.mean(), 'mean', ORANGE, 'top right')):
+    fig.add_vline(x=value, line_color=color, line_width=3,
+                  annotation_text=f'{name} ${value:.2f}', annotation_position=pos,
+                  annotation_font_color=color)
+style(fig, height=360).update_layout(
+    xaxis_title='Spend per basket in dollars (baskets under 150)', yaxis_title='Baskets',
+    bargap=0.05, title=dict(text='Most trips are small; a long tail of big ones pulls the mean up', x=0))
+fig.show()
+```
+
+::: {.rule-card}
+**EDA loop · one variable at a time.** Spend is skewed, which tells us which summary to trust before we compare anything.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** One variable: what does a trip cost? Most baskets are small: the median is \$17.50. A long tail of big stock-up trips pulls the mean up to \$29.49, about 70% above the median. (The chart stops at \$150 so you can see the shape; a few baskets go far past it.)
+
+That shape is called **skewed**: bunched at the low end with a long tail to the right. When the data looks like this, the mean describes a basket almost nobody has. Hover over the bars to see the counts.
+
+**Transition:** "So which summary do we use to compare? Make a guess."
+:::
+
+## [Predict It]{.tag} Mean or Median?
+
+On the mean, coupon baskets are 2.5 times bigger. The median says: smaller, the same, or bigger?
+
+. . .
+
+```{python}
+#| label: mean-median
+baskets.groupby('coupon')['spend'].agg(['mean', 'median']).round(2)
+```
+
+::: {.rule-card}
+**Why it matters:** the median says 3.3 times, the mean 2.5. With skewed spend the median is the typical trip, so report it, and say why in one sentence.
+:::
+
+::: {.notes}
+**Timing: ~2.5 minutes.** Take a vote on the three answers before you reveal.
+
+Bigger: 3.3 times, \$53.21 against \$16.27. The mean says 2.5 times, \$68.44 against \$26.87.
+
+Why they disagree: the tail of huge stock-up trips sits mostly in the no-coupon group, because there are so many more of those trips. It drags the no-coupon mean up the most, so the mean shrinks the gap a typical shopper sees.
+
+Neither number is wrong. But with skewed spend, the median is what a typical trip looks like, so it's the one to report, and your report should say why in one sentence: "We compare medians because spend per basket is skewed." That sentence is the difference between a choice and a default, and the rubric rewards choices.
+
+**Transition:** "Step five of the loop: compare the groups, and count them."
+:::
+
+## Compare Groups, Count Them
+
+```{python}
+#| label: compare
+(baskets.groupby('coupon')['spend']
+    .agg(['count', 'median']).round(2))
+```
+
+::: {.rule-card}
+**EDA loop · compare groups and count them.** 9,827 coupon baskets is plenty: a few unusual households can't move this median.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The comparison, with the count beside it. 146,021 baskets without a coupon, 9,827 with one. That's enough baskets that the gap isn't luck: a few unusual households can't move a median of almost ten thousand trips.
+
+The count is the habit from Summarizing Data. It matters more in the next slide, where the groups get small.
+
+**Transition:** "Our question had a second half: does it hold in every income band?"
+:::
+
+## [Predict It]{.tag} Every Income Band?
+
+Coupon baskets are 3.3 times bigger overall. Does that hold in all 12 income bands?
+
+. . .
+
+```{python}
+#| label: income-chart
+#| echo: false
+#| fig-align: center
+thin = by_income['households'] < 20
+fig = go.Figure()
+for col, name, color in ((False, 'No coupon', BLUE), (True, 'Coupon', ORANGE)):
+    fig.add_bar(x=INCOME, y=by_income[col], name=name, marker_color=color,
+                customdata=np.stack([by_income['households'], by_income['ratio']], axis=1),
+                hovertemplate='%{x}: $%{y:.2f}<br>%{customdata[1]:.1f}x · %{customdata[0]} households<extra>'
+                              + name + '</extra>')
+fig.add_vrect(x0=8.5, x1=11.5, fillcolor=GREY, opacity=0.2, line_width=0, layer='below',
+              annotation_text='5 to 11 households each', annotation_position='top')
+style(fig, height=340).update_layout(
+    yaxis_title='Median spend per basket ($)', barmode='group', bargap=0.25,
+    legend=dict(orientation='h', x=0, y=1.14, entrywidth=130),
+    xaxis=dict(categoryorder='array', categoryarray=INCOME, tickangle=-35))
+fig.show()
+```
+
+::: {.rule-card}
+**EDA loop · does it hold across groups?** Yes, in all 12 bands. But the shaded three rest on 5 to 11 households: don't read them alone.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Take hands: all 12? Most? It depends on income?
+
+All 12. Orange clears blue in every band, from 2.0 times (250K+) to 3.9 times (125-149K), with no steady rise or fall. Richer households spend more per trip whether or not they use a coupon, but the coupon gap isn't an income story. The second half of our question comes back "no", and ruling something out is a finding too.
+
+Now the counts. The shaded bands, 175-199K, 200-249K and 250K+, rest on 11, 5 and 11 households: 200-249K has 24 coupon baskets in total. Hover to see them. Don't read anything into those three bars alone.
+
+This is checking a finding across groups before you believe it. Checkpoint 5 and the stage 6 lessons do it with a function and a loop.
+
+**Transition:** "And this chart only has 801 households in it. Who's missing?"
+:::
+
+## Ask Who's Missing
+
+```{python}
+#| label: missing
+(baskets.groupby(['has_demo', 'coupon'])['spend']
+    .median().unstack())
+```
+
+::: {.rule-card}
+**EDA loop · ask who's missing.** The income view covers 801 households, about half the baskets. The gap holds for the other 1,668 too, about 2.9 times, so the overall finding covers everyone.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The income chart used only the households with demographics: 801 of 2,469, with 81,817 of the 155,848 baskets, about half. So before saying "in every income band", ask who isn't in the picture.
+
+`has_demo` is `True` for a basket from one of the 801. The households without demographics spend less per trip, coupon or not (\$14.72 and \$43.23, against \$18.22 and \$59.64), and they use coupons less (4.9% of trips, against 7.5%). But the gap holds for them too, about 2.9 times. So the overall finding covers everyone; only the income split is limited to the 801.
+
+That's what "say who's missing" looks like in a report: one sentence, with the numbers.
+
+**Transition:** "So we have a finding. How should we show it?"
+:::
+
+## Chart Before and After
+
+```{python}
+#| label: before-after
+#| echo: false
+#| fig-align: center
+fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.12, subplot_titles=(
+    'Before: <span style="font-size:14px">spend by coupon</span>',
+    'After: <b>Baskets with a coupon<br>spend 3.3 times more</b>'))
+fig.add_bar(x=['False', 'True'], y=by_coupon['mean'], marker_color=GREY, row=1, col=1,
+            hoverinfo='skip')
+fig.add_bar(x=['No coupon', 'Used a coupon'], y=by_coupon['median'], marker_color=[BLUE, ORANGE],
+            text=[f'${v:.2f}' for v in by_coupon['median']], textposition='outside',
+            row=1, col=2, hoverinfo='skip')
+fig.update_xaxes(title_text='coupon', row=1, col=1)
+fig.update_yaxes(title_text='spend', row=1, col=1)
+fig.update_yaxes(title_text='Median spend per basket ($)', range=[0, 65], row=1, col=2)
+style(fig, height=360).update_layout(showlegend=False, margin=dict(t=90))
+fig.show()
+```
+
+::: {.rule-card}
+**Refined is the expectation.** The left chart is fine for exploring. Any technical report or talk to leadership needs the right one: a title that states the finding, plain labels, the values shown.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** Second cut if you're behind.
+
+Same data, two charts. The left is what an analysis looks like while you're exploring, and it's fine there: the default labels (`False`, `True`), a title that names the topic, means rather than medians, nothing that says what to look at.
+
+The right is what goes in the report and the talk. The title states the finding, so a CEO who reads nothing else gets it. The groups have words, the axis says what was measured and how, the values are on the bars, and orange points at the group the slide is about.
+
+Make this an expectation, not a nice-to-have: in any technical report or presentation to leadership, a chart looks like the right one. Leaders read the title and look for a second or two. If the chart doesn't say its point, they won't find it. That's "one graph, one point" from the rubric. The Advanced Data Visualization lesson teaches how to build the right-hand one.
+
+**Transition:** "Before we recommend anything: what does this finding actually say?"
+:::
+
+## What We Can and Cannot Say
+
+```{python}
+#| label: trips
+#| echo: false
+#| output: asis
+trip = baskets.groupby('coupon')[['items', 'per_item']].median()
+print(chips([
+    ('items per basket', f"{trip.loc[True, 'items']:.0f} with a coupon, {trip.loc[False, 'items']:.0f} without"),
+    ('spend per item', f"${trip.loc[True, 'per_item']:.2f} with a coupon, ${trip.loc[False, 'per_item']:.2f} without"),
+]))
+```
+
+::: {.card-grid .cols-2}
+::: {.card}
+[✅ We can say]{.card-title}
+
+Coupon baskets are bigger trips, not pricier items, in every income band
+:::
+
+::: {.card}
+[❌ We can't say]{.card-title}
+
+That coupons *cause* bigger trips: maybe big trips bring the coupons
+:::
+:::
+
+::: {.notes}
+**Timing: ~2.5 minutes.** One more question before recommending anything: *why* are coupon baskets bigger? Median 19 product lines with a coupon against 4 without, at the same price per item, \$2.75 against \$2.79. Coupon baskets aren't fancier. They're the weekly stock-up trip.
+
+That's the pattern. Now the trap. It's tempting to say "coupons make people spend more". The data can't tell us that. A household planning a big shop may be the one that remembers its coupons. Both stories give exactly these numbers. This is the difference between a pattern (an **association**) and a cause.
+
+Even comparing the same households doesn't settle it: for 90% of the 1,556 households that shopped both ways, their coupon trips were bigger. Still the same problem: they may bring coupons on their big trips.
+
+**Transition:** "So what should we tell the CEO?"
+:::
+
+## Recommendation Before and After
+
+::: {.card-grid .cols-2}
+::: {.card}
+[❌ Weak]{.card-title}
+
+"Send more coupons: coupon baskets are 3.3 times bigger."
+:::
+
+::: {.card}
+[✅ Strong]{.card-title}
+
+"Before sending more, mail coupons to a random half of shoppers for two months and compare their spend. Scale up only if spend rises."
+:::
+:::
+
+::: {.takeaway}
+Say what to do, and how you'd know it worked.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The weak one overclaims: it treats the pattern as a cause, which we just said we can't. If coupons only mark big trips, sending more just gives discounts to people who were going to spend anyway, and Regork loses money.
+
+The strong one is something the CEO can act on tomorrow: a decision, a size, a time frame, and a way to tell whether it worked. Splitting shoppers at random is how you turn "maybe coupons cause it" into an answer, because the two halves differ only in the coupon. It also says what the data showed and what it didn't.
+
+Your recommendation doesn't need a test in it. It needs to follow from what you found, and be honest about what you didn't.
+
+**Transition:** "So, back to the question from the start."
+:::
+
+## The Answer {.smaller}
+
+::: {.big-question}
+Not yet: test coupons before sending more.
+:::
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🎯 What we found]{.card-title}
+
+Baskets with a coupon spend 3.3 times more (median \$53.21 against \$16.27), in all 12 income bands
+:::
+
+::: {.card}
+[🔍 Why]{.card-title}
+
+They're bigger trips (19 items against 4), not pricier items (\$2.75 against \$2.79 an item)
+:::
+
+::: {.card}
+[🧭 What Regork should do]{.card-title}
+
+Mail coupons to a random half of shoppers for two months, and scale up only if their spend rises
+:::
+
+::: {.card}
+[⚠️ What we can't say]{.card-title}
+
+That coupons *cause* bigger trips. The income view covers only 801 of 2,469 households.
+:::
+:::
+
+::: {.takeaway}
+Finding, why, what to do, limits: your summary's shape.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Look back at the vote from the start. Here's what the data backs, written the way a strong project's summary is written. Walk the four cards in order.
+
+**What we found:** the finding, with its numbers and how far it reaches. Coupon baskets are 3.3 times bigger, in every income band and among households without demographics too.
+
+**Why:** the explanation the data supports. They're bigger trips at the same prices, which fits "people bring coupons to the big shop" as well as "coupons cause big shops".
+
+**What Regork should do:** a decision the CEO can act on, with a size, a time frame and a way to tell if it worked. Here that's a test, because the data can't tell which story is true. Your recommendation won't always be a test; it has to follow from what you found.
+
+**What we can't say:** the limits, said plainly. This is an association, not a cause, and the income comparison covers the 801 households with demographics.
+
+Point at the takeaway: these four parts are what the rubric's Summary asks for, in both the report and the presentation. A recommendation without the finding is a guess; a finding without a recommendation fails the "so what" test.
+
+Notice what we did: one question, around the EDA loop once, with every step checked. That's a project's skeleton. Yours will go further: more angles, a table, and the digging deeper in Checkpoint 5.
+
+**Transition:** "You can see finished projects, too."
+:::
+
+## See Finished Projects {.smaller}
+
+::: {.rule-card}
+**Canvas has examples of strong past projects.** Read one before your team commits to a question.
+:::
+
+**Look for:**
+
+- One sharp question, stated up front
+- Data checked before it's trusted, with counts
+- Tables built at the level of the question
+- Findings checked across groups, and who's missing
+- Charts whose titles state the finding
+- A recommendation the CEO can act on, with its limits
+
+::: {.notes}
+**Timing: ~1.5 minutes.** The Canvas project page has example projects from earlier classes. Look at one with your team before the lab. The list is what we just did, as a checklist for reading someone else's work: the question up front, the data checked with counts, tables at the right level, the finding checked across groups and for who's missing, charts titled with their findings, and a summary that ends in a recommendation and its limits. Also notice how long the report is, and how the presentation fits in three minutes.
+
+They're examples, not templates. Don't copy a question from one.
+
+**Transition:** "Your turn: finding your own question."
+:::
+
+# [Part 4 of 4]{.lesson-label} Finding Your Question {#finding-your-question .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Exploring and Explaining Data]{} [The Regork Project]{} [What Good Looks Like]{} [Finding Your Question]{.on}
+:::
+
+::: {.notes}
+**About 15 minutes for this section,** with three Try Its. Students work in the lecture notebook's Try It cells.
+
+**Transition:** "Where do growth questions come from?"
+:::
+
+## Six Places to Look {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[👪 Segments]{.card-title}
+
+Which household types buy less of a department than you'd expect?
+:::
+
+::: {.card}
+[🕐 Habits and timing]{.card-title}
+
+Could a promotion turn occasional shoppers into weekly ones?
+:::
+
+::: {.card}
+[🛒 Bought together]{.card-title}
+
+Which products share baskets: a cross-sell?
+:::
+
+::: {.card}
+[🏷️ Products and brands]{.card-title}
+
+Where does Regork's own brand win or lose?
+:::
+
+::: {.card}
+[📈 Trends]{.card-title}
+
+Is a category's share of sales rising through the year?
+:::
+
+::: {.card}
+[🎟️ Promotions]{.card-title}
+
+Which campaigns reached households that then spent more?
+:::
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** The project brief lists these six families of questions, with the tables and the Complete Journey cookbook that go with each. A cookbook is a worked first look at one kind of question; it's a starting point, not a project.
+
+Today's coupon question came from the last family. Your team's should be your own: pick a family that interests you, then sharpen it with who, on what, and what Regork would do.
+
+**Transition:** "First, is your idea big enough to matter?"
+:::
+
+## [Try It 1]{.tag} Size an Idea {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write code** that finds, for one department in `dept`:
+
+- its households
+- its baskets (trips)
+- its total `sales_value`
+
+[Lecture notebook · Try It 1: Size an idea]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The notebook's Try It 1 cell joins `transactions` to `products`, prints every department name, and keeps one department as `dept` (PRODUCE to start). Students change the department to one their idea is about, then count different households and baskets with `.nunique()`, and add up `sales_value`.
+
+Sizing comes before anything else: a brilliant question about a department that 30 households shop in won't move Regork.
+
+Slip to watch for: `.count()` or `len()` instead of `.nunique()` counts product lines, not households. Click **Start** when the room is ready.
+
+**Transition:** "What did you get?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+```{python}
+#| label: try-it-1-setup
+#| include: false
+tp = transactions.merge(products, on='product_id', how='left')
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+dept = tp[tp['department']
+          == 'PRODUCE']
+print(dept['household_id'].nunique())
+print(dept['basket_id'].nunique())
+print(dept['sales_value'].sum()
+      .round(2))
+```
+:::
+
+::: {.code-card}
+[Other departments]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+sizes = tp.groupby('department').agg(households=('household_id', 'nunique'),
+                                     sales=('sales_value', 'sum'))
+print(chips([(d, f"{sizes.loc[d, 'households']:,} hh · ${sizes.loc[d, 'sales'] / 1000:,.0f}K", d == 'FUEL')
+             for d in ('MEAT', 'SEAFOOD', 'FUEL')]))
+```
+:::
+:::
+
+::: {.takeaway}
+FUEL is big, but it's gas, not groceries.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** PRODUCE: 2,350 of 2,469 households buy it, in 50,756 baskets, for \$322,858.82 over the year. Almost everyone buys produce, so a produce idea is about spending more per trip, not reaching new shoppers.
+
+On the right, a few others (hh is households; K is thousands of dollars). SEAFOOD reaches only 609 households: room to grow, or a small prize? FUEL is in red: it's the third biggest "department" by sales, but it's gasoline, and the brief warns that it shows up in lists of top products. Decide early which non-grocery lines your question leaves out.
+
+Ask: "Who picked a department smaller than they expected?"
+
+**Transition:** "Now get a first chart of it, with some help."
+:::
+
+## [Ask AI · Try It 2]{.tag .ask-ai} Plot It {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI**, then run what comes back.
+
+**What to check:**
+
+- Are the axes labelled? Does the title state a finding?
+- Is every week a full week?
+
+[Lecture notebook · Try It 2: Plot it]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 2 cell holds the prompt, ready to copy: it describes `dept` and asks for a chart of its total sales for each week. If your department isn't PRODUCE, change the name in the prompt.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). This is public data, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The job isn't to get a chart; it's to check one. Point at the two checks. Replies vary, so neighbors will get different code. Click **Start** when the room is ready.
+
+**Transition:** "Who got a chart? Did anything look odd?"
+:::
+
+## [Try It 2]{.tag} Check the Reply {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+# The reply's sum, run for real
+weekly = (dept.groupby('week')
+          ['sales_value'].sum())
+print(weekly.index.min(),
+      weekly.index.max())
+print(weekly.iloc[0].round(2),
+      weekly.median().round(2))
+```
+:::
+
+::: {.code-card}
+[What one AI wrote (recorded)]{.card-head}
+
+```python
+weekly_sales = (dept
+  .groupby("week")
+  ["sales_value"].sum())
+ax.plot(weekly_sales.index,
+        weekly_sales.values)
+ax.set_title("PRODUCE: "
+  "total sales by week")
+```
+
+- Labels both axes; starts at \$0
+- Says `week` runs "about 1 to 102"
+:::
+:::
+
+::: {.takeaway}
+53 weeks, and the first holds one day.
+:::
+
+::: {.notes}
+**Timing: ~1.5 minutes.** On the right, a reply recorded for this deck (Claude Sonnet 5.5, 2026-12-08), cut down. It's decent code: it labels both axes, starts the axis at zero, and formats dollars.
+
+Now check it. On the left, its sum, run for real. The weeks run from 1 to 53, not "about 1 to 102" as the reply claims: it guessed at the data instead of looking. And the first week holds \$677.65 against a typical \$6,119.86, because the data starts at midday on January 1, so that "week" is one day. The last one is short too. Plotted as is, the line opens with a cliff that's not a real drop in sales. Drop the partial weeks, or say why they're low.
+
+And the title names a topic ("total sales by week"), not a finding. That's your job, once you know what the chart shows.
+
+This is why the stage 5 readings still matter with an AI beside you: they're where you learn to read this plotting code, fix it, and make it say something. Whose chart had a cliff at the start?
+
+**Transition:** "Last one: let an AI brainstorm, and you judge."
+:::
+
+## [Ask AI · Try It 3]{.tag .ask-ai} Brainstorm It {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt**, then score each question it suggests.
+
+**What to check:**
+
+- Who, on what, and what Regork would do?
+- Run code to check one claim it makes
+
+[Lecture notebook · Try It 3: Brainstorm, then judge]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** Another Ask AI Try It. The notebook's Try It 3 cell has the prompt: the brief, the eight tables, and a request for three growth questions, each with the tables it needs and one number that shows why it matters.
+
+Students score each suggestion on the brief's test: does it name **who**, **on what**, and **what Regork would do**? Then they pick one number or one claim about the data from the reply and check it by running code in the cell below the prompt.
+
+Same rules as before: Colab's AI for ages 18 and up, or any chat assistant; public data only. Click **Start** when the room is ready.
+
+**Transition:** "How did your AI's questions score?"
+:::
+
+## [Try It 3]{.tag} Check the Reply {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+# Its claim: discounts are negative
+disc = ['retail_disc', 'coupon_disc',
+        'coupon_match_disc']
+print(transactions[disc].min().min(),
+      transactions[disc].max().max())
+```
+:::
+
+::: {.code-card}
+[What one AI wrote (recorded)]{.card-head}
+
+```{python}
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+print(chips([
+    ('Profit by department?', 'no costs; FUEL 3rd', True),
+    ('Campaigns lift spend?', 'closest'),
+    ('Under-spenders?', 'no what, no action', True),
+]))
+```
+:::
+:::
+
+::: {.takeaway}
+No discount is negative: check its claims, not just its code.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** On the right, a reply recorded for this deck (Claude Sonnet 5.5, 2026-12-08), scored. To its credit, it said it couldn't run code and wouldn't invent numbers, and gave code instead. That's what you want from an assistant.
+
+But it did make one claim about the data: "discount columns are stored as negatives in this dataset, so check the sign before you compute the rate." On the left, that claim checked for real: every discount runs from 0 to 130.02. None is negative. It's the same check we ran on `coupon_disc` in the third section; some versions of this data do store discounts as negatives, and the assistant guessed. Follow its advice to check the sign and you'd catch it; follow its claim and your discount rates come out with the wrong sign.
+
+Now the scores, on who, on what, and what Regork would do:
+
+- "Which departments drive profit?" names no customers, and the data can't measure profit: it has sales, not costs. Its own code ranks the departments, and FUEL comes third, at 7.2% of sales: gas, not groceries, and it says nothing about it.
+- "Do coupon campaigns lift spending, and which types work best?" is the closest: households sent a campaign, their spending, and where to put the budget. It even names its own limit: households weren't assigned to campaigns at random. But its code never computes the redemption rate it promises: `redeemed` silently comes out as `None`.
+- "Which segments are under-spending?" has a who (income bands) but no what and no action. Its table also lists the bands in alphabetical order, so 100-124K comes first, and the top bands rest on 5 to 11 households.
+
+Also: its setup line, `get_data()` with nothing in it, loads all eight tables, including the 21-million-row `promotions`.
+
+Ask: "Did anyone's AI make a claim about the data that didn't survive a check?"
+
+[your example: a time an assistant's confident answer didn't survive a check]
+
+**Transition:** "Let's wrap up."
+:::
+
+```{python}
+#| label: note-numbers
+#| include: false
+# The numbers the speaker notes quote from the visible chunks and the recorded replies.
+# If the data changes, the render stops here.
+assert (len(coupon_redemptions), len(joined)) == (2_102, 2_169_956)
+assert used.sum() == 21_889 and round(coupon_baskets / all_baskets, 3) == 0.063
+assert len(coupon_redemptions.merge(coupons, on='coupon_upc')) == 2_265_375
+assert (coupons.groupby('coupon_upc')['campaign_id'].nunique() > 1).sum() == 151
+assert coupons['coupon_upc'].nunique() == 981
+assert by_coupon['median'].round(2).tolist() == [16.27, 53.21]
+assert (round(spend.median(), 2), round(spend.mean(), 2)) == (17.5, 29.49)
+assert dept['household_id'].nunique() == 2_350 and dept['basket_id'].nunique() == 50_756
+assert (weekly.index.min(), weekly.index.max(), round(weekly.iloc[0], 2)) == (1, 53, 677.65)
+both = baskets.groupby(['household_id', 'coupon'])['spend'].median().unstack().dropna()
+assert len(both) == 1_556 and round((both[True] > both[False]).mean(), 2) == 0.90
+hh = transactions.groupby('household_id')['sales_value'].sum().sort_values(ascending=False)
+assert round(hh.head(int(len(hh) * 0.2)).sum() / hh.sum(), 3) == 0.545
+dept_sales = tp.groupby('department')['sales_value'].sum().sort_values(ascending=False)
+assert dept_sales.index[2] == 'FUEL' and round(dept_sales['FUEL'] / dept_sales.sum(), 3) == 0.072
+assert transactions[disc].min().min() == 0
+```
+
+## Key Takeaways {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🎯 A sharp question]{.card-title}
+
+Names who, on what, and what Regork would do
+:::
+
+::: {.card}
+[🔁 Go around the loop]{.card-title}
+
+Check, build the table, one variable, compare, who's missing
+:::
+
+::: {.card}
+[⚖️ Pattern, not cause]{.card-title}
+
+Say what the data shows, and what it can't
+:::
+
+::: {.card}
+[👥 Two audiences]{.card-title}
+
+A report your manager can rerun; 3 minutes the CEO can act on
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again.
+
+A question is ready when it names who, on what, and what Regork would do. Good EDA is the loop, done in order, with counts and a check on who's missing. A finding is a pattern until you can rule out the other stories, so say what you can't claim. And everything you find goes to two readers who need different things.
+
+**Transition:** "What to read."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[⚡ Quick plots]{.card-title}
+
+`.plot()`, histograms, and weeks done right
+:::
+
+::: {.card}
+[🎨 Polished charts]{.card-title}
+
+Matplotlib, seaborn, titles that state a finding
+:::
+
+::: {.card}
+[🔎 A full EDA]{.card-title}
+
+The loop on this data, with a findings template
+:::
+:::
+
+Read [Intro to Data Visualization with Pandas](../../../paths/wrangling/data-viz-pandas.qmd), [Advanced Data Visualization](../../../paths/wrangling/advanced-data-viz.qmd) and [Exploratory Data Analysis](../../../paths/wrangling/exploratory-data-analysis.qmd).
+
+::: {.rule-card}
+**Want more? Optional extensions:** [Exploring Change over Time](../../../paths/wrangling/change-over-time.qmd), for trend questions, and [Exploring Many Variables at Once](../../../paths/wrangling/many-variables.qmd).
+:::
+
+::: {.rule-card}
+**For the project:** the [project brief](../index.qmd) and the [Complete Journey documentation](https://cunningjames.github.io/completejourney_py/), with its cookbooks.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The three stage 5 lessons are this week's reading, each with a companion notebook. The first two teach the plotting code an AI wrote for you today, so you can read it, fix it and improve it. The third is the EDA loop at full length, on this same data, ending in a findings template that makes a good skeleton for your report.
+
+The project brief has everything from today's second section in writing, plus the six question families with a cookbook for each. Read it before the lab if you haven't.
+
+Deadlines and submission details are in Canvas.
+
+**Transition:** "And the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Project lab: form your team and write the proposal"}
+- Your team agrees on one question
+- Size it, check it, write it up
+- Checkpoint 4 guides it
+:::
+
+::: {.notes}
+**Timing: ~0.5 minutes.** The lab is team time. Teams form, sign up in Canvas, and agree on one question: bring the ideas from Try It 3 and the six families. Use the who, on what, and what Regork would do test on every candidate, and size the winner the way you did in Try It 1. Checkpoint 4 is the guide: it starts from the team's question and explores it with plots and a table, so open it as soon as your team agrees.
+
+[your example: what to bring to the lab, and how teams form in your section]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- What makes a question sharp enough to start on?
+- Why report the median for spend?
+- What can't a pattern tell you?
+- Which tables will your question need?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Visualization and EDA cheat sheet](../../../resources/cheatsheets/visualization-eda.qmd) has the stage's plotting code on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's the page to have open while your team explores. Then use these questions if the room is quiet. Good answers: it names who, on what, and what Regork would do, and the data can answer it; because spend is skewed, so the median is the typical trip; whether one thing causes another, since something else could explain both; at least two, joined in a way the question needs.
+:::

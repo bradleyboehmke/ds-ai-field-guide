@@ -21,6 +21,7 @@ def test_notebooks_found():
     assert ROOT / "paths/wrangling/lectures/visualization-and-eda.ipynb" in NOTEBOOKS
     assert ROOT / "courses/regork-project/checkpoints/checkpoint-1-ideas.ipynb" in NOTEBOOKS
     assert ROOT / "courses/regork-project/labs/proposal.ipynb" in NOTEBOOKS
+    assert ROOT / "courses/regork-project/lectures/regork-project.ipynb" in NOTEBOOKS
     assert ROOT / "courses/bana-4080/churn-project/checkpoints/checkpoint-1-first-look.ipynb" in NOTEBOOKS
 
 
