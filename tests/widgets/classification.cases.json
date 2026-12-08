@@ -2329,5 +2329,325 @@
    "print(confusion_matrix(scores['defaulted'], predicted))",
    "print('Accuracy:', round(accuracy_score(scores['defaulted'], predicted), 2))"
   ]
+ },
+ {
+  "kind": "roc",
+  "preset": "lesson",
+  "code": [
+   "print(round(roc_auc_score(scores['defaulted'], scores['chance']), 3))"
+  ]
+ },
+ {
+  "kind": "roc",
+  "preset": "perfect",
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[2] = 0.86",
+   "chance.loc[5] = 0.82",
+   "chance.loc[8] = 0.78",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc",
+  "preset": "reversed",
+  "code": [
+   "chance = 1 - scores['chance']",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc",
+  "preset": "halved",
+  "code": [
+   "chance = scores['chance'] / 2",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc",
+  "preset": "tie",
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[8] = 0.15",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "a defaulter passes the top payer",
+  "base": "scores",
+  "chance": [
+   0.91,
+   0.74,
+   0.8,
+   0.55,
+   0.41,
+   0.33,
+   0.27,
+   0.21,
+   0.18,
+   0.15,
+   0.12,
+   0.1,
+   0.08,
+   0.07,
+   0.05,
+   0.04,
+   0.03,
+   0.02,
+   0.02,
+   0.01
+  ],
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[2] = 0.8",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "a defaulter ties two payers",
+  "base": "scores",
+  "chance": [
+   0.91,
+   0.74,
+   0.62,
+   0.55,
+   0.41,
+   0.33,
+   0.27,
+   0.21,
+   0.02,
+   0.15,
+   0.12,
+   0.1,
+   0.08,
+   0.07,
+   0.05,
+   0.04,
+   0.03,
+   0.02,
+   0.02,
+   0.01
+  ],
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[8] = 0.02",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "two defaulters tie one payer",
+  "base": "scores",
+  "chance": [
+   0.91,
+   0.74,
+   0.62,
+   0.55,
+   0.41,
+   0.15,
+   0.27,
+   0.21,
+   0.15,
+   0.15,
+   0.12,
+   0.1,
+   0.08,
+   0.07,
+   0.05,
+   0.04,
+   0.03,
+   0.02,
+   0.02,
+   0.01
+  ],
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[5] = 0.15",
+   "chance.loc[8] = 0.15",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "a payer passes a halved defaulter",
+  "base": "halved",
+  "chance": [
+   0.455,
+   0.37,
+   0.31,
+   0.46,
+   0.205,
+   0.165,
+   0.135,
+   0.105,
+   0.09,
+   0.075,
+   0.06,
+   0.05,
+   0.04,
+   0.035,
+   0.025,
+   0.02,
+   0.015,
+   0.01,
+   0.01,
+   0.005
+  ],
+  "code": [
+   "chance = scores['chance'] / 2",
+   "chance.loc[3] = 0.46",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "the top defaulter dragged to 0",
+  "base": "halved",
+  "chance": [
+   0,
+   0.37,
+   0.31,
+   0.275,
+   0.205,
+   0.165,
+   0.135,
+   0.105,
+   0.09,
+   0.075,
+   0.06,
+   0.05,
+   0.04,
+   0.035,
+   0.025,
+   0.02,
+   0.015,
+   0.01,
+   0.01,
+   0.005
+  ],
+  "code": [
+   "chance = scores['chance'] / 2",
+   "chance.loc[0] = 0.0",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "next to a reversed chance, not tied",
+  "base": "reversed",
+  "chance": [
+   0.08999999999999997,
+   0.09,
+   0.38,
+   0.44999999999999996,
+   0.5900000000000001,
+   0.6699999999999999,
+   0.73,
+   0.79,
+   0.8200000000000001,
+   0.85,
+   0.88,
+   0.9,
+   0.92,
+   0.9299999999999999,
+   0.95,
+   0.96,
+   0.97,
+   0.98,
+   0.98,
+   0.99
+  ],
+  "code": [
+   "chance = 1 - scores['chance']",
+   "chance.loc[1] = 0.09",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "the ends of the axis",
+  "base": "scores",
+  "chance": [
+   1,
+   0.74,
+   0.62,
+   0.55,
+   0.41,
+   0.33,
+   0.27,
+   0.21,
+   0.18,
+   0.15,
+   0.12,
+   0.1,
+   0.08,
+   0.07,
+   0.05,
+   0.04,
+   0.03,
+   0.02,
+   0.02,
+   0
+  ],
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[0] = 1.0",
+   "chance.loc[19] = 0.0",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
+ },
+ {
+  "kind": "roc-edit",
+  "label": "everyone tied at 0.5",
+  "base": "scores",
+  "chance": [
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5
+  ],
+  "code": [
+   "chance = scores['chance'].copy()",
+   "chance.loc[0] = 0.5",
+   "chance.loc[1] = 0.5",
+   "chance.loc[2] = 0.5",
+   "chance.loc[3] = 0.5",
+   "chance.loc[4] = 0.5",
+   "chance.loc[5] = 0.5",
+   "chance.loc[6] = 0.5",
+   "chance.loc[7] = 0.5",
+   "chance.loc[8] = 0.5",
+   "chance.loc[9] = 0.5",
+   "chance.loc[10] = 0.5",
+   "chance.loc[11] = 0.5",
+   "chance.loc[12] = 0.5",
+   "chance.loc[13] = 0.5",
+   "chance.loc[14] = 0.5",
+   "chance.loc[15] = 0.5",
+   "chance.loc[16] = 0.5",
+   "chance.loc[17] = 0.5",
+   "chance.loc[18] = 0.5",
+   "chance.loc[19] = 0.5",
+   "print(round(roc_auc_score(scores['defaulted'], chance), 3))"
+  ]
  }
 ]

@@ -16,11 +16,14 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py ice-explainer
     python3 scripts/build_widget_data.py shap-explainer
     python3 scripts/build_widget_data.py squares-explainer
+    python3 scripts/build_widget_data.py threshold-explorer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
 pandas, seaborn, Matplotlib or scikit-learn recorded in tests/widgets/<widget>.expected.json,
-so the widget and its tests can't drift apart. Standard library only.
+so the widget and its tests can't drift apart. A widget whose fixture has another name
+reads it from FIXTURES (the threshold explorer shares classification.expected.json with
+the default curve). Standard library only.
 """
 import json
 import sys
@@ -119,6 +122,10 @@ def venn_explainer(x):
             "households": x["data"]["households"], "counts": x["data"]["counts"]}
 
 
+# Widgets whose fixture isn't named after the widget.
+FIXTURES = {"threshold-explorer": "classification"}
+
+
 def by_kind(name, x):
     """Group a fixture recorded as a list, one result per case, by each case's kind:
     {kind: [(case, result), ...]}. "code" cases are only tested, not drawn."""
@@ -175,6 +182,13 @@ def squares_explainer(x):
                    "presets": r2}}
 
 
+def threshold_explorer(x):
+    k = by_kind("classification", x)
+    return {"roc": {c["preset"]: {"chance": r["chance"], "auc": r["auc"], "fpr": r["fpr"], "tpr": r["tpr"],
+                                  "recall": r["recall"]}
+                    for c, r in k["roc"]}}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -182,11 +196,12 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
            "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
-           "squares-explainer": squares_explainer}
+           "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer}
 
 
 def main(name):
-    x = json.loads((ROOT / f"tests/widgets/{name}.expected.json").read_text())
+    fixture = FIXTURES.get(name, name)
+    x = json.loads((ROOT / f"tests/widgets/{fixture}.expected.json").read_text())
     widget = next(ROOT.glob(f"paths/*/widgets/{name}.js"))
     line = "  const DATA = " + json.dumps(WIDGETS[name](x), separators=(",", ":")) + ";"
     lines = widget.read_text().split("\n")
