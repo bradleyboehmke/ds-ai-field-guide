@@ -136,7 +136,13 @@ The six smaller homes average \$111,338 and the four larger ones \$208,225. Befo
 **Try it:** change `1335.0` to `1537.5` in both lines. Predict whether the squared error goes up or down.
 :::
 
-Try the other cut points yourself. Slide the cut along the ten homes and watch the dashed misses and the total. Before you press **Best split**, guess where it lands.
+Squaring has a picture. Draw each home's miss as a square whose side is the miss, and its area is the squared miss, so a cut's error is the total area of its squares:
+
+![](images/decision-trees-split-squares.svg){fig-alt="Two copies of the ten homes, living area across and sale price up, each cut in two with each side's average price drawn as a line and each home's miss from its side's average drawn as a square. Cut at 1,335 square feet, the squares total 16,841 million; the 44,000-dollar sale and the 281,000-dollar home make the biggest squares. Cut at 1,537.5, the 1,466 square foot home joins the left side, the right side's squares shrink, and the total falls to 13,580 million, the least of any cut."}
+
+Try the other cut points yourself. The explorer below draws the same squares, all on one scale, for whichever cut you slide to, or for no split at all. The strip under the homes plots each cut's total as you try it, so the curve traces itself out. **Best split** tries every cut from left to right, as the tree does, and stops at the smallest. You can also drag a home's price up or down and watch every square and total change.
+
+Before you press **Best split**: will the cut land between the two most expensive homes, or lower?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/tree-explorer.css">
@@ -144,9 +150,13 @@ Try the other cut points yourself. Slide the cut along the ten homes and watch t
 <script src="widgets/tree-explorer.js"></script>
 ```
 
-The best cut is 1,537.5, with a total of 13,580 million. The tree tried overall quality's cut points too, and none did better, so living area became the root. Then it repeated the same search inside each group, with only that group's homes, to find the second question. That's the whole algorithm, called **CART** (classification and regression trees): find the best split, split, and repeat on each side.
+::: {.notebook-only}
+The lesson has a split Explainer that draws each home's miss as a square and adds up the area for every cut point. Open it in the lesson to try it.
+:::
 
-The search is **greedy**: it takes the best split right now, without looking ahead. That keeps it fast, and it's why two trees grown on slightly different data can ask quite different questions, which [Random Forests](random-forests.qmd) turns into a strength.
+The best cut is 1,537.5, with a total of 13,580 million. One big miss makes one huge square, which outweighs several small ones. The tree tried overall quality's cut points too, and none did better, so living area became the root. Then it repeated the same search inside each group, with only that group's homes, to find the second question. That's the whole algorithm, called **CART** (classification and regression trees): find the best split, split, and repeat on each side.
+
+The search is **greedy**: it takes the best split right now, without looking ahead. That keeps it fast, and it's why two trees grown on slightly different data can ask quite different questions. Change one sale, home 0's odd \$44,000, to \$140,000 like its neighbors, and the best root split jumps from 1,537.5 to 1,789.5. [Random Forests](random-forests.qmd) turns that instability into a strength.
 
 ## Trees for yes-or-no questions
 
