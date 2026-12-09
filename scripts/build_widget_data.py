@@ -199,9 +199,14 @@ def default_curve(x):
 
 
 def tree_explorer(x):
+    k = by_kind("tree-explorer", x)
+    (fc, f), = k["forest"]
     return {"split": {c["preset"]: {"threshold": c["threshold"], "price": r["prices"], "printed": r["printed"],
                                     "best": r["stump"]}
-                      for c, r in by_kind("tree-explorer", x)["split"] if "preset" in c}}
+                      for c, r in k["split"] if "preset" in c},
+            # Each sample's ten row labels as a string of digits, in draw order.
+            "forest": {"nPicks": fc["n_picks"], "draws": ["".join(str(i) for i in d) for d in f["draws"]],
+                       "sklearn": f["sklearn"]}}
 
 
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
