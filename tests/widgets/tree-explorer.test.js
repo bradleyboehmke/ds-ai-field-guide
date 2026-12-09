@@ -1,7 +1,7 @@
 // The tree explorer (paths/ml/widgets/tree-explorer.js) against scikit-learn.
 // The cases in tree-explorer.cases.json are the widget's cut points, its max_depth
 // options, trees grown on all ten homes, the forest Explainer's 100 bootstrap samples
-// and its code strips. Their expected output in tree-explorer.expected.json comes from tests/widgets/tree_reference.py.
+// and its code strips, and the split-luck Explainer's noise draws and code strips. Their expected output in tree-explorer.expected.json comes from tests/widgets/tree_reference.py.
 // After adding cases, regenerate the expected output with `make widget-fixtures`.
 const assert = require("node:assert/strict");
 const test = require("node:test");
@@ -12,7 +12,7 @@ const expected = require("./tree-explorer.expected.json");
 const pairs = cases.map((c, i) => [c, expected[i]]);
 
 test("the cases use the widget's homes", () => {
-  for (const [c] of pairs) {
+  for (const [c] of pairs.filter(([c]) => !c.kind.startsWith("luck"))) {
     assert.deepEqual(c.area, w.AREA);
     assert.deepEqual(c.price, w.PRICE);
   }
@@ -221,4 +221,102 @@ test("the presets: one tree overprices home 6 at $182,000; the middle home's mis
 test("the forest makes no random numbers of its own", () => {
   const src = require("node:fs").readFileSync(require.resolve("../../paths/ml/widgets/tree-explorer.js"), "utf8");
   assert.ok(!/Math\.random/.test(src));
+});
+
+// ---- the split-luck Explainer (Feature Importance) ----
+const luckSets = pairs.filter(([c]) => c.kind === "luck");
+const luckCodes = pairs.filter(([c]) => c.kind === "luck-code");
+
+test("the split-luck sets cover every noise column and node size, 20 draws each, on the lesson's 586 test homes", () => {
+  assert.deepEqual(w.LUCK_COLUMNS, ["coin_flip", "digit", "random_number"]);
+  assert.deepEqual(w.LUCK_SIZES, [2000, 200, 20]);
+  assert.equal(w.LUCK_DRAWS, 20);
+  assert.deepEqual(luckSets.map(([c]) => c.column + " " + c.n).sort(),
+    w.LUCK_COLUMNS.flatMap((c) => w.LUCK_SIZES.map((n) => c + " " + n)).sort());
+  luckSets.forEach(([c, want]) => {
+    assert.equal(c.n_draws, w.LUCK_DRAWS);
+    want.draws.forEach((d) => { assert.equal(d.n_test, w.DATA.luck.nTest); assert.equal(d.n_train, 2342); });
+  });
+  assert.equal(w.DATA.luck.nTest, 586);
+});
+
+luckSets.forEach(([c, want]) => {
+  const name = `split luck, ${c.column} on ${c.n} homes`;
+  test(`${name}: DATA holds the recorded bars, best cuts and scikit-learn's scores`, () => {
+    const s = w.DATA.luck.sets[c.column + " " + c.n];
+    assert.deepEqual(s.bars, want.draws.map((d) => d.bars));
+    assert.deepEqual(s.best, want.draws.map((d) => d.best));
+    assert.deepEqual(s.cut, want.draws.map((d) => d.threshold));
+    assert.deepEqual(s.train, want.draws.map((d) => d.train));
+    assert.deepEqual(s.test, want.draws.map((d) => d.test));
+  });
+  test(`${name}: one bar per cut point, the tallest is the stump's cut, and its height is the stump's R² on the node`, () => {
+    want.draws.forEach((d, k) => {
+      const st = w.luckState(c.column, c.n, k + 1), bars = w.luckBars(c.column, c.n, k);
+      assert.equal(bars.length, st.nCuts);
+      if (c.column === "coin_flip") assert.equal(st.nCuts, 1);
+      else if (c.column === "digit") assert.ok(st.nCuts <= 9);
+      else assert.ok(st.nCuts >= c.n - 2 && st.nCuts <= c.n - 1, `${st.nCuts} cut points`);
+      assert.equal(st.best, d.best);
+      assert.equal(bars[d.best], d.train, `draw ${k}`);
+      bars.forEach((v, i) => assert.ok(v <= d.train, `draw ${k}, cut ${i}`));
+      // Where every cut's share was recorded, each bar is within half a level of it.
+      if (d.shares) {
+        assert.equal(d.shares.length, bars.length);
+        d.shares.forEach((v, i) => assert.ok(Math.abs(bars[i] - v) <= d.train / 126 + 1e-15, `draw ${k}, cut ${i}: ${bars[i]} vs ${v}`));
+      }
+    });
+  });
+  test(`${name}: the piles' averages match NumPy's mean of the 20 draws`, () => {
+    const st = w.luckState(c.column, c.n, w.LUCK_DRAWS);
+    assert.ok(Math.abs(st.meanTrain - want.mean_train) <= 1e-15, `${st.meanTrain} vs ${want.mean_train}`);
+    assert.ok(Math.abs(st.meanTest - want.mean_test) <= 1e-15, `${st.meanTest} vs ${want.mean_test}`);
+    assert.deepEqual(st.trains, want.draws.map((d) => d.train));
+    assert.deepEqual(st.tests, want.draws.map((d) => d.test));
+  });
+});
+
+luckCodes.forEach(([c, want]) => {
+  test(`split luck code strip, ${c.column} on ${c.n} homes, draw ${c.k}: code, printed line and live line`, () => {
+    assert.deepEqual(w.luckCode(c.column, c.n, c.k), c.code);
+    assert.deepEqual(w.luckPrinted(c.column, c.n, c.k), want.printed);
+    const [train, testScore] = want.printed[0].split(" ");
+    const live = w.luckLive(c.column, c.n, c.k + 1);
+    assert.ok(live.includes("removes " + train + " of the node's squared error"), live);
+    assert.ok(live.includes("scores " + testScore + " on the 586 test homes"), live);
+    assert.ok(live.includes("default_rng(" + c.k + ")"), live);
+  });
+});
+
+test("every draw of every set has its code strip run in Python", () => {
+  const run = new Set(luckCodes.map(([c]) => c.column + " " + c.n + " " + c.k));
+  w.LUCK_COLUMNS.forEach((col) => w.LUCK_SIZES.forEach((n) => {
+    for (let k = 0; k < w.LUCK_DRAWS; k++) assert.ok(run.has(col + " " + n + " " + k), `${col} ${n} ${k}`);
+  }));
+});
+
+test("round3 prints what Python's round(v, 3) prints", () => {
+  assert.equal(w.round3(0.0625), "0.062");
+  assert.equal(w.round3(0.0635), "0.064");
+  assert.equal(w.round3(-0.0004), "-0.0");
+  assert.equal(w.round3(0.0004), "0.0");
+  assert.equal(w.round3(0.1), "0.1");
+  assert.equal(w.round3(1), "1.0");
+  assert.equal(w.round3(6.5), "6.5");
+  assert.equal(w.round3(-0.0789), "-0.079");
+});
+
+test("the split-luck presets: coin_flip's one cut, random_number's luckier best of 19, and 2,000 homes where luck nearly vanishes", () => {
+  assert.deepEqual(w.LUCK_PRESETS.map((p) => p.key), ["coin-20", "number-20", "number-2000"]);
+  const coin = w.luckState("coin_flip", 20, 1), num = w.luckState("random_number", 20, 1);
+  assert.equal(coin.nCuts, 1);
+  assert.deepEqual([w.round3(coin.train), w.round3(coin.test)], ["0.028", "-0.05"]);
+  assert.equal(num.nCuts, 19);
+  assert.deepEqual([w.round3(num.train), w.round3(num.test), w.round3(num.cut)], ["0.134", "-0.079", "0.053"]);
+  const big = w.luckState("random_number", 2000, 20);
+  assert.deepEqual([w.round3(big.meanTrain), w.round3(big.meanTest)], ["0.003", "-0.004"]);
+  // At 20 homes, every stump does worse on the test homes than their own average.
+  w.LUCK_COLUMNS.forEach((col) => w.luckState(col, 20, 20).tests.forEach((v) => assert.ok(v < 0)));
+  const piles = w.LUCK_COLUMNS.map((col) => w.round3(w.luckState(col, 20, 20).meanTrain));
+  assert.deepEqual(piles, ["0.056", "0.133", "0.205"]);
 });
