@@ -223,6 +223,8 @@ Each old week's material, and where it goes:
   - Leader content carries over: the Leader lens belongs to the ai-engineering and ml-systems paths (decision 12).
 - **Experiments:** need the LLM record-and-replay setup from Phase 4 before they can run in CI.
 
+**Learning stays behind (2026-12-09).** ai-engineering-notes is now a learning-only repo: a scheduled job writes a daily Study there, and its published site retires once the dictionary entries above have moved here. New write-ups start from a "Write up: <topic>" issue in this repo that links the Studies and learning records they draw on, and are drafted here first by Brad. See ai-engineering-notes [ADR-0003](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/docs/adr/0003-learning-here-publishing-in-the-field-guide.md).
+
 **One rule must come with it.** ai-engineering-notes' CLAUDE.md says you write the first draft of every topic and dictionary page, and an agent never does. When that content moves here, the rule has to move with it, and it conflicts with this kickoff's "you draft all of this" for the AI content in the course paths. Decided: the rule applies to the ai-engineering path only (decision 11).
 
 ### BANA 7075
