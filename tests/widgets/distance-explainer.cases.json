@@ -1,0 +1,389 @@
+[
+ {
+  "kind": "preset",
+  "key": "raw",
+  "set": "homes",
+  "units": "raw",
+  "code": [
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "scaled",
+  "set": "homes",
+  "units": "scaled",
+  "code": [
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "lot-area",
+  "set": "ames",
+  "units": "raw",
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "print((X_train.loc[[438, 1413], two] - X_train.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "preset",
+  "key": "lot-area-scaled",
+  "set": "ames",
+  "units": "scaled",
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "scaled = scaler.transform(X_train)",
+   "print((scaled.loc[[438, 1413], two] - scaled.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 3 moved 28 sq ft up",
+  "set": "homes",
+  "units": "raw",
+  "moves": [
+   [
+    3,
+    922,
+    65
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [922, 65]",
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 4 on top of home 1",
+  "set": "homes",
+  "units": "raw",
+  "moves": [
+   [
+    4,
+    896,
+    80
+   ]
+  ],
+  "code": [
+   "numbers.loc[4] = [896, 80]",
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "both moved, a 3-4-5 triangle",
+  "set": "homes",
+  "units": "raw",
+  "moves": [
+   [
+    3,
+    893,
+    76
+   ],
+   [
+    4,
+    866,
+    40
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [893, 76]",
+   "numbers.loc[4] = [866, 40]",
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 4 far away",
+  "set": "homes",
+  "units": "raw",
+  "moves": [
+   [
+    4,
+    5600,
+    300
+   ]
+  ],
+  "code": [
+   "numbers.loc[4] = [5600, 300]",
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 3 on home 1's frontage",
+  "set": "homes",
+  "units": "raw",
+  "moves": [
+   [
+    3,
+    1173,
+    80
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [1173, 80]",
+   "print((numbers.iloc[[3, 4]] - numbers.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 438 moved 50 sq ft down",
+  "set": "ames",
+  "units": "raw",
+  "moves": [
+   [
+    438,
+    1693,
+    10367
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1693, 10367]",
+   "print((X_train.loc[[438, 1413], two] - X_train.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 1413 at a huge lot",
+  "set": "ames",
+  "units": "raw",
+  "moves": [
+   [
+    1413,
+    1367,
+    245000
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[1413, two] = [1367, 245000]",
+   "print((X_train.loc[[438, 1413], two] - X_train.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "both on whole distances",
+  "set": "ames",
+  "units": "raw",
+  "moves": [
+   [
+    438,
+    1400,
+    10440
+   ],
+   [
+    1413,
+    1370,
+    12400
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1400, 10440]",
+   "X_train.loc[1413, two] = [1370, 12400]",
+   "print((X_train.loc[[438, 1413], two] - X_train.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 438 next door",
+  "set": "ames",
+  "units": "raw",
+  "moves": [
+   [
+    438,
+    1371,
+    10401
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1371, 10401]",
+   "print((X_train.loc[[438, 1413], two] - X_train.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 3 moved 28 sq ft up",
+  "set": "homes",
+  "units": "scaled",
+  "moves": [
+   [
+    3,
+    922,
+    65
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [922, 65]",
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 4 on top of home 1",
+  "set": "homes",
+  "units": "scaled",
+  "moves": [
+   [
+    4,
+    896,
+    80
+   ]
+  ],
+  "code": [
+   "numbers.loc[4] = [896, 80]",
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "both moved, a 3-4-5 triangle",
+  "set": "homes",
+  "units": "scaled",
+  "moves": [
+   [
+    3,
+    893,
+    76
+   ],
+   [
+    4,
+    866,
+    40
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [893, 76]",
+   "numbers.loc[4] = [866, 40]",
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 4 far away",
+  "set": "homes",
+  "units": "scaled",
+  "moves": [
+   [
+    4,
+    5600,
+    300
+   ]
+  ],
+  "code": [
+   "numbers.loc[4] = [5600, 300]",
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 3 on home 1's frontage",
+  "set": "homes",
+  "units": "scaled",
+  "moves": [
+   [
+    3,
+    1173,
+    80
+   ]
+  ],
+  "code": [
+   "numbers.loc[3] = [1173, 80]",
+   "scaled = scaler.transform(numbers)",
+   "print((scaled.iloc[[3, 4]] - scaled.iloc[1]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 438 moved 50 sq ft down",
+  "set": "ames",
+  "units": "scaled",
+  "moves": [
+   [
+    438,
+    1693,
+    10367
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1693, 10367]",
+   "scaled = scaler.transform(X_train)",
+   "print((scaled.loc[[438, 1413], two] - scaled.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 1413 at a huge lot",
+  "set": "ames",
+  "units": "scaled",
+  "moves": [
+   [
+    1413,
+    1367,
+    245000
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[1413, two] = [1367, 245000]",
+   "scaled = scaler.transform(X_train)",
+   "print((scaled.loc[[438, 1413], two] - scaled.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "both on whole distances",
+  "set": "ames",
+  "units": "scaled",
+  "moves": [
+   [
+    438,
+    1400,
+    10440
+   ],
+   [
+    1413,
+    1370,
+    12400
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1400, 10440]",
+   "X_train.loc[1413, two] = [1370, 12400]",
+   "scaled = scaler.transform(X_train)",
+   "print((scaled.loc[[438, 1413], two] - scaled.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ },
+ {
+  "kind": "edit",
+  "name": "home 438 next door",
+  "set": "ames",
+  "units": "scaled",
+  "moves": [
+   [
+    438,
+    1371,
+    10401
+   ]
+  ],
+  "code": [
+   "two = ['Gr Liv Area', 'Lot Area']",
+   "X_train.loc[438, two] = [1371, 10401]",
+   "scaled = scaler.transform(X_train)",
+   "print((scaled.loc[[438, 1413], two] - scaled.loc[381, two]).pow(2).sum(axis=1).pow(0.5).round(2))"
+  ]
+ }
+]

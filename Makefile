@@ -146,6 +146,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py squares-explainer
 	uv run --project paths/ml python -I tests/widgets/selection_reference.py tests/widgets/selection-explainer.cases.json > tests/widgets/selection-explainer.expected.json
 	python3 scripts/build_widget_data.py selection-explainer
+	uv run --project paths/ml python -I tests/widgets/distance_reference.py tests/widgets/distance-explainer.cases.json > tests/widgets/distance-explainer.expected.json
+	python3 scripts/build_widget_data.py distance-explainer
 
 preview:
 	quarto preview

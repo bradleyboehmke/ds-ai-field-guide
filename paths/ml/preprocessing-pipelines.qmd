@@ -14,6 +14,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/pipeline-explorer.js
   - widgets/pipeline-explorer.css
+  - widgets/distance-explainer.js
+  - widgets/distance-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -229,6 +231,22 @@ scaler.transform(numbers).round(2)
 
 Home 1 and home 4 are now 0.41 apart, and home 3 is 0.60 away, so scaling changed which home is nearest: the 15-foot frontage gap now counts for what it is, a big one.
 
+The Explainer below draws those distances. Home 1 sits in the middle of a plot of living area against frontage, with homes 3 and 4 around it. Each distance is the hypotenuse of a right triangle, with a square drawn on each leg. A square's area is that column's squared gap, so the two squares add up to the squared distance, as in the equation. In raw units both axes count one unit the same, so a square foot of living area is as long as a foot of frontage. **scaled** rescales each axis to standard deviations, with the means and standard deviations `scaler` learned. Drag home 3 or home 4 to see how each gap feeds its square.
+
+Before you press **scaled**: which of the four squares will be the biggest?
+
+```{=html}
+<link rel="stylesheet" href="widgets/distance-explainer.css">
+<div class="distance-explainer" data-mode="scaling" data-preset="raw"></div>
+<script src="widgets/distance-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a distance Explainer that draws each distance with a square on each leg, in raw units and in standard deviations. Open it in the lesson to try it.
+:::
+
+In raw units, home 4's 32 square feet make a square of 1,024, the biggest by far, while home 3's 15 feet of frontage make only 225. Scaled, that frontage square becomes the biggest, at 0.36, and home 4's living-area square almost disappears.
+
 On real data the effect is large. Here's KNN on four Ames columns, without and with scaling. `Lot Area` has a standard deviation near 7,900 square feet, while `Overall Qual` runs from 1 to 10.
 
 ::: {.callout-note title="Following along in the companion notebook"}
@@ -256,6 +274,14 @@ print('Scaled test RMSE:', round(root_mean_squared_error(y_test, knn.predict(sca
 ```
 
 Unscaled, KNN mostly finds homes with similar lot sizes and misses by about \$58,800. Scaled, it misses by about \$33,600. Notice the scaler is fitted on `X_train` only.
+
+Here's why, with two of those columns and three training homes. Home 1413 has almost the same living area as home 381, and home 438 has almost the same lot. Raw distance calls home 438 nearest. Before you press **scaled**, predict whether it still will be:
+
+```{=html}
+<div class="distance-explainer" data-mode="scaling" data-preset="lot-area"></div>
+```
+
+In raw units, home 1413's lot is 1,995 square feet smaller, and that square, nearly 4 million, swamps a 373-square-foot gap in living area. Scaled with `X_train`'s standard deviations, 505 square feet of living area and 8,049 of lot, the lot gap shrinks to a quarter of a standard deviation, and home 1413 is nearest.
 
 Not every model cares. A tree's split at 1,500 square feet is the same split after scaling, and a linear regression's predictions don't change either. Scaling matters for models built on distance, such as KNN and clustering. `MinMaxScaler`, the other common choice, squeezes each column into 0 to 1.
 
