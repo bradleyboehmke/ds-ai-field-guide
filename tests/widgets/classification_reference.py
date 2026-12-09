@@ -8,8 +8,15 @@ Used by default-curve.test.js and threshold-explorer.test.js. Each case has a "k
 
 - "fit": the intercept and coefficients of the Logistic Regression lesson's balance_model
   ("balance") or both_model ("both"), fit to the training rows of data/Default.csv.
-- "curve": the default curve's code for one customer, run as shown against that model,
-  and what it prints.
+- "curve": the default curve's odds-mode code for one customer, run as shown against
+  that model, and what it prints.
+- "groups": the default curve's student mode, "As groups" view: its groupby line run as
+  shown against all of default_data and what it prints, and for each group ("No", "Yes")
+  its size and, per bin of balance (pd.cut with right=False, bin_width wide, from 0 to
+  max_balance), how many customers fall in it and how many of them defaulted.
+- "same": the student mode's "At the same balance" view at one balance: its code run as
+  shown against both_model, what it prints, and the two chances at full precision
+  (non-student first).
 - "threshold": the threshold explorer's code for one threshold, run as shown against the
   Evaluating Classification Models lesson's twenty `scores` customers, and what it prints.
 - "roc": the threshold explorer's roc mode, one preset: its code run as shown against a
@@ -66,6 +73,23 @@ for case in cases:
     elif kind == "curve":
         names = {"pd": pd, "balance_model": models["balance"], "both_model": models["both"]}
         results.append({"printed": run(case["code"], names)})
+    elif kind == "groups":
+        out = run(case["code"], {"default_data": default_data})
+        edges = list(range(0, case["max_balance"] + 1, case["bin_width"]))
+        bins = pd.cut(default_data["balance"], bins=edges, right=False)
+        groups = {}
+        for name, rows in default_data.groupby("student"):
+            per_bin = rows.groupby(bins[rows.index], observed=False)["defaulted"].agg(["size", "sum"])
+            groups[name] = {"size": int(len(rows)), "defaulted": int(rows["defaulted"].sum()),
+                            "mean_balance": float(rows["balance"].mean()),
+                            "counts": [int(v) for v in per_bin["size"]],
+                            "defaults": [int(v) for v in per_bin["sum"]]}
+        results.append({"printed": out, "edges": edges, "groups": groups})
+    elif kind == "same":
+        names = {"pd": pd, "both_model": models["both"]}
+        out = run(case["code"], names)
+        chances = models["both"].predict_proba(names["same_balance"])[:, 1]
+        results.append({"printed": out, "chances": [float(v) for v in chances]})
     elif kind == "threshold":
         names = {"pd": pd, "scores": scores, "confusion_matrix": confusion_matrix,
                  "precision_score": precision_score, "recall_score": recall_score,

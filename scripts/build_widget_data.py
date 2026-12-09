@@ -17,13 +17,14 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py shap-explainer
     python3 scripts/build_widget_data.py squares-explainer
     python3 scripts/build_widget_data.py threshold-explorer
+    python3 scripts/build_widget_data.py default-curve
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
 pandas, seaborn, Matplotlib or scikit-learn recorded in tests/widgets/<widget>.expected.json,
 so the widget and its tests can't drift apart. A widget whose fixture has another name
-reads it from FIXTURES (the threshold explorer shares classification.expected.json with
-the default curve). Standard library only.
+reads it from FIXTURES (the threshold explorer and the default curve share
+classification.expected.json). Standard library only.
 """
 import json
 import sys
@@ -123,7 +124,7 @@ def venn_explainer(x):
 
 
 # Widgets whose fixture isn't named after the widget.
-FIXTURES = {"threshold-explorer": "classification"}
+FIXTURES = {"threshold-explorer": "classification", "default-curve": "classification"}
 
 
 def by_kind(name, x):
@@ -189,6 +190,13 @@ def threshold_explorer(x):
                     for c, r in k["roc"]}}
 
 
+def default_curve(x):
+    (_, g), = by_kind("classification", x)["groups"]
+    return {"groups": {"printed": g["printed"], "edges": g["edges"],
+                       **{name: {k: v for k, v in grp.items() if k != "mean_balance"} | {"mean": round(grp["mean_balance"], 3)}
+                          for name, grp in g["groups"].items()}}}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -196,7 +204,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "boundary-explainer": boundary_explainer, "venn-explainer": venn_explainer,
            "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
-           "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer}
+           "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
+           "default-curve": default_curve}
 
 
 def main(name):
