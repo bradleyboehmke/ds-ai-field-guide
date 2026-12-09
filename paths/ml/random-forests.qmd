@@ -107,7 +107,11 @@ Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2
 
 ![](images/random-forests-bootstrap.svg){fig-alt="Ten homes on the left, numbered 0 to 9. Three bootstrap samples on the right, each ten draws with replacement. Sample 1 draws homes 0, 5 and 9 twice and leaves out 2, 3 and 4. Each sample trains its own tree, and the forest's prediction is the average of the trees' predictions."}
 
-**Bagging**, short for bootstrap aggregating, does this over and over: draw a bootstrap sample, grow a full tree on it, and repeat. To predict, it averages every tree's prediction. Add trees one at a time below. Each faint line is one tree, grown on its own sample, and the bold line is their average:
+**Bagging**, short for bootstrap aggregating, does this over and over: draw a bootstrap sample, grow a full tree on it, and repeat. To predict, it averages every tree's prediction.
+
+The Explainer below does it with real pandas draws, `random_state=0`, `1`, `2` and so on. Across the top, each home's column stacks one square for every time the sample drew it, and a home it never drew is greyed out. Beside them, a counter keeps the number of different homes in each sample and their running average. Each tree is drawn as faint steps, and the bold line is the forest: their average. On the right, each tree's price for one home lands in a pile, on the same price scale, and the dark tick across the pile is their average, the forest's price.
+
+Before you grow the first tree: out of ten draws, how many different homes will a bootstrap sample hold?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/tree-explorer.css">
@@ -115,7 +119,11 @@ Look at the index labels on the left. Homes 0, 5 and 9 appear twice, and homes 2
 <script src="widgets/tree-explorer.js"></script>
 ```
 
-One tree jumps to hit every home it drew. With ten or more, the average smooths out: no single odd sale can drag it far, because most trees didn't train on that sale, or saw it next to different neighbors.
+::: {.notebook-only}
+The lesson has a forest Explainer that draws each bootstrap sample of the ten homes, grows a tree on it, and piles up the trees' prices for one home. Open it in the lesson to try it.
+:::
+
+Usually six or seven, and rarely more than eight. Over 100 samples the counter's average settles at 64%, a little above 63%, because ten rows is a small table: a home is missed by all ten draws with probability $0.9^{10}$, about 35%, and as a table grows that share falls toward 37%. One tree jumps to hit every home it drew. With 100, the pile is wide, from \$100,000 to \$182,000 for the middle home, but the average sits near the home's \$149,900, and adding trees barely moves it once there are 50. No single odd sale can drag it far, because most trees didn't train on that sale, or saw it next to different neighbors.
 
 Written as an equation, the forest's price for a home is:
 
@@ -126,7 +134,7 @@ $$\hat{y} = \frac{1}{B} \sum_{b=1}^{B} T_b(x)$$
 
 An average cancels misses only when they point different ways. If every tree prices a home \$20,000 too low, so does their average. That's why a forest works to make its trees disagree.
 
-**Go deeper:** the widget above draws this average one tree at a time. [Gradient Boosting](gradient-boosting.qmd), a later lesson, combines trees the other way: each new tree is fit to the misses of the trees before it, and their predictions are added up instead of averaged.
+**Go deeper:** the Explainer above draws this average one tree at a time. Load its priciest home to see the rule: every tree that didn't draw the \$281,000 sale can only use a cheaper home's price, so every miss points down, and the forest prices it \$26,445 low. [Gradient Boosting](gradient-boosting.qmd), a later lesson, combines trees the other way: each new tree is fit to the misses of the trees before it, and their predictions are added up instead of averaged.
 :::
 
 In words: the forest's price = the sum of every tree's price ÷ the number of trees. Now try it on Ames, by hand, so you can see every step. This loop grows 100 trees, each on a bootstrap sample of the training homes, and keeps each tree's predictions for the test homes:

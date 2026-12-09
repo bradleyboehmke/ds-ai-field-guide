@@ -1,7 +1,7 @@
 // The tree explorer (paths/ml/widgets/tree-explorer.js) against scikit-learn.
 // The cases in tree-explorer.cases.json are the widget's cut points, its max_depth
-// options, and trees grown on bootstrap samples from its own random numbers. Their
-// expected output in tree-explorer.expected.json comes from tests/widgets/tree_reference.py.
+// options, trees grown on all ten homes, the forest Explainer's 100 bootstrap samples
+// and its code strips. Their expected output in tree-explorer.expected.json comes from tests/widgets/tree_reference.py.
 // After adding cases, regenerate the expected output with `make widget-fixtures`.
 const assert = require("node:assert/strict");
 const test = require("node:test");
@@ -122,4 +122,103 @@ test("the best split is the one the depth-1 tree makes", () => {
   const tree = w.fitTree(w.AREA, w.PRICE, 1);
   assert.equal(tree.threshold, best.threshold);
   assert.equal(best.threshold, 1537.5);
+});
+
+// ---- the forest Explainer ----
+const [forestCase, forest] = pairs.find(([c]) => c.kind === "forest");
+
+test("the stored draws are pandas' homes.sample(frac=1, replace=True, random_state=k), k < 100", () => {
+  assert.equal(w.N_TREES, forestCase.n_trees);
+  assert.equal(w.DATA.forest.nPicks, forestCase.n_picks);
+  assert.equal(forest.draws.length, w.N_TREES);
+  forest.draws.forEach((rows, k) => {
+    assert.deepEqual(w.forestRows(k), rows, `sample ${k}`);
+    assert.equal(w.forestDistinct(k), forest.distinct[k], `sample ${k}: different homes`);
+    const counts = w.forestCounts(k);
+    assert.equal(counts.reduce((a, b) => a + b, 0), 10);
+    counts.forEach((c, i) => assert.equal(c, rows.filter((r) => r === i).length));
+  });
+});
+
+test("each tree matches DecisionTreeRegressor(random_state=42) on its sample: cut points and every home's price", () => {
+  forest.trees.forEach((t, k) => {
+    const tree = w.forestTree(k);
+    assert.deepEqual(w.thresholds(tree).sort((a, b) => a - b), t.thresholds, `tree ${k}: cut points`);
+    w.AREA.forEach((a, i) => assert.equal(w.predict(tree, a), t.predicted[i], `tree ${k}, home ${i}`));
+  });
+});
+
+test("the pile's average for every home matches NumPy's mean of the recorded predictions", () => {
+  w.AREA.forEach((a, i) => {
+    const st = w.forestState(w.N_TREES, i);
+    assert.deepEqual(st.preds, forest.trees.map((t) => t.predicted[i]));
+    assert.equal(st.mean, forest.means[i], `home ${i}`);
+    assert.equal(st.under + st.over + st.preds.filter((p) => p === w.PRICE[i]).length, w.N_TREES);
+  });
+});
+
+test("scikit-learn's run in DATA is the recorded RandomForestRegressor", () => {
+  assert.deepEqual(w.DATA.forest.sklearn, forest.sklearn);
+  w.AREA.forEach((a, i) => assert.equal(w.forestState(w.N_TREES, i).sklearn, forest.sklearn[i]));
+});
+
+test("the counter's running share is the recorded distinct counts over ten homes", () => {
+  [1, 2, 7, 20, 100].forEach((n) => {
+    const st = w.forestState(n, 6);
+    const share = (100 * forest.distinct.slice(0, n).reduce((a, b) => a + b, 0)) / (10 * n);
+    assert.equal(st.share, w.pyRound(share), `${n} samples`);
+    assert.equal(st.newest, forest.distinct[n - 1]);
+  });
+});
+
+pairs.filter(([c]) => c.kind === "forest-code").forEach(([c, want]) => {
+  test(`forest code strip, ${c.count} trees pricing home ${c.home}: code, printed line and live line`, () => {
+    assert.deepEqual(w.forestCode(c.count, c.home), c.code);
+    assert.deepEqual(w.forestPrinted(c.count, c.home), want.printed);
+    const live = w.forestLive(c.count, c.home), money = (v) => "$" + Number(v).toLocaleString("en-US");
+    const out = want.printed[0].split(" ");
+    if (c.count === 0) assert.ok(live.includes(money(out[1])), live);
+    else if (c.count < w.N_TREES) {
+      assert.ok(live.includes(out[0] + " of 10 homes drawn"), live);
+      assert.ok(live.includes("at " + money(out[1])), live);
+      assert.ok(live.includes("random_state=" + (c.count - 1)), live);
+    } else {
+      assert.ok(live.includes("at " + money(out[0])), live);
+      assert.ok(live.includes("scikit-learn's run: $" + w.pyRound(forest.sklearn[c.home]).toLocaleString("en-US")), live);
+    }
+  });
+});
+
+test("every state the forest offers has its code strip run in Python", () => {
+  const run = new Set(pairs.filter(([c]) => c.kind === "forest-code").map(([c]) => c.count + ":" + c.home));
+  for (let i = 0; i < 10; i++) [0, w.N_TREES].forEach((n) => assert.ok(run.has(n + ":" + i), `${n} trees, home ${i}`));
+  for (let n = 1; n <= w.DATA.forest.nPicks; n++) assert.ok(run.has(n + ":6"), `${n} trees, home 6`);
+  w.FOREST_PRESETS.forEach((p) => assert.ok(run.has(p.count + ":" + p.home), p.key));
+});
+
+test("the lesson's sample: random_state=1 draws homes 0, 5 and 9 twice and 2, 3 and 4 never, seven in all", () => {
+  assert.deepEqual(w.forestRows(1), [5, 8, 9, 5, 0, 0, 1, 7, 6, 9]);
+  assert.equal(w.forestDistinct(1), 7);
+});
+
+test("the presets: one tree overprices home 6 at $182,000; the middle home's misses point both ways; the priciest home's all point down", () => {
+  assert.deepEqual(w.FOREST_PRESETS.map((p) => p.key), ["one-tree", "middle", "priciest"]);
+  const one = w.forestState(1, 6);
+  assert.deepEqual(one.preds, [182000]);
+  assert.equal(w.forestCounts(0)[6], 0, "sample 0 never drew home 6");
+  const mid = w.forestState(100, 6);
+  assert.equal(w.pyRound(mid.mean), 147913);
+  assert.deepEqual([mid.under, mid.over], [19, 23]);
+  assert.equal(w.pyRound(mid.sklearn), 153224);
+  const top = w.forestState(100, 8);
+  assert.equal(w.pyRound(top.mean), 254555);
+  assert.deepEqual([top.under, top.over], [32, 0]);
+  assert.ok(w.forestLive(100, 8).includes("every miss the same way"));
+  assert.ok(!w.forestLive(100, 6).includes("every miss the same way"));
+  assert.equal(w.forestState(100, 6).share, 64, "6.43 different homes a sample over the first 100");
+});
+
+test("the forest makes no random numbers of its own", () => {
+  const src = require("node:fs").readFileSync(require.resolve("../../paths/ml/widgets/tree-explorer.js"), "utf8");
+  assert.ok(!/Math\.random/.test(src));
 });
