@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/shuffle-explorer.js
   - widgets/shuffle-explorer.css
+  - widgets/tree-explorer.js
+  - widgets/tree-explorer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -250,6 +252,26 @@ pd.DataFrame(
 
 Look at the last two rows. The splits give `random_number` about 4% of the credit, six times `coin_flip`'s, though both are noise: it had about 2,300 cut points to get lucky with, and `coin_flip` had one. On the test homes, shuffling either barely changes R², because luck on the training homes doesn't carry over to new ones.
 
+Why would luck favor the column with more values? Each split keeps the best cut point it tries, and the best of many noisy tries beats the best of one, as the picture shows for one group of 20 training homes:
+
+![](images/feature-importance-lucky-cuts.svg){fig-alt="Two bar charts for the same 20 training homes, each split on a column of pure noise. coin_flip offers one cut point, and its one bar removes 0.028 of the squared error. random_number offers 19 cut points, one bar each; the tallest, the cut a tree keeps, removes 0.134. Beside each, the same one-split tree scores below 0 on the 586 test homes: -0.050 for coin_flip and -0.079 for random_number."}
+
+The Explainer below plays this out on one node of a tree: a group of training homes, split on a column of pure noise. Each bar is one cut point, and its height is the share of the node's squared error that cut removes, its R² on the node. The tallest bar is the cut the tree keeps, and its height is the credit the split earns. Beside it, the same one-split tree, a *stump*, is scored on the 586 test homes. **New draw** reruns the code with the next seed: the same homes with new noise. Each draw's two scores land in the piles below.
+
+Before you switch from `coin_flip` to `random_number`: which column's best cut will look more useful on the 20 training homes, and which on the test homes?
+
+```{=html}
+<link rel="stylesheet" href="widgets/tree-explorer.css">
+<div class="tree-explorer" data-mode="split-luck" data-preset="coin-20"></div>
+<script src="widgets/tree-explorer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a split-luck Explainer that draws every cut point of a noise column as a bar, keeps the tallest, and scores it on the test homes. Open it in the lesson to try it.
+:::
+
+Over 20 draws at 20 homes, `random_number`'s best cut removes 0.205 of the node's squared error on average, `digit`'s 0.133 and `coin_flip`'s 0.056, and all 60 stumps score below 0 on the test homes: worse than predicting their average. At 2,000 homes the luck almost vanishes, 0.003 for `random_number`. A deep tree's lower nodes hold only a few homes each, so that's where noise collects its credit, and a forest adds it up over every node of 500 trees.
+
 **Related features split their credit.** When two features carry the same information, the model can lean on either, so each looks less important than the information is. Ames has `Garage Cars` (how many cars fit) and `Garage Area` (in square feet), which move together. Add `Garage Area` to the forest and watch `Garage Cars`:
 
 ```{python}
@@ -269,14 +291,14 @@ pd.Series(garage_perm.importances_mean, index=garage_features).round(3)
 
 ![](images/feature-importance-shared-credit.svg){fig-alt="Two bar rows. Alone, Garage Cars has a permutation importance of 0.091. With Garage Area added, Garage Cars drops to 0.071 and Garage Area gets 0.031: the garage information is split between the two columns."}
 
-`Garage Cars` falls from about 0.091 to 0.071, and `Garage Area` picks up about 0.031. Shuffling one garage column hurts less than before, because the other still tells the model the garage's size. With several related columns, each can look minor while the idea they share matters a lot. Both methods split credit this way, so report related features as a group ("garage size"), or shuffle them together.
+`Garage Cars` falls from about 0.091 to 0.071, and `Garage Area` picks up about 0.031. Shuffling one garage column hurts less than before, because the other still tells the model the garage's size. With several related columns, each can look minor while the idea they share matters a lot. Both methods split credit this way, so report related features as a group ("garage size"), or shuffle them together. [Regularized Regression](regularized-regression.qmd) meets the same two garage columns in a linear model, where their coefficients fight until ridge spreads the credit between them.
 
 ::: {.callout-tip title="Check the ranking on the test data"}
 When the two rankings disagree, believe the permutation ranking from the test data. It measures what the model needs to predict homes it hasn't seen.
 :::
 
 ::: {.notebook-only}
-**Try it:** add a third noise column, `rng.integers(0, 10, len(ames))`, a random whole number from 0 to 9. Predict where its impurity score will land, between `coin_flip`'s and `random_number`'s or outside them.
+**Try it:** add a third noise column, `digit=rng.integers(0, 10, len(ames))`, a random whole number from 0 to 9. Predict where its impurity score will land, between `coin_flip`'s and `random_number`'s or outside them.
 :::
 
 ## Putting it together

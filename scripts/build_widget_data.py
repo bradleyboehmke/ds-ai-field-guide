@@ -206,7 +206,17 @@ def tree_explorer(x):
                       for c, r in k["split"] if "preset" in c},
             # Each sample's ten row labels as a string of digits, in draw order.
             "forest": {"nPicks": fc["n_picks"], "draws": ["".join(str(i) for i in d) for d in f["draws"]],
-                       "sklearn": f["sklearn"]}}
+                       "sklearn": f["sklearn"]},
+            # The split-luck draws for each noise column and node size: the bars as one
+            # character per cut point, the best cut's position and threshold, and the
+            # stump's R² on the node and on the test homes.
+            "luck": {"draws": k["luck"][0][0]["n_draws"], "nTest": k["luck"][0][1]["draws"][0]["n_test"],
+                     "sets": {f'{c["column"]} {c["n"]}': {"bars": [d["bars"] for d in r["draws"]],
+                                                          "best": [d["best"] for d in r["draws"]],
+                                                          "cut": [d["threshold"] for d in r["draws"]],
+                                                          "train": [d["train"] for d in r["draws"]],
+                                                          "test": [d["test"] for d in r["draws"]]}
+                              for c, r in k["luck"]}}}
 
 
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
