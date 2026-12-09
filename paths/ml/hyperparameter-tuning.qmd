@@ -180,7 +180,9 @@ from sklearn.metrics import root_mean_squared_error
 print('Test RMSE:', round(root_mean_squared_error(y_test, search.predict(X_test))))
 ```
 
-About \$32,300, a little worse than the \$31,950 the search reported. Expect that: `best_score_` is the lowest of 18 noisy averages, and picking the lowest also picks some luck. That's why the test set stays out of the search. Once you've used it to choose, it flatters you the same way.
+About \$32,300, a little worse than the \$31,950 the search reported. Don't read much into that \$400. `best_score_` is the lowest of 18 noisy averages, and picking the lowest does pick some luck, but here the luck is small. The top candidates sit within \$700 of each other and are scored on the same folds, so they rise and fall together. Which homes land in the test set matters far more. Rerun the split and the search with 1,000 other `random_state` values, and the test RMSE comes in worse than `best_score_` about half the time. The middle 95% of the gaps run from \$5,500 better to \$7,000 worse.
+
+The luck from choosing grows with the number of candidates and the noise in their scores. The 40 trees scored on 76 patients in [Cross-validation](cross-validation.qmd#the-test-set-can-only-answer-once) lost 4.3 points on average. That's why the test set stays out of the search. Once you've used it to choose, it flatters you the same way.
 
 ::: {.notebook-only}
 **Your turn:** add `'knn__p': [1, 2]` to the grid (1 measures distance along each column in turn, 2 in a straight line), rerun the search, and print `best_params_` and the CV RMSE.
@@ -357,7 +359,7 @@ print('Untuned forest CV RMSE:', round(-cross_val_score(default, X_train, y_trai
                                                          scoring='neg_root_mean_squared_error').mean()))
 ```
 
-Now the test set, once, for the winner only. The check: test RMSE should land a little above the CV RMSE. Far below hints at a lucky split; far above, at a leak. The share of homes within 10% of the sale price answers the staff's question directly:
+Now the test set, once, for the winner only. The check: test RMSE should land near the CV RMSE, within a few thousand dollars either way, since which homes land in the test set moves it that much. Far below hints at a lucky split; far above, at a leak. The share of homes within 10% of the sale price answers the staff's question directly:
 
 ```{python}
 #| label: pit-test
@@ -500,12 +502,12 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 4. A grid search reports `best_score_` of \$31,950. What should you expect on new homes?
 
-   - [x] A little worse, so check the test set once
+   - [x] Close to it, give or take a few thousand dollars, so check the test set once
    - [ ] Exactly \$31,950, since CV is unbiased
-   - [ ] Better, since the model refits on more rows
+   - [ ] Far better, since the model refits on more rows
    - [ ] No way to know without tuning again
 
-   The best of many noisy CV scores is a little lucky. The test RMSE in the lesson was about \$32,300.
+   The best of 18 CV scores is a little lucky, but here the luck is small, and which homes land in the test set matters far more. Across 1,000 re-splits, the test RMSE came in worse than `best_score_` about half the time. The lesson's test RMSE was about \$32,300.
 
 5. Why can random search beat a grid with the same number of fits?
 
@@ -574,7 +576,7 @@ print('CV RMSE:', round(-search.best_score_))
 print('Test RMSE:', round(root_mean_squared_error(y_test, search.predict(X_test))))
 ```
 
-`p=1` with 15 neighbors wins, at a CV RMSE of about \$31,600. The test RMSE, about \$33,700, is a little worse, as expected.
+`p=1` with 15 neighbors wins, at a CV RMSE of about \$31,600. The test RMSE, about \$33,700, is a little worse, well within what the choice of test homes can move it.
 :::
 
 ::: {.answer}

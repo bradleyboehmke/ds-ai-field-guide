@@ -1,0 +1,9 @@
+# Hyperparameter Tuning: what to expect from best_score_ (#166)
+
+Part of #153. #166 proposed a `grid-search` mode for the selection Explainer to show `best_score_` optimism. The triage numbers didn't support it, and the author chose to fix the prose and skip the mode.
+
+- **Why there's no Explainer.** The lesson's split and 18-candidate KNN grid search were rerun for `random_state` 0 to 999 in the ml environment (scikit-learn 1.7.1). Test RMSE minus `-best_score_` averaged +$76, worse in 48.1% of splits (middle 95%: −$5,451 to +$7,030). For the lesson's pipeline alone it averaged −$258, because the refit trains on more rows. The top candidates sit on a plateau and share folds, so choosing adds only about $330 of luck, and test-set noise swamps it. A pile of gaps would have centered on 0, the opposite of the point. The full numbers are in the triage comment on #166.
+- **Prose.** In "Grid search over a whole pipeline", the paragraph after `knn-test` no longer says to expect the test RMSE to be worse. It says the luck from choosing is small here, gives the re-split numbers, and links to Cross-validation's selection Explainer, where 40 trees on 76 patients lose 4.3 points.
+- **Also changed.** The Putting it together check now says the test RMSE should land near the CV RMSE, within a few thousand dollars, not "a little above". The `knn__p` answer no longer says "as expected". Check yourself Q4's right answer is now "close to it, give or take a few thousand dollars", and its explanation is rewritten.
+- **Left alone.** The lesson's general claims that the winning score is "a little flattering" (objective, opening, What to avoid, Putting it together's answer) were not measured for the forest search, so they stay.
+- The lesson is re-rendered (prose only in `_freeze/`), and the companion notebook is rebuilt.
