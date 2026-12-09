@@ -18,6 +18,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py squares-explainer
     python3 scripts/build_widget_data.py threshold-explorer
     python3 scripts/build_widget_data.py default-curve
+    python3 scripts/build_widget_data.py tree-explorer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -197,6 +198,12 @@ def default_curve(x):
                           for name, grp in g["groups"].items()}}}
 
 
+def tree_explorer(x):
+    return {"split": {c["preset"]: {"threshold": c["threshold"], "price": r["prices"], "printed": r["printed"],
+                                    "best": r["stump"]}
+                      for c, r in by_kind("tree-explorer", x)["split"] if "preset" in c}}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -205,7 +212,7 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
-           "default-curve": default_curve}
+           "default-curve": default_curve, "tree-explorer": tree_explorer}
 
 
 def main(name):

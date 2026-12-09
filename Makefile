@@ -99,6 +99,7 @@ widget-fixtures:
 	uv run --project paths/wrangling python -I tests/widgets/array_reference.py tests/widgets/array-explorer.cases.json > tests/widgets/array-explorer.expected.json
 	uv run --project paths/wrangling python -I tests/widgets/plot_reference.py tests/widgets/plot-explorer.cases.json > tests/widgets/plot-explorer.expected.json
 	uv run --project paths/ml python -I tests/widgets/tree_reference.py tests/widgets/tree-explorer.cases.json > tests/widgets/tree-explorer.expected.json
+	python3 scripts/build_widget_data.py tree-explorer
 	uv run --project paths/ml python -I tests/widgets/classification_reference.py tests/widgets/classification.cases.json > tests/widgets/classification.expected.json
 	python3 scripts/build_widget_data.py threshold-explorer
 	python3 scripts/build_widget_data.py plot-explorer
