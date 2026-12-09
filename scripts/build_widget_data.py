@@ -19,6 +19,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py threshold-explorer
     python3 scripts/build_widget_data.py default-curve
     python3 scripts/build_widget_data.py tree-explorer
+    python3 scripts/build_widget_data.py selection-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -219,6 +220,16 @@ def tree_explorer(x):
                               for c, r in k["luck"]}}}
 
 
+def selection_explainer(x):
+    k = by_kind("selection-explainer", x)
+    (_, r), = k["record"]
+    # Each recorded split's 40 trees as test, new pairs of correct counts, flattened;
+    # for every split, each candidate count's winner the same way.
+    return {"resplit": {"nTest": r["n_test"], "nNew": r["n_new"],
+                        "full": {key: [c for pair in trees for c in pair] for key, trees in r["full"].items()},
+                        "winners": {n: [c for w in ws for c in w[1:]] for n, ws in r["winners"].items()}}}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -227,7 +238,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "boost-explainer": boost_explainer, "bin-explorer": bin_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
-           "default-curve": default_curve, "tree-explorer": tree_explorer}
+           "default-curve": default_curve, "tree-explorer": tree_explorer,
+           "selection-explainer": selection_explainer}
 
 
 def main(name):

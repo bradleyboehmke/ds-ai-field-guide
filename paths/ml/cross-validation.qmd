@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/fold-explorer.js
   - widgets/fold-explorer.css
+  - widgets/selection-explainer.js
+  - widgets/selection-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -87,6 +89,22 @@ print('All 40 trees on new patients, on average:', round(results['new'].mean(), 
 The test set picked a tree that scored 77.6%. On new patients, it scored 69.7%. The 40 trees averaged 73.9% on those patients, so they aren't harder. The tree you'd have picked is worse than a typical one.
 
 ![](images/cross-validation-peeking.svg){fig-alt="Forty decision trees scored on the same 76 test patients, as dots by accuracy, and the same trees scored on 76 new patients. On the test set, seven identical trees tie for best at 77.6%. On the new patients, those seven score 69.7%, below most of the other trees, which average 73.9% there."}
+
+One split could be a fluke, so the Explainer below runs the contest again on other splits. Each dot is one of the 40 trees, placed by its accuracy on the test patients (top row) and on the new patients (bottom row), and trees with the same score stack up. The tree `idxmax()` keeps is highlighted, with a line down to its score on new patients. "Re-split once" reruns both `train_test_split` calls with `random_state=0`, `1`, `2` and so on, refits the 40 trees, and drops the winner's gap, its test score minus its new score, into a pile. The buttons under it let the test set choose from fewer trees: five, or only the one the lesson picked.
+
+Before you load one candidate: with only one tree to choose from, where will the pile of gaps center?
+
+```{=html}
+<link rel="stylesheet" href="widgets/selection-explainer.css">
+<div class="selection-explainer" data-mode="resplit" data-preset="lesson"></div>
+<script src="widgets/selection-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a selection Explainer that reruns this contest on 1,000 splits and piles up the winning tree's gap between test and new patients. Open it in the lesson to try it.
+:::
+
+Choosing from all 40 trees, the winner's test score beats its new-patient score by 4.3 points on average, and it does worse on new patients in about two splits out of three. The lesson's split, at 7.9 points, is on the unlucky side, but a third of the splits do as badly or worse. With only the lesson's tree in the contest, the pile centers on 0: the same tree that looked lucky above gives nothing back on average. The gap comes from choosing, and the more candidates you choose from, the bigger it gets.
 
 Statisticians call this **selection bias**: a score used to choose something can't also measure it fairly. [your story: a model whose reported score didn't hold up once it was used, traced back to choosing on the test set]
 

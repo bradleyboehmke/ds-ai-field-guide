@@ -77,6 +77,7 @@ WIDGET_NAMES = {
     "ice-explainer": "ICE Explainer",
     "shap-explainer": "SHAP Explainer",
     "squares-explainer": "squares Explainer",
+    "selection-explainer": "selection Explainer",
 }
 
 

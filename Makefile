@@ -144,6 +144,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py shap-explainer
 	uv run --project paths/ml python -I tests/widgets/squares_reference.py tests/widgets/squares-explainer.cases.json > tests/widgets/squares-explainer.expected.json
 	python3 scripts/build_widget_data.py squares-explainer
+	uv run --project paths/ml python -I tests/widgets/selection_reference.py tests/widgets/selection-explainer.cases.json > tests/widgets/selection-explainer.expected.json
+	python3 scripts/build_widget_data.py selection-explainer
 
 preview:
 	quarto preview
