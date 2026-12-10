@@ -13,6 +13,17 @@ dependencies = [
 
 [dependency-groups]
 test = ["nbmake", "pytest"]
+# Only the lessons that run a small local model (GPT-2) need these, and their notebooks
+# are marked slow. torch comes from PyTorch's CPU-only index, which keeps the install small.
+local-models = ["torch==2.15.0", "transformers==5.27.0"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 # Installs src/field_guide_llm, the record-and-replay wrapper experiments call the API through.
 [build-system]

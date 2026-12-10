@@ -83,3 +83,22 @@ def test_lab_homework_questions_sit_in_part_b(notebook):
         if HOMEWORK_MARKER in line and section != "Part B":
             outside.append((section, line.strip()))
     assert outside == [], f"homework-question markers outside Part B: {outside}"
+
+
+def _front_matter(lesson):
+    import yaml
+    text = lesson.read_text(encoding="utf-8")
+    return yaml.safe_load(text.split("---")[1]) if text.startswith("---") else {}
+
+
+SLOW_LESSONS = sorted(p for p in (ROOT / "paths").glob("*/*.qmd")
+                      if _front_matter(p).get("slow") and _front_matter(p).get("notebook"))
+
+
+@pytest.mark.parametrize("lesson", SLOW_LESSONS, ids=[str(p.relative_to(ROOT)) for p in SLOW_LESSONS])
+def test_slow_lessons_have_slow_notebooks(lesson):
+    # A lesson marked slow: true (it loads a large library or model) builds a notebook
+    # marked slow too, so the regular notebook job skips it and the slow job runs it.
+    name = _front_matter(lesson)["notebook"].rsplit("/", 1)[1]
+    meta = json.loads((lesson.parent / "notebooks" / name).read_text(encoding="utf-8"))["metadata"]
+    assert meta.get("field_guide", {}).get("slow") is True
