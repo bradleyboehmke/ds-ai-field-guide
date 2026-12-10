@@ -252,6 +252,8 @@ Each old week's material, and where it goes:
 - **Leader content belongs here** (decision 12). 7075 serves MBA and AI certificate students who will manage ML systems, so its lessons can carry "Leading this" sections, as ai-engineering-notes does.
 - **Structure:** 7075's per-week Learn It / See It / Try It / Apply It / Build It framework maps onto the lesson sections: Learn It becomes the Concept, See It and Try It become Hands-on, and Build It becomes extension lessons. Worth checking against STYLE_GUIDE.md when the first chapter moves.
 
+> **Superseded for the stages:** the ml-systems path's stages are now topics, not 7075 weeks: eight stages, with 1–5 as a lifecycle spine and 6–8 as branches, plus "What's next". See [ADR 0008](docs/adr/0008-ml-systems-stages-are-lifecycle-topics.md) and issue #216. The 7075 course page maps its weeks onto them in its own order (the week rows are filled in later).
+
 ## 7025 vs 4080
 
 For weeks 1–6, 7025 and 4080 differ only in the places listed below.

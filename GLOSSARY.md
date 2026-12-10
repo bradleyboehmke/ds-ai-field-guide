@@ -38,6 +38,10 @@ _Avoid_: Engineering track, deep dive, lab (for the lesson itself)
 The run of a path's early stages that every later stage assumes. Stages after the spine are branches: each depends on the spine and on the branches it names, not necessarily on every stage before it.
 _Avoid_: Foundation, prerequisites (for the stages themselves)
 
+**Reference system**:
+The one end-to-end ML system that the ml-systems path's lessons run, observe, explain and modify, and that BANA 7075 students follow every week. The path's stages and lessons describe the part of the system they teach, not one particular system, so a different reference system could take its place.
+_Avoid_: Canonical system, course system, demo system, the forecaster (for the role)
+
 **Leader lens**:
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
 _Avoid_: Leadership track, manager content
@@ -77,11 +81,11 @@ A lab challenge whose answer students submit for a grade, marked as such in the 
 _Avoid_: Homework problem, graded challenge, quiz question
 
 **Deck**:
-The slides for one stage, kept on the path and shared by every course that teaches that stage. It gives students a first look at the stage's ideas before they read the lessons.
+The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
 
 **Project deck**:
-The slides that introduce a course project, kept with the project and shared by every course that runs it. In the week a project is introduced, it takes the place of that stage's deck; the stage's deck stays on the path.
+The slides that introduce a course project, kept with the project and shared by every course that runs it. In the week a project is introduced, it takes the place of that week's deck; that deck is still there for any course that teaches its lessons.
 _Avoid_: Kickoff deck, project lecture, week-N deck
 
 **Course intro**:
