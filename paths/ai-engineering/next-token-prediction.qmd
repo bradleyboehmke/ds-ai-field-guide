@@ -1,0 +1,548 @@
+---
+title: "Next-token prediction"
+description: "Run a small open model one step at a time to see the probability it gives every token, the loop that turns those probabilities into text, and why that loop makes output slower and pricier than input."
+tier: core
+stage: 1
+order: 2
+prerequisites:
+  - text: "Tokens"
+    href: tokens.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ai-engineering/notebooks/next-token-prediction.ipynb"
+# Loads GPT-2 (about 500 MB) with torch and transformers, from the local-models group:
+#   uv run --project paths/ai-engineering --group local-models quarto render paths/ai-engineering/next-token-prediction.qmd
+slow: true
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can run a language model one step at a time and read the probability it gives every token, write the loop that turns those probabilities into text, and explain why a long reply costs more time and money than a long prompt. You'll also know why a confident number in a reply can come from nowhere.
+:::
+
+A large language model (LLM) does one thing when you run it. It reads a sequence of tokens and gives back a probability for every token in its vocabulary, saying how likely each one is to come next. That's **next-token prediction**. The model doesn't write a word, a sentence or even one chosen token. Text appears because a loop around the model picks a token from those probabilities, adds it to the end, and runs the model again.
+
+The same name also covers how a model is trained: it's scored on how much probability it gave the token that actually came next in its training text. This lesson is about running a trained model, which is what happens every time you send a request.
+
+::: {.callout-note title="This lesson runs a model on your machine"}
+The code runs GPT-2, a small open model from 2019, with Hugging Face's `transformers` library. It needs no API key. The first run downloads about 500 MB, and the whole notebook takes a few minutes on a free Colab CPU. Every probability here comes from GPT-2 (124 million parameters, 50,257-token vocabulary), first run on 2026-11-15 and re-run with torch 2.15.0 and transformers 5.27.0 on 2026-12-10, with the same results. Other models give other probabilities and other text.
+:::
+
+```{python}
+#| label: site-only
+# Keep download progress bars and library notices off the page.
+from transformers.utils import logging
+logging.set_verbosity_error()
+logging.disable_progress_bar()
+```
+
+## One step: a probability for every token
+
+::: {.notebook-only}
+This notebook runs GPT-2, a small open model, on Colab's CPU. It needs no API key. The first run downloads about 500 MB, and the whole notebook takes a few minutes.
+
+**Run this cell first.** It installs `torch` and `transformers` if Colab doesn't have them.
+
+```python
+try:
+    import torch, transformers
+except ImportError:
+    %pip install torch transformers
+```
+:::
+
+Let's start with a single step, because everything else is that step repeated. You give the model a sequence of tokens, called the **context**. The model gives back one raw score for every token in its vocabulary, called a **logit**. Logits can be any number, positive or negative, and they don't add up to anything in particular. So they go through **softmax**, a function that rescales a list of scores into probabilities. Each lands between 0 and 1, they add up to 1, and a higher score always gets a bigger share.
+
+![](images/ntp-distribution.svg){fig-alt="GPT-2's top five next-token probabilities after The quarterly revenue increased by: space-dollar 21.5%, space-2 4.0%, space-1 3.7%, space-3 3.2%, space-more 2.9%. The other 50,252 tokens share the rest, about 65%."}
+
+Let's load GPT-2 and its tokenizer. `AutoTokenizer` and `AutoModelForCausalLM` download both from Hugging Face the first time and read them from a local cache after that.
+
+```{python}
+#| label: load
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("gpt2")
+model = AutoModelForCausalLM.from_pretrained("gpt2")
+model.eval()   # switch off behaviour that only matters during training
+print("Vocabulary size:", len(tok))
+```
+
+GPT-2 has its own tokenizer, older than the `o200k_base` one from [Tokens](tokens.qmd), so its token IDs are different. Now run one step. The model works on **tensors**, PyTorch's arrays, so the tokenizer returns the IDs as one (`return_tensors="pt"`).
+
+```{python}
+#| label: one-step
+context = "The quarterly revenue increased by"
+ids = tok(context, return_tensors="pt").input_ids   # text -> token IDs, as a tensor
+
+with torch.no_grad():                    # no training here, so skip that bookkeeping
+    logits = model(ids).logits[0, -1]    # one score per vocabulary token
+probs = torch.softmax(logits, dim=-1)    # scores -> probabilities
+
+print("Scores:", len(logits))
+print("Probabilities add up to:", round(probs.sum().item(), 4))
+```
+
+The model scores what comes after every position in the context, so `.logits` holds a row of 50,257 scores for each token. `[0, -1]` keeps the last row of the first (and only) text: the scores for what comes after the whole context. `torch.topk()` finds the highest probabilities and the token IDs they belong to:
+
+```{python}
+#| label: top-five
+top = torch.topk(probs, 5)   # the 5 highest probabilities and their token IDs
+for p, i in zip(top.values, top.indices):
+    print(f"{p.item():6.1%}  ID {i.item():>5}  {tok.decode(i)!r}")
+```
+
+Notice two things. First, the model didn't answer "$". It answered with 50,257 probabilities, and the code printed five. Second, the leader is far from a sure thing. `' $'` has 21.5%, the top five together have 35.4%, and the rest is spread thinly across tens of thousands of other tokens.
+
+The model never outputs characters, either. Its output is a list of numbers, and each position in that list belongs to one token ID. What the model really said is "the token at position 720 has probability 0.215". `tok.decode()` is the tokenizer from the last lesson running in reverse, turning the ID back into its text. That's why the candidates look like tokens and not words. `' $'` carries its leading space, and as you'll see next, "billion" arrives in one step while "1.3" takes three.
+
+::: {.notebook-only}
+**Your turn:** change `context` to your own sentence, rerun the one-step cell, then print its top 5.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+context = "The meeting has been moved to"
+ids = tok(context, return_tensors="pt").input_ids
+with torch.no_grad():
+    probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
+top = torch.topk(probs, 5)
+for p, i in zip(top.values, top.indices):
+    print(f"{p.item():6.1%}  {tok.decode(i)!r}")
+```
+:::
+:::
+
+## The generation loop
+
+So how does one list of probabilities become a paragraph? The same step runs in a loop. Each pass does four things:
+
+1. **Score.** Using every token in the context, the model gives each token in its vocabulary a raw score.
+2. **Convert.** Softmax turns those scores into probabilities.
+3. **Choose.** A rule picks one token. This lesson always takes the most likely one.
+4. **Append.** The chosen token goes on the end of the context, and the loop starts again with a context one token longer.
+
+The loop that feeds each output back in as input is called **autoregressive generation**. Each pass adds exactly one token, and that token becomes part of the input for every pass after it.
+
+![](images/ntp-eight-passes.svg){fig-alt="The prompt The quarterly revenue increased by, followed by eight generated tokens, one per pass: space-dollar, 1, period, 3, space-billion, space-to, space-dollar, 1. Result: The quarterly revenue increased by $1.3 billion to $1."}
+
+Here's the loop in Python. `next_token_probs()` is one step, and `generate()` repeats it, printing the token it chose and the runner-up at each step.
+
+```{python}
+#| label: generate
+def next_token_probs(ids, k=5):
+    """One step: run the model once and return the k most likely (token ID, probability) pairs."""
+    with torch.no_grad():
+        logits = model(ids).logits[0, -1]
+    probs = torch.softmax(logits, dim=-1)
+    top = torch.topk(probs, k)
+    return [(i.item(), p.item()) for p, i in zip(top.values, top.indices)]
+
+def generate(text, n_tokens):
+    """The loop: choose the most likely token, append it, and repeat."""
+    ids = tok(text, return_tensors="pt").input_ids
+    for step in range(1, n_tokens + 1):
+        (chosen, p), (runner_up, q) = next_token_probs(ids)[:2]   # greedy: take the top one
+        print(f"Step {step}: {tok.decode(chosen)!r} at {p:.1%}, runner-up {tok.decode(runner_up)!r} at {q:.1%}")
+        ids = torch.cat([ids, torch.tensor([[chosen]])], dim=1)  # append, then loop
+        if chosen == tok.eos_token_id:                           # the end-of-text token: stop
+            break
+    return tok.decode(ids[0])
+
+print("Result:", generate("The quarterly revenue increased by", 8))
+```
+
+Eight passes gave eight tokens. Keep going and you get a sentence, then a paragraph. The loop stops when the chosen token is the model's **end-of-text token** (GPT-2's is ID 50256, `<|endoftext|>`), or when it reaches a limit you set. Here it stopped because the code asked for eight.
+
+Now look at how sure each step was:
+
+![](images/ntp-winner-runner-up.svg){fig-alt="Winner and runner-up probabilities at each of GPT-2's eight steps. Step 3 picks a period at 87.1% and step 7 picks space-dollar at 89.3%, but step 4 picks 3 at 10.5% over 4 at 9.8%, a gap of 0.7 points."}
+
+Step 5's `' billion'` gets 65.1%, but only because "$1.3" is already in the context. And "$1.3" is there because of step 4, where `3` beat `4` by less than a percentage point. The loop never goes back to reconsider a token. Once a token is appended, everything after it is built on top of it, close call or not.
+
+::: {.notebook-only}
+**Try it:** change `8` to `20` in the last line. Predict first: will the text stay about revenue?
+:::
+
+::: {.callout-note title="This is greedy decoding"}
+Always taking the most likely token is called **greedy decoding**, the most basic rule there is. Most LLM products don't use it. They **sample**: they draw the next token at random, in proportion to the probabilities, so the top token doesn't always win. That's one reason the same prompt can give you different replies. The next lesson, Sampling, covers that draw and the settings that shape it. For now, keep the two jobs apart: the model produces the probabilities, and a rule outside the model does the choosing.
+:::
+
+## Nothing in the loop looks anything up
+
+Where did "$1.3 billion" come from? Nothing in the prompt says it, and there's no revenue figure anywhere for the model to find. `1` was chosen at 11.6% and `3` at 10.5% because they were the most likely digits at that point in the text. There's no lookup step anywhere in the loop: the model scores tokens, and that's all it does.
+
+So what happens when the right figure is in the context? Let's give GPT-2 both quarters' revenue and ask for the increase, which is $6 million:
+
+```{python}
+#| label: q1-q2
+context = ("Revenue was $40 million in Q1 and $46 million in Q2. "
+           "From Q1 to Q2, quarterly revenue increased by $")
+print("Result:", generate(context, 3))
+```
+
+It writes "$1.3" again. The facts were right there, and the loop still followed the probabilities. Where did `6` rank?
+
+```{python}
+#| label: q1-q2-six
+ids = tok(context, return_tensors="pt").input_ids
+with torch.no_grad():
+    probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
+
+six = tok.encode("6")[0]   # the token ID of "6"
+print(f"Probability of '6': {probs[six].item():.1%}")
+print("Its rank:", (probs > probs[six]).sum().item() + 1)
+```
+
+The right digit was sixth, at 3.0%. GPT-2 is small and old, and a larger model is far more likely to get this one right. But it would get it right the same way: the correct token has to win the scoring. Nothing checks the number against the context. Ask any model for a figure and you'll get a plausible-looking one, so if the true value matters, put it in the context and check the reply against it.
+
+::: {.callout-ai title="Using AI to get a number"}
+When you need a figure, such as a price or a total, give your assistant the source. Ask it to quote where the number came from, or ask for code that computes it from the data. A number written with no source in the context is a likely-looking token sequence, however exact it looks.
+:::
+
+## Why output is slower and costs more
+
+The loop also tells you where the time goes. A model doesn't treat your prompt and its reply the same way. It reads the whole prompt in one pass, all positions in parallel. Then it writes the reply one token at a time, one pass per token. These are the **prefill** and **decode** phases. In decode, each pass reuses the work already done on earlier tokens from a cache, so it only has to read the newest token. It still needs one pass for every token it writes.
+
+![](images/ntp-prefill-decode.svg){fig-alt="Prefill reads the 5 prompt tokens The, space-quarterly, space-revenue, space-increased, space-by in one pass and writes space-dollar. Each decode pass then reads only the newest token, reuses the earlier ones from a cache, and writes one more: 1, period, 3, space-billion."}
+
+Let's time it. `model.generate()` is transformers' own version of the loop, and it keeps that cache the way a real server does. Here it reads 200 prompt tokens and writes 1, then reads 1 and writes 200:
+
+```{python}
+#| label: timing
+import time
+
+long_prompt = tok("The quarterly revenue increased by " * 40, return_tensors="pt").input_ids[:, :200]
+
+def seconds(ids, new_tokens):
+    start = time.perf_counter()
+    model.generate(ids, attention_mask=torch.ones_like(ids), do_sample=False,
+                   max_new_tokens=new_tokens, min_new_tokens=new_tokens,  # write exactly this many
+                   pad_token_id=tok.eos_token_id)
+    return time.perf_counter() - start
+
+print(f"200 tokens in, 1 out: {seconds(long_prompt, 1):.2f} seconds")
+print(f"1 token in, 200 out:  {seconds(long_prompt[:, :1], 200):.2f} seconds")
+```
+
+These times come from the CPU that rendered this page, and yours will differ, but the gap won't close. Reading 200 tokens takes one pass, but writing 200 takes 200 passes. So when you estimate how long a request will take, the length of the reply usually matters more than the size of the prompt. Reading a very long prompt isn't free, though: it's what you wait for before the first token appears.
+
+Cost works differently. You're billed per token, not per pass, so the number of passes isn't what drives the bill. What matters is that providers price output tokens higher than input tokens. Claude Sonnet 5.5 is listed at \$2 per million input tokens and \$10 per million output tokens ([Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing), read 2026-12-10). So an output token costs five times as much as an input token. Here's one request with 2,000 tokens in and 500 out:
+
+```{python}
+#| label: price
+input_price = 2 / 1_000_000    # dollars per input token, Claude Sonnet 5.5
+output_price = 10 / 1_000_000  # dollars per output token
+
+tokens_in, tokens_out = 2_000, 500
+print(f"Input:  ${tokens_in * input_price:.4f}")
+print(f"Output: ${tokens_out * output_price:.4f}")
+```
+
+The reply is a fifth of the tokens and more than half the bill. So a long reply costs more in both ways: you wait for every token it writes, and each of those tokens is the expensive kind.
+
+::: {.notebook-only}
+**Try it:** change `tokens_out` to `2_000`. Predict the output cost before you run the cell.
+:::
+
+## AI in practice
+
+Let's ask an assistant for code that shows a model's next-token probabilities, then extend it into the loop. GPT-2 is a public model and the prompt is made up, so it's fine to paste into an AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning how LLMs pick the next token. Using GPT-2 from Hugging Face transformers, write me a short Python script that prints the 5 most likely next tokens after "The quarterly revenue increased by", with the probability of each.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-10, with no tools:
+
+```python
+import torch
+from transformers import GPT2LMHeadModel, GPT2Tokenizer
+
+# Load pretrained model and tokenizer
+tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
+model = GPT2LMHeadModel.from_pretrained("gpt2")
+model.eval()
+
+prompt = "The quarterly revenue increased by"
+inputs = tokenizer(prompt, return_tensors="pt")
+
+# Forward pass (no gradients needed for inference)
+with torch.no_grad():
+    outputs = model(**inputs)
+
+# Logits shape: (batch, seq_len, vocab_size). We want the last position,
+# which holds the model's prediction for the *next* token.
+next_token_logits = outputs.logits[0, -1, :]
+
+# Convert logits to a probability distribution
+probs = torch.softmax(next_token_logits, dim=-1)
+
+# Top 5 most likely tokens
+top_probs, top_ids = torch.topk(probs, k=5)
+
+print(f'Prompt: "{prompt}"\n')
+for rank, (p, token_id) in enumerate(zip(top_probs, top_ids), start=1):
+    token = tokenizer.decode(token_id)
+    print(f"{rank}. {token!r:12} prob = {p.item():.4f}")
+```
+
+It explained each step and added a prediction: "you'll likely see tokens like `' 10'` or `' 5'` rather than full values like `'5.2%'`."
+
+**The check.** It uses the GPT-2 classes directly, where this lesson used the `Auto` ones, which pick the same classes for `"gpt2"`. Run it as it came:
+
+```{python}
+#| label: ai-check
+import torch
+from transformers import GPT2LMHeadModel, GPT2Tokenizer
+
+# Load pretrained model and tokenizer
+tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
+model = GPT2LMHeadModel.from_pretrained("gpt2")
+model.eval()
+
+prompt = "The quarterly revenue increased by"
+inputs = tokenizer(prompt, return_tensors="pt")
+
+# Forward pass (no gradients needed for inference)
+with torch.no_grad():
+    outputs = model(**inputs)
+
+# Logits shape: (batch, seq_len, vocab_size). We want the last position,
+# which holds the model's prediction for the *next* token.
+next_token_logits = outputs.logits[0, -1, :]
+
+# Convert logits to a probability distribution
+probs = torch.softmax(next_token_logits, dim=-1)
+
+# Top 5 most likely tokens
+top_probs, top_ids = torch.topk(probs, k=5)
+
+print(f'Prompt: "{prompt}"\n')
+for rank, (p, token_id) in enumerate(zip(top_probs, top_ids), start=1):
+    token = tokenizer.decode(token_id)
+    print(f"{rank}. {token!r:12} prob = {p.item():.4f}")
+```
+
+`' $'` at 0.2153 matches the 21.5% from the first section, so the code is right. It takes the softmax over all 50,257 scores before picking the top 5, which is why the five don't add up to 1. The prediction is wrong, though: the leader isn't a number at all, and `' 10'` and `' 5'` aren't in the top 5. Running the code checked the code. The prediction was a separate claim, and the output disproved it.
+
+**The fix.** One step isn't the loop yet, so ask for the rest in a follow-up:
+
+> Thanks, that runs. Now I want to watch it write. Add the most likely token to the text and repeat, for 8 tokens. At each step print the chosen token, its probability, and the runner-up with its probability, then print the final text.
+
+In its reply, from the same conversation, the assistant wrapped the step in a loop that appends each chosen token with `torch.cat`, as `generate()` does. It also made a claim you can test: `model.generate()` with `do_sample=False` "should produce the same text in one call." Here's its loop, without the first lines, which load the model and tokenizer again:
+
+```{python}
+#| label: ai-fix
+input_ids = tokenizer(prompt, return_tensors="pt").input_ids
+
+NUM_TOKENS = 8
+
+print(f'Prompt: "{prompt}"\n')
+
+for step in range(1, NUM_TOKENS + 1):
+    with torch.no_grad():
+        logits = model(input_ids).logits[0, -1, :]
+
+    probs = torch.softmax(logits, dim=-1)
+    top_probs, top_ids = torch.topk(probs, k=2)
+
+    # Greedy decoding: always take the single most likely token
+    chosen_id, runner_id = top_ids[0], top_ids[1]
+    chosen_p, runner_p = top_probs[0].item(), top_probs[1].item()
+
+    print(
+        f"Step {step}: chose {tokenizer.decode(chosen_id)!r} (p={chosen_p:.4f}) | "
+        f"runner-up {tokenizer.decode(runner_id)!r} (p={runner_p:.4f})"
+    )
+
+    # Append the chosen token and feed the longer sequence back in
+    input_ids = torch.cat([input_ids, chosen_id.view(1, 1)], dim=1)
+
+print("\nFinal text:")
+print(tokenizer.decode(input_ids[0]))
+```
+
+Every step matches the lesson's run, and the text ends "$1.3 billion to $1". Now the claim:
+
+```{python}
+#| label: ai-fix-claim
+start = tokenizer(prompt, return_tensors="pt").input_ids
+out = model.generate(start, attention_mask=torch.ones_like(start), max_new_tokens=8,
+                     do_sample=False, pad_token_id=tokenizer.eos_token_id)
+print(tokenizer.decode(out[0]))
+print("Same text:", tokenizer.decode(out[0]) == tokenizer.decode(input_ids[0]))
+```
+
+The claim holds. Two extra arguments keep transformers from printing warnings: `attention_mask` says every token is real text, and `pad_token_id` names a padding token, which GPT-2 lacks. This time the claim was right, and running it is how you found out.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. What does a model give back after one step on a context?
+
+   - [x] A probability for every token in its vocabulary
+   - [ ] The single next word it has chosen
+   - [ ] The most likely token, with its probability
+   - [ ] A finished sentence that continues the context
+
+   One step scores all 50,257 of GPT-2's tokens, and softmax turns the scores into probabilities. Choosing one is a separate job.
+
+2. What does softmax do?
+
+   - [x] Turns raw scores into probabilities that add up to 1
+   - [ ] Picks the token with the highest raw score
+   - [ ] Removes tokens that are unlikely to come next
+   - [ ] Turns token IDs back into readable text
+
+   Logits can be any number. Softmax rescales them so each lands between 0 and 1 and they sum to 1, keeping their order.
+
+3. At step 4, `3` beat `4` by 0.7 points. What happened to that close call later in the loop?
+
+   - [x] Nothing: every later token was built on `3`
+   - [ ] The model went back and checked it
+   - [ ] The loop switched to `4` once billion appeared
+   - [ ] It was averaged with `4` at the end
+
+   The loop never revisits a token. Step 5's `' billion'` at 65.1% was only likely because "$1.3" was already in the context.
+
+4. GPT-2 was told Q1 revenue was $40 million and Q2's was $46 million, and still wrote "$1.3". Why?
+
+   - [x] The model only scores tokens, and `1` outscored `6`
+   - [ ] It looked up a different company's figures
+   - [ ] The context was too long for it to read
+   - [ ] Greedy decoding skips numbers in the context
+
+   There's no lookup step in the loop. `6` was there, sixth at 3.0%, and the most likely digit won.
+
+5. A request reads 200 tokens and writes 200. Which half takes longer, and why?
+
+   - [x] Writing, since each output token needs its own pass
+   - [ ] Reading, since the prompt is processed first
+   - [ ] Neither, since a token is a token
+   - [ ] Writing, since output tokens are larger
+
+   Prefill reads the whole prompt in one parallel pass. Decode needs one pass per token written, so 200 tokens out took far longer than 200 in.
+
+6. An assistant's script prints `' $'` at 0.2153 and predicts that tokens like `' 10'` will lead. What has running the script checked?
+
+   - [x] The probabilities, but not the prediction
+   - [ ] Both the probabilities and the prediction
+   - [ ] Neither, since the assistant wrote both
+   - [ ] Only that GPT-2 downloaded correctly
+
+   0.2153 matches the lesson's 21.5%, so the code is right. The prediction is a separate claim, and the top 5 showed it was wrong.
+:::
+
+## Practice
+
+Work these in the companion notebook.
+
+1. **One step on a new context.** Import `torch`, and load GPT-2 as `model` and its tokenizer as `tok` with `AutoModelForCausalLM` and `AutoTokenizer` from `transformers`. Run one step on `"The capital of France is"` and print the top 5 tokens with their probabilities. Where's `' Paris'`?
+2. **One token's probability.** For the same context, find the token ID of `" Paris"` with `tok.encode()`, then print its probability and its rank among all 50,257 tokens.
+3. **Find the close call.** Using the lesson's `generate()`, run `generate("Once upon a time", 10)`. At which step is the gap between the chosen token and the runner-up smallest?
+4. **Price a workload.** At \$2 per million input tokens and \$10 per million output tokens, what do 1,000 requests cost if each reads 3,000 tokens and writes 400? What share of the tokens is output, and what share of the bill?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("gpt2")
+model = AutoModelForCausalLM.from_pretrained("gpt2")
+ids = tok("The capital of France is", return_tensors="pt").input_ids
+with torch.no_grad():
+    probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
+top = torch.topk(probs, 5)
+for p, i in zip(top.values, top.indices):
+    print(f"{p.item():6.1%}  {tok.decode(i)!r}")   # ' Paris' is fifth, behind ' the'
+```
+:::
+
+::: {.answer}
+```python
+paris = tok.encode(" Paris")[0]
+print("ID:", paris)
+print(f"Probability: {probs[paris].item():.1%}")             # 3.2%
+print("Rank:", (probs > probs[paris]).sum().item() + 1)      # 5
+```
+:::
+
+::: {.answer}
+```python
+print(generate("Once upon a time", 10))   # step 8: ' great' at 2.8% over ' peace' at 2.6%
+```
+:::
+
+::: {.answer}
+```python
+input_price, output_price = 2 / 1_000_000, 10 / 1_000_000   # dollars per token
+requests, tokens_in, tokens_out = 1_000, 3_000, 400
+input_cost = requests * tokens_in * input_price
+output_cost = requests * tokens_out * output_price
+print(f"Total: ${input_cost + output_cost:.2f}")                                 # $10.00
+print(f"Output share of tokens: {tokens_out / (tokens_in + tokens_out):.0%}")     # 12%
+print(f"Output share of the bill: {output_cost / (input_cost + output_cost):.0%}")  # 40%
+```
+:::
+:::
+
+::: {.callout-ai-challenge title="AI challenge: top tokens as a function"}
+Ask your AI assistant for a function `top_tokens(text, k)` that returns the `k` most likely next tokens after `text` for GPT-2, as a list of `(token, probability)` pairs, most likely first. Run what it gives you, then check it:
+
+- [ ] `top_tokens("The quarterly revenue increased by", 5)` starts with `' $'` at about 0.215.
+- [ ] The five probabilities in that list add up to about 0.354, not 1.
+- [ ] `top_tokens("The quarterly revenue increased by", 1)` returns a list with one pair, not a bare pair.
+
+What to watch for: a softmax over only the top `k` scores, which keeps the right order but makes every list add up to 1. Also watch for `logits[0, 0]` in place of `logits[0, -1]`: the first position's scores predict the token after "The", not after the whole text.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+def top_tokens(text, k):
+    ids = tok(text, return_tensors="pt").input_ids
+    with torch.no_grad():
+        probs = torch.softmax(model(ids).logits[0, -1], dim=-1)   # softmax over all 50,257
+    top = torch.topk(probs, k)
+    return [(tok.decode(i), p.item()) for p, i in zip(top.values, top.indices)]
+
+pairs = top_tokens("The quarterly revenue increased by", 5)
+print(pairs[0])
+print(round(sum(p for _, p in pairs), 3))
+print(top_tokens("The quarterly revenue increased by", 1))
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The model looks things up."* There's no lookup step in the loop. "$1.3 billion" came from two digit tokens that each had about a one-in-ten chance, and GPT-2 wrote it again with the true $6 million in its context.
+- *"The model predicts the next word."* It works in tokens, not words, and it gives a probability for every token in its vocabulary, not one answer.
+- *"The model picks the most likely token."* The model doesn't pick anything. A rule outside it does, and greedy is only one rule. With sampling, the most likely token often loses.
+- *"The model plans its whole answer, then writes it."* The loop has no outline and can't go back to revise a token. What happens inside one pass is a separate question: Anthropic researchers studying rhyming poetry [found the model planning the rhyme ahead](https://www.anthropic.com/research/tracing-thoughts-language-model). The safe claim is that output is committed one token at a time.
+- *"A long prompt is what makes a request slow."* The prompt is read in one pass. The reply takes one pass per token, so 200 tokens out took far longer than 200 in.
+- *"It's just autocomplete."* The loop is as plain as this lesson shows, but the scoring isn't. Everything a model can do, from code to arithmetic, comes from how it arrives at those 50,257 scores.
+
+## Going deeper
+
+- **Base model and post-training**: an extension of this lesson, on why a model trained only on next-token prediction rambles on, and how training teaches an assistant when to stop.
+- **Sampling**: the next lesson, on drawing the next token at random from the probabilities, and the temperature and top-p settings that shape the draw.
+- **Context window**: the cap on how many tokens the loop can hold, the prompt and everything it has written so far.
+- **Hallucination**: a fluent, plausible output that isn't true, like GPT-2's "$1.3" with the real figures in front of it.
+- **[How to generate text](https://huggingface.co/blog/how-to-generate)**: Hugging Face's walkthrough of greedy search and sampling with GPT-2.
+- **[Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI)**: Andrej Karpathy's long video, whose pretraining and inference parts cover this lesson's loop.
+
+## Sources
+
+- [Hugging Face Transformers, "Generation with LLMs"](https://huggingface.co/docs/transformers/llm_tutorial): the generation loop, the end-of-sequence token, length limits and `generate()`, from transformers 5.27.0, read 2026-12-10.
+- [NVIDIA, "Mastering LLM Techniques: Inference Optimization"](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/): the prefill and decode phases and the key-value cache, read 2026-12-10.
+- [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing): Claude Sonnet 5.5's input and output prices, read 2026-12-10.
+- [Anthropic, "Tracing the thoughts of a large language model"](https://www.anthropic.com/research/tracing-thoughts-language-model): planning ahead within a pass, read 2026-12-10.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.

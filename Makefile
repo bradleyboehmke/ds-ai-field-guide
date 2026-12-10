@@ -47,10 +47,12 @@ test-notebooks:
 	uv run --locked --project paths/ml --group test pytest --nbmake courses/bana-4080/churn-project/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
-# test-notebooks skips. Today that's the ml Deep Learning Basics notebook, which needs
-# TensorFlow from the deep-learning group.
+# test-notebooks skips: the ml Deep Learning Basics notebook, which needs TensorFlow from
+# the deep-learning group, and the AI Engineering notebooks that run GPT-2, which need
+# torch and transformers from the local-models group.
 test-slow-notebooks:
 	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
@@ -152,6 +154,7 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py distance-explainer
 	uv run --project paths/ai-engineering python -I tests/widgets/bpe_reference.py tests/widgets/bpe-explainer.cases.json > tests/widgets/bpe-explainer.expected.json
 	uv run --project paths/ai-engineering python -I tests/widgets/token_reference.py tests/widgets/token-figures.cases.json > tests/widgets/token-figures.expected.json
+	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/ntp_reference.py tests/widgets/ntp-figures.cases.json > tests/widgets/ntp-figures.expected.json
 
 preview:
 	quarto preview

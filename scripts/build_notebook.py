@@ -24,6 +24,9 @@ as `%xmode Minimal`, or for lesson code the notebook can't run, such as a
 recorded AI reply whose file paths can't be pointed at GitHub (pair that one
 with `#| echo: false` when the page already shows the code as a listing).
 
+A lesson marked `slow: true` in its front matter gets a notebook marked slow
+(metadata "field_guide": {"slow": true}), which the regular notebook job skips.
+
 Widgets are pointed to with a link, since they only run on the site. The
 website drops notebook-only blocks (filters/notebook-only.lua).
 
@@ -111,7 +114,8 @@ def site_only(opts):
 def front_matter(text):
     fm, body = text.split("\n---", 1)[0], text.split("\n---", 1)[1]
     get = lambda k: (re.search(rf'^{k}:\s*"?(.*?)"?\s*$', fm, re.M) or [None, ""])[1]
-    return {"title": get("title"), "description": get("description"), "notebook": get("notebook")}, body
+    return {"title": get("title"), "description": get("description"), "notebook": get("notebook"),
+            "slow": get("slow") == "true"}, body
 
 
 def parse(lines):
@@ -390,6 +394,10 @@ def main(path):
         "nbformat": 4,
         "nbformat_minor": 5,
     }
+    if meta["slow"]:
+        # A lesson marked slow: true loads a large library or model. The regular notebook
+        # job skips notebooks marked slow, and `make test-slow-notebooks` runs them.
+        nb["metadata"]["field_guide"] = {"slow": True}
     out.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {out.relative_to(ROOT)} ({len(builder.cells)} cells)")
 
