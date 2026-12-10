@@ -90,13 +90,13 @@ def chips(pairs):
 |---|---:|
 | Welcome, Last Time, today's question | 5 |
 | Conditional Statements (Try It 1) | 20 |
-| Writing Your Own Functions (Try It 2) | 18 |
-| Repeating Work with Loops (Try It 3) | 15 |
+| Writing Your Own Functions (Try It 2, Ask AI Try It 3) | 22 |
+| Repeating Work with Loops (Try It 4) | 12 |
 | Putting It Together (starts with The Plan) | 12 |
 | Wrap-up | 4 |
-| **Total** | **74** |
+| **Total** | **75** |
 
-That leaves about a minute of slack, so know your cuts. **First cut if you're behind:** the "Does It Run?" Predict It; say "try the call binder in the lesson". Second cut: "Start the Total Outside" (the loop stepper Predict It right after it makes the same point).
+There's no slack, so know your cuts. **First cut if you're behind:** the "Does It Run?" Predict It; say "try the call binder in the lesson". Second cut: the "Which Labels Change?" Predict It; Try It 1 tests the same ordering. Don't cut Ask AI Try It 3: it's the one place today where they check an AI's code.
 
 Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Keep it light on terms, heavy on "what would happen if".
 
@@ -451,7 +451,7 @@ For more than two labels there's `np.select()`, which works like an `elif` chain
 :::
 
 ::: {.notes}
-**About 18 minutes for this section,** including Try It 2.
+**About 22 minutes for this section,** including Try It 2 and Ask AI Try It 3.
 
 **Transition:** "Here's the decline rate for two months, the copy-and-paste way."
 :::
@@ -694,13 +694,122 @@ Pick a preset. Does it run, and what comes back?
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** First cut if you're behind.
+**Timing: ~2 minutes.** First cut if you're behind.
 
-Click a preset, vote, then click **Run**. The table shows which argument each parameter gets, and whether it arrived by position, by keyword or from the default. Do three: by keyword, use the default, and one that errors (keyword first is a good one).
+Click a preset, vote, then click **Run**. The table shows which argument each parameter gets, and whether it arrived by position, by keyword or from the default. Do two: use the default, and one that errors (keyword first is a good one).
 
 This function has a **default**, `threshold=12`: the value a parameter uses when the call leaves it out. Parameters with defaults go last.
 
-**Transition:** "One check, written once. Now let's run it on every file."
+**Transition:** "You've written a function. Now let's have an AI write one, and try to break it."
+:::
+
+## [Ask AI · Try It 3]{.tag .ask-ai} Feed It a Typo {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI**, then run its function on the three calls.
+
+**What to check:**
+
+- Store 367, week 48 to 49: about 16%?
+- Week 48 to 54? The weeks stop at 53.
+- Store `'367'`, typed as text?
+
+[Lecture notebook · Try It 3: Ask AI for a function]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 3 cell holds the prompt, ready to copy. It's the Writing Your Own Functions lesson's AI in practice prompt, word for word: a function that takes the transactions, a store and two weeks, and returns the percent change in that store's sales. The cell loads `transactions` and has the three calls ready, so the job is paste, run, read.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). This is public data, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The job isn't to get a function, it's to test it with input it shouldn't accept. The slip to watch for: stopping after the first call, because it gives a sensible number. If the AI named its function something else, change the name in the calls.
+
+Replies vary, so neighbors will get different code. Someone may get a function that raises an error for week 54; ask them to read the message out.
+
+**Transition:** "Who got a number for week 54? What did it say happened to sales?"
+:::
+
+## [Try It 3]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-reply
+#| include: false
+# The recorded reply's function (Writing Your Own Functions § AI in practice), run on the data.
+def sales_pct_change(df, store_id, week_start, week_end):
+    """Percent change in one store's total sales from week_start to week_end."""
+    store = df[df["store_id"] == store_id]
+    weekly_sales = store.groupby("week")["sales_value"].sum()
+
+    start = weekly_sales.get(week_start, 0.0)
+    end = weekly_sales.get(week_end, 0.0)
+
+    if start == 0:
+        return np.nan  # percent change from zero is undefined
+
+    return (end - start) / start * 100
+
+
+transactions = pd.read_csv('data/transactions.csv')
+# The numbers the slide and the notes quote.
+assert round(sales_pct_change(transactions, 367, 48, 49), 1) == 15.8
+assert transactions['week'].max() == 53
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+# Run the reply on bad input too
+for store, end in [(367, 49),
+                   (367, 54),
+                   ('367', 49)]:
+    pct = sales_pct_change(
+        transactions, store, 48, end)
+    print(repr(store), 48, end,
+          round(pct, 1))
+```
+:::
+
+::: {.code-card}
+[The reply, cut down]{.card-head}
+
+```python
+weekly = (df[df["store_id"]
+    == store_id]
+  .groupby("week")
+  ["sales_value"].sum())
+start = weekly.get(
+    week_start, 0.0)
+end = weekly.get(week_end, 0.0)
+if start == 0:
+    return np.nan
+```
+
+- A missing week counts as \$0 of sales
+:::
+:::
+
+::: {.takeaway}
+A typo came back as a believable number.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Ask a student who got a number for week 54 what it says. The recorded reply is tidy: it explains each step, and it returns `NaN` (not a number) instead of dividing by zero when the first week has no sales.
+
+Then the check, run for real. Week 48 to 49 is right: \$191.96 to \$222.36, a rise of about 16%. Week 54 doesn't exist, and the function says sales fell 100%. The store ID typed as text returns `NaN`, the same answer as a store that sold nothing in week 48. Neither raises an error, and both would end up in a report.
+
+What the AI got wrong: `.get(week, 0.0)` treats "not in the data" as "zero sales". In the lesson, the follow-up prompt tells it what the bad calls returned, and the new version stops with a clear error when the store or a week isn't in the data. That uses `raise`, which the Functions Other People Can Use extension covers.
+
+The happy path is usually right. Test what a function does with input it shouldn't accept.
+
+**Transition:** "One check, written once, and tested. Now let's run it on every file."
 :::
 
 # [Lesson 3 of 3]{.lesson-label} Repeating Work with Loops {#repeating-work-with-loops .lesson-divider background-color="#0f2740"}
@@ -710,7 +819,7 @@ This function has a **default**, `threshold=12`: the value a parameter uses when
 :::
 
 ::: {.notes}
-**About 15 minutes for this section,** including Try It 3.
+**About 12 minutes for this section,** including Try It 4.
 
 **Transition:** "We have a function that checks one month. We have eleven months."
 :::
@@ -763,60 +872,16 @@ Walk the passes left to right. On each pass, Python moves the orange label to th
 
 `total` started at 0 before the loop, and it keeps what the earlier passes added. Where that 0 goes matters, which is the next slide.
 
-**Transition:** "Move one line and this breaks."
+**Transition:** "Move one line and this breaks. Let's watch it."
 :::
 
-## Start the Total Outside
+## [Predict It]{.tag} `total` After Pass 2? {.scrollable}
 
 ```{python}
 #| label: monthly-rows
 #| echo: false
 monthly_rows = [54535, 44380, 53259]
 ```
-
-::: {.code-cards}
-::: {.code-card}
-[Before the loop]{.card-head}
-
-```{python}
-#| label: running-total
-total = 0
-for row_count in monthly_rows:
-    total = total + row_count
-print(total)
-```
-:::
-
-::: {.code-card .wrong}
-[Inside the loop]{.card-head}
-
-```{python}
-#| label: reset-inside
-for row_count in monthly_rows:
-    total = 0
-    total = total + row_count
-print(total)
-```
-:::
-:::
-
-::: {.takeaway}
-An answer that looks like the last item? Look for a reset.
-:::
-
-::: {.notes}
-**Timing: ~3 minutes.** Second cut if you're behind: the stepper on the next slide makes the same point.
-
-`monthly_rows` holds the row counts of the first three files: 54,535, 44,380 and 53,259. The result is called an **accumulator**: create it before the loop, update it inside, use it after.
-
-The lesson's picture: a tally on a whiteboard at the door of an event. Write 0 before anyone arrives and add one per person. Wipe the board after every guest and you'll report one person, however full the room is.
-
-Right card: every pass wipes the total, so only March survives. No error, and wrong by about two thirds.
-
-**Transition:** "Let's watch the board get wiped."
-:::
-
-## [Predict It]{.tag} `total` After Pass 2? {.scrollable}
 
 Pick **Reset inside the loop**. Guess, then press **Next pass** twice.
 
@@ -827,7 +892,11 @@ Pick **Reset inside the loop**. Guess, then press **Next pass** twice.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** The stepper already reveals one pass at a time, so it has no Run button. Take guesses: 98,915 (the right running total) or 44,380 (pass 2's count alone)?
+**Timing: ~3 minutes.** The stepper already reveals one pass at a time, so it has no Run button. Its items start with the row counts of the first three files: 54,535, 44,380 and 53,259. The total is called an **accumulator**: create it before the loop, update it inside, use it after. Here the reset sits inside the loop.
+
+The lesson's picture: a tally on a whiteboard at the door of an event. Write 0 before anyone arrives and add one per person. Wipe the board after every guest and you'll report one person, however full the room is.
+
+Take guesses: 98,915 (the right running total) or 44,380 (pass 2's count alone)?
 
 Step through: after pass 2 it's 44,380, because the reset wiped pass 1. Then switch to Running total and step again to compare.
 
@@ -844,11 +913,11 @@ Step through: after pass 2 it's 44,380, because the reset wiped pass 1. Then swi
 2. Loop over `monthly_rows`
 3. `.append()` each count `/ 1000`
 
-[Lecture notebook · Try It 3]{.nb}
+[Lecture notebook · Try It 4]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-3 seconds=180 starton=interaction}
+::: {.timer #try-it-4 seconds=180 starton=interaction}
 :::
 :::
 :::
@@ -861,12 +930,12 @@ The usual slip: creating the empty list inside the loop, which is the same reset
 **Transition:** "What did your list look like?"
 :::
 
-## [Try It 3]{.tag} One Answer {.solution}
+## [Try It 4]{.tag} One Answer {.solution}
 
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
-#| label: try-it-3
+#| label: try-it-4
 in_thousands = []
 for count in monthly_rows:
     in_thousands.append(count / 1000)
@@ -879,7 +948,7 @@ print(in_thousands)
 [Each pass adds one item]{.card-head}
 
 ```{python}
-#| label: try-it-3-results
+#| label: try-it-4-results
 #| echo: false
 #| output: asis
 print(chips((n, round(n / 1000, 3)) for n in monthly_rows))
@@ -982,7 +1051,7 @@ The function checks one month. The loop picks which months.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** `file_names` holds the eleven file names, `Month-01.csv` to `Month-11.csv`. Same three steps as Try It 3, with a dictionary per pass, and `pd.DataFrame()` turns the list into a table once, after the loop.
+**Timing: ~3 minutes.** `file_names` holds the eleven file names, `Month-01.csv` to `Month-11.csv`. Same three steps as Try It 4, with a dictionary per pass, and `pd.DataFrame()` turns the list into a table once, after the loop.
 
 Check before you answer: `summary` has eleven rows, one per file, so the loop read every file once.
 
