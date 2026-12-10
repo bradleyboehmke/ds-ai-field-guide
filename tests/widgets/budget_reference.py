@@ -3,8 +3,8 @@
 Usage: python tests/widgets/budget_reference.py tests/widgets/budget-checker.cases.json
 `make widget-fixtures` runs it and saves budget-checker.expected.json.
 
-budget() is read from the lesson's `budget` chunk, the code up to its first blank
-line, so the widget is checked against the function readers run. Each case is one
+budget() is read from the lesson's `budget` chunk, the `def` up to the first
+unindented line after it, so the widget is checked against the function readers run. Each case is one
 line of code the widget shows; the reference records what it prints, or the error
 that stops it, as "Type: message".
 """
@@ -17,7 +17,9 @@ import sys
 spec = json.load(open(sys.argv[1]))
 text = open(spec["lesson"]).read()
 chunk = re.search(r"```\{python\}\n#\| label: " + spec["chunk"] + r"\n(.*?)\n```", text, re.S).group(1)
-source = chunk.split("\n\n")[0]
+lines = chunk.splitlines()
+end = next((i for i, l in enumerate(lines[1:], 1) if l and not l[0].isspace()), len(lines))
+source = "\n".join(lines[:end]).rstrip()
 env = {}
 exec(source, env)
 

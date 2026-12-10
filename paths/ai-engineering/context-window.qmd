@@ -82,7 +82,7 @@ print("Context window:", WINDOW, "tokens")
 print("Position table:", tuple(model.transformer.wpe.weight.shape))
 ```
 
-1,024 rows of 768 numbers each. Newer models encode position differently and have far bigger windows, but the window is still fixed by how the model is built and served.
+1,024 positions, each a row of 768 numbers. Newer models encode position differently and have far bigger windows, but the window is still fixed by how the model is built and served.
 
 Here's the greedy loop from Next-token prediction with one change: it reports why it stopped, as an API reports a **stop reason**. The model chose its end-of-text token, the reply reached `max_tokens` (your limit), or the sequence filled the window (the model's limit):
 
@@ -124,7 +124,7 @@ long_ids = ids.repeat(1, 50)[:, :1000]
 report(long_ids, max_tokens=100)
 ```
 
-You asked for up to 100 tokens and got 24: the window filled before your limit did. Every token of input is a token the reply can't have. One token past the window, the model can't run at all:
+You asked for up to 100 tokens and got 24: the prompt had already used most of the window, so it filled before your limit did. One token past the window, the model can't run at all:
 
 ```{python}
 #| label: past-window
@@ -136,7 +136,7 @@ except IndexError as e:
     print(f"{over.shape[1]} tokens -> IndexError: {e}")
 ```
 
-Position 1,025 has no row to look up. A hosted API doesn't crash like this: it checks your request first and refuses it.
+The forward pass needs a row for position 1,025, and there isn't one. A hosted API doesn't crash like this: it checks your request first and refuses it.
 
 ::: {.notebook-only}
 **Try it:** change `1000` to `1020` in the long prompt. Predict first: how many tokens will it generate?
@@ -207,15 +207,13 @@ The widget below runs `budget()` on a request you set up, and shows the call and
 The lesson has a budget widget that draws a request's input and output room against a model's window, and shows the call and what it returns. Open it in the lesson to try it.
 :::
 
-Three habits follow from the rule:
-
 - **Count before you send.** The token-counting endpoint is free. Anthropic's docs call its result an estimate that can differ a little from what the request uses, so leave a margin.
 - **Reserve output room on purpose.** Set `max_tokens` to what the task needs, thinking included, not to whatever happens to be left over.
 - **Leave the rest empty.** Unused window isn't waste. It's the part of the budget you didn't have to spend.
 
 ## Two ways a request ends
 
-Now on a real API. The code counts a prompt's tokens, then sends it to Claude Haiku 5.5 twice, with `max_tokens=30` and 1,024. Thinking is off, so `max_tokens` only has to cover the reply:
+On a real API, the code counts a prompt's tokens, then sends it to Claude Haiku 5.5 twice, with `max_tokens=30` and 1,024. Thinking is off, so `max_tokens` only has to cover the reply:
 
 ::: {.notebook-only}
 **This section needs your own Anthropic API key.** Save it in Colab Secrets (the key icon in the left sidebar) as `ANTHROPIC_API_KEY`, and let this notebook read it. Without a key, skip this section's cells and read the recorded results in the lesson.
@@ -257,7 +255,7 @@ for max_tokens in (30, 1024):
     print(f"   ends with:     {text[-80:]!r}\n")
 ```
 
-The third call overflows on purpose. It asks the Models API for Claude Haiku 4.5's 200K window, cheaper to overflow than a 1M one, and pads a prompt until it's about 5% too long. It sends about 0.5 MB, so it's off until you switch it on:
+The third call fills Claude Haiku 4.5's smaller window on purpose. It reads the window size from the Models API, then repeats a filler sentence until the prompt is about 5% over. That sends about 0.5 MB, so the cell is off until you switch it on:
 
 ```{.python .needs-api-key}
 import math
@@ -326,7 +324,7 @@ The counts differ, too: `count_tokens` estimated 33 input tokens, and the calls 
 
 ## Bigger isn't the goal
 
-Why not use all 1M tokens? Because fitting is only the minimum bar.
+Fitting in the window is only the minimum bar.
 
 ![](images/context-window-lost-in-middle.svg){fig-alt="A sketch of the lost-in-the-middle pattern. A long context runs from start to end, with one relevant document placed at different positions. A curve of how often the model uses it is high when the document is near the start, dips low in the middle, and rises again near the end. The sketch shows the shape Liu and colleagues reported for 2023-era models, not their numbers."}
 
@@ -335,7 +333,9 @@ Why not use all 1M tokens? Because fitting is only the minimum bar.
 - **There's no published safe line.** The docs don't give a fill level where quality starts to slip, so the only honest answer is to test your own task at different sizes.
 - **Stay lean on purpose.** The docs point to compaction (summarizing earlier conversation), clearing old tool results and thinking blocks, and loading tool definitions only when they're needed.
 
-A bigger window changes what *fits*, not what's *worth including*. The better question isn't "will it fit?" but "what's the smallest context that still gives the model what it needs?"
+::: {.callout-note title="My take"}
+A bigger window changes what *fits*, not what's *worth including*. I don't want to ask "will it fit?" I want to ask "what's the smallest context that still gives the model what it needs?"
+:::
 
 ## AI in practice
 
@@ -463,75 +463,66 @@ The claims hold. Checking the main function wasn't enough: it worked, and the va
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. Why does the reply count toward the context window, not just the prompt?
+1. Halfway through writing a reply, what is the model reading?
 
-   - [x] Each generated token is appended and read on the next pass
-   - [ ] Providers bill input and output from one shared pool
-   - [ ] The model stores its reply in its weights as it writes
-   - [ ] Output tokens are larger, so they need extra room
+   - [x] The prompt plus every token of the reply so far
+   - [ ] Only the prompt, which it read once at the start
+   - [ ] Only the last token of the reply and its weights
+   - [ ] A summary of the prompt it wrote at the start
 
-   The loop runs the model on the prompt plus everything it has written so far, so all of it has to fit.
+   Each pass appends the chosen token and runs on the longer sequence. That's why the reply shares the window with the prompt.
 
-2. GPT-2 raised `IndexError` on a 1,025-token input. Why at exactly that length?
+2. What sets the 1,024-token limit GPT-2 hit in this lesson?
 
-   - [x] Its position table has only 1,024 rows
-   - [ ] Its vocabulary has only 1,024 tokens
-   - [ ] Its memory ran out at 1,024 tokens
-   - [ ] Its tokenizer stops reading at 1,024
+   - [x] How many positions the model was built to read
+   - [ ] How many tokens are in the model's vocabulary
+   - [ ] How much memory the machine running it has
+   - [ ] A cap that the tokenizer adds to every prompt
 
-   GPT-2 learns one row per position. Position 1,025 has no row to look up. Its vocabulary is 50,257 tokens, a separate number.
+   `model.config.n_positions` is 1,024, with one learned row per position, so a 1,025th position has nothing to use. The vocabulary, 50,257 tokens, is a different number.
 
-3. GPT-2 got a 1,000-token prompt and `max_tokens=100`. Why did it generate only 24 tokens?
+3. By the table, how does Claude Haiku 4.5 compare with Claude Haiku 5.5?
 
-   - [x] The window filled before the reply reached `max_tokens`
-   - [ ] The model chose its end-of-text token after 24 tokens
-   - [ ] Long prompts make the model write shorter replies
-   - [ ] The tokenizer cut the prompt and the reply in half
-
-   Input and output share 1,024 positions. A 1,000-token prompt leaves 24.
-
-4. By the table, how does Claude Haiku 4.5 compare with Claude Haiku 5.5?
-
-   - [x] 200K window and 64K max output against 1M and 128K
-   - [ ] 1M window and 128K max output against 200K and 64K
-   - [ ] The same window, but a smaller max output on 4.5
-   - [ ] The same max output, but a larger window on 4.5
+   - [x] A 200K window and 64K max output, against 1M and 128K
+   - [ ] A 1M window and 128K max output, against 200K and 64K
+   - [ ] The same window, with a smaller max output on 4.5
+   - [ ] The same max output, with a larger window on 4.5
 
    Haiku 4.5 is a 200K model with 64K of max output. The Claude 5.5 models have 1M and 128K.
 
-5. On a 1M-window Claude model, a request has 990,000 input tokens and `max_tokens` of 20,000. What happens?
+4. On Claude Opus 5.5, a request with 999,000 input tokens and `max_tokens` of 8,000 is accepted. What can the reply do?
 
-   - [x] It's accepted, and the reply can stop when the window fills
-   - [ ] It's rejected at once, since input plus output is too big
-   - [ ] The oldest input tokens are dropped to make the room
-   - [ ] The model summarizes its own input to free the room
+   - [x] Stop when the window fills, after 1,000 tokens
+   - [ ] Use all 8,000 tokens, since it was accepted
+   - [ ] Fail with HTTP 400 before it writes a token
+   - [ ] Drop old input tokens to make room for more
 
-   The input fits, so Claude 4.5 and newer accept it with 10,000 tokens of room, and the reply can stop with `model_context_window_exceeded`. Nothing is dropped or summarized unless you turn on compaction.
+   The input fits, so Claude 4.5 and newer accept the request, but only 1,000 tokens fit after it. If the reply needs more, it stops with `model_context_window_exceeded`.
 
-6. Your app gets HTTP 200 with `stop_reason: "max_tokens"`. What do you have?
+5. A summary job passes `response.content[0].text` downstream and reads nothing else. What can go wrong?
 
-   - [x] A partial reply, billed for every token it used
-   - [ ] A complete reply that the model chose to shorten
-   - [ ] An error, so none of its tokens are billed at all
-   - [ ] A summary the model wrote so that it would fit
+   - [x] A reply cut off at `max_tokens` passes as complete
+   - [ ] A prompt that's too long is trimmed without notice
+   - [ ] Thinking tokens are billed twice on the next call
+   - [ ] A rate limit returns empty text and not an error
 
-   `max_tokens` cuts the reply wherever it is. The response looks normal, and `stop_reason` is the only sign it's incomplete.
+   A cut-off reply comes back as HTTP 200 with a normal body. `stop_reason` is the only sign it's incomplete.
 
-7. A 1M window holds your whole document archive. Why might answers still get worse?
+6. A 1M window holds your whole document archive. Why might answers still get worse?
 
-   - [x] Accuracy and recall degrade as the context grows
-   - [ ] The API trims long input without telling you
-   - [ ] Cached tokens are ignored by the model
-   - [ ] Big windows use a weaker tokenizer
+   - [x] Accuracy and recall drop as context grows
+   - [ ] The API trims long input without saying so
+   - [ ] The model ignores any tokens it has cached
+   - [ ] Big-window models use a weaker tokenizer
 
    Fitting is the minimum bar. Context rot and lost in the middle mean a fuller context can be a worse one, so test your task at different sizes.
 
-8. An assistant's `fit_to_window()` passed its check. Why test the one-line variant it offered too?
+7. An assistant's `fit_to_window()` passed its check. Why test the one-line variant it offered too?
 
-   - [x] Each piece of code needs its own check, and the variant failed its edge cases
-   - [ ] The variant was longer, so it was more likely to contain a mistake
-   - [ ] The main function only passed because GPT-2 ignored the trimmed tokens
-   - [ ] Assistants always put their mistakes in the last code block they write
+   - [x] Passing one check says nothing about other code
+   - [ ] One-line code is more likely to hold a mistake
+   - [ ] GPT-2 ignored the tokens the main one trimmed
+   - [ ] Assistants put their mistakes in the last block
 
    The main function worked. The variant duplicated a short prompt's first 10 tokens and skipped the trim when `k` equalled the budget.
 :::

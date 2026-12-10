@@ -14,10 +14,12 @@
 // models are the Claude rows of the lesson's table (Anthropic's models overview, read
 // 2026-12-10). The outcome rules are Anthropic's "Context windows" page for Claude 4.5 and
 // newer: input over the window is a 400 on every model; input + max_tokens over the window
-// is accepted, and the reply can stop with model_context_window_exceeded. Nothing here is
-// random or comes from a model run, so the widget has no recorded data.
+// is accepted, and the reply can stop with model_context_window_exceeded. Nothing is random.
+// The only numbers from a model run are two presets' request sizes, from the lesson's
+// recorded limits_api.py output; the test checks them against that recording.
 (function () {
   const MODELS = [
+    { name: "Claude Fable 5.2", id: "claude-fable-5-2", window: 1000000, maxOutput: 128000 },
     { name: "Claude Opus 5.5", id: "claude-opus-5-5", window: 1000000, maxOutput: 128000 },
     { name: "Claude Sonnet 5.5", id: "claude-sonnet-5-5", window: 1000000, maxOutput: 128000 },
     { name: "Claude Haiku 5.5", id: "claude-haiku-5-5", window: 1000000, maxOutput: 128000 },
@@ -57,21 +59,27 @@
     return o.kind === "error" ? { prints: [], error: o.text } : { prints: [o.text], error: null };
   }
 
+  // The call, written as the lesson's hosted cells write it: print the stop reason, or the
+  // status and message of a 400, as limits_api.py printed them.
   function request(s) {
     return [
-      "response = client.messages.create(",
-      "    model=\"" + s.model.id + "\", max_tokens=" + pyInt(s.max) + ",",
-      "    messages=messages)   # " + commas(s.input) + " input tokens",
-      "print(response.stop_reason)",
+      "try:",
+      "    r = client.messages.create(",
+      "        model=\"" + s.model.id + "\", max_tokens=" + pyInt(s.max) + ",",
+      "        messages=messages)   # " + commas(s.input) + " input tokens",
+      "    print(r.stop_reason)",
+      "except anthropic.BadRequestError as e:",
+      "    print(f\"HTTP {e.status_code}: {e.message}\")",
     ];
   }
 
+  // What that prints. A 400 is certain, so it's shown as printed; a stop reason depends on
+  // the reply, so the possible ones are listed in a comment.
   function returns(s) {
     const o = outcome(s);
-    if (o.kind === "spare") return "'end_turn' or 'max_tokens'";
-    if (o.kind === "room") return "'end_turn', 'max_tokens' or 'model_context_window_exceeded'";
-    if (o.kind === "over") return "anthropic.BadRequestError (HTTP 400): prompt is too long: " + s.input + " tokens > " + s.model.window + " maximum";
-    return "max_tokens is over this model's max output";
+    if (o.kind === "over") return o.text;
+    if (o.kind === "spare") return "# end_turn, or max_tokens if the reply reaches " + commas(s.max) + " tokens";
+    return "# end_turn, max_tokens, or model_context_window_exceeded once " + commas(o.room) + " tokens fill the window";
   }
 
   // The bar: lengths in tokens for input inside / past the window, output room inside / past,
@@ -87,8 +95,7 @@
     const o = outcome(s);
     if (o.kind === "spare") return "Fits. The reply ends at end_turn, or is cut off at max_tokens = " + commas(s.max) + ". " + commas(o.spare) + " tokens of the window stay empty.";
     if (o.kind === "room") return "Accepted, but tight. The input fits, and only " + commas(o.room) + " of your " + commas(s.max) + " output tokens fit after it. The reply can stop with model_context_window_exceeded.";
-    if (o.kind === "over") return "Too long. The input alone is " + commas(s.input - s.model.window) + " tokens over the window. The API returns HTTP 400 and generates nothing.";
-    return "max_tokens is over this model's max output of " + commas(s.model.maxOutput) + ".";
+    return "Too long. The input alone is " + commas(s.input - s.model.window) + " tokens over the window. The API returns HTTP 400 and generates nothing.";
   }
 
   // ---------- widget ----------
@@ -144,7 +151,7 @@
     status.setAttribute("aria-live", "polite");
     root.append(grid, presets, canvas, legend, codeHead, codeBox, reqHead, reqBox, status);
 
-    function count(v, lo, hi) {
+    function clamp(v, lo, hi) {
       const n = Math.floor(Number(v));
       return Math.min(hi, Math.max(lo, isFinite(n) ? n : lo));
     }
@@ -153,7 +160,7 @@
       const m = MODELS[sel.value];
       inp.range.max = Math.round(m.window * 1.25);
       mx.range.max = m.maxOutput; mx.num.max = m.maxOutput;
-      const s = { model: m, input: count(inp.num.value, 0, 10000000), max: count(mx.num.value, 1, m.maxOutput) };
+      const s = { model: m, input: clamp(inp.num.value, 0, 10000000), max: clamp(mx.num.value, 1, m.maxOutput) };
       if (from !== "num") { inp.num.value = s.input; mx.num.value = s.max; }
       if (from !== "range") { inp.range.value = Math.min(s.input, inp.range.max); mx.range.value = s.max; }
 
