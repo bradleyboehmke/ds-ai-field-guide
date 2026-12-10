@@ -1,0 +1,5 @@
+# Research: an open, growing data source for the reference system (#228)
+
+- **Added** [`/docs/research/reference-system-data-source.md`](/docs/research/reference-system-data-source.md): a survey of open data sources that keep growing, scored against the static Rossmann dataset, plus a hands-on modeling check of the two finalists.
+- **Finding:** EIA-930 hourly electricity demand is the only source that passes every hard requirement (daily updates, no key, public domain, fits Colab). A day-ahead LightGBM without weather matches the operators' published forecasts on median (5.2% against 5.5% MAPE), but loses badly to the best operators, so weather features are needed. Iowa Liquor Sales, the closest retail fit, is monthly, and its weekly store orders are too lumpy for the model to beat a 4-week average.
+- **Decision:** the reference system moves to EIA-930 for Spring 2027, with Open-Meteo archived weather forecasts as its second source, about six balancing authorities, and a daily next-24-hours forecast. It falls back to Rossmann if the new system doesn't run end to end by 2027-01-15. Part of the Designing ML Systems map (#203); feeds #210.
