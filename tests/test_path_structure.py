@@ -42,7 +42,7 @@ def sections(path_id):
 
 
 PATHS = sorted(p for p in sidebars() if (ROOT / "paths" / p / "_metadata.yml").exists())
-# Paths with stage metadata, sidebar or not (ml-systems has none until its first lesson lands).
+# Paths with stage metadata, sidebar or not: a path gets its sidebar only once it has lessons.
 STAGED_PATHS = sorted(p.parent.name for p in (ROOT / "paths").glob("*/_metadata.yml"))
 
 
