@@ -75,6 +75,22 @@ Statisticians call columns like these **collinear**. Least squares can raise one
 
 ![](images/regularized-regression-fighting.svg){fig-alt="Coefficients for the two garage columns, fitted to 12 homes. Plain least squares: minus 122,038 dollars per garage space and plus 354 dollars per square foot of garage, two big coefficients pulling in opposite directions. With a ridge penalty, alpha 3: plus 1,645 dollars per space and plus 49 dollars per square foot, both small and both positive."}
 
+The explorer below draws that trough. Its plane has the two garage coefficients across and up, per standard deviation as a scaled pipeline fits them, with the other three held at least squares' values. Each ellipse joins the garage pairs that give one training RMSE, and least squares is the dot at the bottom.
+
+Before you look: how far can the two coefficients slide, one up and the other down, before the training RMSE climbs from \$20,000 to \$25,000?
+
+```{=html}
+<link rel="stylesheet" href="widgets/penalty-explorer.css">
+<div class="penalty-explorer" data-mode="geometry" data-view="trough"></div>
+<script src="widgets/penalty-explorer.js"></script>
+```
+
+A long way. The \$25,000 ellipse reaches about 77,000 along the trough in each direction, and only about 10,000 across it.
+
+::: {.notebook-only}
+The lesson has a penalty Explainer that draws this trough: the garage pairs that fit the 12 homes almost equally well. Open it in the lesson to try it.
+:::
+
 Here's what that costs on the homes the model hasn't seen:
 
 ```{python}
@@ -148,9 +164,7 @@ Training RMSE only climbs as alpha grows, because alpha 0 already fits the 12 ho
 Try it below. Drag alpha up from 0 and watch the `Garage Cars` bar. Before you move it, predict: does any coefficient reach exactly zero?
 
 ```{=html}
-<link rel="stylesheet" href="widgets/penalty-explorer.css">
 <div class="penalty-explorer" data-mode="ridge"></div>
-<script src="widgets/penalty-explorer.js"></script>
 ```
 
 None does. Ridge shrinks every coefficient toward zero, but keeps them all. Because the penalty squares each coefficient, its pull weakens as the coefficient gets small: taking a coefficient from 2 to 1 saves 3 units of penalty, but taking it from 0.1 to 0 saves only 0.01. Near zero, almost any help with the misses is worth keeping.
@@ -217,7 +231,21 @@ Switch the explorer to lasso. Before you drag, predict which column hits zero fi
 <div class="penalty-explorer" data-mode="lasso"></div>
 ```
 
-Both garage columns drop out together at 3,000. That doesn't mean garage size has nothing to do with price: in these 12 homes, each garage column correlates above 0.7 with it. It means that once living area and quality are in the model, these 12 homes can't show what the garage adds. When columns overlap, lasso keeps one and drops the others, and its pick can change with the sample.
+Both garage columns are gone by 3,000. That doesn't mean garage size has nothing to do with price: in these 12 homes, each garage column correlates above 0.7 with it. It means that once living area and quality are in the model, these 12 homes can't show what the garage adds. When columns overlap, lasso keeps one and drops the others, and its pick can change with the sample. [Feature Importance](feature-importance.qmd) finds the same garage pair splitting a forest's credit.
+
+Why does lasso land a coefficient on exactly zero when ridge only gets close? The explorer below draws it for the two garage coefficients, on the trough's plane from the start of the lesson, with the other three coefficients held at their fitted values. The grey ellipses join garage pairs with equal squared misses on the 12 homes. The orange shape joins pairs with equal penalty: a circle for ridge's squares, a diamond for lasso's sizes. The fit is where the smallest ellipse touches the shape, and as alpha grows the shape shrinks toward the origin. The other three coefficients shift with alpha, so the ellipses move too.
+
+Toggle between the circle and the diamond, and drag alpha up. Before you do, predict: which shape will push the point onto an axis, where a coefficient is exactly zero?
+
+```{=html}
+<div class="penalty-explorer" data-mode="geometry" data-penalty="lasso"></div>
+```
+
+The diamond's corners stick out toward the ellipses, so as it shrinks, a corner is usually the first part an ellipse can touch, and every corner sits on an axis. At alpha 2,500 the top corner touches: `Garage Cars` is exactly zero and `Garage Area` is still in. A circle has no corners. Ridge's `Garage Cars` crosses zero between alpha 2 and 3 and keeps going.
+
+::: {.notebook-only}
+The lesson has a penalty Explainer that draws ridge's circle, lasso's diamond and the ellipses of the squared misses, and shows why lasso's fit lands on an axis. Open it in the lesson to try it.
+:::
 
 **Elastic net** mixes the two penalties: `ElasticNet(alpha=..., l1_ratio=...)`, where `l1_ratio` is the lasso share. It's worth trying when groups of related columns make lasso's picks arbitrary, because its ridge part shares credit within a group, as it did for the garage columns, while its lasso part can still set coefficients to zero.
 
