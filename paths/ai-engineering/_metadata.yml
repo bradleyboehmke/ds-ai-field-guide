@@ -1,12 +1,25 @@
 path: ai-engineering
 path-title: "AI Engineering"
-# Stages come from the staged themes in ai-engineering-notes (see docs/adr/0001).
-# Its unstaged themes (AI-assisted engineering, Leading AI engineering teams)
-# become extension lessons. Add an `intent:` to each stage when content migrates.
+# Each staged theme of ai-engineering-notes is one stage (docs/adr/0001). A stage stays one
+# theme as it grows: its central lessons are core, the rest are extensions of a core lesson.
+# Stages 1-3 are the spine; 4-6 are branches, each naming what it depends on.
+# The last stage holds the themes with no stage (docs/adr/0010).
 stages:
   - title: "LLM mechanics for builders"
+    intent: "Explain how a model turns text into text, and what that means for a request's limits, variability and cost."
   - title: "Building with model APIs"
+    intent: "Get reliable, structured results from a model API with tool calling, streaming and well-designed prompts."
   - title: "Evals"
+    intent: "Measure whether an LLM feature works, find where it fails, and catch regressions before users do."
+  # Branch: depends on stages 1-3.
   - title: "Context engineering and retrieval"
+    intent: "Give a model the right information at the right time, from search, retrieval or a semantic layer."
+  # Branch: depends on stages 1-4.
   - title: "Agents"
+    intent: "Build a model that acts in a loop with tools, and keep it safe and on task."
+  # Branch: depends on stages 1-3.
   - title: "Production"
+    intent: "Run an LLM feature as a service you can trace, secure and afford."
+  # Not a sequence stage: lessons here can be read at any point after stage 1.
+  - title: "Alongside the path"
+    intent: "Practices for building with coding agents, and for leading teams that build with LLMs."
