@@ -24,3 +24,4 @@ The pilot of the Stage 1 port (#223): ai-engineering-notes' Token and Tokenizer 
   - No illustration or widget in "Counting tokens in your own files". Its numbers come from code output, and a figure would repeat them.
   - The Karpathy video stays a Going deeper link, not an embed, since no section sends the reader to it.
   - `token-samples/` isn't on the Datasets page: they're lesson props, not datasets to analyze.
+- **The 30% fact appears once.** Claude 4.7 and later's tokenizer change is stated in the counting section, with its dated source, and not repeated in What to avoid, so there's one copy to re-check.
