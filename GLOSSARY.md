@@ -97,8 +97,12 @@ The notebook that goes with a deck, which students open in Colab to follow along
 _Avoid_: Tuesday notebook, Your Turn notebook
 
 **Try It**:
-A 2–4 minute task on a deck slide, done in a numbered cell of the lecture notebook, with a timer that waits for Start and the solution on the next slide. A Try It is either typed (students write the code themselves) or an Ask AI Try It.
-_Avoid_: Your Turn, exercise, think-pair-share
+A 2–4 minute task on a deck slide, done in a numbered cell of the lecture notebook, with a timer that waits for Start and the solution on the next slide. A Try It is typed (students write the code themselves), a Run It Try It, or an Ask AI Try It.
+_Avoid_: Your Turn, exercise, think-pair-share. BANA 7075's planning documents use "Try It" for a graded, guided activity on the reference system; that is not this term.
+
+**Run It Try It**:
+A Try It where students run a given cell or command, change one setting (a configuration value or a parameter), and say what changed. It asks for no code, so it's the kind used in decks for courses whose students don't code, such as the ml-systems decks, where every Try It is a Run It or an Ask AI Try It. Numbered, timed and solved like any Try It; its slide tag reads Run It.
+_Avoid_: Config Try It, guided Try It
 
 **Ask AI Try It**:
 A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its slide tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one (stages 5 and 6 get theirs in #136).
@@ -107,6 +111,10 @@ _Avoid_: AI exercise, AI demo
 **Predict It**:
 A deck slide where the room commits to a guess about what code will do before a widget, a fragment or an interactive figure reveals it.
 _Avoid_: Quiz, poll, quick vote
+
+**Analysis**:
+A course's individually graded written analysis of a case study, a design decision or a system, assigned in a given week. Its prompt and grading stay in Canvas; the course page lists it by title and links any reading it uses. A case study worth keeping goes on a path as content, so readers outside the course can use it.
+_Avoid_: Apply It, case study (for the assignment itself), essay
 
 **Project checkpoint**:
 A step of one course's project, due in a given week. It belongs to the course, not the path, and is separate from that week's lab.
@@ -133,7 +141,7 @@ _Avoid_: Sprint, iteration
 ### Legacy
 
 **Module** / **Chapter**:
-Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content.
+Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content. BANA 7075's planning documents also call one week's instructional unit a module, made of Learn It, See It, Try It, Apply It and Build It. In this repo that is a week on the course page: its lessons (Learn It), the walkthrough videos inside its lessons (See It), its lab (Try It), its analysis (Apply It) and build extensions (Build It).
 
 **Theme**:
 A grouping in the ai-engineering-notes site. Each theme with a stage becomes a stage of the ai-engineering path; themes without one become extension lessons.
