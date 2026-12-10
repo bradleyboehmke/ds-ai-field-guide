@@ -114,6 +114,7 @@ KEY_LESSONS = sorted(p for p in (ROOT / "paths").glob("*/*.qmd")
 def test_key_lessons_found():
     assert ROOT / "paths/ai-engineering/sampling.qmd" in KEY_LESSONS
     assert ROOT / "paths/ai-engineering/context-window.qmd" in KEY_LESSONS
+    assert ROOT / "paths/ai-engineering/model-tiers.qmd" in KEY_LESSONS
 
 
 @pytest.mark.parametrize("lesson", KEY_LESSONS, ids=[str(p.relative_to(ROOT)) for p in KEY_LESSONS])

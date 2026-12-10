@@ -1,0 +1,642 @@
+---
+title: "Model tiers"
+description: "Turn the two dials that set a request's cost and quality, the model's rung and its effort, price a call from the usage it returns, and compare configs by what a correct answer costs, using a real five-task run."
+tier: core
+stage: 1
+order: 5
+prerequisites:
+  - text: "Tokens"
+    href: tokens.qmd
+  - text: "Context window"
+    href: context-window.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ai-engineering/notebooks/model-tiers.ipynb"
+resources:
+  - widgets/tier-cost.js
+  - widgets/tier-cost.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can say what changes when you pick a pricier model or ask for more effort, price a call from the token counts it reports, and compare settings by what a correct answer costs, not by price per token. You'll also know why that comparison only works when you can tell a wrong answer from a right one.
+:::
+
+A model tier is one rung on a provider's ladder of models from the same generation, each sold at a different mix of capability, speed, and price per [token](tokens.qmd). The lower rungs generally answer faster and cost less per token, and the higher rungs are built for harder work and cost more. A tier is only half of what sets the cost and quality of a request. The other half is effort, which steers how much the model spends thinking and, therefore, how much it outputs, so choosing well means measuring your own task.
+
+::: {.callout-note title="One section of this lesson calls Claude"}
+One cell in "Measure it on your own task" needs your own Anthropic API key, saved in Colab Secrets as `ANTHROPIC_API_KEY`, and costs about a cent. Without a key, skip it: the lesson shows a full run recorded on 2026-11-28, and every other cell runs without a key.
+:::
+
+## Two dials
+
+Every request has two settings that change what you pay and what you get back: the rung you pick and the effort you ask for. Put them side by side and you get a grid.
+
+![](images/model-tiers-dials.svg){fig-alt="A grid with three rows for the smaller, middle and larger rungs and three columns for low, medium and high effort. Each cell holds a pass rate, a time and a cost per call that you measure for your own task. One cell, middle rung at low effort, is filled green as an example of the cheapest cell that clears your quality bar."}
+
+The highlighted cell is only an example, and it moves from task to task.
+
+- **The rung changes the price of every token.** Moving up a rung multiplies the per-token price, on input and output alike.
+- **Effort changes how many tokens.** The price per token stays put, but the model writes more or less before it's done. Thinking tokens are billed as output.
+- **They trade off.** A cheap rung that writes a lot can still cost less than a pricey one that writes a little, until the cheap rung can't do the task.
+
+## What changes as you climb
+
+Here's a real ladder, Anthropic's four latest models:
+
+| Rung | Model | \$ in / out per MTok | Latency | Default effort | Window | Max output | Knowledge cutoff |
+|---|---|---:|---|---|---:|---:|---|
+| Top | Claude Fable 5.2 | 8 / 40 | Moderate | `high` | 1M | 128K | Jun 2026 |
+| Default | Claude Opus 5.5 | 4 / 20 | Moderate | `medium` | 1M | 128K | Jun 2026 |
+| Mid | Claude Sonnet 5.5 | 2 / 10 | Fast | `high` | 1M | 128K | Jun 2026 |
+| Small | Claude Haiku 5.5 | 0.10 / 0.50\* | Fastest | `medium` | 1M | 128K | Jun 2026 |
+
+: Read from Anthropic's [models overview](https://platform.claude.com/docs/en/models/overview) and [pricing](https://platform.claude.com/docs/en/about-claude/pricing) pages on 2026-12-10. "Default" is where the overview says to start. MTok is a million tokens. \*For prompts up to 100K tokens.
+
+- **Capability and speed differ.** Higher rungs are meant for harder work. Speed comes as labels, not numbers, so you measure seconds yourself.
+- **Price differs.** From the small rung to the mid rung the price goes up 20 times, and each step above that doubles it. Output costs 5 times input on every rung.
+- **Default effort differs.** Move a route to another rung without setting effort, and you've changed two things at once.
+- **The window doesn't, on these models.** All four hold 1M tokens with the same 128K cap on output, and all four list the same knowledge cutoff.
+
+::: {.callout-note title="True today, not a law"}
+This describes one generation, not tiers in general. Claude Haiku 4.5, in [Context window](context-window.qmd), had a 200K window. OpenAI's four current models share a window but list two cutoffs, the later one for the two middle models (read 2026-12-10). Check the model's own page.
+:::
+
+## Effort
+
+Effort is a per-request setting that tells the model how hard to work, across the whole response: answer text, tool calls and any thinking. On Anthropic's API it's `output_config.effort`, and on OpenAI's it's `reasoning.effort`.
+
+- **It's a signal, not a budget.** Lower effort doesn't cap the tokens at a number; the model tends to spend fewer.
+- **The levels differ by model.** Claude takes `low` to `max`, and two of OpenAI's models add `none`. Some models have no effort setting at all.
+- **Try it before you climb.** Anthropic's [selection guide](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) calls effort often a better lever than switching models, and OpenAI's [guide](https://developers.openai.com/api/docs/guides/model-selection) says to keep the lightest setting that meets your bar.
+
+It isn't guaranteed to be enough: in the run below, raising the small rung's effort didn't get it through the hardest task.
+
+## What a call costs
+
+A call's cost has more parts than the price per token:
+
+- **Output tokens, thinking included.** Output is the expensive side, and thinking is billed as output, so this is where effort shows up on your bill.
+- **Prompt size.** Haiku 5.5 is \$0.10 and \$0.50 only for prompts up to 100K tokens. Past that, the whole request is billed at \$0.50 and \$2.50, even if part of the prompt is a cache hit. So the cheapest rung can depend on your prompt's length.
+- **Discounts.** The batch API takes 50% off. A prompt cache hit costs a fraction of the input price, and the fraction differs by model.
+- **Speed you buy separately.** Fast mode on Opus 5.5 costs the top rung's price.
+- **Failures.** A call that runs into `max_tokens` bills everything it wrote and gives you nothing usable.
+- **People's time.** Fixing wrong answers never shows up in a usage field, and usually costs more than the tokens.
+
+Every response carries a `usage` object, and its `input_tokens` and `output_tokens` fields are what you're billed for. `call_cost()` prices them, for prompts up to 100K tokens and with no cache or batch:
+
+```{python}
+#| label: prices
+PRICES = {                        # $ per million tokens: (input, output)
+    "claude-fable-5-2":  (8.00, 40.00),
+    "claude-opus-5-5":   (4.00, 20.00),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-haiku-5-5":  (0.10, 0.50),
+}
+
+def call_cost(model, input_tokens, output_tokens):
+    """Dollars for one call, from its usage fields."""
+    p_in, p_out = PRICES[model]
+    return (input_tokens * p_in + output_tokens * p_out) / 1_000_000
+```
+
+Here are two calls from the run below, one that finished and one that hit its cap:
+
+```{python}
+#| label: two-calls
+print(f"Opus 5.5, 478 in, 3,829 out:   ${call_cost('claude-opus-5-5', 478, 3_829):.5f}")
+print(f"Haiku 5.5, 478 in, 16,000 out: ${call_cost('claude-haiku-5-5', 478, 16_000):.5f}")
+```
+
+The 478 input tokens cost almost nothing: the bill is the output. The Haiku call cost a tenth as much, but it hit its cap with no answer, so that \$0.00805 bought nothing.
+
+## Measure it on your own task
+
+Let's measure it. My script [`tiers_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/tiers_api.py) sends five tasks to two rungs at two efforts each, three times per cell, and grades every answer. The tasks run from least to most demanding:
+
+- **tickets:** label six support tickets as billing, bug, feature or account.
+- **churn:** precision and recall arithmetic in three steps.
+- **codes:** a counting puzzle with two rules, whose answer is 538.
+- **orders:** filter, group and take medians over a 60-row table of orders, then compare the top two regions.
+- **schedule:** plan an 8-task, 4-person sprint as JSON under stacked rules, graded against the optimum a solver proved: day 12.
+
+The cell below is the heart of the script, cut down to the tickets task:
+
+::: {.notebook-only}
+**The next two cells need your own Anthropic API key,** saved in Colab Secrets (the key icon on the left) as `ANTHROPIC_API_KEY`. Without one, skip them.
+
+```python
+try:
+    import anthropic
+except ImportError:
+    %pip install anthropic
+
+import os
+try:
+    from google.colab import userdata
+    os.environ["ANTHROPIC_API_KEY"] = userdata.get("ANTHROPIC_API_KEY")
+except Exception:
+    print("No key from Colab Secrets: set ANTHROPIC_API_KEY yourself, or skip this cell.")
+```
+:::
+
+```{.python .needs-api-key}
+import re
+import anthropic
+
+client = anthropic.Anthropic()   # reads ANTHROPIC_API_KEY
+TICKETS = (
+    "Label each support ticket as billing, bug, feature, or account.\n"
+    "1. My card was charged twice for the March invoice.\n"
+    "2. The export button does nothing when I click it in Firefox.\n"
+    "3. Could you add a dark mode to the dashboard?\n"
+    "4. I need to change the email address on my login.\n"
+    "5. Charts still show yesterday's data after I refresh, since Tuesday's update.\n"
+    "6. Please refund the unused months of my annual plan.\n"
+    "End with one line: '1: X, 2: X, 3: X, 4: X, 5: X, 6: X'.")
+WANT = {"1": "billing", "2": "bug", "3": "feature", "4": "account", "5": "bug", "6": "billing"}
+
+for model, effort in [("claude-haiku-5-5", "low"), ("claude-haiku-5-5", "high"),
+                      ("claude-opus-5-5", "low"), ("claude-opus-5-5", "medium")]:
+    r = client.messages.create(model=model, max_tokens=8000,   # thinking counts toward the cap
+                               output_config={"effort": effort},
+                               messages=[{"role": "user", "content": TICKETS}])
+    text = next((b.text for b in r.content if b.type == "text"), "")
+    got = dict(re.findall(r"(\d)\s*:\s*(billing|bug|feature|account)", text.lower()))
+    u = r.usage
+    print(f"{model:<17} {effort:<7} {r.stop_reason:<9} out {u.output_tokens:>5}  "
+          f"${call_cost(model, u.input_tokens, u.output_tokens):.5f}  pass: {got == WANT}")
+```
+
+My full run made 60 calls on 2026-11-28 and cost \$1.10. Here it is, transcribed from the terminal: passes of three and mean output tokens per cell. The script didn't print input tokens, so I worked them back from Opus 5.5's printed cost:
+
+```{python}
+#| label: run
+H, O = "claude-haiku-5-5", "claude-opus-5-5"
+RUN = {   # task: input tokens, then (model, effort, passes of 3, mean output tokens)
+    "tickets":  (182,   [(H, "low", 3, 64),     (H, "high", 3, 203),
+                         (O, "low", 3, 183),    (O, "medium", 3, 208)]),
+    "churn":    (171,   [(H, "low", 3, 539),    (H, "high", 3, 492),
+                         (O, "low", 3, 439),    (O, "medium", 3, 437)]),
+    "codes":    (85,    [(H, "low", 3, 2_286),  (H, "high", 3, 1_861),
+                         (O, "low", 3, 1_286),  (O, "medium", 3, 1_265)]),
+    "orders":   (1_314, [(H, "low", 3, 1_916),  (H, "high", 1, 2_166),
+                         (O, "low", 3, 1_534),  (O, "medium", 3, 1_873)]),
+    "schedule": (478,   [(H, "low", 0, 16_000), (H, "high", 0, 16_000),
+                         (O, "low", 3, 3_829),  (O, "medium", 3, 5_259)]),
+}
+```
+
+```{python}
+#| label: run-table
+for task, (input_tokens, cells) in RUN.items():
+    print(task)
+    for model, effort, passes, out in cells:
+        cost = call_cost(model, input_tokens, out)
+        print(f"   {model:<17} {effort:<7} {passes}/3  {out:>6,} out  ${cost:.5f} a call")
+```
+
+In the table:
+
+- **The small rung was the cheapest passing config on four of the five tasks.** The per-token gap is 40 times. Between each rung's cheapest 3-of-3 config, the per-call gap ran from 27 times (codes) to 87 times (tickets), because the rungs wrote different numbers of tokens.
+- **The small rung's effort wasn't a clean token dial.** High wrote more than low on two tasks and fewer on two.
+- **Haiku at high effort got orders wrong twice,** with the same wrong gap both times: 180.22 in place of 82.46. That's the top region's median minus the *third* region's.
+- **On schedule, both small-rung configs failed all six times, and each failure cost the whole cap.** Every call hit `max_tokens` at 16,000 tokens with no JSON. Opus reached day 12 every time. Whether Haiku would finish with a bigger cap wasn't tested.
+- **No task separated Opus at low and medium effort.** Both passed everything, and medium cost up to 36% more per call. An eval that every config passes can't say whether the extra effort bought anything.
+
+::: {.callout-note title="What three samples can and can't say"}
+Three calls per cell is enough to say the small rung failed schedule (0 of 6 against 6 of 6, the same failure every time). It isn't enough to say high effort is worse on orders, or that any config would pass 99% of the time in production. Treat the run as five measurements, not a ranking.
+:::
+
+::: {.notebook-only}
+**Try it:** change the Haiku `orders` cells' passes to 3 and rerun the table. Does anything in it change? Predict first.
+:::
+
+## Price it per correct answer
+
+On orders, Haiku at high effort cost \$0.00121 a call, about 30 times less than Opus's cheapest config. But it passed one of three. So what does a *correct* answer cost? Divide the cost per call by the pass rate:
+
+![](images/model-tiers-cost-per-correct.svg){fig-alt="Three configs from the orders and schedule tasks, three calls each, drawn as squares: green for a pass and pink for a fail. Haiku 5.5 at high effort on orders passed 1 of 3 at $0.00121 a call, so a correct answer costs $0.00364. Opus 5.5 at low effort on orders passed 3 of 3 at $0.03594, so a correct answer costs $0.03594. Haiku 5.5 at low effort on schedule passed 0 of 3 at $0.00805 a call, so it never produces a correct answer."}
+
+```{python}
+#| label: per-correct
+def per_correct(cost_per_call, passes, repeats=3):
+    """Cost of one correct answer: the cost per call divided by the pass rate."""
+    if passes == 0:
+        return float("inf")      # it never passes, so no price buys a correct answer
+    return cost_per_call / (passes / repeats)
+
+cost = call_cost("claude-haiku-5-5", 1_314, 2_166)
+print(f"${cost:.5f} a call, ${per_correct(cost, passes=1):.5f} a correct answer")
+```
+
+That's still a tenth of Opus's \$0.03594. But it assumes you retry until a call passes, *and that you can tell when one hasn't*. My script's grader makes that true here. On a route without one, a wrong answer ships, and that costs more than the tokens.
+
+Here's the cheapest config per correct answer on each task:
+
+```{python}
+#| label: cheapest
+for task, (input_tokens, cells) in RUN.items():
+    prices = [(per_correct(call_cost(model, input_tokens, out), passes), model, effort)
+              for model, effort, passes, out in cells]
+    price, model, effort = min(prices)
+    print(f"{task:<9} {model:<17} {effort:<5} ${price:.5f} a correct answer")
+```
+
+The calculator below is loaded with the run. Pick a task, then a row to see the Python behind it. Before you touch it: if Haiku at high effort had passed orders 2 of 3, what would a correct answer cost?
+
+```{=html}
+<link rel="stylesheet" href="widgets/tier-cost.css">
+<div class="tier-cost" data-task="orders"></div>
+<script src="widgets/tier-cost.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a cost calculator loaded with this run. You pick a task and a config, edit the passes or the output tokens, and it shows the `usage`, the `call_cost()` and `per_correct()` lines and what they print. Open it in the lesson to try it.
+:::
+
+- **Check the math first.** Unedited, the \$ / call column matches the script's printed cost in 18 of 20 cells. The other two are off by \$0.00001, because the script printed rounded means.
+- **Then change a number.** Set a config's passes to 0, or raise the volume and read the last column as a monthly bill.
+
+It applies Opus's input-token counts to Haiku too, though each model's [tokenizer](tokens.qmd) can count the same text differently.
+
+::: {.callout-note title="My take"}
+I'd stop asking "which model is best?" and ask "what's the cheapest cell that clears my bar, on my task?" In my run that cell was the small rung on four tasks and the bigger rung on one. That's why I'd measure each route and keep the eval, rather than set a company-wide default.
+:::
+
+## AI in practice
+
+Let's ask an assistant to write a cost function like `call_cost()`, then check it against the pricing page. The prompt has no private data, so it's fine to paste into any AI tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, 18 and up) or any assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Yours won't match word for word, so check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm comparing Claude models for a classification job and want to price each API call. Write me a short Python function call_cost(model, usage) that returns the dollar cost of one Claude API call from the response's usage object (it has input_tokens and output_tokens). It should work for claude-haiku-5-5 and claude-opus-5-5.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-10, with no tools. It said it had no reliable prices for these models, so it left them as `None` "rather than trusting a number I might get wrong":
+
+```python
+# USD per million tokens (input, output). Fill these in from https://www.anthropic.com/pricing
+PRICING_PER_MTOK = {
+    "claude-haiku-5-5": {"input": None, "output": None},  # TODO: fill in
+    "claude-opus-5-5":  {"input": None, "output": None},  # TODO: fill in
+}
+
+def call_cost(model: str, usage) -> float:
+    """Dollar cost of one Claude API call, from response.usage."""
+    try:
+        rates = PRICING_PER_MTOK[model]
+    except KeyError:
+        raise ValueError(f"No pricing configured for model: {model!r}")
+
+    if rates["input"] is None or rates["output"] is None:
+        raise ValueError(f"Pricing for {model!r} hasn't been filled in yet")
+
+    return (
+        usage.input_tokens * rates["input"]
+        + usage.output_tokens * rates["output"]
+    ) / 1_000_000
+```
+
+**The check.** Fill in the rates from the table, then run its function on the recorded Opus call and on a 150,000-token Haiku prompt. The pricing page bills a prompt that long at five times the base rate:
+
+```{python}
+#| label: ai-reply
+#| echo: false
+lesson_call_cost = call_cost   # the lesson's own version, put back after this section
+
+# USD per million tokens (input, output). Fill these in from https://www.anthropic.com/pricing
+PRICING_PER_MTOK = {
+    "claude-haiku-5-5": {"input": None, "output": None},  # TODO: fill in
+    "claude-opus-5-5":  {"input": None, "output": None},  # TODO: fill in
+}
+
+def call_cost(model: str, usage) -> float:
+    """Dollar cost of one Claude API call, from response.usage."""
+    try:
+        rates = PRICING_PER_MTOK[model]
+    except KeyError:
+        raise ValueError(f"No pricing configured for model: {model!r}")
+
+    if rates["input"] is None or rates["output"] is None:
+        raise ValueError(f"Pricing for {model!r} hasn't been filled in yet")
+
+    return (
+        usage.input_tokens * rates["input"]
+        + usage.output_tokens * rates["output"]
+    ) / 1_000_000
+```
+
+```{python}
+#| label: ai-check
+from types import SimpleNamespace as Usage    # stands in for response.usage
+
+PRICING_PER_MTOK["claude-haiku-5-5"] = {"input": 0.10, "output": 0.50}
+PRICING_PER_MTOK["claude-opus-5-5"] = {"input": 4.00, "output": 20.00}
+long_prompt = Usage(input_tokens=150_000, output_tokens=500)
+print(f"Opus, 478 in, 3,829 out:    ${call_cost('claude-opus-5-5', Usage(input_tokens=478, output_tokens=3_829)):.5f}")
+print(f"Haiku, 150,000 in, 500 out: ${call_cost('claude-haiku-5-5', long_prompt):.5f}")
+print(f"Pricing page for that call: ${(150_000 * 0.50 + 500 * 2.50) / 1_000_000:.5f}")
+```
+
+It matches the recorded Opus call. The Haiku call runs without an error and costs a fifth of the real price.
+
+**The fix.** Send it the rule:
+
+> I filled in the rates from the pricing page: claude-haiku-5-5 is \$0.10 input and \$0.50 output per million tokens, and claude-opus-5-5 is \$4 and \$20. Your function matches my recorded Opus calls. But the pricing page also says a Haiku 5.5 request whose prompt is over 100,000 tokens pays \$0.50 input and \$2.50 output for the whole request, and that prompt length counts cache reads and writes too. My function prices a 150,000-token Haiku prompt at the base rate. Can you fix call_cost so it handles that, including the cache fields?
+
+Its fix adds long-prompt rates and counts both cache fields toward the prompt's length. It prices cache writes at 1.25 times the input rate and reads at 0.10 times, and flags both as "my assumption, not something I know for these models":
+
+```python
+# USD per million tokens.
+# "long" rates apply to the ENTIRE request when prompt tokens > threshold.
+PRICING_PER_MTOK = {
+    "claude-haiku-5-5": {
+        "base": {"input": 0.10, "output": 0.50},
+        "long": {"input": 0.50, "output": 2.50},
+        "long_threshold": 100_000,
+    },
+    "claude-opus-5-5": {
+        "base": {"input": 4.00, "output": 20.00},
+        "long": None,
+        "long_threshold": None,
+    },
+}
+
+# Cache prices as multiples of the input rate.
+# ASSUMPTION: these are the usual 5-minute-cache ratios; verify them on the pricing page.
+CACHE_WRITE_MULT = 1.25
+CACHE_READ_MULT = 0.10
+
+
+def call_cost(model: str, usage) -> float:
+    """Dollar cost of one Claude API call, from response.usage."""
+    try:
+        cfg = PRICING_PER_MTOK[model]
+    except KeyError:
+        raise ValueError(f"No pricing configured for model: {model!r}")
+
+    # Cache fields may be missing or None when caching isn't used.
+    fresh_in = usage.input_tokens or 0
+    cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+    out = usage.output_tokens or 0
+
+    prompt_tokens = fresh_in + cache_write + cache_read
+
+    threshold = cfg["long_threshold"]
+    long_rates = cfg["long"]
+    if threshold is not None and long_rates is not None and prompt_tokens > threshold:
+        rates = long_rates
+    else:
+        rates = cfg["base"]
+
+    cost = (
+        fresh_in * rates["input"]
+        + cache_write * rates["input"] * CACHE_WRITE_MULT
+        + cache_read * rates["input"] * CACHE_READ_MULT
+        + out * rates["output"]
+    )
+    return cost / 1_000_000
+```
+
+Run it on the same Haiku call, then on an Opus call that reads 100,000 tokens from the cache:
+
+```{python}
+#| label: ai-fix
+#| echo: false
+# USD per million tokens.
+# "long" rates apply to the ENTIRE request when prompt tokens > threshold.
+PRICING_PER_MTOK = {
+    "claude-haiku-5-5": {
+        "base": {"input": 0.10, "output": 0.50},
+        "long": {"input": 0.50, "output": 2.50},
+        "long_threshold": 100_000,
+    },
+    "claude-opus-5-5": {
+        "base": {"input": 4.00, "output": 20.00},
+        "long": None,
+        "long_threshold": None,
+    },
+}
+
+# Cache prices as multiples of the input rate.
+# ASSUMPTION: these are the usual 5-minute-cache ratios; verify them on the pricing page.
+CACHE_WRITE_MULT = 1.25
+CACHE_READ_MULT = 0.10
+
+
+def call_cost(model: str, usage) -> float:
+    """Dollar cost of one Claude API call, from response.usage."""
+    try:
+        cfg = PRICING_PER_MTOK[model]
+    except KeyError:
+        raise ValueError(f"No pricing configured for model: {model!r}")
+
+    # Cache fields may be missing or None when caching isn't used.
+    fresh_in = usage.input_tokens or 0
+    cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+    out = usage.output_tokens or 0
+
+    prompt_tokens = fresh_in + cache_write + cache_read
+
+    threshold = cfg["long_threshold"]
+    long_rates = cfg["long"]
+    if threshold is not None and long_rates is not None and prompt_tokens > threshold:
+        rates = long_rates
+    else:
+        rates = cfg["base"]
+
+    cost = (
+        fresh_in * rates["input"]
+        + cache_write * rates["input"] * CACHE_WRITE_MULT
+        + cache_read * rates["input"] * CACHE_READ_MULT
+        + out * rates["output"]
+    )
+    return cost / 1_000_000
+```
+
+```{python}
+#| label: ai-fix-check
+cached = Usage(input_tokens=1_000, cache_creation_input_tokens=0,
+               cache_read_input_tokens=100_000, output_tokens=500)
+print(f"Haiku, 150,000 in, 500 out: ${call_cost('claude-haiku-5-5', long_prompt):.5f}")
+print(f"Opus, 100,000 cache reads:  ${call_cost('claude-opus-5-5', cached):.5f}")
+print(f"Pricing page for that call: ${(1_000 * 4 + 100_000 * 0.20 + 500 * 20) / 1_000_000:.5f}")
+
+call_cost = lesson_call_cost   # the lesson's call_cost() again, for Practice
+```
+
+The long prompt is right now. The cached call isn't: the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) lists Opus 5.5's cache reads at 0.05 times input (\$0.20 per million), so the guess bills them at double. Because the assistant flagged the guess, you knew which number to look up. With that rate fixed, the function holds.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You move a route from Haiku 5.5 to Opus 5.5. What changes about each token it writes?
+
+   - [x] Its price goes up, on input and output alike
+   - [ ] Its price stays put, but more of them are written
+   - [ ] Only the output price goes up, not the input price
+   - [ ] Nothing, as tiers differ only in their window size
+
+   The rung multiplies the price of every token. Effort is the dial that changes how many tokens get written.
+
+2. Which of these differs between today's four Claude rungs?
+
+   - [x] Price per token and default effort
+   - [ ] Context window and maximum output
+   - [ ] Knowledge cutoff and context window
+   - [ ] Maximum output and knowledge cutoff
+
+   All four hold 1M tokens, cap output at 128K and list the same cutoff. That's true of this generation, not of tiers in general.
+
+3. You set `output_config.effort` to `low`. What does that do?
+
+   - [x] Signals the model to spend fewer tokens on the whole reply
+   - [ ] Caps the reply's thinking at a fixed number of tokens
+   - [ ] Turns thinking off and leaves the answer text as it was
+   - [ ] Moves the request to a cheaper rung for the same model
+
+   Effort is a signal, not a budget, and it covers the answer text and tool calls as well as thinking.
+
+4. A Haiku 5.5 call runs to its 16,000-token cap and returns no answer. What does it cost?
+
+   - [x] Every token it wrote, at the output price
+   - [ ] Nothing, because the call didn't finish
+   - [ ] Only its input tokens, since no answer came
+   - [ ] Half price, as the API refunds failed calls
+
+   A cut-off call bills everything it wrote. On the schedule task that was \$0.00805 a call for nothing usable.
+
+5. Every config passed tickets 3 of 3. What can that task tell you about the configs?
+
+   - [x] Which costs least, but not which is more accurate
+   - [ ] Which is most accurate, as all passed with ease
+   - [ ] That the cheapest config will pass in production
+   - [ ] That higher effort is worth paying for on it
+
+   A task every config passes can't separate them on quality. Three passes is a sample of three, not a guarantee.
+
+6. A config costs \$0.002 a call and passes 1 of 4. What does a correct answer cost?
+
+   - [x] \$0.008, the cost per call divided by the pass rate
+   - [ ] \$0.002, since you pay per call and not per answer
+   - [ ] \$0.0005, the cost per call times the pass rate
+   - [ ] \$0.006, the cost of the three calls that failed
+
+   Dividing by a pass rate of 0.25 gives four calls per correct answer, and that only holds if you can tell which calls failed.
+
+7. An assistant's cost function flagged its cache prices as a guess. What should you do?
+
+   - [x] Look the rates up on the pricing page and fix them
+   - [ ] Keep them, since the assistant was honest about them
+   - [ ] Drop the cache fields, since the guess may be wrong
+   - [ ] Ask the assistant again until two replies agree
+
+   Its guessed 0.10× read rate was right for Haiku and double the real rate for Opus 5.5.
+:::
+
+## Practice
+
+Work these in the companion notebook. They use `PRICES`, `call_cost()`, `RUN` and `per_correct()` from the lesson, and need no API key.
+
+1. **Price the ladder.** Price the tickets prompt (182 input tokens) with 200 output tokens on all four models in `PRICES`. How many times Haiku's cost is Fable's?
+2. **Break-even pass rate.** Haiku 5.5 at high effort cost \$0.00121 a call on orders, and Opus 5.5 at low effort cost \$0.03594 and always passed. Below what pass rate would Haiku's correct answer cost more than Opus's?
+3. **A monthly bill.** Using `RUN`, print what 100,000 correct answers on orders would cost with each of the four configs.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+for model in PRICES:
+    print(f"{model:<17} ${call_cost(model, 182, 200):.5f}")
+print(call_cost("claude-fable-5-2", 182, 200) / call_cost("claude-haiku-5-5", 182, 200))   # 80.0
+```
+:::
+
+::: {.answer}
+```python
+print(f"{0.00121 / 0.03594:.1%}")   # about 3.4%: below that, Opus is cheaper per correct answer
+```
+:::
+
+::: {.answer}
+```python
+input_tokens, cells = RUN["orders"]
+for model, effort, passes, out in cells:
+    price = per_correct(call_cost(model, input_tokens, out), passes)
+    print(f"{model:<17} {effort:<7} ${price * 100_000:,.2f}")
+```
+:::
+:::
+
+::: {.callout-ai-challenge title="AI challenge: pick the cheapest config that clears a bar"}
+Ask your AI assistant for `cheapest_passing(cells, input_tokens, min_pass_rate)`: given one task's cells from `RUN`, return the `(model, effort)` with the lowest cost per correct answer among configs whose pass rate is at least `min_pass_rate`. If none qualifies, it returns `None`. It should use `call_cost()`. Then check it:
+
+- [ ] On orders with `min_pass_rate=1.0`, it returns `("claude-haiku-5-5", "low")`.
+- [ ] On schedule with `min_pass_rate=0`, it returns `("claude-opus-5-5", "low")`, not a Haiku config, and raises no error.
+- [ ] With a bar no config clears, such as schedule's Haiku cells alone and `min_pass_rate=0.5`, it returns `None`.
+
+What to watch for: ranking by cost per call instead of per correct answer, which picks Haiku on schedule, and dividing by zero passes.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+def cheapest_passing(cells, input_tokens, min_pass_rate, repeats=3):
+    prices = [(per_correct(call_cost(model, input_tokens, out), passes, repeats), model, effort)
+              for model, effort, passes, out in cells
+              if passes > 0 and passes / repeats >= min_pass_rate]
+    if not prices:
+        return None
+    price, model, effort = min(prices)
+    return model, effort
+
+orders_input, orders_cells = RUN["orders"]
+schedule_input, schedule_cells = RUN["schedule"]
+print(cheapest_passing(orders_cells, orders_input, 1.0))          # ('claude-haiku-5-5', 'low')
+print(cheapest_passing(schedule_cells, schedule_input, 0))        # ('claude-opus-5-5', 'low')
+print(cheapest_passing(schedule_cells[:2], schedule_input, 0.5))  # None: the Haiku cells alone
+```
+:::
+:::
+:::
+
+## Leading this
+
+If you lead a project, your job is to make sure someone measured the tier. One team defaults to the top rung untested; another ships the small rung with no eval and hears about it from users.
+
+- **Ask what eval justified the tier,** and ask to see the results for the rung below it. Without one, the choice is a guess.
+- **Ask whether effort was tried before the tier.** It's the cheaper experiment, though not always enough.
+- **Ask for cost per correct answer, not price per token,** then ask whether the route can tell when an answer is wrong. If it can't, the pass rate matters more than the price.
+- **Ask about the cap.** A call that runs into `max_tokens` bills everything it wrote. Someone should watch the stop reason.
+- **Don't assume one choice fits every route.** A cheap rung can take the checkable work while hard cases go up a rung.
+- **Treat the choice as having an expiry date.** Prices move, new generations arrive and old models retire (Anthropic's [model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) page lists the dates). Date every number, keep the eval, and name who reruns it.
+
+## What to avoid
+
+- *"Always use the best model."* Capability you don't need is cost. On tickets every config passed, and Opus's cheapest cost 87 times Haiku's.
+- *"The cheapest model is the cheapest."* Price per token isn't the cost of a correct answer. On schedule, Haiku billed \$0.00805 a call and never produced an answer, and past 100K tokens of prompt its price jumps to five times the base rate.
+- *"The provider's recommended model is the right one."* Anthropic's overview says to start with Opus 5.5, and its own selection guide also offers a start-small path. In the run, Opus was the cheapest passing config on one task of five.
+- *"More effort can stand in for a bigger rung."* Try it first, but on schedule Haiku hit its cap at high effort as it did at low.
+- *"A bigger tier means a bigger window or fresher knowledge."* On today's Claude models it doesn't. Look up the model you're using.
+- *"It passed 3 out of 3, so it works."* That's a sample of three on one task. It says the config is worth a bigger test, not that it's safe to ship.
+
+## Going deeper
+
+- **Reasoning models**: an extension of this lesson, on thinking tokens and effort, and why a reply's cost depends on output you may not see.
+- **[Context window](context-window.qmd)**: the limit that no longer separates today's tiers, and the `max_tokens` cap that a failed call bills in full.
+- **[Tokens](tokens.qmd)**: the unit every price here is quoted in, and why two models can count the same prompt differently.
+- **[Anthropic, "Choosing a model"](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)**: the two start-point strategies, and why an evaluation set comes first.
+
+## Sources
+
+- [Claude API, "Models overview"](https://platform.claude.com/docs/en/models/overview): prices, latency, default effort, windows, cutoffs and where to start, read 2026-12-10.
+- [Claude API, "Pricing"](https://platform.claude.com/docs/en/about-claude/pricing): long-prompt rates, batch, cache multipliers and fast mode, read 2026-12-10.
+- [Claude API, "Effort"](https://platform.claude.com/docs/en/build-with-claude/effort): the parameter, its levels and defaults, read 2026-12-10.
+- [Claude API, "Choosing a model"](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model): effort versus switching, and the two starts, read 2026-12-10.
+- [Claude API, "Model deprecations"](https://platform.claude.com/docs/en/about-claude/model-deprecations): lifecycle status and retirement dates, read 2026-12-10.
+- [OpenAI, "Models"](https://developers.openai.com/api/docs/models): windows, cutoffs and effort levels, read 2026-12-10.
+- [OpenAI, "Model selection"](https://developers.openai.com/api/docs/guides/model-selection): the lightest setting that meets your quality bar, read 2026-12-10.
+- Hosted run: [`tiers_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/tiers_api.py), recorded 2026-11-28 with the `anthropic` SDK 2.10.0: 60 calls, `max_tokens` of 8,000 (16,000 for schedule), with schedule graded by [`schedule_task.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/schedule_task.py). Input tokens were worked back from Opus 5.5's printed costs.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.

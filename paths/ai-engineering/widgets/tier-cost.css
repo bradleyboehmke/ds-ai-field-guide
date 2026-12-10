@@ -1,0 +1,52 @@
+/* Cost per correct answer calculator (widgets/tier-cost.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. The cheapest config per correct answer is marked
+   green, as a pass is in the lesson's cost-per-correct figure; the config whose Python is shown is
+   outlined in the theme's primary colour. */
+.tier-cost {
+  --tc-green: #198754;
+  --tc-grey: #868e96;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.tier-cost .tc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem 1rem; }
+.tier-cost .tc-field { display: flex; flex-direction: column; font-size: .85rem; margin: 0; }
+.tier-cost .tc-label { font-weight: 600; }
+.tier-cost select, .tier-cost input[type="number"] {
+  font: inherit; font-size: .9rem; color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .3rem .5rem; margin-top: .2rem; width: 100%; box-sizing: border-box;
+}
+.tier-cost td input[type="number"] { margin: 0; width: 6.5em; padding: .15rem .35rem; font-size: .85rem; text-align: right; }
+.tier-cost .tc-wrap { overflow-x: auto; margin: .9rem 0 .3rem; }
+.tier-cost .tc-table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.tier-cost .tc-table th { font-weight: 600; font-size: .78rem; color: var(--bs-secondary-color); border-bottom: 1px solid var(--bs-border-color); padding: .3rem .4rem; white-space: nowrap; }
+.tier-cost .tc-table td { padding: .3rem .4rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; }
+.tier-cost .tc-table th:first-child { text-align: left; }
+.tier-cost .tc-num { text-align: right; }
+.tier-cost .tc-printed { color: var(--bs-secondary-color); }
+.tier-cost tr.tc-best td { background: rgba(25, 135, 84, .14); }
+.tier-cost tr.tc-best td:first-child { box-shadow: inset 4px 0 0 var(--tc-green); }
+.tier-cost .tc-pick {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer; text-align: left;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .12rem .6rem; white-space: nowrap;
+}
+.tier-cost .tc-pick:hover, .tier-cost .tc-pick:focus-visible { border-color: var(--bs-primary); outline: none; }
+.tier-cost .tc-pick[aria-pressed="true"] { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); font-weight: 600; }
+.tier-cost .tc-head { margin: .7rem 0 .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.tier-cost .tc-code { margin: 0 0 .3rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.tier-cost .tc-out-line { color: var(--bs-secondary-color); }
+.tier-cost .tc-live { margin: .6rem 0 0; padding: .5rem .7rem; border-radius: 6px; border-left: 4px solid var(--tc-green); line-height: 1.5; font-size: .88rem; }
+.tier-cost .tc-reset {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer; margin-top: .6rem;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .12rem .7rem;
+}
+.tier-cost .tc-reset:hover, .tier-cost .tc-reset:focus-visible { border-color: var(--bs-primary); outline: none; }
+@media (max-width: 640px) {
+  .tier-cost .tc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tier-cost * { transition: none !important; }
+}
