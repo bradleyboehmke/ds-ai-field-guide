@@ -19,7 +19,7 @@ A page that sits on a path, within a stage. Every lesson is either core or exten
 _Avoid_: Chapter, write-up, path page, page (too broad)
 
 **Lesson notebook**:
-The Colab notebook that goes with a lesson, where a reader runs the lesson's code (in the ml-systems path, the reference system itself). It belongs to the path and never carries graded questions.
+The Colab notebook that goes with a lesson, where a reader runs the lesson's code. In the ml-systems path it's a small, self-contained demonstration of the lesson's concept, not the reference system itself (ADR 0011). It belongs to the path and never carries graded questions.
 _Avoid_: Companion notebook, lab
 
 **Core lesson**:
@@ -43,8 +43,12 @@ The run of a path's early stages that every later stage assumes. Stages after th
 _Avoid_: Foundation, prerequisites (for the stages themselves)
 
 **Reference system**:
-The one end-to-end ML system that the ml-systems path's lessons run, observe, explain and modify, and that BANA 7075 students follow every week. The path's stages and lessons describe the part of the system they teach, not one particular system, so a different reference system could take its place.
+The one end-to-end ML system that anchors the ml-systems path: lessons show where their concept lives in it, and course labs run, break and modify it (ADR 0011). BANA 7075 students follow it every week. The path's stages and lessons describe the part of the system they teach, not one particular system, so a different reference system could take its place. Today it forecasts day-ahead electricity demand from EIA-930 data.
 _Avoid_: Canonical system, course system, demo system, the forecaster (for the role)
+
+**One-off demonstration**:
+A lesson notebook, or occasionally a small repository, that shows a concept on a system other than the reference system, because that concept looks different from system to system or needs a kind of problem the reference system isn't (fairness on decisions about people, for example). It lives on the path.
+_Avoid_: Side example, toy system
 
 **Leader lens**:
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.

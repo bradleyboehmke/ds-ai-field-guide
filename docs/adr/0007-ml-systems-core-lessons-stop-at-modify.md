@@ -15,3 +15,5 @@ This differs from the ml path, where core lessons have readers write the code th
 - Most of 7075's old Build It material becomes build extensions rather than being cut.
 - Readers who already build ML systems may find core lessons thin; their depth is in the build extensions.
 - A core lesson's hands-on work must be runnable and changeable without writing code, so the reference system has to expose its choices as configuration.
+
+**Amended by [ADR 0011](0011-reference-system-is-an-anchor.md) (#210):** Modify now happens in the lesson's own notebook, not necessarily in the reference system. The reference system should expose its choices as configuration where labs need it, not for every core lesson.
