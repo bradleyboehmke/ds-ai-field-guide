@@ -12,8 +12,7 @@ import pytest
 import json
 
 from bana_7075_weeks import ML_SYSTEMS_DECK_SECTIONS
-from wrangling_stages import (COURSE_INTROS, DECK_SECTIONS, NO_WIDGETS, PROJECT_DECK_SECTIONS,
-                              REDESIGNED, STAGES)
+from path_stages import COURSE_INTROS, PATHS, PROJECT_DECK_SECTIONS, stage_decks
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -26,8 +25,8 @@ DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 
 
 def test_decks_found():
-    # The six wrangling stage decks (#19), at least.
-    assert {f"paths/wrangling/slides/{slug}" for slug in STAGES.values()} <= set(DECK_IDS)
+    # Every stage deck on the template, the six wrangling decks (#19) among them.
+    assert {f"paths/{p}/slides/{PATHS[p].stages[n]}" for p, n in stage_decks()} <= set(DECK_IDS)
     # And each project deck (ADR 0004), kept with its project.
     assert {f"courses/{p}/slides/{p}" for p in PROJECT_DECK_SECTIONS} <= set(DECK_IDS)
 
@@ -215,9 +214,12 @@ def test_every_slides_folder_can_reach_the_shared_styles():
 # deck: SLIDE_STYLE_GUIDE.md describes the template they hold decks to.
 # ---------------------------------------------------------------------------
 
-WRANGLING = ROOT / "paths/wrangling"
 ML_SYSTEMS = "paths/ml-systems"
-WIDGETS = sorted(p.stem for p in (WRANGLING / "widgets").glob("*.js"))
+
+
+def widget_names(path):
+    """The lesson widgets a path ships, by name (paths/<path>/widgets/<name>.js)."""
+    return sorted(p.stem for p in (ROOT / f"paths/{path}/widgets").glob("*.js"))
 
 
 @dataclass(frozen=True)
@@ -226,27 +228,29 @@ class TemplateDeck:
     rendered: Path        # its .html in _site
     notebook: Path        # its lecture notebook
     sections: list[str]   # its section dividers' headings, in order
-    widgets: str          # "required", "none" (NO_WIDGETS), or "optional" (a project deck)
+    widgets: str          # "required", "none" (no_widgets), or "optional" (a project deck)
+    widget_path: str      # the path whose lesson widgets it embeds (paths/<path>/widgets/)
 
 
 def template_decks():
-    decks = {f"stage-{n}": TemplateDeck(SITE / f"paths/wrangling/slides/{STAGES[n]}.html",
-                                        WRANGLING / f"lectures/{STAGES[n]}.ipynb",
-                                        DECK_SECTIONS.get(n) or core_lessons(n),
-                                        "none" if n in NO_WIDGETS else "required")
-             for n in sorted(REDESIGNED)}
+    decks = {f"{p}-stage-{n}": TemplateDeck(SITE / f"paths/{p}/slides/{PATHS[p].stages[n]}.html",
+                                            ROOT / f"paths/{p}/lectures/{PATHS[p].stages[n]}.ipynb",
+                                            PATHS[p].deck_sections.get(n) or core_lessons(p, n),
+                                            "none" if n in PATHS[p].no_widgets else "required", p)
+             for p, n in stage_decks()}
     # A project deck (ADR 0004) lives with its project, its lecture notebook beside it. It
     # needs no lesson widget, but any it embeds must load as on a stage deck.
     for project in sorted(PROJECT_DECK_SECTIONS):
         decks[project] = TemplateDeck(SITE / f"courses/{project}/slides/{project}.html",
                                       ROOT / f"courses/{project}/lectures/{project}.ipynb",
-                                      PROJECT_DECK_SECTIONS[project], "optional")
+                                      PROJECT_DECK_SECTIONS[project], "optional", "wrangling")
     # An ml-systems deck (#218) is course-neutral and lives on its path, its lecture notebook
     # beside it. Its sections are declared, since it may draw lessons from several stages.
     for slug in sorted(ML_SYSTEMS_DECK_SECTIONS):
         decks[f"ml-systems-{slug}"] = TemplateDeck(SITE / f"{ML_SYSTEMS}/slides/{slug}.html",
                                                    ROOT / f"{ML_SYSTEMS}/lectures/{slug}.ipynb",
-                                                   ML_SYSTEMS_DECK_SECTIONS[slug], "optional")
+                                                   ML_SYSTEMS_DECK_SECTIONS[slug], "optional",
+                                                   "ml-systems")
     return decks
 
 
@@ -259,7 +263,7 @@ def test_every_ml_systems_deck_is_held_to_the_template():
     assert {p.stem for p in ML_SYSTEMS_DECKS} == set(ML_SYSTEMS_DECK_SECTIONS)
 
 
-@pytest.fixture(scope="module", params=["stage-%d" % n for n in sorted(REDESIGNED)]
+@pytest.fixture(scope="module", params=[f"{p}-stage-{n}" for p, n in stage_decks()]
                 + sorted(PROJECT_DECK_SECTIONS)
                 + ML_SYSTEMS_IDS)
 def shared_deck(request):
@@ -299,10 +303,10 @@ def front_matter(path):
     return {k: v.strip().strip('"') for k, v in re.findall(r"^(\w+):[ \t]*(.*)$", block, re.M)}
 
 
-def core_lessons(stage):
+def core_lessons(path_id, stage):
     """Titles of a stage's core lessons, in their order on the path."""
     lessons = []
-    for path in WRANGLING.glob("*.qmd"):
+    for path in (ROOT / "paths" / path_id).glob("*.qmd"):
         meta = front_matter(path)
         if meta.get("stage") == str(stage) and meta.get("tier") == "core":
             lessons.append((int(meta["order"]), meta["title"]))
@@ -472,11 +476,11 @@ def test_every_try_it_is_followed_by_its_solution(shared_deck):
                 f"{slide_id(tag)} isn't followed by a solution slide"
 
 
-@pytest.mark.parametrize("stage", sorted(REDESIGNED), ids=lambda n: f"stage-{n}")
-def test_every_stage_deck_has_an_ask_ai_try_it(stage):
-    # Students practice asking an AI, and checking it, in class: every rebuilt stage deck
-    # has at least one Ask AI Try It (#136).
-    html = rendered_html(SITE / f"paths/wrangling/slides/{STAGES[stage]}.html")
+@pytest.mark.parametrize("path,stage", stage_decks(), ids=[f"{p}-stage-{n}" for p, n in stage_decks()])
+def test_every_stage_deck_has_an_ask_ai_try_it(path, stage):
+    # Students practice asking an AI, and checking it, in class: every stage deck on the
+    # template has at least one Ask AI Try It (#136).
+    html = rendered_html(SITE / f"paths/{path}/slides/{PATHS[path].stages[stage]}.html")
     # The slide's class gives its kind; test_every_try_it_shows_its_kind checks its tag agrees.
     assert any("try-it" in classes(tag) and try_it_kind(tag) == "ask-ai" for tag, _ in slides(html)), \
         "the deck has no Ask AI Try It: give one {.try-it .ask-ai} and an [Ask AI · Try It N]{.tag .ask-ai} tag"
@@ -484,17 +488,17 @@ def test_every_stage_deck_has_an_ask_ai_try_it(stage):
 
 def test_embedded_widgets_load(shared_deck):
     deck, rendered, html = shared_deck
-    used = [w for w in WIDGETS if re.search(rf'<div class="{w}"', html)]
+    used = [w for w in widget_names(deck.widget_path) if re.search(rf'<div class="{w}"', html)]
     if deck.widgets == "none":
-        assert used == [], "the deck embeds a widget: take it out of NO_WIDGETS"
+        assert used == [], "the deck embeds a widget: take its stage out of no_widgets"
         return
     if deck.widgets == "required":
         assert used, "the deck embeds no lesson widget"
     scripts = {resolve(rendered, src) for src in script_srcs(html)}
     styles = {resolve(rendered, href) for href in stylesheet_hrefs(html)}
     for widget in used:
-        js = (SITE / f"paths/wrangling/widgets/{widget}.js").resolve()
-        css = (SITE / f"paths/wrangling/widgets/{widget}.css").resolve()
+        js = (SITE / f"paths/{deck.widget_path}/widgets/{widget}.js").resolve()
+        css = (SITE / f"paths/{deck.widget_path}/widgets/{widget}.css").resolve()
         assert js in scripts and js.exists(), f"{widget}.js doesn't load"
         assert css in styles and css.exists(), f"{widget}.css doesn't load"
     if 'run-to-reveal' in html:
