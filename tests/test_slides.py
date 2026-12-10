@@ -303,14 +303,23 @@ def test_slides_splits_a_deck_into_slides():
     assert "notes" in found[0][1] and "footer" not in found[1][1]
 
 
+# A course week or weekday. A term has at most 16 weeks, so a higher number is the data's
+# calendar, like stage 6's week 48 to 54 (#136), not a course's.
+COURSE_TIME = re.compile(r"\b(?:weeks?\s+(?:[1-9]|1[0-6])\b|(?:last|next) week"
+                         r"|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b", re.I)
+
+
+def test_course_time_ignores_the_data_calendar():
+    text = "In week 3, last week, on Mondays: weeks 12 to week 16. Week 48 to 54, week 160."
+    assert COURSE_TIME.findall(text) == ["week 3", "last week", "Mondays", "weeks 12", "week 16"]
+
+
 def test_shared_deck_names_no_week_or_weekday(shared_deck):
     # A shared deck serves every course that teaches its stage, in whatever week or on
     # whatever day that course meets (ADR 0003). Speaker notes count too.
     _, _, html = shared_deck
     body = text_of(html[html.find('<div class="reveal">'):])
-    found = re.findall(r"\b(?:weeks?\s+\d+|(?:last|next) week|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b",
-                       body, re.I)
-    assert found == []
+    assert COURSE_TIME.findall(body) == []
 
 
 def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
@@ -366,6 +375,31 @@ def test_every_try_it_is_followed_by_its_solution(shared_deck):
         if "try-it" in classes(tag):
             assert i + 1 < len(deck) and "solution" in classes(deck[i + 1][0]), \
                 f"{slide_id(tag)} isn't followed by a solution slide"
+
+
+def is_ask_ai_try_it(tag, body):
+    """A Try It slide whose tag is the purple Ask AI one (SLIDE_STYLE_GUIDE.md § Ask AI Try It)."""
+    heading = re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)
+    return ("try-it" in classes(tag) and heading is not None
+            and re.search(r'<span class="tag ask-ai">', heading.group(1)) is not None)
+
+
+def test_is_ask_ai_try_it_reads_the_tag_in_the_title():
+    ask = '<h2><span class="tag ask-ai">Ask AI · Try It 2</span> Fix It</h2>'
+    typed = '<h2><span class="tag">Try It 1</span> Write It</h2>'
+    assert is_ask_ai_try_it('<section id="a" class="slide level2 try-it">', ask)
+    assert not is_ask_ai_try_it('<section id="b" class="slide level2 try-it">', typed)
+    # The answer slide repeats the tag, but it's a solution, not the Try It.
+    assert not is_ask_ai_try_it('<section id="c" class="slide level2 solution">', ask)
+
+
+@pytest.mark.parametrize("stage", sorted(REDESIGNED), ids=lambda n: f"stage-{n}")
+def test_every_stage_deck_has_an_ask_ai_try_it(stage):
+    # Students practice asking an AI, and checking it, in class: every rebuilt stage deck
+    # has at least one Ask AI Try It (#136).
+    html = rendered_html(SITE / f"paths/wrangling/slides/{STAGES[stage]}.html")
+    assert any(is_ask_ai_try_it(tag, body) for tag, body in slides(html)), \
+        "the deck has no Ask AI Try It: tag one [Ask AI · Try It N]{.tag .ask-ai}"
 
 
 def test_embedded_widgets_load(shared_deck):
