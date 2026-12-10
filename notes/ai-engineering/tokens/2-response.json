@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-10",
+  "session_id": "1c1a8b31-c5aa-4866-ae69-37c0d85ff909",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport sys\nfrom pathlib import Path\n\nimport tiktoken\nfrom pypdf import PdfReader\n\nenc = tiktoken.encoding_for_model(\"gpt-4o\")  # uses o200k_base\n\ndef read_text(path: Path) -> str:\n    if path.suffix.lower() == \".pdf\":\n        return \"\\n\".join(page.extract_text() or \"\" for page in PdfReader(path).pages)\n    return path.read_text(encoding=\"utf-8\", errors=\"replace\")\n\nfolder = Path(sys.argv[1] if len(sys.argv) > 1 else \".\")\ntotal_tokens = total_chars = 0\n\nfor f in sorted(folder.iterdir()):\n    if f.suffix.lower() not in {\".md\", \".py\", \".pdf\"}:\n        continue\n    text = read_text(f)\n    if not text.strip():\n        print(f\"{f.name:40} no extractable text (likely scanned); NOT free: \"\n              \"sent as images it still costs tokens\")\n        continue\n    n = len(enc.encode(text))\n    total_tokens += n\n    total_chars += len(text)\n    print(f\"{f.name:40} {n:>8,} tokens  {len(text) / n:>5.2f} chars/token\")\n\nif total_tokens:\n    print(f\"{'TOTAL (text only)':40} {total_tokens:>8,} tokens  \"\n          f\"{total_chars / total_tokens:>5.2f} chars/token\")\n```\n\n**What changed**\n\n- **Scanned PDFs:** if a file yields no text (empty or whitespace only), the script prints a warning instead of `0 tokens`. That token count would be misleading, because a scanned PDF sent as an image or file input is still billed for the page images. The script doesn't estimate that cost. It is excluded from the total, which is labeled \"text only\" for that reason.\n- **Chars per token:** each file now shows `len(text) / tokens`, plus an overall figure, so you can compare against the ~4 rule of thumb. Expect prose in the Markdown report to land near 4. Code is often a bit different, and PDF text can vary because of extraction whitespace and line breaks."
+}

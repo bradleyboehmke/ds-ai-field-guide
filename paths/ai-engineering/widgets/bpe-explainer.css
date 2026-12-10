@@ -1,0 +1,58 @@
+/* BPE Explainer (widgets/bpe-explainer.js). Uses the theme's Bootstrap variables, so it
+   follows the site's light and dark modes. Pieces are grey, as in tokens-bpe-merges.svg,
+   and the pieces the last merge made are orange, the figure's colour for a new merge.
+   The winning pair and its bar use --bs-primary, what the reader is following. */
+.bpe-explainer {
+  --be-new: #e8590c;
+  --be-grey: #868e96;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.bpe-explainer .be-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.bpe-explainer .be-label { margin-right: .2rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.bpe-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.bpe-explainer button:hover:not(:disabled),
+.bpe-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.bpe-explainer button:disabled { opacity: .45; cursor: default; }
+.bpe-explainer button.be-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); }
+.bpe-explainer .be-figure { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .2rem 1.2rem; margin: .4rem 0 .6rem; }
+.bpe-explainer .be-figure > .be-head { grid-column: 1; }
+.bpe-explainer .be-corpus { grid-column: 1; display: flex; flex-wrap: wrap; gap: .45rem .7rem; align-content: flex-start; }
+.bpe-explainer .be-side { grid-column: 2; grid-row: 1 / span 2; }
+.bpe-explainer .be-head { font-size: .72rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--bs-secondary-color); margin: .2rem 0 .35rem; }
+.bpe-explainer .be-chips { display: inline-flex; gap: 3px; }
+.bpe-explainer .be-chip {
+  display: inline-block; min-width: 1.5rem; text-align: center; padding: .12rem .35rem; border-radius: 5px;
+  background: var(--be-grey); color: #fff; font-weight: 600; font-family: var(--bs-font-monospace, monospace); font-size: .85rem;
+}
+.bpe-explainer .be-chip.be-new { background: var(--be-new); animation: be-pop .7s cubic-bezier(.65, 0, .35, 1); }
+@keyframes be-pop { from { transform: scale(.55); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+.bpe-explainer ol { list-style: none; margin: 0 0 .5rem; padding: 0; font-family: var(--bs-font-monospace, monospace); font-size: .8rem; }
+.bpe-explainer .be-pair { display: grid; grid-template-columns: 5.5rem 1fr 2.4rem; gap: .4rem; align-items: center; margin: .15rem 0; }
+.bpe-explainer .be-track { height: .6rem; border-radius: 3px; background: rgba(134, 142, 150, .15); }
+.bpe-explainer .be-bar { display: block; height: 100%; border-radius: 3px; background: var(--be-grey); transition: width .7s cubic-bezier(.65, 0, .35, 1); }
+.bpe-explainer .be-best .be-bar { background: var(--bs-primary); }
+.bpe-explainer .be-best .be-pname, .bpe-explainer .be-best .be-count { font-weight: 700; color: var(--bs-primary); }
+.bpe-explainer .be-merge { margin: .1rem 0; }
+.bpe-explainer .be-last { color: var(--be-new); font-weight: 700; }
+.bpe-explainer .be-more, .bpe-explainer .be-empty { color: var(--bs-secondary-color); font-family: var(--bs-body-font-family); }
+.bpe-explainer .be-encoded { margin-left: .3rem; }
+.bpe-explainer .be-encoded .be-chip { background: var(--be-new); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.bpe-explainer .be-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(134, 142, 150, .15); }
+.bpe-explainer .be-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.bpe-explainer .be-live { margin: .3rem 0 0; font-size: .88rem; }
+@media (max-width: 575px) {
+  .bpe-explainer .be-figure { grid-template-columns: minmax(0, 1fr); }
+  .bpe-explainer .be-side { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bpe-explainer * { animation: none !important; transition: none !important; }
+}

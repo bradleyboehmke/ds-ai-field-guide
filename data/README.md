@@ -31,6 +31,13 @@ Notebooks opened in Colab read them from the repository's raw GitHub URL.
   `LegacySystemScore`, `PromoCategory`) as possible noise. Don't change either file: the Canvas
   quiz's answer key depends on them.
 
+- `token-samples/`: three small made-up documents for the Tokens lesson's token-counting example,
+  copied byte for byte from ai-engineering-notes `learning/llm-mechanics/experiments/samples/` (commit
+  1512b9d): `quarterly-update.md` (a Markdown report full of numbers and a table), `moving_average.py`
+  (a Python script) and `supplier-invoice.pdf` (a one-page invoice with a text layer). With tiktoken's
+  `o200k_base` and pypdf's text extraction they are 245, 296 and 325 tokens. Changing a file changes
+  the lesson's numbers.
+
 ## Built here
 
 - `ames_sales_export.csv`: the 2,930 sales in `ames_raw.csv`, rewritten as a messy business export for
