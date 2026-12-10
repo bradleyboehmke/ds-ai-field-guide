@@ -126,13 +126,21 @@ shoppers
 print('Inertia:', round(kmeans.inertia_, 2))
 ```
 
-The other two settings are about where k-means starts. It always finishes, but where it finishes depends on the start. Step through it below from three different starts, and predict where each X moves before you click.
+The other two settings are about where k-means starts. It always finishes, but where it finishes depends on the start.
+
+Inertia has a picture. Draw each household's squared distance to its centroid as a square, with the line from the household to the centroid as one side, and inertia is the total area of the nine squares. The explorer below draws them on the scaled columns, where 1 is one standard deviation, and adds them up in the square beside the plot. Neither step can make the total bigger: assign gives each household its nearest centroid, so no square grows, and update moves each centroid to the average of its households, the spot that makes their squares smallest. Step through it from three different starts and watch the total shrink.
+
+Before you step through **Start at A, B, C**: will its total area shrink all the way to 0.62?
 
 ```{=html}
 <div class="kmeans-explorer" data-mode="steps"></div>
 ```
 
-Start with all three centroids among the quick-trip households and k-means splits the quick trips, then lumps the other six together. Every household is nearer its own centroid than any other, so nothing moves, but the inertia is 7.56 instead of 0.62. K-means only ever improves on where it starts, so a bad start can leave it stuck. That's why `n_init=10` runs it from ten different starts and keeps the one with the lowest inertia, and `random_state=42` makes those starts the same every time you run the cell. (Leave `n_init` out and scikit-learn's default runs it once, from one well-spread start.)
+::: {.notebook-only}
+The lesson has a k-means explorer that draws each household's squared distance to its centroid as a square and adds them up to the inertia, one step at a time, from three starts. Open it in the lesson to try it.
+:::
+
+Start with all three centroids among the quick-trip households and k-means splits the quick trips, then lumps the other six together. The total area falls from 28.45 to 7.56 and stops. Every household is nearer its own centroid than any other, so nothing moves, though the six households sharing one centroid keep big squares. The inertia is 7.56 instead of 0.62. K-means only ever improves on where it starts, so a bad start can leave it stuck. That's why `n_init=10` runs it from ten different starts and keeps the one with the lowest inertia, and `random_state=42` makes those starts the same every time you run the cell. (Leave `n_init` out and scikit-learn's default runs it once, from one well-spread start.)
 
 ::: {.notebook-only}
 **Your turn:** fit `KMeans(n_clusters=3, n_init=1, random_state=seed)` on `X` for `seed` from 0 to 9, and print each run's inertia. Do any land on a worse answer than 0.62?

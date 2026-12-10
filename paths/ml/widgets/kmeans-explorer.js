@@ -12,17 +12,24 @@
 //   toggles scaling and sees which households end up together, with the code and
 //   the inertia Python prints.
 // - "steps": k-means one step at a time from a chosen start (three households as the
-//   first centroids). Each click either assigns every household to its nearest
-//   centroid or moves each centroid to the average of its households, until nothing
-//   changes. The code underneath is the same fit in scikit-learn, with what it prints.
+//   first centroids), drawn on the scaled columns with equal aspect. Each click either
+//   assigns every household to its nearest centroid or moves each centroid to the
+//   average of its households, until nothing changes. This mode is an Explainer
+//   (STYLE_GUIDE.md, "Explainers"): each household's squared distance to its own
+//   centroid is drawn as a literal square on the line between them, and the total area,
+//   the inertia, is drawn beside the plot as one square made of each cluster's share.
+//   The steps ease between true states. The code underneath is the same fit in
+//   scikit-learn, with what it prints.
 // - "choose-k": the best clustering for k = 2 to 5, with inertia and silhouette score
 //   for each, so the reader can see inertia always falls while silhouette peaks.
 //
 // The best clustering for a k is found by starting from every combination of k
 // households and keeping the lowest inertia, which for nine points finds what
 // KMeans(n_init=10, random_state=42) finds. standardize(), lloyd(), best(),
-// silhouette() and printed() are exported and tested against scikit-learn in
-// tests/widgets/kmeans-explorer.test.js.
+// squares(), silhouette(), printed() and liveText() are exported and tested against
+// scikit-learn in tests/widgets/kmeans-explorer.test.js: lloyd()'s every step against
+// the steps recorded by tests/widgets/kmeans_reference.py, and the squares against
+// the inertia at every step.
 (function () {
   const HOUSEHOLDS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
   const VISITS = [14, 12, 15, 2, 3, 1, 4, 5, 4];
@@ -31,7 +38,7 @@
     good: { label: "Start at A, D, G", idx: [0, 3, 6],
       note: "One starting centroid in each group. After one round of assign and update, nothing changes." },
     crowded: { label: "Start at A, B, C", idx: [0, 1, 2],
-      note: "All three starts are quick-trip households. The quick trips get split, and the stock-up and occasional shoppers end up sharing a centroid." },
+      note: "All three starts are quick-trip households. The quick trips get split, and the stock-up and occasional shoppers end up sharing a centroid. Their squares stay big, but every household is already nearest its own centroid, so nothing moves." },
     top: { label: "Start at G, H, I", idx: [6, 7, 8],
       note: "All three starts are stock-up households. K-means settles on a worse answer it can't climb out of." }
   };
@@ -69,8 +76,12 @@
     }
     return out;
   }
+  // Each household's squared distance to its own centroid: the area of its square.
+  function squares(pts, labels, centers) {
+    return pts.map((p, i) => sq(p, centers[labels[i]]));
+  }
   function inertia(pts, labels, centers) {
-    return pts.reduce((s, p, i) => s + sq(p, centers[labels[i]]), 0);
+    return squares(pts, labels, centers).reduce((s, a) => s + a, 0);
   }
 
   // Lloyd's algorithm from the given starting centroids. Returns every step, so the
@@ -79,16 +90,16 @@
   function lloyd(pts, start) {
     const k = start.length;
     let centers = start.map((c) => c.slice()), labels = null;
-    const steps = [{ phase: "start", centers: centers, labels: null }];
+    const steps = [{ phase: "start", centers: centers, labels: null, inertia: null }];
     for (let it = 0; it < 100; it++) {
       const next = assign(pts, centers);
       const same = labels && next.every((l, i) => l === labels[i]);
       if (same) break;
       labels = next;
-      steps.push({ phase: "assign", centers: centers, labels: labels });
+      steps.push({ phase: "assign", centers: centers, labels: labels, inertia: inertia(pts, labels, centers) });
       if (new Set(labels).size < k) break;   // an empty cluster: the presets never reach this
       centers = update(pts, labels, k);
-      steps.push({ phase: "update", centers: centers, labels: labels });
+      steps.push({ phase: "update", centers: centers, labels: labels, inertia: inertia(pts, labels, centers) });
     }
     return { steps: steps, labels: labels, centers: centers, inertia: inertia(pts, labels, centers) };
   }
@@ -141,10 +152,14 @@
     return Object.values(by).map((g) => g.join("")).sort();
   }
 
-  // Python's round(x, 2), printed the way Python prints a float.
+  // Python's round(x, 2), printed the way Python prints a float. toFixed() rounds the
+  // float's exact value, as Python does; only an exact half (0.125) goes to the even
+  // neighbour instead of up.
   function pyRound2(v) {
-    const r = Math.round(v * 100) / 100;
-    const s = String(r);
+    let t = v.toFixed(2);
+    const f = Math.floor(v * 100);
+    if (v * 100 - f === 0.5 && (f + 0.5) / 100 === v && f % 2 === 0) t = (f / 100).toFixed(2);
+    const s = String(Number(t));
     return s.includes(".") ? s : s + ".0";
   }
   // What the lesson's code prints in each mode.
@@ -156,7 +171,7 @@
     if (mode === "steps") {
       const pts = standardize([VISITS, BASKET]);
       const r = lloyd(pts, opts.start.map((i) => pts[i]));
-      return ["[" + r.labels.join(" ") + "]", pyRound2(r.inertia)];
+      return ["[" + r.labels.join(" ") + "]", "Inertia: " + pyRound2(r.inertia)];
     }
     if (mode === "choose-k") {
       const pts = standardize([VISITS, BASKET]);
@@ -230,6 +245,7 @@
   function chip(bar, label, on, fn) {
     const b = h("button", "km-chip" + (on ? " on" : ""), label);
     b.type = "button";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
     b.addEventListener("click", fn);
     bar.appendChild(b);
   }
@@ -261,43 +277,204 @@
     render();
   }
 
+  // ---- the steps mode: squares for the squared distances ----------------------
+
+  // An area to two places, rounded half to even as Python rounds: 0.62, 10.39, 0.40.
+  function area(v) { return Number(pyRound2(v)).toFixed(2); }
+  // Each cluster's share of the total area: the sum of its households' squares.
+  function parts(pts, labels, centers) {
+    const out = centers.map(() => 0);
+    squares(pts, labels, centers).forEach((a, i) => { out[labels[i]] += a; });
+    return out;
+  }
+  // The polite live line for step `at` of the run from start `key`.
+  function liveText(key, at) {
+    const pts = standardize([VISITS, BASKET]);
+    const run = lloyd(pts, STARTS[key].idx.map((i) => pts[i]));
+    const step = run.steps[at], round = Math.ceil(at / 2), done = at === run.steps.length - 1;
+    if (step.phase === "start") {
+      return STARTS[key].label + ": the circled households are the first centroids, the X marks. " +
+        "No household belongs to one yet, so there are no squares.";
+    }
+    let t = "Round " + round + (step.phase === "assign"
+      ? ", assign: each household joins its nearest centroid."
+      : ", update: each centroid moves to the average of its households.") +
+      " Total area " + area(step.inertia) + ".";
+    if (done) t += " Nothing changes on the next assign, so k-means stops with an inertia of " + area(run.inertia) + ".";
+    return t;
+  }
+
+  // The scaled plot: standard deviations on both axes, at one scale, so a square is a square.
+  const SW = 420, SPAD = { l: 34, r: 10, t: 10, b: 34 };
+  const SX = [-1.5, 2.0], SY = [-1.3, 1.9];
+  const UNIT = (SW - SPAD.l - SPAD.r) / (SX[1] - SX[0]);
+  const SH = SPAD.t + SPAD.b + (SY[1] - SY[0]) * UNIT;
+  const sx = (v) => SPAD.l + (v - SX[0]) * UNIT;
+  const sy = (v) => SPAD.t + (SY[1] - v) * UNIT;
+  // The total-area square, drawn to its own scale: the biggest total any start reaches
+  // (G, H, I's first assign, 33.23) fills BOX.
+  const BOX = 150, TOTAL_MAX = 34;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const reduced = () => typeof window !== "undefined" && window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let uid = 0;
+
   function initSteps(root) {
     const pts = standardize([VISITS, BASKET]);
-    let key = "good", run = null, at = 0;
-    const bar = h("div", "km-bar"), fig = h("div", "km-fig"), phase = h("p", "km-phase"),
+    const id = ++uid;
+    let key = "good", run = null, at = 0, shown = null, anim = null;
+    const bar = h("div", "km-bar"), stage = h("div", "km-stage"), fig = h("div", "km-fig"),
+      side = h("div", "km-total"), live = h("p", "km-phase km-live"),
       ctl = h("div", "km-bar"), code = h("pre", "km-code"), note = h("p", "km-note");
-    [bar, fig, phase, ctl, code, note].forEach((n) => root.appendChild(n));
-    function load(k) { key = k; run = lloyd(pts, STARTS[k].idx.map((i) => pts[i])); at = 0; render(); }
-    function render() {
-      bar.innerHTML = "";
-      START_ORDER.forEach((k) => chip(bar, STARTS[k].label, k === key, () => load(k)));
-      const step = run.steps[at], done = at === run.steps.length - 1;
-      fig.innerHTML = "";
-      fig.appendChild(plot(step.labels, step.centers, true, at === 0 ? STARTS[key].idx : null));
-      const round = Math.ceil(at / 2);
-      phase.textContent = step.phase === "start"
-        ? "Start: the circled households are the first centroids (the X marks)."
-        : step.phase === "assign"
-          ? "Round " + round + ", assign: each household joins its nearest centroid."
-          : "Round " + round + ", update: each centroid moves to the average of its households.";
-      if (done) phase.textContent += " Nothing changes on the next assign, so k-means stops.";
-      ctl.innerHTML = "";
-      const next = h("button", "km-btn", "Next step"); next.type = "button"; next.disabled = done;
-      next.addEventListener("click", () => { at = Math.min(at + 1, run.steps.length - 1); render(); });
-      const end = h("button", "km-btn", "Run to the end"); end.type = "button"; end.disabled = done;
-      end.addEventListener("click", () => { at = run.steps.length - 1; render(); });
-      const reset = h("button", "km-btn", "Reset"); reset.type = "button"; reset.disabled = at === 0;
-      reset.addEventListener("click", () => { at = 0; render(); });
-      [next, end, reset].forEach((b) => ctl.appendChild(b));
-      codeBlock(code,
-        "start = X[[" + STARTS[key].idx.join(", ") + "]]   # households " + STARTS[key].idx.map((i) => HOUSEHOLDS[i]).join(", ") + "\n" +
-        "kmeans = KMeans(n_clusters=3, init=start, n_init=1).fit(X)\n" +
-        "print(kmeans.labels_)\n" +
-        "print(round(kmeans.inertia_, 2))",
-        printed("steps", { start: STARTS[key].idx }));
-      note.textContent = done ? STARTS[key].note : "Predict where each X moves before you click.";
+    live.id = "km-steps-live-" + id;
+    live.setAttribute("aria-live", "polite");
+    stage.appendChild(fig); stage.appendChild(side);
+    [bar, stage, live, ctl, code, note].forEach((n) => root.appendChild(n));
+
+    // Build the plot once; each frame moves its shapes.
+    const svg = s("svg", { viewBox: "0 0 " + SW + " " + SH.toFixed(1), class: "km-plot", role: "img", "aria-describedby": live.id });
+    svg.appendChild(s("title", {}, "The nine households on the scaled columns, visits across and average basket up, in standard deviations. Each household's squared distance to its centroid is drawn as a square."));
+    const clipId = "km-clip-" + id;
+    const clip = s("clipPath", { id: clipId });
+    clip.appendChild(s("rect", { x: SPAD.l, y: SPAD.t, width: SW - SPAD.l - SPAD.r, height: SH - SPAD.t - SPAD.b }));
+    svg.appendChild(clip);
+    const axis = { stroke: "#868e96", "stroke-width": 1 };
+    svg.appendChild(s("line", Object.assign({ x1: SPAD.l, y1: SH - SPAD.b, x2: SW - SPAD.r, y2: SH - SPAD.b }, axis)));
+    svg.appendChild(s("line", Object.assign({ x1: SPAD.l, y1: SPAD.t, x2: SPAD.l, y2: SH - SPAD.b }, axis)));
+    [-1, 0, 1, 2].forEach((v) => svg.appendChild(s("text", { x: sx(v), y: SH - SPAD.b + 14, class: "km-tick", "text-anchor": "middle" }, String(v))));
+    [-1, 0, 1].forEach((v) => svg.appendChild(s("text", { x: SPAD.l - 6, y: sy(v) + 4, class: "km-tick", "text-anchor": "end" }, String(v))));
+    svg.appendChild(s("text", { x: (SPAD.l + SW - SPAD.r) / 2, y: SH - 4, class: "km-tick", "text-anchor": "middle" }, "visits, scaled (1 = one standard deviation)"));
+    svg.appendChild(s("text", { x: 0, y: 0, class: "km-tick", "text-anchor": "middle",
+      transform: "translate(11 " + ((SPAD.t + SH - SPAD.b) / 2) + ") rotate(-90)" }, "avg_basket, scaled"));
+    const sqLayer = s("g", { "clip-path": "url(#" + clipId + ")" });
+    svg.appendChild(sqLayer);
+    const polys = pts.map(() => { const p = s("polygon", { class: "km-sq", points: "" }); sqLayer.appendChild(p); return p; });
+    const rings = [], dots = [];
+    pts.forEach((p, i) => {
+      const ring = s("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 14, fill: "none", stroke: "#868e96", "stroke-width": 1.5, "stroke-dasharray": "3 2" });
+      const dot = s("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 10 });
+      svg.appendChild(ring); svg.appendChild(dot);
+      svg.appendChild(s("text", { x: sx(p[0]), y: sy(p[1]) + 4, class: "km-label", "text-anchor": "middle" }, HOUSEHOLDS[i]));
+      rings.push(ring); dots.push(dot);
+    });
+    const marks = [0, 1, 2].map((j) => { const m = s("path", { stroke: COLORS[j], "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }); svg.appendChild(m); return m; });
+    fig.appendChild(svg);
+
+    // The total area as one square, split into each cluster's share.
+    side.appendChild(h("p", "km-total-head", "Total area (inertia)"));
+    const tsvg = s("svg", { viewBox: "0 0 " + (BOX + 2) + " " + (BOX + 2), class: "km-total-plot", "aria-hidden": "true" });
+    const strips = [0, 1, 2].map((j) => { const r = s("rect", { y: 0, height: 0, fill: COLORS[j], "fill-opacity": 0.55 }); tsvg.appendChild(r); return r; });
+    const bestSide = Math.sqrt(0.6215113220436896 / TOTAL_MAX) * BOX;
+    tsvg.appendChild(s("rect", { x: 1, y: 1 + BOX - bestSide, width: bestSide, height: bestSide, class: "km-best" }));
+    side.appendChild(tsvg);
+    const totalNum = h("p", "km-total-num", "");
+    side.appendChild(totalNum);
+    side.appendChild(h("p", "km-total-key", "Dashed: 0.62, the best three groups. Drawn to its own scale."));
+
+    // A displayed state: each household's square runs from the household to `ends[i]`
+    // (the household itself when it has no centroid yet), in `labels`' colours.
+    function stateOf(step) {
+      return {
+        ends: pts.map((p, i) => (step.labels ? step.centers[step.labels[i]] : p).slice()),
+        centers: step.centers.map((c) => c.slice()),
+        labels: step.labels,
+        parts: step.labels ? parts(pts, step.labels, step.centers) : [0, 0, 0]
+      };
     }
-    load("good");
+    function mix(a, b, t) {
+      return {
+        ends: a.ends.map((e, i) => [lerp(e[0], b.ends[i][0], t), lerp(e[1], b.ends[i][1], t)]),
+        centers: a.centers.map((c, j) => [lerp(c[0], b.centers[j][0], t), lerp(c[1], b.centers[j][1], t)]),
+        labels: b.labels || (t < 1 ? a.labels : null),
+        parts: a.parts.map((v, j) => lerp(v, b.parts[j], t))
+      };
+    }
+    function paint(st, ringsOn) {
+      pts.forEach((p, i) => {
+        const e = st.ends[i], vx = e[0] - p[0], vy = e[1] - p[1];
+        // The square on the line from the household to its centroid, turned a quarter to the left.
+        const corners = [p, e, [e[0] - vy, e[1] + vx], [p[0] - vy, p[1] + vx]];
+        polys[i].setAttribute("points", corners.map((c) => sx(c[0]).toFixed(1) + "," + sy(c[1]).toFixed(1)).join(" "));
+        const col = st.labels ? COLORS[st.labels[i]] : "#868e96";
+        polys[i].setAttribute("fill", col);
+        polys[i].setAttribute("stroke", col);
+        dots[i].setAttribute("fill", col);
+        rings[i].style.display = ringsOn && STARTS[key].idx.includes(i) ? "" : "none";
+      });
+      st.centers.forEach((c, j) => {
+        const x = sx(c[0]), y = sy(c[1]);
+        marks[j].setAttribute("d", "M" + (x - 7).toFixed(1) + " " + (y - 7).toFixed(1) + "L" + (x + 7).toFixed(1) + " " + (y + 7).toFixed(1) +
+          "M" + (x + 7).toFixed(1) + " " + (y - 7).toFixed(1) + "L" + (x - 7).toFixed(1) + " " + (y + 7).toFixed(1));
+      });
+      const total = st.parts.reduce((a, b) => a + b, 0);
+      const side = Math.sqrt(total / TOTAL_MAX) * BOX;
+      let x = 1;
+      strips.forEach((r, j) => {
+        const w = total > 0 ? side * st.parts[j] / total : 0;
+        r.setAttribute("x", x.toFixed(2)); r.setAttribute("width", w.toFixed(2));
+        r.setAttribute("y", (1 + BOX - side).toFixed(2)); r.setAttribute("height", side.toFixed(2));
+        x += w;
+      });
+    }
+
+    function go(nextAt, nextKey) {
+      const changed = nextKey !== undefined && nextKey !== key;
+      if (changed) { key = nextKey; run = lloyd(pts, STARTS[key].idx.map((i) => pts[i])); }
+      at = nextAt;
+      const target = stateOf(run.steps[at]);
+      const from = shown;
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      if (!from || reduced()) { shown = target; paint(target, at === 0); }
+      else {
+        const t0 = performance.now(), dur = 700;
+        // An assign recolours at once, so the squares swing in their new colours.
+        const start = target.labels && from.labels !== target.labels ? Object.assign({}, from, { labels: target.labels }) : from;
+        const frame = (now) => {
+          const t = Math.min(1, (now - t0) / dur);
+          shown = t < 1 ? mix(start, target, ease(t)) : target;
+          paint(shown, t >= 1 && at === 0);
+          anim = t < 1 ? requestAnimationFrame(frame) : null;
+        };
+        anim = requestAnimationFrame(frame);
+      }
+      render();
+    }
+
+    // The buttons are built once, so a pressed one keeps keyboard focus.
+    const chips = {};
+    START_ORDER.forEach((k) => { chip(bar, STARTS[k].label, false, () => go(0, k)); chips[k] = bar.lastChild; });
+    const btn = (label, fn) => { const b = h("button", "km-btn", label); b.type = "button"; b.addEventListener("click", fn); ctl.appendChild(b); return b; };
+    const next = btn("Next step", () => go(Math.min(at + 1, run.steps.length - 1)));
+    const end = btn("Run to the end", () => go(run.steps.length - 1));
+    const reset = btn("Reset", () => go(0));
+
+    function render() {
+      START_ORDER.forEach((k) => {
+        chips[k].classList.toggle("on", k === key);
+        chips[k].setAttribute("aria-pressed", k === key ? "true" : "false");
+      });
+      const step = run.steps[at], done = at === run.steps.length - 1;
+      live.textContent = liveText(key, at);
+      totalNum.textContent = step.inertia === null ? "No squares yet" : area(step.inertia);
+      // A button that's about to be disabled hands focus on rather than dropping it.
+      const focused = typeof document !== "undefined" ? document.activeElement : null;
+      next.disabled = done; end.disabled = done; reset.disabled = at === 0;
+      if (focused && focused.disabled) (at === 0 ? next : reset).focus();
+      codeBlock(code, stepsCode(key), printed("steps", { start: STARTS[key].idx }));
+      note.textContent = done ? STARTS[key].note : "Predict where each X moves, and whether the total area shrinks, before you click.";
+    }
+    run = lloyd(pts, STARTS[key].idx.map((i) => pts[i]));
+    go(0);
+  }
+
+  // The code strip under the steps mode: the lesson's fit from one start.
+  function stepsCode(key) {
+    const idx = STARTS[key].idx;
+    return "start = X[[" + idx.join(", ") + "]]   # households " + idx.map((i) => HOUSEHOLDS[i]).join(", ") + "\n" +
+      "kmeans = KMeans(n_clusters=3, init=start, n_init=1).fit(X)\n" +
+      "print(kmeans.labels_)\n" +
+      "print('Inertia:', round(kmeans.inertia_, 2))";
   }
 
   function initChooseK(root) {
@@ -356,7 +533,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { HOUSEHOLDS, VISITS, BASKET, STARTS, START_ORDER, standardize, raw, lloyd, best, silhouette, groups, printed };
+    module.exports = { HOUSEHOLDS, VISITS, BASKET, STARTS, START_ORDER, standardize, raw, lloyd, best, squares, parts, area, silhouette, groups, pyRound2, printed, liveText, stepsCode };
   } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAll);
   } else {
