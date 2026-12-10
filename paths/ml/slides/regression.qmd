@@ -90,15 +90,15 @@ def chips(pairs):
 
 | Section | Minutes |
 |---|---:|
-| Welcome, Last Time, today's question | 5 |
-| Correlation and Linear Regression (Try Its 1 and 2) | 24 |
-| Evaluating Regression Models (Try It 3, Ask AI Try It 4) | 24 |
-| Putting It Together (starts with The Plan, Try It 5) | 15 |
+| Welcome, Last Time, today's question | 4 |
+| Correlation and Linear Regression (Try Its 1, 2 and 3) | 34 |
+| Evaluating Regression Models (Ask AI Try It 4) | 19 |
+| Putting It Together (starts with The Plan, Try It 5) | 13 |
 | Wrap-up | 4 |
-| Slack | 3 |
+| Slack | 1 |
 | **Total** | **75** |
 
-**First cut if you're behind:** the "Pick the One That Fits the Cost" slide; say its takeaway aloud on the slide before it. Second cut: the "When the Training Score Lies" slide; say in one sentence that a model scored on its own training rows can look four times better than it is. Don't cut Ask AI Try It 4: it's the one place today where they check a model an AI built.
+**First cut if you're behind:** the "When the Training Score Lies" slide; say in one sentence that a model scored on its own training rows can look four times better than it is. Second cut: the "Move the Eighth Week" Predict It; say that regression picks the line with the smallest total of squared misses, and leave the Explainer to the reading. Don't cut Ask AI Try It 4: it's the one place today where they check a model an AI built.
 
 **Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
 
@@ -144,7 +144,7 @@ The problem is framed. Today: build the first model, and check it.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Don't re-teach. Ask: "What's one regression model you used, or that used you, recently? What was it predicting?"
+**Timing: ~1 minute.** Don't re-teach. Ask: "What's one regression model you used, or that used you, recently? What was it predicting?"
 
 If the room is quiet, give yours first. From the old deck, word for word: "⛳ **Arccos golf app** *(regression)*: predicts a "plays like" distance from the actual distance, wind, humidity, temperature, and slope. 🏈 **Yahoo Fantasy Football** *(classification)*: predicts who will win this week's matchup."
 
@@ -183,7 +183,7 @@ Read the rule aloud. Don't explain it yet: the second section earns it.
 :::
 
 ::: {.notes}
-**About 24 minutes for this section,** including Try Its 1 and 2.
+**About 34 minutes for this section,** including Try Its 1, 2 and 3.
 
 **Transition:** "Every quarter, somebody has to split the ad budget."
 :::
@@ -217,7 +217,7 @@ Correlation first, then a line you can predict with.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** "Sales went up when we spent more" leaves open the three questions that set a budget. This section answers the first two: **correlation**, then **linear regression**. The third, which channel, waits for Putting It Together.
+**Timing: ~1 minute.** "Sales went up when we spent more" leaves open the three questions that set a budget. This section answers the first two: **correlation**, then **linear regression**. The third, which channel, waits for Putting It Together.
 
 These are the oldest tools on the path and still among the most used, because their answers come in the business's own units. On most teams a linear regression is the first model to try, and anything fancier has to beat it.
 
@@ -335,6 +335,10 @@ print(chips((ch, f'{r:.2f}') for ch, r in corr.drop('sales').items()))
 :::
 :::
 
+::: {.takeaway}
+All three rise with sales. TV moves most closely with it and newspaper least, but none of them says how many units a dollar buys.
+:::
+
 ::: {.notes}
 **Timing: ~1 minute.** TV is highest at 0.78, newspaper lowest at 0.23: weak, but still positive. Hold on to that 0.23; Putting It Together asks whether newspaper earns it.
 
@@ -358,7 +362,7 @@ fig.add_trace(go.Scatter(x=weeks['ad_spend'], y=weeks['weekly_sales'], mode='mar
                          hovertemplate='ad spend $%{x:,}<br>sales $%{y:,}<extra></extra>'))
 fig.add_trace(go.Scatter(x=xs, y=line.predict(pd.DataFrame({'ad_spend': xs})), mode='lines',
                          line=dict(color=ORANGE, width=3), hoverinfo='skip', showlegend=False))
-fig.update_layout(height=380, width=500, margin=dict(l=60, r=20, t=10, b=50),
+fig.update_layout(height=360, width=440, margin=dict(l=60, r=20, t=10, b=50),
                   xaxis=dict(title='Ad spend ($)'), yaxis=dict(title='Weekly sales ($)'),
                   plot_bgcolor='white', font=FONT)
 fig.show()
@@ -404,7 +408,7 @@ Drop its sales to \$4,000. Does the line tilt?
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Start on the lesson's eight weeks. Each week's miss is drawn as a square whose side is the miss, and the bar on the right stacks the areas into the total. Regression picks the line with the smallest total: **least squares**.
+**Timing: ~2 minutes.** Start on the lesson's eight weeks. Each week's miss is drawn as a square whose side is the miss, and the bar on the right stacks the areas into the total. Regression picks the line with the smallest total: **least squares**.
 
 Ask before you click: "If the eighth week's sales drop to \$4,000, does the line stay put, or tilt? And does the total grow by more or less than that one week's square?" Take a show of hands, then click the **\$4,000** preset.
 
@@ -445,10 +449,14 @@ After `.fit()`, the model keeps the intercept in `.intercept_` and the slopes in
 
 ## Predicting Is Reading the Line
 
-![](../images/linear-regression-line.svg){fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per additional dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars." width="100%" fig-align="center"}
+![](../images/linear-regression-line.svg){.nostretch fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per additional dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars." width="76%" fig-align="center"}
+
+::: {.rule-card}
+**Reading the slope:** for each additional \$1 of ad spend, we expect about \$1.65 more in weekly sales.
+:::
 
 ::: {.notes}
-**Timing: ~1 minute.** The same prediction, on the line. Find \$1,500 on the bottom axis, go up to the line, and across: \$6,086. That's all `.predict()` did: 3,605 + 1.654 × 1,500 = 6,086.
+**Timing: ~2 minutes.** The same prediction, on the line. Find \$1,500 on the bottom axis, go up to the line, and across: \$6,086. That's all `.predict()` did: 3,605 + 1.654 × 1,500 = 6,086.
 
 Every prediction a linear regression makes sits on its line. That's its strength, since anyone can check it, and its limit: a straight line can't bend, which comes back in Putting It Together.
 
@@ -462,6 +470,7 @@ Every prediction a linear regression makes sits on its line. That's its strength
 **Fit a `LinearRegression`** that predicts `sales` from `TV` in `advertising`:
 
 - print the intercept and the slope
+- interpret the slope in one sentence
 - predict sales for these TV budgets (\$ thousands)
 
 ::: {.vals}
@@ -516,14 +525,167 @@ print(chips((tv, f'{p:.2f}') for tv, p in zip(budgets['TV'], predicted)))
 :::
 :::
 
+::: {.takeaway}
+For each additional \$1,000 of TV budget, we expect about 47.5 more units sold.
+:::
+
 ::: {.notes}
 **Timing: ~2 minutes.** The card runs the fitted line on all three budgets.
 
-Read the slope in the director's units: `TV` is in thousands of dollars and `sales` in thousands of units, so each additional \$1,000 of TV budget suggests about 47.5 more units sold. Each additional \$100,000 suggests about 4.75 thousand more units: 9.41 at 50, 14.16 at 150, 18.92 at 250.
+Ask for someone's sentence before you show the takeaway. The units are the trap: `TV` is in thousands of dollars and `sales` in thousands of units, so a slope of 0.0475 means about 47.5 more units per additional \$1,000 of TV budget. Each additional \$100,000 suggests about 4.75 thousand more units: 9.41 at 50, 14.16 at 150, 18.92 at 250.
 
 Check one by hand: 7.03 + 0.0475 × 50 ≈ 9.41.
 
-**Transition:** "We have a line. Before anyone plans with it: how far off is it?"
+**Transition:** "Markets don't buy one channel at a time, though. What happens to the equation when we add a second feature?"
+:::
+
+## Two Features Make a Plane
+
+:::: {.columns}
+::: {.column width="40%"}
+**One feature: a line**\
+*y* = *b*~0~ + *b*~1~*x*
+
+**Two features: a plane**\
+*y* = *b*~0~ + *b*~1~*x*~1~ + *b*~2~*x*~2~
+
+**Ames homes**\
+price = *b*~0~ + *b*~1~ × area\
+&nbsp;&nbsp;&nbsp;&nbsp;+ *b*~2~ × quality
+:::
+
+::: {.column width="60%"}
+```{python}
+#| label: ames-plane
+#| echo: false
+area_qual = LinearRegression().fit(ames[['Gr Liv Area', 'Overall Qual']], ames['SalePrice'])
+shown = ames[ames['Gr Liv Area'] < 3500].sample(600, random_state=42)
+grid_area = np.linspace(400, 3500, 2)
+grid_qual = np.linspace(1, 10, 2)
+A, Q = np.meshgrid(grid_area, grid_qual)
+plane = area_qual.intercept_ + area_qual.coef_[0] * A + area_qual.coef_[1] * Q
+fig = go.Figure()
+fig.add_trace(go.Surface(x=A, y=Q, z=plane, opacity=0.55, showscale=False,
+                         colorscale=[[0, ORANGE], [1, ORANGE]], hoverinfo='skip'))
+fig.add_trace(go.Scatter3d(x=shown['Gr Liv Area'], y=shown['Overall Qual'], z=shown['SalePrice'],
+                           mode='markers', marker=dict(size=2.5, color=BLUE),
+                           hovertemplate='%{x:,} sq ft<br>quality %{y}<br>$%{z:,}<extra></extra>'))
+fig.update_layout(height=430, width=600, margin=dict(l=0, r=0, t=0, b=0), showlegend=False, font=FONT,
+                  scene=dict(xaxis=dict(title=dict(text='Area (sq ft)', font=dict(size=15))),
+                             yaxis=dict(title=dict(text='Quality', font=dict(size=15))),
+                             zaxis=dict(title=dict(text='Price', font=dict(size=15)), tickprefix='$'),
+                             camera=dict(eye=dict(x=1.55, y=-1.55, z=0.75))))
+fig.show()
+```
+:::
+::::
+
+::: aside
+The floor is living area and quality; the height is price. Drag the plot to rotate it.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Back to the Ames home sales you cleaned on the wrangling path, priced from two features: living area and `Overall Qual`, the assessor's 1 to 10 rating of materials and finish. Fitting with more than one feature is **multiple regression**.
+
+The equation grows one term per feature: *b*~2~ times the second feature. And the line becomes a **plane**: a flat sheet over the floor of area and quality. To predict, pick a size and a quality on the floor, go up to the sheet, and read the price. Drag the plot to rotate it.
+
+Each slope is the sheet's tilt in one direction: *b*~1~ along area with quality held still, *b*~2~ along quality with area held still. With a third feature it's a shape nobody can draw, but every coefficient still reads the same way. 600 of the 2,930 homes are shown so the dots don't hide the plane; the fit uses them all.
+
+**Transition:** "So what's each additional square foot worth now?"
+:::
+
+## [Predict It]{.tag} Add Quality
+
+Ames homes: about \$112 per additional square foot. Add quality. Up, down or the same?
+
+. . .
+
+```{python}
+#| label: ames-area-quality
+features = ['Gr Liv Area', 'Overall Qual']
+area_qual = LinearRegression()
+area_qual.fit(ames[features], ames['SalePrice'])
+pd.Series(area_qual.coef_, index=features).round(2)
+```
+
+::: {.rule-card}
+**Reading two coefficients:** holding quality fixed, each additional square foot: about \$59 more. Holding size fixed, each additional quality point: about \$33,241 more.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Price on living area alone: about \$112 per square foot. Take votes before you advance.
+
+It halves, to about \$59. Bigger homes in Ames also tend to be better built (a correlation of 0.57), so alone, the area coefficient took credit for quality too. With quality in the model, \$59 compares homes of the *same* quality that differ only in size. That's what "holding the other features constant" means, and it's how every coefficient in a multiple regression reads.
+
+When someone quotes a coefficient, ask what else was in the model.
+
+**Transition:** "Your turn: add a second channel to your TV model."
+:::
+
+## [Try It 3]{.tag} Add Radio {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Add `radio`** to your Try It 2 model:
+
+- fit `sales` on `TV` and `radio`
+- print both slopes
+- interpret each in one sentence
+
+[Lecture notebook · Try It 3: Add radio]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the two feature names in a list. Click **Start** when the room is ready.
+
+The usual slip: reading each slope as if the other channel weren't there. The sentence needs "holding radio fixed" (or TV). The other: forgetting the units again: thousands of dollars in, thousands of units out.
+
+**Transition:** "Did TV's slope move much from Try It 2?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+features = ['TV', 'radio']
+tv_radio = LinearRegression()
+tv_radio.fit(advertising[features],
+             advertising['sales'])
+pd.Series(tv_radio.coef_,
+          index=features).round(4)
+```
+:::
+
+::: {.code-card}
+[Units per additional \$1,000]{.card-head}
+
+```{python}
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+print(chips((f, f'{c * 1000:.1f}') for f, c in zip(features, tv_radio.coef_)))
+```
+:::
+:::
+
+::: {.takeaway}
+Holding radio fixed, each additional \$1,000 of TV: about 46 more units. Holding TV fixed, radio: about 188.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** TV's slope barely moved, 47.5 to 45.8, because markets' TV and radio budgets are nearly unrelated (a correlation of 0.05): there was little for TV to take credit for. Compare with Ames, where area and quality move together and area's coefficient halved.
+
+Per dollar, radio is worth about four times TV. Hold that thought for Putting It Together.
+
+**Transition:** "We have a model. Before anyone plans with it: how far off is it?"
 :::
 
 # [Lesson 2 of 2]{.lesson-label} Evaluating Regression Models {#evaluating-regression-models .lesson-divider background-color="#0f2740"}
@@ -533,7 +695,7 @@ Check one by hand: 7.03 + 0.0475 × 50 ≈ 9.41.
 :::
 
 ::: {.notes}
-**About 24 minutes for this section,** including Try It 3 and Ask AI Try It 4.
+**About 19 minutes for this section,** including Ask AI Try It 4.
 
 **Transition:** "The director has a line and wants to plan next quarter with it."
 :::
@@ -607,7 +769,9 @@ print(round(r2_score(actual, predicted), 2))
 
 - **MAE**, mean absolute error: the average miss, ignoring the sign, in the target's units.
 - **RMSE**, root mean squared error: square the misses, average them, take the square root. Always at least as big as MAE. Squaring makes the two biggest misses, \$672 and \$782, count for more.
-- **R²** isn't in dollars. It compares the line's squared misses with those of a model that predicts the average week every time. 1 minus that ratio is the share the line removed. With one feature, it's *r* squared: 0.91² ≈ 0.83. Since R² compares with the average week, a line can score below 0 on new data; the lesson's squares Explainer shows how.
+- **R²** isn't in dollars. It compares the line's squared misses with those of a model that predicts the average week every time. 1 minus that ratio is the share the line removed. With one feature, it's *r* squared: 0.91² ≈ 0.83.
+
+Which to report: MAE when every dollar off costs the same (staffing, stock that keeps); RMSE when a big miss hurts extra (fresh food, a home priced wrong); R² to compare models on the same data, never to say how far off a prediction is. "Off by about \$366 a week" beats "0.83" in a meeting. The discovery conversation about what a miss costs, from Before You Build, is what picks among them. Since R² compares with the average week, a line can score below 0 on new data; the lesson's squares Explainer shows how.
 
 **Transition:** "MAE and RMSE disagree for a reason. Let's find it."
 :::
@@ -628,44 +792,6 @@ Click **One big surprise**. Which jumps most: MAE, RMSE or R²?
 Take a vote before clicking. One week lands \$2,700 above the line: MAE nearly doubles, RMSE more than doubles, and R² falls to 0.34. Point at the squared-miss bar: one week's square outweighs the other seven.
 
 So when RMSE sits well above MAE, a few predictions are much worse than the rest, and it's worth finding them.
-
-**Transition:** "Which one goes in the report?"
-:::
-
-## Pick the One That Fits the Cost
-
-::: {.card-grid .cols-3}
-::: {.card}
-[📏 MAE]{.card-title}
-
-Every dollar off costs the same: staffing, stock that keeps
-:::
-
-::: {.card}
-[💥 RMSE]{.card-title}
-
-A big miss hurts extra: fresh food, a home priced wrong
-:::
-
-::: {.card}
-[⚖️ R²]{.card-title}
-
-Comparing models on the same data
-:::
-:::
-
-. . .
-
-::: {.takeaway}
-"Off by about \$366 a week" beats "0.83" in a meeting.
-:::
-
-::: {.notes}
-**Timing: ~1 minute.** Second cut if you're behind. The discovery conversation about what a miss costs, from Before You Build, is what picks among them.
-
-MAE when \$800 off is twice as bad as \$400 off. RMSE when one \$800 miss is worse than two \$400 ones: spoiled food, a house that sits unsold for months. R² to rank models on the same data, never to say how far off a prediction is: the dollars cancel.
-
-The reading adds MAPE, the miss as a percent, which managers like and which breaks when actual values get near zero.
 
 **Transition:** "So far we've scored the line on the weeks it learned from. That's a problem."
 :::
@@ -691,7 +817,7 @@ Report the test score. A small gap is a good sign.
 ::: {.notes}
 **Timing: ~3 minutes.** Least squares chose the line to make the misses on those exact weeks as small as possible, so scoring it there flatters it. A **train/test split** holds back part of the data before fitting. The model learns from the **training set** only, and you score it on the **test set**, rows it has never seen. That's today's rule. The old deck's line still works: it's like getting the exact exam questions the night before.
 
-`test_size=0.2` holds back 20% of the 200 markets. `random_state=42` makes the shuffle the same every run, so your numbers match mine; any whole number works, and 42 is a programmer's in-joke.
+The model is your Try It 3 model, TV and radio, now fit on the training rows only. `test_size=0.2` holds back 20% of the 200 markets. `random_state=42` makes the shuffle the same every run, so your numbers match mine; any whole number works, and 42 is a programmer's in-joke.
 
 It returns four pieces, always in this order: training features, test features, training target, test target. Fit on the first and third; score on the second and fourth.
 
@@ -737,74 +863,6 @@ fig.show()
 With 36 features and 40 homes, the model nearly memorized its training rows: about \$12,700 off on them, about \$56,000 off on new homes. Scored on its training data, it looks four times better than it is. With one feature, the two scores sit close together, and both are honest.
 
 That gap is **overfitting**: the model fit the quirks of its training rows instead of a pattern that carries over. Hyperparameter Tuning, in stage 5, covers it properly. For now: report the test score, and treat a big gap as a warning.
-
-**Transition:** "Your turn to split and score."
-:::
-
-## [Try It 3]{.tag} Score TV on New Markets {.try-it}
-
-::: {.try-grid}
-::: {.try-task}
-**Split, fit and score** a model of `sales` from `TV` alone:
-
-- `train_test_split()` with `test_size=0.2`, `random_state=42`
-- fit on the training rows
-- print training MAE and test MAE
-
-[Lecture notebook · Try It 3: Score TV on new markets]{.nb}
-:::
-
-::: {.try-clock}
-::: {.timer #try-it-3 seconds=180 starton=interaction}
-:::
-:::
-:::
-
-::: {.notes}
-**Timing: 3 minutes on the timer.** The cell has `advertising` loaded and the split line started. Click **Start** when the room is ready.
-
-The usual slips: scoring on `X_train` twice; swapping the order of the four pieces `train_test_split()` returns; or putting the predictions first in `mean_absolute_error()`. (For MAE the order doesn't change the number, but for R² it does, so build the habit now.)
-
-**Transition:** "Training or test: which was lower?"
-:::
-
-## [Try It 3]{.tag} One Answer {.solution}
-
-::: {.solution-grid}
-::: {.solution-code}
-```{python}
-#| label: try-it-3
-X = advertising[['TV']]
-y = advertising['sales']
-X_train, X_test, y_train, y_test = \
-    train_test_split(X, y,
-        test_size=0.2, random_state=42)
-
-tv = LinearRegression()
-tv.fit(X_train, y_train)
-train_mae = mean_absolute_error(
-    y_train, tv.predict(X_train))
-test_mae = mean_absolute_error(
-    y_test, tv.predict(X_test))
-```
-:::
-
-::: {.code-card}
-[Both scores]{.card-head}
-
-```{python}
-#| label: try-it-3-results
-#| echo: false
-#| output: asis
-print(chips([('training', f'{train_mae:.2f}'), ('test', f'{test_mae:.2f}')]))
-```
-:::
-:::
-
-::: {.notes}
-**Timing: ~1 minute.** Training 2.58, test 2.44: the test score is even a little better, which happens by the luck of the split. Either way the gap is small, so TV alone isn't overfitting. It's just worse: off by about 2,440 units, against 1,440 with radio added.
-
-Ask: "Change `random_state` to 1 and rerun. Does the test MAE move?" It does: one split is an estimate, not a fact. Cross-validation, in stage 5, averages over several.
 
 **Transition:** "Now let's have an AI build a model, and check its number."
 :::
@@ -905,7 +963,7 @@ What the AI left out: an average error can't show you which predictions are wron
 :::
 
 ::: {.notes}
-**About 15 minutes for this section,** including Try It 5. Back to today's question: should we keep paying for newspaper ads? Mostly a demo; students follow along in the notebook, then do Try It 5.
+**About 13 minutes for this section,** including Try It 5. Back to today's question: should we keep paying for newspaper ads? Mostly a demo; students follow along in the notebook, then do Try It 5.
 
 **Transition:** "Here's the plan."
 :::
@@ -945,7 +1003,7 @@ Holding TV and radio fixed, newspaper is worth about 0.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** A regression on newspaper alone says each additional \$1,000 of newspaper suggests about 55 more units. Now put all three channels in one model: **multiple regression**, *b*~0~ + *b*~1~ × TV + *b*~2~ × radio + *b*~3~ × newspaper. Each coefficient answers a sharper question: how much do sales change with this channel, *holding the others fixed*?
+**Timing: ~2 minutes.** A regression on newspaper alone says each additional \$1,000 of newspaper suggests about 55 more units. Now all three channels in one model, as in Try It 3 with one more term: each coefficient says how much sales change with that channel, *holding the others fixed*.
 
 Take votes before you advance: more than 55, about 55, or less?
 
@@ -1024,7 +1082,7 @@ print(chips([('without newspaper', f'{without:.2f}'), ('with newspaper', f'{with
 ::: {.notes}
 **Timing: ~2 minutes.** 1.44 without newspaper, 1.46 with it. Adding newspaper makes the forecast a touch *worse* on new markets: it adds a feature with nothing to say, and the model fits a little noise.
 
-For comparison, TV alone (Try It 3) was 2.44. Radio is worth about 1,000 units of accuracy per market; newspaper is worth nothing.
+For comparison, TV alone scores 2.44 on the same split. Radio is worth about 1,000 units of accuracy per market; newspaper is worth nothing.
 
 **Transition:** "One more check before we answer."
 :::
@@ -1061,7 +1119,7 @@ print(f'Training MAE: {final_train_mae:.2f}   Test MAE: {final_test_mae:.2f}')
 ```
 
 ::: {.notes}
-**Timing: ~3 minutes.** The 40 test markets, actual sales against what the TV and radio model predicted. On the dashed line, a prediction is exact. Hover a dot for its miss. The figure is built from the real fit when the deck renders.
+**Timing: ~2 minutes.** The 40 test markets, actual sales against what the TV and radio model predicted. On the dashed line, a prediction is exact. Hover a dot for its miss. The figure is built from the real fit when the deck renders.
 
 Training MAE 1.20 and test MAE 1.44 are close, so the test score isn't a lucky draw from an overfit model, and no market is wildly off, which matches RMSE (1.77) sitting only a little above MAE.
 
