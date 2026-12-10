@@ -33,7 +33,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 def next_distribution(logits, temperature, top_p):
-    """Logits -> the distribution we actually draw from. (The lesson's function.)"""
+    """Logits -> the distribution the loop draws from. (The lesson's function.)"""
     if temperature == 0:                         # greedy: all the probability on the top token
         probs = torch.zeros_like(logits)
         probs[logits.argmax()] = 1.0

@@ -81,7 +81,7 @@ test("the canvas: kept rows are rescaled to add up to 1, cut rows draw nothing",
   for (const name of names)
     for (const t of cases.temperatures)
       for (const p of cases.top_ps) {
-        const v = W.display(name, t, p);
+        const v = W.display({ prompt: name, t: t, topP: p });
         const total = v.rows.reduce((a, r) => a + r.after, 0);
         assert.ok(Math.abs(total - 1) < 1e-5, `${name} T=${t} p=${p}: ${total}`);
         v.rows.forEach((r) => { if (r.kept === 0) assert.equal(r.after, 0); });

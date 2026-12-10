@@ -243,7 +243,8 @@ class Builder:
         text = repo_data(text)
         # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose;
         # skip-execution tells it to skip a cell that needs an API key the test doesn't have.
-        meta = {"tags": ["raises-exception"]} if raises else {"tags": ["skip-execution"]} if needs_key else {}
+        tags = ["raises-exception"] * raises + ["skip-execution"] * needs_key
+        meta = {"tags": tags} if tags else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
                            "outputs": [], "source": text.strip("\n")})
 

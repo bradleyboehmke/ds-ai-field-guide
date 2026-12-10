@@ -25,11 +25,9 @@ In [Next-token prediction](next-token-prediction.qmd), the loop always took the 
 
 Two settings shape the draw. **Temperature** reshapes the distribution, and **top-p** (or its cousin top-k) trims its tail. Neither changes the model, its scores or which token it ranks first. They only change what you draw from.
 
-::: {.callout-note title="This lesson runs a model on your machine"}
+::: {.callout-note title="This lesson runs a model on your machine, and one section calls Claude"}
 Most of the code runs SmolLM2-360M-Instruct, a small open chat model from Hugging Face, with the `transformers` library. It needs no API key. The first run downloads about 700 MB, and the notebook takes several minutes on a free Colab CPU. Every probability and reply here was first recorded on 2026-11-29 and 2026-12-02, then re-run with torch 2.15.0 and transformers 5.27.0 on 2026-12-10. The re-run changed one result, and the first section says which.
-:::
 
-::: {.callout-note title="One section calls Claude, with your own key"}
 "On a hosted model" sends requests to Claude. Its notebook cells need your own Anthropic API key, saved in Colab Secrets as `ANTHROPIC_API_KEY`, and the default run costs about \$0.02. Without a key, skip those cells: the lesson shows the results recorded on 2026-12-02.
 :::
 
@@ -66,7 +64,7 @@ Each pass of the loop now has five steps. The first two are the ones you know. T
 
 This lesson applies them in that order, as many samplers do. It isn't universal: llama.cpp's server, for example, applies temperature last by default.
 
-Let's load a model that answers questions. SmolLM2-360M-Instruct is trained to reply to chat messages, so a prompt goes through its **chat template**, which wraps the message in the markers the model was trained on, as an API does. The weights are stored in a 16-bit format, and we load them as 32-bit numbers (`float32`), which gives the same scores on any CPU.
+Let's load a model that answers questions. SmolLM2-360M-Instruct is trained to reply to chat messages, so a prompt goes through its **chat template**, which wraps the message in the markers the model was trained on, as an API does. The weights are stored in a 16-bit format, and the code loads them as 32-bit numbers (`float32`), which give the same scores on any CPU.
 
 ```{python}
 #| label: load
@@ -166,14 +164,12 @@ Temperature keeps every token in play. The other two settings remove tokens outr
 
 The "at least" matters. At T = 0.5 with p = 0.9, `S` and `Can` hold 83.4%, which isn't enough, so `The` goes in too, and the nucleus holds 92.0%. Everything outside the nucleus is cut, and what's left is scaled back up to 100%.
 
-![](images/sampling-top-p.svg){fig-alt="SmolLM2-360M-Instruct's first-token probabilities for the Australia prompt at T = 1, before and after top-p 0.9. Top-p keeps the top 27 tokens, which hold 90.0%, cuts the remaining 10.0%, and rescales what's kept: S 24.6% becomes 27.3%, Can 23.4% becomes 26.0%, The 11.0% becomes 12.2%."}
-
 Here's the whole sampler as a function. It returns the distribution the loop draws from:
 
 ```{python}
 #| label: next-distribution
 def next_distribution(logits, temperature, top_p):
-    """Logits -> the distribution we actually draw from."""
+    """Logits -> the distribution the loop draws from."""
     if temperature == 0:                         # greedy: all the probability on the top token
         probs = torch.zeros_like(logits)
         probs[logits.argmax()] = 1.0
@@ -215,6 +211,8 @@ print("Churn,   T=1,   top-p 0.9:", kept(churn, 1.0, 0.9))
 
 On the capital prompt, a few tokens hold most of the probability, so the distribution is **peaked**. On the churn prompt no token is a clear favourite, and the distribution is **flat**. The same top-p 0.5 keeps 3 tokens on the first and 18 on the second, and top-p 0.9 keeps 27 against 496. Top-k would keep the same number on both. And when temperature runs first, as here, it changes the count too: 3 tokens at T = 0.5, 27 at T = 1. So the tail isn't a fixed set of tokens. It's whatever falls outside the nucleus for this prompt and these settings.
 
+![](images/sampling-top-p.svg){fig-alt="SmolLM2-360M-Instruct's first-token probabilities for the Australia prompt at T = 1, before and after top-p 0.9. Top-p keeps the top 27 tokens, which hold 90.0%, cuts the remaining 10.0%, and rescales what's kept: S 24.6% becomes 27.3%, Can 23.4% becomes 26.0%, The 11.0% becomes 12.2%."}
+
 The Explainer below has both prompts' real first-token scores. The dashed line is the top-p cut: bars above it are what you draw from, rescaled, and the grey ghosts below it show what was thrown away. "Draw 20" shows the token each of the seeds 0 to 19 picks, which is also the first token of that seed's reply in the next section.
 
 Before you switch prompts: at top-p 0.5, where will the cut line sit on the churn prompt?
@@ -231,7 +229,7 @@ The lesson has a sampler Explainer that moves the top-p cut line on a peaked and
 
 So why have top-p at all, if temperature already controls the spread? Because temperature is one knob doing two jobs. It sets how peaked the top is *and* how much sits in the tail, and you can't move one without the other. Turning T down to 0.5 shrinks the tail to nothing, but it also drops `The`, the only top first token on the path to Canberra, from 11.0% to 8.7%. Top-p 0.9 at T = 1 cuts the tail and scales every kept token by the same factor, so `The` rises to 12.2%. Temperature sets how peaked the distribution is, and top-p sets how far down the ranking you're willing to draw.
 
-Neither can fix a wrong answer the model ranks highly. `To`, the path to "Tokyo", holds 4.0% at T = 1 and sits well inside any nucleus. No cut removes it, and no temperature does either, because temperature keeps the order. That's a model problem, not a sampling problem.
+Neither can fix a wrong answer the model ranks highly. `To`, the path to "Tokyo", holds 4.0% at T = 1 and sits well inside any nucleus. No cut removes it, and no temperature does either, because temperature keeps the order. Fixing it means changing the model, the prompt or the context.
 
 ## Run it 20 times
 
@@ -271,7 +269,7 @@ for t, p in [(0, 1.0), (0.5, 1.0), (1.0, 1.0), (1.5, 1.0), (1.0, 0.9)]:
         print(f"  {c:>2}x  {r[:60]!r}")
 ```
 
-Notice anything? Greedy was the most consistent setting and the least accurate one: the same reply 20 times, wrong every time. Lowering temperature only pushes the model harder toward what it already ranks first. If that's wrong, a lower temperature gets you the wrong answer more consistently.
+Greedy was the most consistent setting and the least accurate one: the same reply 20 times, wrong every time. Lowering temperature only pushes the model harder toward what it already ranks first. If that's wrong, a lower temperature gets you the wrong answer more consistently.
 
 - **No setting got more than 8 of 20 right.** Temperature and top-p move probability among tokens the model already ranks. They can't add knowledge it doesn't have.
 - **Higher temperature pulled in the tail.** Distinct replies climbed from 1 to 19, and the mean length roughly doubled from T = 1 to T = 1.5: tail tokens kept the reply going after it should have stopped.
@@ -358,7 +356,7 @@ Step 1: send temperature=0 to Haiku 5.5
 - **At its default, Haiku 5.5 was fairly consistent:** 4 distinct names in 10, and 7 the same.
 - **On Sonnet 4.6, temperature changed nothing visible.** T = 0, 0.5 and 1 all gave `**ChurnWatch**` ten times out of ten.
 
-That last result is the one to remember. A large model can put so much probability on its top answer that T = 1 looks exactly like T = 0. So identical output doesn't tell you what the temperature was, and setting T = 0 wasn't what made this output stable. Ten replies on one prompt is a small test, though: it shows temperature *can* have no visible effect, not that it never does. Sonnet 4.6 retires no sooner than 2027-02-17, so the last cell has an expiry date.
+A large model can put so much probability on its top answer that T = 1 looks exactly like T = 0. So identical output doesn't tell you what the temperature was, and setting T = 0 wasn't what made this output stable. Ten replies on one prompt is a small test, though: it shows temperature *can* have no visible effect, not that it never does. Sonnet 4.6 retires no sooner than 2027-02-17, so the last cell has an expiry date.
 
 ## AI in practice
 
@@ -532,7 +530,7 @@ for t, p in [(1.0, 1.0), (1.0, 0.9)]:
 print("Sum at top-p 1.0:", round(sample_distribution(capital, 1.0, 1.0).sum().item(), 6))
 ```
 
-The claim holds: all 49,152 tokens are back, and top-p 0.9 still keeps 27. The sum shows the cause. Softmax in float32 adds to slightly more than 1, so a running total crosses 1.0 before the last token. The fix was to skip the filter, not to hope the arithmetic comes out exact.
+The claim holds: all 49,152 tokens are back, and top-p 0.9 still keeps 27. The sum shows the cause. Softmax in float32 adds to slightly more than 1, so a running total crosses 1.0 before the last token. Skipping the filter at 1.0 avoids the arithmetic altogether.
 
 ## Check yourself
 
@@ -568,30 +566,48 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 4. Greedy decoding gave the same reply 20 times out of 20 on the capital prompt. What does that show?
 
-   - [x] It's consistent, and consistently wrong when the top path is wrong
-   - [ ] Greedy is the most accurate setting
-   - [ ] The model knows the capital with certainty
-   - [ ] Temperature 0 adds knowledge the model lacks
+   - [x] Greedy is consistent, even when the top path is wrong
+   - [ ] Greedy is the most accurate setting on this prompt
+   - [ ] The model knows the capital with full certainty
+   - [ ] Temperature 0 adds knowledge the model lacked
 
    Greedy always follows the top token's path. Here that path led to "Sydney", 0 for 20.
 
 5. `To`, the path to "Tokyo", holds 4.0% at T = 1. Which setting removes it?
 
-   - [x] None of them: it's inside the nucleus, and temperature keeps the order
-   - [ ] Top-p 0.9
-   - [ ] A temperature of 0.5
-   - [ ] Top-k 50
+   - [x] None of these, since each keeps a high-ranked token
+   - [ ] Top-p 0.9, since it cuts the low-probability tail
+   - [ ] Temperature 0.5, since it shrinks the small tokens
+   - [ ] Top-k 50, since it keeps only the strongest tokens
 
    Cuts only remove low-ranked tokens. A wrong answer the model ranks highly is a model problem, not a sampling problem.
 
 6. Sonnet 4.6 gave the same name ten times at T = 1. What can you conclude about the temperature it ran at?
 
-   - [x] Nothing: a confident model looks the same at any temperature
-   - [ ] It must have been 0
-   - [ ] The API ignored the temperature
-   - [ ] It was below 0.5
+   - [x] Nothing, since a confident model repeats at any T
+   - [ ] It must have been 0, since only greedy repeats
+   - [ ] The API must have ignored the temperature setting
+   - [ ] It must have been below 0.5 to repeat ten times
 
    It gave the same name at T = 0 and 0.5 too. When one answer holds nearly all the probability, temperature has nothing to spread.
+
+7. Why does `draw()` give the same 20 tokens every time you run it?
+
+   - [x] Each draw uses a fixed seed, which fixes its random numbers
+   - [ ] The model returns the same token for the same prompt
+   - [ ] `torch.multinomial()` always picks the top token first
+   - [ ] Softmax rounds every probability to a fixed value
+
+   Seed s always draws the same token from the same probabilities. Change the seeds and you get new draws.
+
+8. An assistant's top-p function matched `torch.allclose()` at top-p 1.0 but kept 14,842 of 49,152 tokens. What caught the problem?
+
+   - [x] Counting the tokens each function kept
+   - [ ] Comparing the probabilities with `torch.allclose()`
+   - [ ] Reading the assistant's explanation of its code
+   - [ ] Running it at top-p 0.9 instead of 1.0
+
+   The dropped tokens held almost no probability, so `allclose()` passed. The count showed a "no filter" setting cutting most of the vocabulary.
 :::
 
 ## Practice
@@ -600,7 +616,7 @@ Work these in the companion notebook. They use `torch`, `tok`, `capital`, `churn
 
 1. **The model's favourite, a thousand times.** Draw 1,000 first tokens from the capital prompt at T = 1 with no top-p, using `draw(probs, n=1000)`. How often does `S` come up, and how close is that to its probability?
 2. **Temperature by hand.** Without `torch.softmax()`, compute the probability ratio of `S` to `Can` at T = 0.25 from their logits, then check it against softmax.
-3. **Top-k.** Write `top_k_distribution(logits, temperature, k)`, which keeps the k highest-ranked tokens and rescales them. How much probability do the top 50 hold on each prompt at T = 1?
+3. **Top-k.** Write `top_k_distribution(logits, temperature, k)`, which keeps the k highest-ranked tokens and rescales them. At T = 1 with k = 50, check that it keeps 50 tokens on each prompt and that the top token's share grows. How much probability did those 50 hold before the rescale?
 4. **Where the cut falls.** For the churn prompt at T = 1, print how many tokens top-p keeps for p = 0.1, 0.3, 0.5, 0.7 and 0.9.
 
 ::: {.notebook-only}
@@ -633,8 +649,10 @@ def top_k_distribution(logits, temperature, k):
     return kept / kept.sum()
 
 for name, logits in [("capital", capital), ("churn", churn)]:
-    p = torch.softmax(logits, dim=-1)
-    print(name, f"{torch.topk(p, 50).values.sum().item():.1%}")
+    before = torch.softmax(logits, dim=-1)
+    after = top_k_distribution(logits, 1.0, 50)
+    print(name, int((after > 0).sum()), f"top token {before.max().item():.1%} -> {after.max().item():.1%}",
+          f"held {torch.topk(before, 50).values.sum().item():.1%}")
 ```
 :::
 

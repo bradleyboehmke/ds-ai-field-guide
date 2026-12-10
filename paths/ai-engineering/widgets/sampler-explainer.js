@@ -72,10 +72,10 @@
 
   // What the canvas draws: for each row, the probability before the cut and the one you
   // draw from after it (0 when cut), and how many of the row's tokens are kept.
-  function display(name, t, topP) {
-    const d = DATA.prompts[name];
-    const sh = shaped(name, t);
-    const st = state(name, t, topP);
+  function display(s) {
+    const d = DATA.prompts[s.prompt];
+    const sh = shaped(s.prompt, s.t);
+    const st = state(s.prompt, s.t, s.topP);
     const rows = [];
     for (let i = 0; i < SHOW; i++) {
       const kept = i < st.kept;
@@ -143,20 +143,22 @@
     if (p < 0.0005) return "<0.1%";
     return (100 * p).toFixed(1) + "%";
   }
-  function show(tok) { return tok.replace(/\n/g, "⏎").replace(/ /g, "␣"); }
+  // Spaces and newlines made visible, as in the lesson's figures.
+  function visible(tok) { return tok.replace(/\n/g, "⏎").replace(/ /g, "␣"); }
+  function tLabel(t) { return t === 0 ? "0 (greedy)" : t.toFixed(1); }
+  function pLabel(p) { return p >= 1 ? "1 (off)" : pyNum(p); }
+  function tokens(n) { return n.toLocaleString("en-US") + (n === 1 ? " token" : " tokens"); }
 
   function live(s) {
-    const v = display(s.prompt, s.t, s.topP);
+    const v = display(s);
     const top = v.rows[0];
     const words = (s.prompt === "peaked" ? "Capital of Australia" : "Churn dashboard") +
-      ", temperature " + (s.t === 0 ? "0 (greedy)" : s.t.toFixed(1)) +
-      ", top-p " + (s.topP >= 1 ? "1 (off)" : pyNum(s.topP)) + ": " +
-      v.kept.toLocaleString("en-US") + (v.kept === 1 ? " token" : " tokens") + " you can draw";
+      ", temperature " + tLabel(s.t) + ", top-p " + pLabel(s.topP) + ": " + tokens(v.kept) + " you can draw";
     let tail = s.topP < 1 && s.t > 0 ? ", holding " + pct(v.mass) + " of the probability before the rescale" : "";
-    tail += ". Top token " + show(top.label) + " at " + pct(top.after) + ".";
+    tail += ". Top token " + visible(top.label) + " at " + pct(top.after) + ".";
     if (s.drawn) {
       tail += " Draws: " + counter(DATA.prompts[s.prompt].pieces, v.draws).map(function (kv) {
-        return show(kv[0]) + " " + kv[1];
+        return visible(kv[0]) + " " + kv[1];
       }).join(", ") + ".";
     }
     return words + tail;
@@ -269,7 +271,7 @@
       else after = null;
       cutLabel.textContent = s.t === 0 ? "Greedy: only the top token is above the dashed line." :
         after === null ? "Top-p is off: every token can be drawn." :
-        "Top-p " + pyNum(s.topP) + " keeps " + v.kept.toLocaleString("en-US") + (v.kept === 1 ? " token" : " tokens") + ", above the dashed line.";
+        "Top-p " + pyNum(s.topP) + " keeps " + tokens(v.kept) + ", above the dashed line.";
       if (after === null) { cut.hidden = true; return; }
       cut.hidden = false;
       const first = rowEls[0].r;
@@ -279,7 +281,7 @@
     }
 
     function render(announce) {
-      const v = display(s.prompt, s.t, s.topP);
+      const v = display(s);
       promptButtons.forEach(function (b, i) {
         const on = Object.keys(LABELS)[i] === s.prompt;
         b.classList.toggle("se-on", on);
@@ -287,8 +289,8 @@
       });
       promptText.textContent = "Prompt: " + DATA.prompts[s.prompt].prompt;
       tSlider.sync(); pSlider.sync();
-      tSlider.val.textContent = s.t === 0 ? "0 (greedy)" : s.t.toFixed(1);
-      pSlider.val.textContent = s.topP >= 1 ? "1 (off)" : pyNum(s.topP);
+      tSlider.val.textContent = tLabel(s.t);
+      pSlider.val.textContent = pLabel(s.topP);
       tSlider.input.setAttribute("aria-valuetext", tSlider.val.textContent);
       pSlider.input.setAttribute("aria-valuetext", pSlider.val.textContent);
 
@@ -297,7 +299,7 @@
         const partly = row.kept > 0 && row.kept < row.size;
         e.r.classList.toggle("se-cut-row", row.kept === 0);
         e.r.classList.toggle("se-partly", partly);
-        e.tok.textContent = i < SHOW ? show(row.label) : row.label;
+        e.tok.textContent = i < SHOW ? visible(row.label) : row.label;
         e.ghost.style.width = (100 * row.before) + "%";
         e.bar.style.width = (100 * row.after) + "%";
         e.val.textContent = row.kept === 0 ? "cut" : pct(row.after);
@@ -309,7 +311,7 @@
       if (s.drawn) {
         const pieces = DATA.prompts[s.prompt].pieces;
         v.draws.forEach(function (k, i) {
-          const chip = el("span", "se-chip" + (k >= SHOW ? " se-chip-tail" : ""), show(pieces[k]));
+          const chip = el("span", "se-chip" + (k >= SHOW ? " se-chip-tail" : ""), visible(pieces[k]));
           chip.title = "seed " + i;
           if (!reduced) chip.style.animationDelay = (i * 40) + "ms";
           drawn.appendChild(chip);
@@ -332,7 +334,7 @@
 
     render(false);
     status.textContent = live(s);
-    window.addEventListener("resize", function () { placeCut(display(s.prompt, s.t, s.topP)); });
+    window.addEventListener("resize", function () { placeCut(display(s)); });
   }
 
   function startAll() {
