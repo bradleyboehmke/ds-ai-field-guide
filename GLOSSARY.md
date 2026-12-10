@@ -30,6 +30,10 @@ _Avoid_: Optional, bonus, appendix
 An extension lesson that derives the method its core lesson teaches, building it from scratch and checking it against the library. It may assume calculus and linear algebra, which core lessons don't.
 _Avoid_: Theory lesson, appendix, deep dive
 
+**Build extension**:
+An extension lesson that implements or extends the system component its core lesson runs and modifies. It may assume the reader writes Python and uses Git, which core lessons don't. It appears in the ml-systems path.
+_Avoid_: Engineering track, deep dive, lab (for the lesson itself)
+
 **Spine**:
 The run of a path's early stages that every later stage assumes. Stages after the spine are branches: each depends on the spine and on the branches it names, not necessarily on every stage before it.
 _Avoid_: Foundation, prerequisites (for the stages themselves)
