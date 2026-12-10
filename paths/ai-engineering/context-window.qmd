@@ -328,7 +328,7 @@ Fitting in the window is only the minimum bar.
 
 ![](images/context-window-lost-in-middle.svg){fig-alt="A sketch of the lost-in-the-middle pattern. A long context runs from start to end, with one relevant document placed at different positions. A curve of how often the model uses it is high when the document is near the start, dips low in the middle, and rises again near the end. The sketch shows the shape Liu and colleagues reported for 2023-era models, not their numbers."}
 
-- **Accuracy and recall degrade as tokens pile up.** Anthropic's docs call this **context rot**, and their advice is to curate what's in context rather than maximize it.
+- **Accuracy and recall degrade as tokens pile up.** [Anthropic's docs](https://platform.claude.com/docs/en/build-with-claude/context-windows) call this **context rot**, and their advice is to curate what's in context rather than maximize it. [Chroma's 2025 study](https://www.trychroma.com/research/context-rot) tested 18 models and found performance slipping as the input grew, even on tasks as plain as copying a list of words.
 - **The middle gets less attention.** Models tend to use what's at the start and end of a long context best and lose detail in the middle, so even a large window can fail to use something it contains. [Liu and colleagues](https://arxiv.org/abs/2307.03172) found this pattern, called **lost in the middle**, in 2023-era models.
 - **There's no published safe line.** The docs don't give a fill level where quality starts to slip, so the only honest answer is to test your own task at different sizes.
 - **Stay lean on purpose.** The docs point to compaction (summarizing earlier conversation), clearing old tool results and thinking blocks, and loading tool definitions only when they're needed.
@@ -336,7 +336,7 @@ Fitting in the window is only the minimum bar.
 ::: {.callout-note title="My take"}
 A bigger window changes what *fits*, not what's *worth including*. I don't want to ask "will it fit?" I want to ask "what's the smallest context that still gives the model what it needs?"
 
-In practice, I run `/compact` in Claude Code when a session gets to around 200K tokens. [Matt Pocock](https://www.aihero.dev/ai-coding-dictionary/smart-zone) calls the early part of the window the **smart zone** and the full end the **dumb zone**, and long-context studies like the one above report quality dropping as the context fills. It doesn't happen every time, but it's worth watching for. That 200K is my rule of thumb for 2026 models, and I expect it to move up as models get better at long contexts.
+In practice, I run `/compact` in Claude Code when a session gets to around 200K tokens. [Matt Pocock](https://www.aihero.dev/ai-coding-dictionary/smart-zone) calls the early part of the window the **smart zone** and the full end the **dumb zone**, and long-context studies like the ones above report quality dropping as the context fills. It doesn't happen every time, but it's worth watching for. That 200K is my rule of thumb for 2026 models, and I expect it to move up as models get better at long contexts.
 :::
 
 ## AI in practice
@@ -639,6 +639,7 @@ print([m["content"].split()[:2] for m in trimmed], sum(map(count, trimmed)))
 - [OpenAI, "Reasoning models"](https://developers.openai.com/api/docs/guides/reasoning): `max_output_tokens` and `status: "incomplete"`, read 2026-11-16.
 - Hosted run: [`limits_api.py --overflow`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/limits_api.py), recorded 2026-11-18: `claude-haiku-5-5` with thinking disabled and `max_tokens` of 30 and 1,024, then `claude-haiku-4-5` with `max_tokens=30` and a prompt about 5% over its window.
 - Local runs: GPT-2 (124M), greedy, from [`limits.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/limits.py), recorded 2026-11-16 and re-run 2026-12-10.
+- [Hong, Troynikov and Huber, "Context Rot: How Increasing Input Tokens Impacts LLM Performance"](https://www.trychroma.com/research/context-rot) (Chroma, 2025): 18 models, with performance degrading as input length grows, even on tasks as plain as copying a list of words.
 - [Liu et al., "Lost in the Middle: How Language Models Use Long Contexts"](https://arxiv.org/abs/2307.03172) (TACL, 2024): the start and end of a long context are used better than the middle.
 - [Matt Pocock, "Smart zone"](https://www.aihero.dev/ai-coding-dictionary/smart-zone), AI Hero's AI coding dictionary: the smart zone and dumb zone of a context window.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.
