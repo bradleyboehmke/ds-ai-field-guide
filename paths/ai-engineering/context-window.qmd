@@ -124,7 +124,7 @@ long_ids = ids.repeat(1, 50)[:, :1000]
 report(long_ids, max_tokens=100)
 ```
 
-You asked for up to 100 tokens and got 24: the prompt had already used most of the window, so it filled before your limit did. One token past the window, the model can't run at all:
+You asked for up to 100 tokens and got 24: the prompt had already used most of the window, so it filled before your limit did. Now make the prompt 1,025 tokens, one more than GPT-2 has positions for:
 
 ```{python}
 #| label: past-window
@@ -335,6 +335,8 @@ Fitting in the window is only the minimum bar.
 
 ::: {.callout-note title="My take"}
 A bigger window changes what *fits*, not what's *worth including*. I don't want to ask "will it fit?" I want to ask "what's the smallest context that still gives the model what it needs?"
+
+In practice, I run `/compact` in Claude Code when a session gets to around 200K tokens. [Matt Pocock](https://www.aihero.dev/ai-coding-dictionary/smart-zone) calls the early part of the window the **smart zone** and the full end the **dumb zone**, and long-context studies like the one above report quality dropping as the context fills. It doesn't happen every time, but it's worth watching for. That 200K is my rule of thumb for 2026 models, and I expect it to move up as models get better at long contexts.
 :::
 
 ## AI in practice
@@ -638,4 +640,5 @@ print([m["content"].split()[:2] for m in trimmed], sum(map(count, trimmed)))
 - Hosted run: [`limits_api.py --overflow`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/limits_api.py), recorded 2026-11-18: `claude-haiku-5-5` with thinking disabled and `max_tokens` of 30 and 1,024, then `claude-haiku-4-5` with `max_tokens=30` and a prompt about 5% over its window.
 - Local runs: GPT-2 (124M), greedy, from [`limits.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/limits.py), recorded 2026-11-16 and re-run 2026-12-10.
 - [Liu et al., "Lost in the Middle: How Language Models Use Long Contexts"](https://arxiv.org/abs/2307.03172) (TACL, 2024): the start and end of a long context are used better than the middle.
+- [Matt Pocock, "Smart zone"](https://www.aihero.dev/ai-coding-dictionary/smart-zone), AI Hero's AI coding dictionary: the smart zone and dumb zone of a context window.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.
