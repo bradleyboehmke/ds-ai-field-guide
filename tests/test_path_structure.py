@@ -42,6 +42,8 @@ def sections(path_id):
 
 
 PATHS = sorted(p for p in sidebars() if (ROOT / "paths" / p / "_metadata.yml").exists())
+# Paths with stage metadata, sidebar or not (ml-systems has none until its first lesson lands).
+STAGED_PATHS = sorted(p.parent.name for p in (ROOT / "paths").glob("*/_metadata.yml"))
 
 
 @pytest.mark.parametrize("path_id", PATHS)
@@ -108,7 +110,7 @@ def test_freeze_check_skips_drafts():
     assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\ndraft: true\n')
 
 
-@pytest.mark.parametrize("path_id", PATHS)
+@pytest.mark.parametrize("path_id", STAGED_PATHS)
 def test_stage_path_links_exist(path_id):
     # A stage can list other paths in place of lessons (the ML path's "What's next").
     meta = yaml.safe_load((ROOT / "paths" / path_id / "_metadata.yml").read_text(encoding="utf-8"))

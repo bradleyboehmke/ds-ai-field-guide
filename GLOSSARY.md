@@ -81,11 +81,11 @@ A lab challenge whose answer students submit for a grade, marked as such in the 
 _Avoid_: Homework problem, graded challenge, quiz question
 
 **Deck**:
-The slides for one stage, kept on the path and shared by every course that teaches that stage. It gives students a first look at the stage's ideas before they read the lessons.
+The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
 
 **Project deck**:
-The slides that introduce a course project, kept with the project and shared by every course that runs it. In the week a project is introduced, it takes the place of that stage's deck; the stage's deck stays on the path.
+The slides that introduce a course project, kept with the project and shared by every course that runs it. In the week a project is introduced, it takes the place of that week's deck; that deck is still there for any course that teaches its lessons.
 _Avoid_: Kickoff deck, project lecture, week-N deck
 
 **Course intro**:
