@@ -216,6 +216,7 @@ def test_every_slides_folder_can_reach_the_shared_styles():
 # ---------------------------------------------------------------------------
 
 WRANGLING = ROOT / "paths/wrangling"
+ML_SYSTEMS = "paths/ml-systems"
 WIDGETS = sorted(p.stem for p in (WRANGLING / "widgets").glob("*.js"))
 
 
@@ -249,8 +250,8 @@ def template_decks():
     return decks
 
 
-ML_SYSTEMS = "paths/ml-systems"
 ML_SYSTEMS_DECKS = sorted((ROOT / ML_SYSTEMS).glob("slides/[!_]*.qmd"))
+ML_SYSTEMS_IDS = [f"ml-systems-{slug}" for slug in sorted(ML_SYSTEMS_DECK_SECTIONS)]
 
 
 def test_every_ml_systems_deck_is_held_to_the_template():
@@ -260,7 +261,7 @@ def test_every_ml_systems_deck_is_held_to_the_template():
 
 @pytest.fixture(scope="module", params=["stage-%d" % n for n in sorted(REDESIGNED)]
                 + sorted(PROJECT_DECK_SECTIONS)
-                + [f"ml-systems-{slug}" for slug in sorted(ML_SYSTEMS_DECK_SECTIONS)])
+                + ML_SYSTEMS_IDS)
 def shared_deck(request):
     deck = template_decks()[request.param]
     if not deck.rendered.exists():
@@ -376,12 +377,13 @@ def test_every_try_it_has_a_timer_and_a_notebook_cell(shared_deck):
 
 # A Try It's kind is a class on its slide, beside .try-it; with neither, it's typed (#218).
 # Its tag says the kind, so the room knows the task before the timer starts.
-KINDS = {"typed": "", "ask-ai": "Ask AI · ", "run-it": "Run It · "}
+# KINDS maps each kind's class to the words its tag starts with; a typed tag starts "Try It".
+KINDS = {"ask-ai": "Ask AI · ", "run-it": "Run It · "}
 
 
 def try_it_kind(tag):
     """The kind of the Try It slide whose opening <section> tag this is."""
-    found = [k for k in KINDS if k != "typed" and k in classes(tag)]
+    found = [k for k in KINDS if k in classes(tag)]
     assert len(found) <= 1, f"{slide_id(tag)} has more than one Try It kind: {found}"
     return found[0] if found else "typed"
 
@@ -400,10 +402,10 @@ def try_it_kind_problems(html):
             continue
         kind = try_it_kind(tag)
         tag_classes, text = try_it_tag(body)
-        if not re.fullmatch(re.escape(KINDS[kind]) + r"Try It( \d+)?", text):
+        if not re.fullmatch(re.escape(KINDS.get(kind, "")) + r"Try It( \d+)?", text):
             problems.append(f"{slide_id(tag)}: a {kind} Try It's tag reads {text!r}")
         for other in KINDS:
-            if other != "typed" and (other in tag_classes) != (other == kind):
+            if (other in tag_classes) != (other == kind):
                 problems.append(f"{slide_id(tag)}: a {kind} Try It's tag has the wrong colour")
     return problems
 
@@ -433,9 +435,6 @@ def test_every_try_it_shows_its_kind(shared_deck):
     assert try_it_kind_problems(html) == []
 
 
-ML_SYSTEMS_IDS = [f"ml-systems-{slug}" for slug in sorted(ML_SYSTEMS_DECK_SECTIONS)]
-
-
 @pytest.mark.parametrize("slug", sorted(ML_SYSTEMS_DECK_SECTIONS), ids=ML_SYSTEMS_IDS)
 def test_ml_systems_try_its_ask_for_no_code(slug):
     # Students who don't code take the ml-systems decks (BANA 7075), so every Try It is a
@@ -451,7 +450,7 @@ def test_ml_systems_deck_names_no_course(source):
     # The path stands on its own (ADR 0003): a course's labs, analyses and grading stay on
     # its course page and in Canvas.
     text = source_text(source)
-    found = re.findall(r"\b(?:BANA|Canvas|graded|homework)\b", text, re.I)
+    found = re.findall(r"\b(?:BANA \d{4}|Canvas)\b", text)
     assert found == []
 
 

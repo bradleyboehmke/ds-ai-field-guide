@@ -11,6 +11,13 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class Analysis:
+    title: str
+    # Its reading as the page writes it: a .qmd page, relative to the course page, or a URL.
+    reading: str | None = None
+
+
+@dataclass(frozen=True)
 class Week:
     # The deck's source, by repo path: an ml-systems deck (paths/ml-systems/slides/<slug>.qmd)
     # or, where 7075 needs its own slides (week 1), a course intro wrapping one
@@ -19,11 +26,10 @@ class Week:
     # The lecture notebook, by repo path (paths/ml-systems/lectures/<slug>.ipynb).
     notebook: str | None = None
     # The lab, by repo path: kept with the course (courses/bana-7075/labs/<slug>.ipynb,
-    # ADR 0009), or a project lab that gives Thursday to project work. Never on the path.
+    # ADR 0009), a project lab that gives Thursday to project work, or a lab on another
+    # path. The ml-systems path keeps no labs.
     lab: str | None = None
-    # The analysis: its title, and its reading as the page writes it (a .qmd page, relative
-    # to the course page, or a URL), or None when it has no reading.
-    analysis: tuple[str, str | None] | None = None
+    analysis: Analysis | None = None
     # The project checkpoint, by repo path.
     checkpoint: str | None = None
 

@@ -412,7 +412,7 @@ Stages 5 and 6 don't have their Ask AI Try It yet ([#136](https://github.com/bra
 - [ ] No week numbers or weekdays anywhere, notes included.
 - [ ] About 35 slides. Welcome with today's plan and the notebook banner; its notes hold the 75-minute timing plan with a named first cut.
 - [ ] Last Time is a 2×2 card grid with a bridge.
-- [ ] Each section has 1–2 Predict Its and one typed Try It with a timer, followed by its solution.
+- [ ] Each section has 1–2 Predict Its and one typed Try It with a timer (a Run It Try It on an ml-systems deck), followed by its solution.
 - [ ] The deck has at least one Ask AI Try It: `{.try-it .ask-ai}`, tagged `[Ask AI · Try It N]{.tag .ask-ai}`, numbered with the other Try Its, the prompt in the notebook cell, a What to check list on the slide, and an answer slide with the recorded reply, the check run for real and what the AI got wrong.
 - [ ] Each Try It's tag carries its number (`[Try It N]`), and its badge names the lecture notebook cell (`Lecture notebook · Try It N: name`), and the notebook has a `## Try It N:` cell with the data loaded and starter code in place. No solutions in the notebook.
 - [ ] Widgets are the lesson's own, loaded once in the front matter.

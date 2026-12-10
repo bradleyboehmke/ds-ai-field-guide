@@ -458,8 +458,8 @@ def test_7075_week_links_its_lab(week):
     if not expected:
         assert labs == []
         return
-    # Labs belong to the course, or to its project (ADR 0009), never to the path.
-    assert expected.startswith("courses/"), f"{expected} isn't kept with a course"
+    # Labs belong to courses (ADR 0009), so none lives on the ml-systems path.
+    assert not expected.startswith("paths/ml-systems/"), f"{expected} is on the ml-systems path"
     assert labs == [COLAB + expected]
     assert (ROOT / expected).exists()
 
@@ -478,7 +478,7 @@ def test_7075_week_lists_its_analysis(week):
         assert "Analysis" not in labels(body)
         assert ANALYSIS_LINE not in body
         return
-    title, reading = expected
+    title, reading = expected.title, expected.reading
     assert "Analysis" in labels(body)
     assert title in body
     assert ANALYSIS_LINE in body
