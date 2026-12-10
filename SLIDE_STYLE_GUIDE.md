@@ -298,7 +298,7 @@ Test it with
 A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It came from students asking for more interactive lectures: every lesson has an AI in practice section, and this is where they practice it in class. Stage 2's is the Jupyter Notebooks lesson's broken notebook. Stage 1's Try It 2 (Colab's AI writes a small program) carries the tag, though its slide predates the What to check list and its answer slide has no recorded reply. Stage 5's is the Advanced Data Visualization lesson's spend-by-income chart, and stage 6's the Writing Your Own Functions lesson's percent-change function, tested with a week that doesn't exist.
 
 ```markdown
-## [Ask AI · Try It 2]{.tag .ask-ai} Fix the Notebook {.try-it}
+## [Ask AI · Try It 2]{.tag .ask-ai} Fix the Notebook {.try-it .ask-ai}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -320,12 +320,26 @@ A Try It where students paste a given prompt into an AI assistant, then check wh
 :::
 ```
 
-- **It's a Try It.** It keeps the `.try-it` class, the numbering (1, 2, 3 through the deck, typed and Ask AI together), the timer that waits for Start, the `Lecture notebook · Try It N: name` badge and a solution slide after it, so `make test-slides` checks it like any other. Only its tag differs: `[Ask AI · Try It N]{.tag .ask-ai}`, purple like the lessons' AI callouts, so the room knows it's an AI task before reading it.
+- **It's a Try It.** It keeps the `.try-it` class, the numbering (1, 2, 3 through the deck, typed and Ask AI together), the timer that waits for Start, the `Lecture notebook · Try It N: name` badge and a solution slide after it, so `make test-slides` checks it like any other. Only its kind differs: the slide carries `.ask-ai` beside `.try-it`, and its tag reads `[Ask AI · Try It N]{.tag .ask-ai}`, purple like the lessons' AI callouts, so the room knows it's an AI task before reading it. `make test-slides` checks that the slide's class and its tag agree.
 - **The slide** gives the task in one line and a short **What to check** list: two or three checks the room can run or see. The prompt isn't on the slide.
 - **The lecture notebook cell** holds the prompt, ready to copy (in a ` ```text ` block), the same checks, and an empty code cell for the reply. It names Colab's AI chat (the Gemini spark icon, ages 18 and up) and any chat assistant as the alternative, and says not to paste private data.
 - **Use the lesson's AI in practice prompt** when it fits, so the recorded reply and its check already exist.
 - **The answer slide** (`{.solution}`) shows the recorded reply from the lesson, cut down to a few bullets, beside the check run for real, and a takeaway bar with what the AI got wrong or left out. Stage 2's: the reply says **Kernel → Restart & Run All**, and Colab has no Kernel menu.
 - **The notes** cover the age limit, the alternative assistant, and not pasting private data, before the clock starts.
+
+### Run It Try It
+
+A Try It that asks for no code: students run a given cell or command, change one setting (a configuration value or a parameter), and say what changed. Decks for students who don't code use it in place of the typed Try It: every Try It on an ml-systems deck is a Run It or an Ask AI Try It, and `make test-slides` fails on a typed one there.
+
+```markdown
+## [Run It · Try It 1]{.tag .run-it} Raise the Threshold {.try-it .run-it}
+```
+
+- **It's a Try It**, numbered, timed, badged and solved like the others. The slide carries `.run-it` beside `.try-it`, and its tag reads `[Run It · Try It N]{.tag .run-it}`, in teal.
+- **The task opens with what to run or change**, in bold (**Run the cell**, **Change `threshold` to 0.7**), then what to look for. The lecture notebook cell holds the code, ready to run.
+- **The answer slide** shows what changed, run for real, and why.
+
+A typed Try It carries no kind class: `## [Try It 1]{.tag} Title {.try-it}`.
 
 ### Widgets
 
@@ -398,8 +412,8 @@ Students practice using an AI assistant, and checking it, in class. Every deck h
 - [ ] No week numbers or weekdays anywhere, notes included. The data's own weeks (stage 6's week 48 to 54) are fine: a term never runs past week 16.
 - [ ] About 35 slides. Welcome with today's plan and the notebook banner; its notes hold the 75-minute timing plan with a named first cut.
 - [ ] Last Time is a 2×2 card grid with a bridge.
-- [ ] Each section has 1–2 Predict Its and one typed Try It with a timer, followed by its solution.
-- [ ] The deck has at least one Ask AI Try It: tagged `[Ask AI · Try It N]{.tag .ask-ai}`, numbered with the other Try Its, the prompt in the notebook cell, a What to check list on the slide, and an answer slide with the recorded reply, the check run for real and what the AI got wrong.
+- [ ] Each section has 1–2 Predict Its and one typed Try It with a timer (a Run It Try It on an ml-systems deck), followed by its solution.
+- [ ] The deck has at least one Ask AI Try It: `{.try-it .ask-ai}`, tagged `[Ask AI · Try It N]{.tag .ask-ai}`, numbered with the other Try Its, the prompt in the notebook cell, a What to check list on the slide, and an answer slide with the recorded reply, the check run for real and what the AI got wrong.
 - [ ] Each Try It's tag carries its number (`[Try It N]`), and its badge names the lecture notebook cell (`Lecture notebook · Try It N: name`), and the notebook has a `## Try It N:` cell with the data loaded and starter code in place. No solutions in the notebook.
 - [ ] Widgets are the lesson's own, loaded once in the front matter.
 - [ ] Every slide has speaker notes: timing first, a transition last, `[your example: …]` where a story would fit.

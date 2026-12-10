@@ -1,4 +1,5 @@
-"""Check each course page links every wrangling week's deck, lecture notebook and lab.
+"""Check each course page links every week's deck, lecture notebook, lab and checkpoint:
+the wrangling weeks of BANA 4080 and BANA 7025, and the BANA 7075 weeks.
 
 Render the site first (make site), then run: make test-slides
 """
@@ -10,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from bana_7075_weeks import WEEKS as WEEKS_7075, Week as Week7075
 from wrangling_stages import COURSE_INTROS, HOMEWORK_MARKER, PROJECT_DECK_WEEKS, PROJECT_LABS, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,9 +129,10 @@ def test_week_links_its_lab(course, week):
 
 
 CANVAS_LINE = "Homework questions are graded in Canvas"
+CASES_7075 = [("bana-7075", w) for w in WEEKS_7075]
 
 
-@pytest.mark.parametrize("course,week", CASES)
+@pytest.mark.parametrize("course,week", CASES + CASES_7075)
 def test_lab_with_homework_questions_says_canvas_grades_them(course, week):
     # A lab entry says its homework questions are graded in Canvas (ADR 0005) exactly when
     # the lab has some, so the page and the lab agree.
@@ -296,6 +299,22 @@ def test_views_filter_links_checkpoints_in_colab():
     assert '<a href="../regork-project/index.html">Project brief</a>' in html
 
 
+@pytest.mark.parametrize("course", COURSES + ["bana-7075"])
+def test_every_extension_lesson_is_marked_optional(course):
+    # On every course page, a lesson in a week's readings is labelled optional exactly
+    # when it's an extension lesson (build extensions included).
+    html = page(course).read_text(encoding="utf-8")
+    for week in re.findall(r'<details[^>]*id="week-(\d+)"', html):
+        m = re.search(r'<p class="fg-label">Read</p><ul class="fg-links">(.*?)</ul>',
+                      week_body(html, week), re.S)
+        for item in re.findall(r"<li>(.*?)</li>", m.group(1), re.S) if m else []:
+            href = re.search(r'<a href="([^"]+)"', item).group(1)
+            source = resolve(course, href).relative_to(SITE.resolve()).with_suffix(".qmd")
+            tier = re.search(r"^tier:\s*(\S+)", (ROOT / source).read_text(encoding="utf-8"), re.M)
+            extension = bool(tier) and tier.group(1).strip('"') == "extension"
+            assert ("optional" in item) == extension, f"week {week}: {href}"
+
+
 def test_extension_lessons_are_marked_optional():
     """An extension lesson in a week's readings is labelled optional; core lessons aren't."""
     body = week_body(page("bana-4080").read_text(encoding="utf-8"), 8)
@@ -334,3 +353,172 @@ def test_views_filter_keeps_a_project_week_without_lessons_as_it_was():
     assert "The last checkpoint" in body
     assert '<p class="fg-label">Read</p>' not in body
     assert "fg-cols" not in body
+
+
+ANALYSIS_PAGE = ("---\nweeks:\n  - week: 2\n    title: T\n"
+                 "    lessons:\n      - ../../paths/wrangling/libraries.qmd\n"
+                 "    lab:\n      title: The lab\n"
+                 "      notebook: paths/wrangling/labs/getting-started.ipynb\n"
+                 "    analysis:\n      title: The case of the stale model\n"
+                 "      reading: paths/wrangling/libraries.qmd\n"
+                 "  - week: 3\n    title: No reading\n"
+                 "    analysis:\n      title: A question to write about\n"
+                 "  - week: 4\n    title: External reading\n"
+                 "    analysis:\n      title: Outside case\n"
+                 "      reading: https://example.com/case\n"
+                 "  - week: 5\n    title: Only a title\n    intent: Coming later.\n"
+                 "---\n\n::: {.course-weeks}\n:::\n")
+ANALYSIS_LINE = "Analyses are submitted and graded in Canvas"
+
+
+def test_views_filter_shows_an_analysis_after_the_lab():
+    body = week_body(run_views_filter(ANALYSIS_PAGE), 2)
+    assert '<p class="fg-label">Analysis</p>' in body
+    assert "The case of the stale model" in body
+    assert ANALYSIS_LINE in body
+    # Its reading is a page named by its .qmd path: linked as the rendered page, by its
+    # title. (Outside a site render, the filter reads paths from the repo root.)
+    assert section(body, "Analysis") == [("paths/wrangling/libraries.html", "Packages, Libraries, and Modules")]
+    order = [body.find(s) for s in ('<p class="fg-label">Lab</p>', '<p class="fg-label">Analysis</p>')]
+    assert -1 < order[0] < order[1], "the analysis should come after the lab"
+    # The week's quick link opens the analysis section, not the reading, so students see
+    # what to write and that Canvas takes it before they go to the reading.
+    summary = body[:body.find("</summary>")]
+    assert '<a href="#week-2-analysis">Analysis</a>' in summary
+    assert 'id="week-2-analysis"' in body
+
+
+def test_views_filter_shows_an_analysis_without_a_reading_or_a_lab():
+    body = week_body(run_views_filter(ANALYSIS_PAGE), 3)
+    assert "A question to write about" in body and ANALYSIS_LINE in body
+    assert section(body, "Analysis") == []  # no reading, so nothing to link
+    assert '<p class="fg-label">Lab</p>' not in body
+    assert '<p class="fg-label">Read</p>' not in body  # no lessons, so no empty Read list
+    assert "Coming soon" not in body
+    summary = body[:body.find("</summary>")]
+    assert '<a href="#week-3-analysis">Analysis</a>' in summary
+    assert 'id="week-3-analysis"' in body
+
+
+def test_views_filter_links_an_external_analysis_reading():
+    body = week_body(run_views_filter(ANALYSIS_PAGE), 4)
+    assert section(body, "Analysis") == [("https://example.com/case", "Reading")]
+
+
+def test_views_filter_keeps_a_week_with_only_a_title_and_intent_as_it_was():
+    body = week_body(run_views_filter(ANALYSIS_PAGE), 5)
+    assert "Coming soon" in body and "Materials for this week are on their way." in body
+    assert "fg-label" not in body
+
+
+# ---------------------------------------------------------------------------
+# BANA 7075 (#218). Each week's items come from the table in bana_7075_weeks.py:
+# a listed item must be linked and exist, and an item the week doesn't have shows
+# no section, so a week with only its title and intent renders as "Coming soon".
+# ---------------------------------------------------------------------------
+
+WEEKS_7075_IDS = [f"week-{w}" for w in WEEKS_7075]
+
+
+def body_7075(week):
+    return week_body(page("bana-7075").read_text(encoding="utf-8"), week)
+
+
+def labels(body):
+    return re.findall(r'<p class="fg-label">([^<]+)</p>', body)
+
+
+def test_7075_page_lists_every_week_in_the_table():
+    html = page("bana-7075").read_text(encoding="utf-8")
+    weeks = [int(w) for w in re.findall(r'<details[^>]*id="week-(\d+)"', html)]
+    assert weeks == sorted(WEEKS_7075)
+
+
+@pytest.mark.parametrize("week", WEEKS_7075, ids=WEEKS_7075_IDS)
+def test_7075_week_links_its_deck_and_lecture_notebook(week):
+    expected = WEEKS_7075[week]
+    links = section(body_7075(week), "Tuesday lecture")
+    slides = [resolve("bana-7075", href) for href, text in links if text == "Slides"]
+    notebooks = [href for href, text in links if text == "Lecture notebook"]
+    if expected.deck:
+        target = (SITE / expected.deck).with_suffix(".html").resolve()
+        assert slides == [target]
+        assert target.exists(), f"{expected.deck} is linked but not rendered"
+    else:
+        assert slides == []
+    assert notebooks == ([COLAB + expected.notebook] if expected.notebook else [])
+    if expected.notebook:
+        assert (ROOT / expected.notebook).exists()
+    if not (expected.deck or expected.notebook):
+        assert "Tuesday lecture" not in labels(body_7075(week))
+
+
+@pytest.mark.parametrize("week", WEEKS_7075, ids=WEEKS_7075_IDS)
+def test_7075_week_links_its_lab(week):
+    expected = WEEKS_7075[week].lab
+    labs = [href for href, _ in section(body_7075(week), "Lab") if href.startswith(COLAB)]
+    if not expected:
+        assert labs == []
+        return
+    # Labs belong to courses (ADR 0009), so none lives on the ml-systems path.
+    assert not expected.startswith("paths/ml-systems/"), f"{expected} is on the ml-systems path"
+    assert labs == [COLAB + expected]
+    assert (ROOT / expected).exists()
+
+
+def test_ml_systems_path_keeps_no_labs():
+    # ADR 0009: a path reader runs each lesson's code in its lesson notebook; labs are a
+    # course's sessions, kept with the course.
+    assert not (ROOT / "paths/ml-systems/labs").exists()
+
+
+@pytest.mark.parametrize("week", WEEKS_7075, ids=WEEKS_7075_IDS)
+def test_7075_week_lists_its_analysis(week):
+    body = body_7075(week)
+    expected = WEEKS_7075[week].analysis
+    if not expected:
+        assert "Analysis" not in labels(body)
+        assert ANALYSIS_LINE not in body
+        return
+    title, reading = expected.title, expected.reading
+    assert "Analysis" in labels(body)
+    assert title in body
+    assert ANALYSIS_LINE in body
+    links = [href for href, _ in section(body, "Analysis")]
+    if not reading:
+        assert links == []
+    elif urlparse(reading).scheme:
+        assert links == [reading]
+    else:
+        assert links == [reading.replace(".qmd", ".html")]
+        assert resolve("bana-7075", links[0]).exists()
+
+
+@pytest.mark.parametrize("week", WEEKS_7075, ids=WEEKS_7075_IDS)
+def test_7075_week_links_its_checkpoint(week):
+    expected = WEEKS_7075[week].checkpoint
+    checkpoints = [href for href, _ in section(body_7075(week), "Project checkpoint")]
+    assert checkpoints == ([COLAB + expected] if expected else [])
+    if expected:
+        assert (ROOT / expected).exists()
+
+
+@pytest.mark.parametrize("week", WEEKS_7075, ids=WEEKS_7075_IDS)
+def test_7075_week_with_nothing_yet_says_coming_soon(week):
+    body = body_7075(week)
+    has_lessons = bool(section(body, "Read"))
+    if WEEKS_7075[week] == Week7075() and not has_lessons:
+        assert "Coming soon" in body
+        assert labels(body) == []
+    else:
+        assert "Coming soon" not in body
+
+
+def test_7075_page_names_notebooks_by_repo_path():
+    # views.lua builds each Colab link, so the page gives each notebook's repo path, and
+    # names exactly the table's notebooks.
+    source = (ROOT / "courses/bana-7075/index.qmd").read_text(encoding="utf-8")
+    assert "colab.research.google.com" not in source
+    notebooks = sorted(re.findall(r"^\s+notebook: (\S+)$", source, re.M))
+    expected = sorted(n for w in WEEKS_7075.values() for n in (w.notebook, w.lab, w.checkpoint) if n)
+    assert notebooks == expected

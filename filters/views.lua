@@ -11,9 +11,11 @@
 --   :::                     `weeks:` front matter; lesson titles/notebooks come from
 --                           the lesson files themselves; lecture.notebook and
 --                           lab.notebook are repo paths, linked in Colab (a lab
---                           with `homework: true` says Canvas grades it); a week
---                           with a `project:` block shows the project first, then
---                           its readings if it has any
+--                           with `homework: true` says Canvas grades it); a week's
+--                           `analysis:` names what students write about, with an
+--                           optional `reading:` (a .qmd page or a URL), and says
+--                           Canvas takes it; a week with a `project:` block shows
+--                           the project first, then its readings if it has any
 --
 -- `field-guide.views` picks the look, "panels" or "timeline": either one string
 -- for every view, or a map {landing, paths, courses}.
@@ -138,6 +140,33 @@ local function link(href, text, cls)
   return '<a href="' .. esc(href) .. '"' .. (cls and (' class="' .. cls .. '"') or "") .. '>' .. esc(text) .. '</a>'
 end
 
+-- A link's text for a page in the site: its front matter title. A URL, or a page whose
+-- title can't be read, gets the fallback.
+local function page_title(href, fallback)
+  if not href:match("%.qmd$") then return fallback end
+  local m = read_front_matter(pandoc.path.normalize(pandoc.path.join({ docdir, href }))) or {}
+  return str(m.title) or fallback
+end
+
+-- A week's analysis (#218): its title, the reading it uses if any, and where it's
+-- graded. Grades, points and prompts stay in Canvas, so nothing more shows here.
+local function analysis_section(num, analysis, reading)
+  local out = { '<section id="week-' .. esc(num) .. '-analysis"><p class="fg-label">Analysis</p><ul class="fg-links">' }
+  table.insert(out, '<li><span class="fg-item-title">' .. esc(str(analysis.title)) .. '</span></li>')
+  if reading then
+    table.insert(out, '<li>' .. link(to_html(reading), page_title(reading, "Reading")) .. '</li>')
+  end
+  table.insert(out, '<li class="fg-note">Analyses are submitted and graded in Canvas.</li>')
+  table.insert(out, '</ul></section>')
+  return table.concat(out, "\n")
+end
+
+local function checkpoint_section(checkpoint, href)
+  return '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">\n' ..
+    '<li>' .. link(href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>\n' ..
+    '</ul></section>'
+end
+
 local function course_weeks()
   local out = { '<div class="fg-rows fg-weeks fg-style-' .. (styles.courses or style) .. '">' }
   for _, w in ipairs(doc_meta.weeks or {}) do
@@ -145,6 +174,8 @@ local function course_weeks()
     local lecture = w.lecture or {}
     local lab = w.lab
     local checkpoint = w.checkpoint
+    local analysis = w.analysis
+    local reading = analysis and analysis.reading and str(analysis.reading)
     local slides = lecture.slides and to_html(str(lecture.slides))
     local notebook = lecture.notebook and colab(str(lecture.notebook))
     local lab_href = lab and colab(str(lab.notebook))
@@ -157,9 +188,12 @@ local function course_weeks()
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
     if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
+    -- The analysis quick link opens its section, reading or not: the title and the Canvas
+    -- line say what to write and where, and the reading is one click on from there.
+    if analysis then table.insert(quick, link("#week-" .. num .. "-analysis", "Analysis")) end
     if project_href then table.insert(quick, link(project_href, "Project brief")) end
 
-    local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint)
+    local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint or analysis)
     local cls = (w.project and " fg-project" or "") .. (empty and " fg-empty" or "")
     table.insert(out, '<details class="fg-row' .. cls .. '" id="week-' .. esc(num) .. '">')
     table.insert(out, '<summary><span class="fg-num fg-week">Week ' .. esc(num) .. '</span><span class="fg-head">' ..
@@ -180,11 +214,8 @@ local function course_weeks()
     if empty then
       table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
     elseif w.project and not w.lessons then
-      if checkpoint then
-        table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
-        table.insert(out, '</ul></section>')
-      end
+      if analysis then table.insert(out, analysis_section(num, analysis, reading)) end
+      if checkpoint then table.insert(out, checkpoint_section(checkpoint, checkpoint_href)) end
     else
       if w.objectives then
         table.insert(out, '<p class="fg-label">By the end of the week you will be able to</p><ul class="fg-objectives">')
@@ -192,16 +223,18 @@ local function course_weeks()
         table.insert(out, '</ul>')
       end
       table.insert(out, '<div class="fg-cols">')
-      -- Read
-      table.insert(out, '<section><p class="fg-label">Read</p><ul class="fg-links">')
-      for _, href in ipairs(w.lessons or {}) do
-        local h = str(href)
-        local m = read_front_matter(pandoc.path.normalize(pandoc.path.join({ docdir, h }))) or {}
-        local nb = m.notebook and (' ' .. link(str(m.notebook), "Colab", "fg-sub")) or ""
-        local opt = str(m.tier) == "extension" and ' <span class="fg-sub">optional</span>' or ""
-        table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. opt .. nb .. '</li>')
+      -- Read (only once the week has lessons)
+      if w.lessons then
+        table.insert(out, '<section><p class="fg-label">Read</p><ul class="fg-links">')
+        for _, href in ipairs(w.lessons) do
+          local h = str(href)
+          local m = read_front_matter(pandoc.path.normalize(pandoc.path.join({ docdir, h }))) or {}
+          local nb = m.notebook and (' ' .. link(str(m.notebook), "Colab", "fg-sub")) or ""
+          local opt = str(m.tier) == "extension" and ' <span class="fg-sub">optional</span>' or ""
+          table.insert(out, '<li>' .. link(to_html(h), str(m.title) or h) .. opt .. nb .. '</li>')
+        end
+        table.insert(out, '</ul></section>')
       end
-      table.insert(out, '</ul></section>')
       -- Tuesday lecture (only once the week has slides or a notebook)
       if slides or notebook then
         table.insert(out, '<section><p class="fg-label">Tuesday lecture</p><ul class="fg-links">')
@@ -220,12 +253,10 @@ local function course_weeks()
         if w.cheatsheet then table.insert(out, '<li>' .. link(to_html(str(w.cheatsheet.href)), str(w.cheatsheet.title)) .. '</li>') end
         table.insert(out, '</ul></section>')
       end
+      -- Analysis (submitted and graded in Canvas), after the lab
+      if analysis then table.insert(out, analysis_section(num, analysis, reading)) end
       -- Project checkpoint (optional and ungraded, separate from the lab)
-      if checkpoint then
-        table.insert(out, '<section><p class="fg-label">Project checkpoint</p><ul class="fg-links">')
-        table.insert(out, '<li>' .. link(checkpoint_href, str(checkpoint.title)) .. ' <span class="fg-sub">optional</span> <span class="fg-sub">Colab</span></li>')
-        table.insert(out, '</ul></section>')
-      end
+      if checkpoint then table.insert(out, checkpoint_section(checkpoint, checkpoint_href)) end
       table.insert(out, '</div>')
     end
     table.insert(out, '</div></details>')

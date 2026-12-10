@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import pytest
 import json
 
+from bana_7075_weeks import ML_SYSTEMS_DECK_SECTIONS
 from wrangling_stages import (COURSE_INTROS, DECK_SECTIONS, NO_WIDGETS, PROJECT_DECK_SECTIONS,
                               REDESIGNED, STAGES)
 
@@ -215,6 +216,7 @@ def test_every_slides_folder_can_reach_the_shared_styles():
 # ---------------------------------------------------------------------------
 
 WRANGLING = ROOT / "paths/wrangling"
+ML_SYSTEMS = "paths/ml-systems"
 WIDGETS = sorted(p.stem for p in (WRANGLING / "widgets").glob("*.js"))
 
 
@@ -239,13 +241,27 @@ def template_decks():
         decks[project] = TemplateDeck(SITE / f"courses/{project}/slides/{project}.html",
                                       ROOT / f"courses/{project}/lectures/{project}.ipynb",
                                       PROJECT_DECK_SECTIONS[project], "optional")
+    # An ml-systems deck (#218) is course-neutral and lives on its path, its lecture notebook
+    # beside it. Its sections are declared, since it may draw lessons from several stages.
+    for slug in sorted(ML_SYSTEMS_DECK_SECTIONS):
+        decks[f"ml-systems-{slug}"] = TemplateDeck(SITE / f"{ML_SYSTEMS}/slides/{slug}.html",
+                                                   ROOT / f"{ML_SYSTEMS}/lectures/{slug}.ipynb",
+                                                   ML_SYSTEMS_DECK_SECTIONS[slug], "optional")
     return decks
 
 
+ML_SYSTEMS_DECKS = sorted((ROOT / ML_SYSTEMS).glob("slides/[!_]*.qmd"))
+ML_SYSTEMS_IDS = [f"ml-systems-{slug}" for slug in sorted(ML_SYSTEMS_DECK_SECTIONS)]
+
+
+def test_every_ml_systems_deck_is_held_to_the_template():
+    # A deck on the ml-systems path that isn't in the table would escape the template tests.
+    assert {p.stem for p in ML_SYSTEMS_DECKS} == set(ML_SYSTEMS_DECK_SECTIONS)
 
 
 @pytest.fixture(scope="module", params=["stage-%d" % n for n in sorted(REDESIGNED)]
-                + sorted(PROJECT_DECK_SECTIONS))
+                + sorted(PROJECT_DECK_SECTIONS)
+                + ML_SYSTEMS_IDS)
 def shared_deck(request):
     deck = template_decks()[request.param]
     if not deck.rendered.exists():
@@ -368,6 +384,85 @@ def test_every_try_it_has_a_timer_and_a_notebook_cell(shared_deck):
     assert set(numbers) <= lecture_notebook_try_its(deck.notebook)
 
 
+# A Try It's kind is a class on its slide, beside .try-it; with neither, it's typed (#218).
+# Its tag says the kind, so the room knows the task before the timer starts.
+# KINDS maps each kind's class to the words its tag starts with; a typed tag starts "Try It".
+KINDS = {"ask-ai": "Ask AI · ", "run-it": "Run It · "}
+
+
+def try_it_kind(tag):
+    """The kind of the Try It slide whose opening <section> tag this is."""
+    found = [k for k in KINDS if k in classes(tag)]
+    assert len(found) <= 1, f"{slide_id(tag)} has more than one Try It kind: {found}"
+    return found[0] if found else "typed"
+
+
+def try_it_tag(body):
+    """The tag on a slide's title, as (its classes, its text)."""
+    m = re.search(r'<h2\b[^>]*>\s*<span class="([^"]*\btag\b[^"]*)">(.*?)</span>', body, re.S)
+    return (m.group(1).split(), text_of(m.group(2))) if m else ([], "")
+
+
+def try_it_kind_problems(html):
+    """Each Try It whose tag doesn't say the kind its slide's class gives, by slide."""
+    problems = []
+    for tag, body in slides(html):
+        if "try-it" not in classes(tag):
+            continue
+        kind = try_it_kind(tag)
+        tag_classes, text = try_it_tag(body)
+        if not re.fullmatch(re.escape(KINDS.get(kind, "")) + r"Try It( \d+)?", text):
+            problems.append(f"{slide_id(tag)}: a {kind} Try It's tag reads {text!r}")
+        for other in KINDS:
+            if (other in tag_classes) != (other == kind):
+                problems.append(f"{slide_id(tag)}: a {kind} Try It's tag has the wrong colour")
+    return problems
+
+
+def test_try_it_kind_reads_the_slide_class():
+    page = ('<section id="a" class="slide level2 try-it"><h2><span class="tag">Try It 1</span> A</h2></section>'
+            '<section id="b" class="slide level2 try-it ask-ai"><h2><span class="tag ask-ai">Ask AI · Try It 2</span> B</h2></section>'
+            '<section id="c" class="slide level2 try-it run-it"><h2><span class="tag run-it">Run It · Try It 3</span> C</h2></section>'
+            '<div class="footer">f</div>')
+    assert [try_it_kind(tag) for tag, _ in slides(page)] == ["typed", "ask-ai", "run-it"]
+    assert try_it_kind_problems(page) == []
+
+
+def test_try_it_kind_problems_name_the_slide():
+    # An Ask AI tag on a slide with no kind (the old markup), and a Run It slide whose tag
+    # says nothing, are both caught, by slide.
+    page = ('<section id="old" class="slide level2 try-it"><h2><span class="tag ask-ai">Ask AI · Try It 2</span> B</h2></section>'
+            '<section id="bare" class="slide level2 try-it run-it"><h2><span class="tag">Try It 3</span> C</h2></section>'
+            '<div class="footer">f</div>')
+    problems = try_it_kind_problems(page)
+    assert any(p.startswith("old:") for p in problems)
+    assert any(p.startswith("bare:") for p in problems)
+
+
+def test_every_try_it_shows_its_kind(shared_deck):
+    _, _, html = shared_deck
+    assert try_it_kind_problems(html) == []
+
+
+@pytest.mark.parametrize("slug", sorted(ML_SYSTEMS_DECK_SECTIONS), ids=ML_SYSTEMS_IDS)
+def test_ml_systems_try_its_ask_for_no_code(slug):
+    # Students who don't code take the ml-systems decks (BANA 7075), so every Try It is a
+    # Run It or an Ask AI Try It, never a typed one.
+    html = rendered_html(SITE / f"{ML_SYSTEMS}/slides/{slug}.html")
+    typed = [slide_id(tag) for tag, _ in slides(html)
+             if "try-it" in classes(tag) and try_it_kind(tag) == "typed"]
+    assert typed == [], f"typed Try Its on an ml-systems deck: {typed}"
+
+
+@pytest.mark.parametrize("source", ML_SYSTEMS_DECKS, ids=[p.stem for p in ML_SYSTEMS_DECKS])
+def test_ml_systems_deck_names_no_course(source):
+    # The path stands on its own (ADR 0003): a course's labs, analyses and grading stay on
+    # its course page and in Canvas.
+    text = source_text(source)
+    found = re.findall(r"\b(?:BANA \d{4}|Canvas)\b", text)
+    assert found == []
+
+
 def test_every_try_it_is_followed_by_its_solution(shared_deck):
     _, _, html = shared_deck
     deck = slides(html)
@@ -377,29 +472,14 @@ def test_every_try_it_is_followed_by_its_solution(shared_deck):
                 f"{slide_id(tag)} isn't followed by a solution slide"
 
 
-def is_ask_ai_try_it(tag, body):
-    """A Try It slide whose tag is the purple Ask AI one (SLIDE_STYLE_GUIDE.md § Ask AI Try It)."""
-    heading = re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)
-    return ("try-it" in classes(tag) and heading is not None
-            and '<span class="tag ask-ai">' in heading.group(1))
-
-
-def test_is_ask_ai_try_it_reads_the_tag_in_the_title():
-    ask = '<h2><span class="tag ask-ai">Ask AI · Try It 2</span> Fix It</h2>'
-    typed = '<h2><span class="tag">Try It 1</span> Write It</h2>'
-    assert is_ask_ai_try_it('<section id="a" class="slide level2 try-it">', ask)
-    assert not is_ask_ai_try_it('<section id="b" class="slide level2 try-it">', typed)
-    # The answer slide repeats the tag, but it's a solution, not the Try It.
-    assert not is_ask_ai_try_it('<section id="c" class="slide level2 solution">', ask)
-
-
 @pytest.mark.parametrize("stage", sorted(REDESIGNED), ids=lambda n: f"stage-{n}")
 def test_every_stage_deck_has_an_ask_ai_try_it(stage):
     # Students practice asking an AI, and checking it, in class: every rebuilt stage deck
     # has at least one Ask AI Try It (#136).
     html = rendered_html(SITE / f"paths/wrangling/slides/{STAGES[stage]}.html")
-    assert any(is_ask_ai_try_it(tag, body) for tag, body in slides(html)), \
-        "the deck has no Ask AI Try It: tag one [Ask AI · Try It N]{.tag .ask-ai}"
+    # The slide's class gives its kind; test_every_try_it_shows_its_kind checks its tag agrees.
+    assert any("try-it" in classes(tag) and try_it_kind(tag) == "ask-ai" for tag, _ in slides(html)), \
+        "the deck has no Ask AI Try It: give one {.try-it .ask-ai} and an [Ask AI · Try It N]{.tag .ask-ai} tag"
 
 
 def test_embedded_widgets_load(shared_deck):
