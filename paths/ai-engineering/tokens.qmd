@@ -1,0 +1,553 @@
+---
+title: "Tokens"
+description: "See how a tokenizer turns text into the token IDs a model reads, how it learns its vocabulary, and why tokens are the unit every limit and bill is written in."
+tier: core
+stage: 1
+order: 1
+prerequisites:
+  - text: "Writing Your Own Functions"
+    href: ../wrangling/functions.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ai-engineering/notebooks/tokens.ipynb"
+resources:
+  - widgets/bpe-explainer.js
+  - widgets/bpe-explainer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can turn text into token IDs and back with a real tokenizer, explain how byte pair encoding builds a vocabulary, and count the tokens in your own files. You'll also know why a word count, the four-characters rule of thumb or another model's tokenizer can give you the wrong count, and why small changes such as a leading space change the tokens.
+:::
+
+Every limit a large language model (LLM) has, and every bill its provider sends, is written in **tokens**. A token is the basic unit a model reads and writes: a chunk of text, often a whole common word, sometimes a piece of one. Before a model sees your prompt, a **tokenizer** cuts the text into tokens and swaps each one for a number, its **token ID**, because a model is a lot of math, and math works on numbers. This lesson opens up the tokenizer, so that "how many tokens is this?" becomes a question you can answer.
+
+Every split and token ID in this lesson comes from OpenAI's `o200k_base` tokenizer, the one the GPT-4o family uses, run with tiktoken 0.12.0 on 2026-12-10. Other models use other tokenizers and give other splits. The code runs on your machine, with no API key and nothing to pay.
+
+## Why models read tokens
+
+A model needs a sequence of numbers, so the text has to be cut into pieces first. The question is how big each piece should be, and there are three options.
+
+![](images/tokens-three-ways.svg){fig-alt="The word tokenization split three ways: 12 character tokens, 1 whole-word token, or 2 sub-word tokens, token and ization."}
+
+- **One token per character.** The vocabulary is tiny, and any word, name or typo can be spelled. The cost is length: "tokenization" becomes 12 tokens, and a document takes several times as many. Each letter also carries almost no meaning on its own.
+- **One token per word.** Now "tokenization" is 1 token. But you'd need an entry for every word in every language, every form ("token", "tokens", "tokenized") and every name, and you'd still miss some. A new product name or a typo becomes an "unknown" token, and its meaning is lost.
+- **Sub-word pieces.** "tokenization" becomes `token` and `ization`. Common words stay whole, so sequences stay short. Rare words are built from smaller pieces, so nothing is unknown, and related words share pieces.
+
+Sub-words avoid both failures, which is why nearly every modern LLM uses them. The price is that the splits aren't always what you'd guess, and most of the surprises later in this lesson come from that.
+
+Let's load the tokenizer and look at its vocabulary, the fixed list of every token it knows. `tiktoken` is OpenAI's open-source tokenizer library.
+
+```{python}
+#| label: load
+import tiktoken
+
+enc = tiktoken.get_encoding("o200k_base")
+print("Vocabulary size:", enc.n_vocab)
+```
+
+About 200,000 entries. The tokenizer behind GPT-4, `cl100k_base`, has about 100,000, so GPT-4o's roughly doubled it ([Yang et al., 2024](https://arxiv.org/abs/2406.11214)). Tens of thousands to a few hundred thousand is the usual range.
+
+::: {.notebook-only}
+**Try it:** load `"cl100k_base"` instead and print its vocabulary size. Predict it before you run the cell.
+:::
+
+## From text to token IDs
+
+Your text reaches the model in three steps: you write it, the tokenizer splits it into tokens, and each token is swapped for its ID. From then on the model only sees the IDs.
+
+![](images/tokens-text-to-ids.svg){fig-alt="The sentence The cat sat on the mat! is split into 7 tokens, and each token maps to a token ID: 976, 9059, 10139, 402, 290, 2450, 0."}
+
+`encode()` runs those steps, `decode()` turns IDs back into text, and decoding one ID at a time shows each piece.
+
+```{python}
+#| label: round-trip
+text = "The cat sat on the mat!"
+
+ids = enc.encode(text)                    # text -> token IDs
+pieces = [enc.decode([i]) for i in ids]   # each ID back to its piece
+restored = enc.decode(ids)                # token IDs -> text
+
+print(ids)
+print(pieces)
+print(restored == text)
+```
+
+Six words and one exclamation mark make 7 tokens. Notice the leading spaces in `' cat'` and `' sat'`: the space belongs to the token that follows it, which is how `decode()` gives back exactly the text you started with. `True` confirms the round trip is lossless.
+
+So a tokenizer sits on both sides of the model: your prompt goes in through `encode()`, and the model's reply, written one token ID at a time, comes out through `decode()`.
+
+A common word gets its own token because it shows up so often in the text the tokenizer learned from. A long, rare word doesn't, so it's built from pieces the vocabulary does have.
+
+![](images/tokens-one-or-many.svg){fig-alt="cat becomes one token with ID 8837 and ! becomes one token with ID 0, while heteroscedasticity splits into 5 tokens: heter, os, ced, astic, ity, with IDs 45477, 365, 2050, 5620, 536."}
+
+```{python}
+#| label: rare-word
+word = "heteroscedasticity"
+print([enc.decode([i]) for i in enc.encode(word)])
+```
+
+One 18-character word costs 5 tokens, while "cat" costs 1. The pieces aren't syllables: they're the character runs the tokenizer found most useful across everything it learned from. That's how a fixed vocabulary can still spell words it never saw, jargon and typos included.
+
+::: {.notebook-only}
+**Your turn:** encode your own name. Is it one token or several? Print the pieces.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+name = "Bradley"
+print([enc.decode([i]) for i in enc.encode(name)])
+```
+:::
+:::
+
+A tokenizer isn't a neural network. It's fixed data and rules, so the same text always gives the same IDs:
+
+- **The vocabulary** pairs every known piece of text with an integer ID.
+- **The splitting rules** cut text into chunks before any pieces are joined. One rule in `o200k_base` is "runs of 1 to 3 digits", which matters later.
+- **Special tokens** are reserved IDs that mark structure rather than text, such as `<|endoftext|>` at the end of a document.
+
+A tokenizer is also tied to its model. During training, the model learns what each ID means: if 9059 was `' cat'` for all of training, then everything the model knows about 9059 is cat-like. Hand it IDs from a different tokenizer and it reads a scrambled message. So the tokenizer is chosen first, and the two ship as a pair. GPT-4 is paired with `cl100k_base`, GPT-4o with `o200k_base`.
+
+## How a tokenizer builds its vocabulary
+
+Where does the vocabulary come from? Most LLM tokenizers learn it with **byte pair encoding (BPE)**: start from single characters, find the pair that sits side by side most often in a big body of text, join it into a new token, and repeat until the vocabulary reaches the size its designers chose. Each join is a **merge**, and the ordered list of merges is part of the tokenizer.
+
+![](images/tokens-bpe-merges.svg){fig-alt="Four columns show the words the, cat and hat after each merge. At the start every word is single characters. Merge 1 joins a and t, seen 6 times. Merges 2 and 3 build the. Merge 4 joins c and at into cat. hat, seen once, stays h plus at."}
+
+Here's BPE on a corpus of eleven words, small enough to follow by eye. `merge()` joins one pair wherever it appears in a word, `learn_merges()` repeats count-the-pairs-then-merge-the-winner, and `encode()` replays the learned merges, in order, on any word.
+
+```{python}
+#| label: bpe
+from collections import Counter
+
+def merge(word, pair):
+    """Join each place where the pair sits side by side in one word."""
+    out, i = [], 0
+    while i < len(word):
+        if i + 1 < len(word) and (word[i], word[i + 1]) == pair:
+            out.append(word[i] + word[i + 1])
+            i += 2
+        else:
+            out.append(word[i])
+            i += 1
+    return out
+
+def learn_merges(words, num_merges):
+    pieces = [list(word) for word in words]   # start from single characters
+    merges = []
+    for _ in range(num_merges):
+        pairs = Counter()
+        for word in pieces:
+            pairs.update(zip(word, word[1:]))
+        best, count = pairs.most_common(1)[0]
+        merges.append(best)
+        pieces = [merge(word, best) for word in pieces]
+    return merges
+
+def encode(word, merges):
+    pieces = list(word)
+    for pair in merges:
+        pieces = merge(pieces, pair)
+    return pieces
+
+words = "the cat sat on the mat the cat ate the hat".split()
+merges = learn_merges(words, 4)
+print(merges)
+```
+
+`a` and `t` sit together 6 times (in cat, sat, mat, ate and hat), so they merge first. Then `t` + `h` and `th` + `e` build "the", which appears 4 times, and `c` + `at` makes "cat", which appears twice. When two pairs tie, `most_common()` picks the one it saw first.
+
+The merges also split words the corpus never had:
+
+```{python}
+#| label: bpe-new-words
+print(encode("that", merges))
+print(encode("math", merges))
+```
+
+"that" reuses `th` and `at`. "math" comes out as `m`, `at`, `h`, not `ma` and `th`: the merges run in the order they were learned, and `a` + `t` came first.
+
+The BPE Explainer below runs the same code one merge at a time. On the left is the corpus, cut into its current pieces; on the right, the pair counts the next merge chooses from and the merges so far, which are the vocabulary's new entries. Before you click: after the fourth merge, every pair left appears once. What do you think a real tokenizer does then?
+
+```{=html}
+<link rel="stylesheet" href="widgets/bpe-explainer.css">
+<div class="bpe-explainer"></div>
+<script src="widgets/bpe-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a BPE Explainer that runs `learn_merges()` one merge at a time, with the pair counts each merge chooses from. Open it in the lesson to try it.
+
+**Try it:** change `4` to `9` in `learn_merges(words, 4)`, then encode `"chat"`. Predict the pieces first.
+:::
+
+Merging past that point only memorizes single words, so a real tokenizer stops at a target size long before, on far more text. Its training also differs in two ways. It starts from bytes, not characters, so any text in any language can be spelled. And the splitting rules cut the text into chunks first, so merges never cross a chunk boundary: that's why digits come in groups of up to three, whatever the merges say.
+
+So keep two phases apart. **Training the tokenizer** happens once and produces the vocabulary and the merges. **Using the tokenizer** happens on every request and only applies them.
+
+## Small changes flip IDs
+
+Tokens don't line up with words, and text that looks the same to you can split differently. These cards show the cases that catch people out.
+
+![](images/tokens-small-changes.svg){fig-alt="Cards showing how o200k_base splits similar text differently: cat is ID 8837 but cat with a leading space is 9059; Cat is 23546; heteroscedasticity with a capital H takes 6 tokens instead of 5; strawberry is 3 tokens (st, raw, berry) at the start of text but 1 token mid-sentence; 12345.67 splits into 123, 45, a period and 67."}
+
+Run them yourself:
+
+```{python}
+#| label: small-changes
+for text in ["cat", " cat", "Cat", "strawberry", " strawberry", "12345.67"]:
+    ids = enc.encode(text)
+    print(repr(text), ids, [enc.decode([i]) for i in ids])
+```
+
+A leading space or a capital letter gives a different ID, because to the tokenizer `cat`, `' cat'` and `Cat` are three unrelated entries. "strawberry" mid-sentence, with its space, is common enough to be one token; at the start of the text it isn't. And the digits split `123`, `45`, `.`, `67` because of the 1-to-3-digits rule, not the vocabulary.
+
+The model never sees letters, only IDs. That's one reason LLMs stumble on things that look trivial to us, such as counting the r's in "strawberry" or doing digit-by-digit arithmetic: the letters and digits are hidden inside tokens.
+
+::: {.notebook-only}
+**Your turn:** encode `" Cat"` (with a leading space). Is its ID the same as `"Cat"` or `" cat"`?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(enc.encode(" Cat"), enc.encode("Cat"), enc.encode(" cat"))   # three different IDs
+```
+:::
+:::
+
+::: {.callout-ai title="Using AI to count tokens or letters"}
+Don't ask an assistant how many tokens a text is, or how many r's are in a word, and trust the number. It reads tokens too, and it isn't running a tokenizer when it answers. Ask for code that counts with the tokenizer of the model you'll call, then run it.
+:::
+
+## Counting tokens in your own files
+
+Counting tokens takes three lines: load a tokenizer, encode the text, and take the length. Here's a handy rule of thumb for English prose: a token is about four characters, or three quarters of a word. Let's test it on three sample files: a [Markdown report](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/token-samples/quarterly-update.md), a [Python script](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/token-samples/moving_average.py) and a [PDF invoice](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/data/token-samples/supplier-invoice.pdf).
+
+::: {.callout-note title="Following along in the companion notebook"}
+The code reads the three files from a `data/token-samples` folder. The companion notebook starts this section by downloading them into that folder in Colab.
+:::
+
+::: {.notebook-only}
+**Run this cell first.** It installs `tiktoken` and `pypdf` if Colab doesn't have them, and downloads the three sample files into a `data/token-samples` folder.
+
+```python
+try:
+    import tiktoken, pypdf
+except ImportError:
+    %pip install tiktoken pypdf
+
+import os
+import urllib.request
+
+github = 'https://raw.githubusercontent.com/bradleyboehmke/ds-ai-field-guide/main/data/token-samples/'
+os.makedirs(os.path.join('data', 'token-samples'), exist_ok=True)
+for file_name in ['quarterly-update.md', 'moving_average.py', 'supplier-invoice.pdf']:
+    urllib.request.urlretrieve(github + file_name, os.path.join('data', 'token-samples', file_name))
+print(sorted(os.listdir(os.path.join('data', 'token-samples'))))
+```
+:::
+
+A tokenizer only reads text, so the PDF has to be turned into text first. `read_text()` does that with `pypdf`, and `report()` prints each file's count beside the rule of thumb.
+
+```{python}
+#| label: count-files
+from pathlib import Path
+from pypdf import PdfReader
+
+def read_text(path):
+    if path.suffix == ".pdf":
+        return "\n".join(page.extract_text() for page in PdfReader(path).pages)
+    return path.read_text(encoding="utf-8")
+
+def report(path):
+    text = read_text(path)
+    n = len(enc.encode(text))
+    print(f"{path.name}: {n} tokens, {len(text) / n:.1f} chars/token, "
+          f"{len(text.split()) / n:.2f} words/token")
+
+samples = Path("data") / "token-samples"
+for name in ["quarterly-update.md", "moving_average.py", "supplier-invoice.pdf"]:
+    report(samples / name)
+```
+
+All three cost more than the rule predicts. The rule says about 4 characters and 0.75 words per token; these files come in at 2.7 to 3.7 characters and 0.39 to 0.50 words, so each word costs two tokens or more.
+
+- **The report** is full of dollar amounts, percentages and table pipes, and numbers and symbols split into small tokens.
+- **The script** comes closest on characters, but brackets, operators and indentation cost tokens without counting as words.
+- **The invoice** costs the most per word. Item codes like PKG-1001 and prices like $2,166.20 break into many pieces.
+
+The PDF's count also depends on how its text was extracted. Another PDF library can lay the same page out differently and give a different count, and a scanned PDF has no text layer at all.
+
+A count also only holds for the tokenizer that made it. Here's the same greeting in English and in Korean, counted by GPT-4's tokenizer and by GPT-4o's:
+
+```{python}
+#| label: two-tokenizers
+gpt4 = tiktoken.get_encoding("cl100k_base")
+for greeting in ["Hello, nice to meet you.", "안녕하세요, 만나서 반갑습니다."]:
+    print(greeting, "| cl100k_base:", len(gpt4.encode(greeting)), "| o200k_base:", len(enc.encode(greeting)))
+```
+
+The English line is 7 tokens either way. The Korean one drops from 14 to 9, because GPT-4o's bigger vocabulary has far more non-English pieces. Claude models use their own tokenizer, which tiktoken doesn't have: Anthropic's [token counting API](https://platform.claude.com/docs/en/build-with-claude/token-counting) counts a request for a given model, and its docs note that Claude 4.7 and later produce about 30% more tokens for the same text than earlier Claude models.
+
+::: {.notebook-only}
+**Try it:** count your own files. In Colab, upload one with the folder icon in the left sidebar, then run `report(Path("your-file.md"))`.
+:::
+
+Why does the count matter? Because a request is measured in it:
+
+- **Context window.** The most a model can consider at once is a number of tokens. Your prompt, attached files, the conversation so far and the reply all count against it.
+- **Price.** API use is billed per token, with separate rates for input tokens (what you send) and output tokens (what the model writes). Output usually costs more.
+- **Speed and length.** A model writes one token at a time, so speed is quoted in tokens per second, and the longest reply you can ask for is set in tokens.
+
+## AI in practice
+
+Let's ask an assistant for a script that counts tokens in a folder, then check it on the three sample files. They're made-up documents, fine to paste into an AI tool; a real invoice or report from work isn't.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I have a folder of files I want to send to GPT-4o through the API: a Markdown report, a Python script and a PDF invoice. Write me a short Python script that prints how many tokens each file will use.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-10. It used `tiktoken.encoding_for_model("gpt-4o")`, which picks `o200k_base`, and `pypdf` for the PDF, the same choices this lesson made. It noted that a scanned PDF "will show close to 0 here, even though it will cost tokens when sent."
+
+That's the problem. A count of 0 looks like the file is free. So the follow-up asked for two changes:
+
+> Two changes. A scanned PDF prints 0 tokens, which looks like it's free: make the script say so instead. And for each file, also print its characters per token, so I can compare it with the rule of thumb of about 4 characters per token.
+
+The new script, from the same conversation:
+
+```python
+import sys
+from pathlib import Path
+
+import tiktoken
+from pypdf import PdfReader
+
+enc = tiktoken.encoding_for_model("gpt-4o")  # uses o200k_base
+
+def read_text(path: Path) -> str:
+    if path.suffix.lower() == ".pdf":
+        return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+    return path.read_text(encoding="utf-8", errors="replace")
+
+folder = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+total_tokens = total_chars = 0
+
+for f in sorted(folder.iterdir()):
+    if f.suffix.lower() not in {".md", ".py", ".pdf"}:
+        continue
+    text = read_text(f)
+    if not text.strip():
+        print(f"{f.name:40} no extractable text (likely scanned); NOT free: "
+              "sent as images it still costs tokens")
+        continue
+    n = len(enc.encode(text))
+    total_tokens += n
+    total_chars += len(text)
+    print(f"{f.name:40} {n:>8,} tokens  {len(text) / n:>5.2f} chars/token")
+
+if total_tokens:
+    print(f"{'TOTAL (text only)':40} {total_tokens:>8,} tokens  "
+          f"{total_chars / total_tokens:>5.2f} chars/token")
+```
+
+It added a prediction too: "Expect prose in the Markdown report to land near 4."
+
+**The check.** It's a command-line script that reads the folder from `sys.argv`. In a notebook, set `folder` yourself and run the rest unchanged:
+
+```{python}
+#| label: ai-check
+folder = Path("data") / "token-samples"
+enc = tiktoken.encoding_for_model("gpt-4o")
+
+def read_text(path: Path) -> str:
+    if path.suffix.lower() == ".pdf":
+        return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+    return path.read_text(encoding="utf-8", errors="replace")
+
+total_tokens = total_chars = 0
+for f in sorted(folder.iterdir()):
+    if f.suffix.lower() not in {".md", ".py", ".pdf"}:
+        continue
+    text = read_text(f)
+    if not text.strip():
+        print(f"{f.name:40} no extractable text (likely scanned); NOT free: "
+              "sent as images it still costs tokens")
+        continue
+    n = len(enc.encode(text))
+    total_tokens += n
+    total_chars += len(text)
+    print(f"{f.name:40} {n:>8,} tokens  {len(text) / n:>5.2f} chars/token")
+
+if total_tokens:
+    print(f"{'TOTAL (text only)':40} {total_tokens:>8,} tokens  "
+          f"{total_chars / total_tokens:>5.2f} chars/token")
+```
+
+The counts match the 245, 296 and 325 from the last section, so the code is right. The prediction isn't. The report lands at 2.88 characters per token, not near 4, for the reason you saw earlier: it's mostly numbers, percentages and table pipes. An assistant's code and its commentary are two separate claims, and running the code only checks the first.
+
+**The fix.** The code needs none: it does what you asked. Drop the prediction and keep the measured numbers, and tell the assistant what you measured so the rest of the conversation starts from the right number.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Why do most LLMs split text into sub-word pieces rather than whole words?
+
+   - [x] Common words stay whole, and rare words are built from known pieces
+   - [ ] Sub-words give every word in every language its own entry
+   - [ ] Sub-words make each token carry exactly one syllable
+   - [ ] Sub-words let the model read the letters of each word
+
+   Whole words need a vocabulary that never ends, and anything missing becomes "unknown". Characters make sequences long. Sub-words keep common words as one token and spell anything else from pieces, as `token` + `ization` showed.
+
+2. What does the model itself receive when you send "The cat sat on the mat!"?
+
+   - [x] The 7 token IDs the tokenizer produced
+   - [ ] The 23 characters of the sentence
+   - [ ] The 6 words, each looked up in a dictionary
+   - [ ] The text, which it splits into tokens itself
+
+   The tokenizer runs before the model and swaps each token for its ID: 976, 9059, 10139, 402, 290, 2450, 0. The model only ever works with those numbers.
+
+3. In byte pair encoding, which pair is merged next?
+
+   - [x] The pair that sits side by side most often across the corpus
+   - [ ] The pair that makes the longest new token
+   - [ ] The pair whose letters come first in the alphabet
+   - [ ] The pair that turns a whole word into one token
+
+   Each merge joins the most frequent pair. In the toy corpus, `a` and `t` sat together 6 times, so they merged first, ahead of `t` + `h` at 4.
+
+4. `"cat"` and `" cat"` both encode as one token. What's true of their IDs?
+
+   - [x] They're different: the space is part of the token
+   - [ ] They're the same: tokenizers drop leading spaces
+   - [ ] They're the same: case and spacing don't change IDs
+   - [ ] The space becomes its own token with its own ID
+
+   `cat` is 8837 and `' cat'` is 9059. A leading space or a capital letter gives a different vocabulary entry.
+
+5. The rule of thumb says about 4 characters per token. What did the three sample files show?
+
+   - [x] Fewer characters per token, so more tokens than the rule predicts
+   - [ ] About 4 characters per token, as the rule predicts
+   - [ ] More characters per token, so fewer tokens than predicted
+   - [ ] The same count on every tokenizer and PDF library
+
+   They came in at 2.7 to 3.7 characters per token. Numbers, symbols, code and tables split into small tokens, so the rule undercounts them.
+
+6. An assistant's token-counting script runs and prints correct counts, and it also predicts a file will land near 4 characters per token. What has running the script checked?
+
+   - [x] The counts, but not the prediction, which needs its own check
+   - [ ] Both the counts and the prediction
+   - [ ] Neither, since the assistant wrote both
+   - [ ] Only that the script has no syntax errors
+
+   Running the code checked the counts against the lesson's 245, 296 and 325. The prediction was a separate claim, and the report's 2.88 showed it was wrong.
+:::
+
+## Practice
+
+Work these in the companion notebook.
+
+1. **Encode and decode.** Import `tiktoken` and load `"o200k_base"`. Encode `"Tokenization isn't free!"`, then print the number of tokens, each piece, and whether decoding the IDs gives back the text.
+2. **Spaces and capitals.** For each of `"apple"`, `" apple"`, `"Apple"` and `" Apple"`, print the text and its token IDs. How many different IDs do you get?
+3. **Train your own merges.** Using the lesson's `learn_merges()` and `encode()`, learn 3 merges from the words in `"low lower lowest slow slowly"`. Print the merges, then encode `"slower"`.
+4. **Numbers versus prose.** Count the tokens and the characters per token of `"Revenue grew to $4,218,350 in Q3, up 12.4% from $3,753,000."` and of `"Revenue grew strongly in the third quarter, well ahead of last quarter."`. Which costs more tokens for its length, and which side of the 4-characters rule does each land on?
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import tiktoken
+
+enc = tiktoken.get_encoding("o200k_base")
+text = "Tokenization isn't free!"
+ids = enc.encode(text)
+print("Tokens:", len(ids))
+print([enc.decode([i]) for i in ids])
+print(enc.decode(ids) == text)
+```
+:::
+
+::: {.answer}
+```python
+for text in ["apple", " apple", "Apple", " Apple"]:
+    print(repr(text), enc.encode(text))   # four different IDs
+```
+:::
+
+::: {.answer}
+```python
+words = "low lower lowest slow slowly".split()
+merges = learn_merges(words, 3)
+print(merges)                      # [('l', 'o'), ('lo', 'w'), ('low', 'e')]
+print(encode("slower", merges))    # ['s', 'lowe', 'r']
+```
+:::
+
+::: {.answer}
+```python
+for text in ["Revenue grew to $4,218,350 in Q3, up 12.4% from $3,753,000.",
+             "Revenue grew strongly in the third quarter, well ahead of last quarter."]:
+    n = len(enc.encode(text))
+    print(n, "tokens,", round(len(text) / n, 1), "chars/token")   # numbers 2.2, below 4; prose 5.1, above it
+```
+:::
+:::
+
+::: {.callout-ai-challenge title="AI challenge: will it fit?"}
+Ask your AI assistant for a function `fits(text, max_tokens)` that returns `True` when `text` is at most `max_tokens` tokens for GPT-4o, and `False` otherwise. Run what it gives you, then check it:
+
+- [ ] `fits("The cat sat on the mat!", 7)` is `True`, and `fits("The cat sat on the mat!", 6)` is `False`.
+- [ ] `fits("12345.67", 3)` is `False`: it's 4 tokens, though it's one "word".
+- [ ] `fits("", 0)` is `True`.
+
+What to watch for: an estimate from `len(text) / 4` or from a word count, which passes the first check by luck and fails the second, and `cl100k_base`, which is GPT-4's tokenizer, not GPT-4o's.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import tiktoken
+
+def fits(text, max_tokens):
+    enc = tiktoken.encoding_for_model("gpt-4o")
+    return len(enc.encode(text)) <= max_tokens
+
+print(fits("The cat sat on the mat!", 7), fits("The cat sat on the mat!", 6))
+print(fits("12345.67", 3))
+print(fits("", 0))
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"A token is a word."* One word can be several tokens ("heteroscedasticity" is 5), and a token can carry a space or punctuation. Don't use a word count in place of a token count.
+- *"Four characters per token is close enough."* It's an estimate for plain English prose. The sample files ran at 2.7 to 3.7, and the report the assistant expected near 4 came in at 2.88.
+- *"A token count carries across models."* Each model family has its own tokenizer. The Korean greeting was 14 tokens on GPT-4's and 9 on GPT-4o's, and Claude 4.7 and later count about 30% more than earlier Claude models. Count with the tokenizer of the model you'll call.
+- *"A file has a fixed token count."* A tokenizer counts text, not files. A PDF's count depends on how its text was extracted, and a scanned PDF has no text to count.
+- *"My prompt is what I pay for."* The system prompt, the conversation so far, attached files and the reply all count, and output tokens usually cost more than input.
+- *"The tokenizer understands the text."* It's a fixed lookup that applies merges learned once. Meaning starts inside the model, which is also why it can stumble on spelling and digits it never sees.
+
+## Going deeper
+
+- **Next-token prediction**: the next lesson, on how a model uses token IDs to write its reply one token at a time.
+- **Context window**: the cap on how many tokens one request can use, input and output together.
+- **[Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE)**: Andrej Karpathy builds a BPE tokenizer from scratch, with more on bytes, Unicode and how tokenization trips models up.
+- **[tiktokenizer](https://tiktokenizer.vercel.app/)**: paste any text and switch between OpenAI tokenizers to see the splits change.
+
+## Sources
+
+- [tiktoken](https://github.com/openai/tiktoken): the `o200k_base` and `cl100k_base` encodings, `encode()`, `decode()` and `encoding_for_model()`, and `o200k_base`'s split pattern with its `\p{N}{1,3}` rule, from tiktoken 0.12.0, read 2026-12-10.
+- [Yang et al., 2024](https://arxiv.org/abs/2406.11214): the vocabulary sizes of `cl100k_base` and `o200k_base`, read 2026-12-10.
+- [Anthropic token counting docs](https://platform.claude.com/docs/en/build-with-claude/token-counting): counting a Claude request's tokens before sending it, and Claude 4.7 and later models' newer tokenizer, read 2026-12-10.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.

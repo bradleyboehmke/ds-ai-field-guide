@@ -2,7 +2,7 @@
 # environment first (this executes its code and updates _freeze/), then render the
 # whole site, which reuses the frozen results instead of re-running code.
 
-PATHS_WITH_CODE := wrangling ml
+PATHS_WITH_CODE := wrangling ml ai-engineering
 
 # The folders of notebooks that run under test, in each path (paths/<path>/<folder>/).
 # .github/workflows/notebooks.yml lists the same folders.
@@ -150,6 +150,8 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py selection-explainer
 	uv run --project paths/ml python -I tests/widgets/distance_reference.py tests/widgets/distance-explainer.cases.json > tests/widgets/distance-explainer.expected.json
 	python3 scripts/build_widget_data.py distance-explainer
+	uv run --project paths/ai-engineering python -I tests/widgets/bpe_reference.py tests/widgets/bpe-explainer.cases.json > tests/widgets/bpe-explainer.expected.json
+	uv run --project paths/ai-engineering python -I tests/widgets/token_reference.py tests/widgets/token-figures.cases.json > tests/widgets/token-figures.expected.json
 
 preview:
 	quarto preview

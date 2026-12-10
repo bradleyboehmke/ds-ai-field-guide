@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-10",
+  "session_id": "1c1a8b31-c5aa-4866-ae69-37c0d85ff909",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport sys\nfrom pathlib import Path\n\nimport tiktoken\nfrom pypdf import PdfReader\n\nenc = tiktoken.encoding_for_model(\"gpt-4o\")  # uses o200k_base\n\ndef read_text(path: Path) -> str:\n    if path.suffix.lower() == \".pdf\":\n        return \"\\n\".join(page.extract_text() or \"\" for page in PdfReader(path).pages)\n    return path.read_text(encoding=\"utf-8\", errors=\"replace\")\n\nfolder = Path(sys.argv[1] if len(sys.argv) > 1 else \".\")\ntotal = 0\n\nfor f in sorted(folder.iterdir()):\n    if f.suffix.lower() in {\".md\", \".py\", \".pdf\"}:\n        n = len(enc.encode(read_text(f)))\n        total += n\n        print(f\"{f.name:40} {n:>8,} tokens\")\n\nprint(f\"{'TOTAL':40} {total:>8,} tokens\")\n```\n\n**Setup and usage**\n\n```bash\npip install tiktoken pypdf\npython count_tokens.py path/to/folder\n```\n\n**Caveats**\n\n- **PDF counts are estimates.** The script counts only the extracted text. If you upload the PDF as a file or image input to GPT-4o, the API also processes the rendered pages as images, which adds more tokens. A scanned invoice with no text layer will show close to 0 here, even though it will cost tokens when sent.\n- **Message overhead is not included.** Chat formatting and your prompt add a few extra tokens per message.\n- **Encoding.** GPT-4o uses the `o200k_base` encoding. `tiktoken.encoding_for_model(\"gpt-4o\")` picks it automatically, as long as your installed tiktoken version is recent enough to know about GPT-4o."
+}

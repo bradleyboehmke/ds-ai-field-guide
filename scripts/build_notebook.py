@@ -80,6 +80,7 @@ WIDGET_NAMES = {
     "selection-explainer": "selection Explainer",
     "distance-explainer": "distance Explainer",
     "descent-explainer": "descent Explainer",
+    "bpe-explainer": "BPE Explainer",
 }
 
 
