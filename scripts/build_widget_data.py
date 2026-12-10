@@ -20,6 +20,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py default-curve
     python3 scripts/build_widget_data.py tree-explorer
     python3 scripts/build_widget_data.py selection-explainer
+    python3 scripts/build_widget_data.py distance-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -230,6 +231,21 @@ def selection_explainer(x):
                         "winners": {n: [c for w in ws for c in w[1:]] for n, ws in r["winners"].items()}}}
 
 
+def distance_explainer(x):
+    k = by_kind("distance-explainer", x)
+    sets = {"homes": {"labels": [1, 3, 4], "columns": ["living_area", "lot_frontage"]},
+            "ames": {"labels": [381, 438, 1413], "columns": ["Gr Liv Area", "Lot Area"]}}
+    for c, r in k["preset"]:
+        s = sets[c["set"]]
+        # Both units of a set start from the same homes and the same fitted scaler.
+        assert s.setdefault("values", r["values"]) == r["values"]
+        assert s.setdefault("mean", r["mean"]) == r["mean"] and s.setdefault("scale", r["scale"]) == r["scale"]
+        if "n_train" in r:
+            s["nTrain"] = r["n_train"]
+        s.setdefault("presets", {})[c["units"]] = {"key": c["key"], "distances": r["distances"], "printed": r["printed"]}
+    return {"scaling": sets}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -239,7 +255,7 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
            "default-curve": default_curve, "tree-explorer": tree_explorer,
-           "selection-explainer": selection_explainer}
+           "selection-explainer": selection_explainer, "distance-explainer": distance_explainer}
 
 
 def main(name):
