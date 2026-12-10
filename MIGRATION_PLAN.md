@@ -200,7 +200,7 @@ Each old week's material, and where it goes:
 
 **Contents:**
 
-- **Published write-ups:** 7 dictionary entries, all Stage 1 (LLM mechanics), each 1,400–4,700 words:
+- **Published write-ups:** 8 dictionary entries, all Stage 1 (LLM mechanics), each 1,300–4,600 words of prose:
   - `token`
   - `tokenizer`
   - `next-token-prediction`
@@ -208,6 +208,7 @@ Each old week's material, and where it goes:
   - `base-model`
   - `reasoning-model`
   - `model-tier`
+  - `sampling`
 - **Samples only:** the topics, essays, prototypes, and tools sections. There are no real pages there yet.
 - **Code and assets:**
   - **Interactive widgets:** `dictionary/widgets/`.
@@ -216,16 +217,16 @@ Each old week's material, and where it goes:
 
 **Destinations** (when it migrates, not now):
 
-- **Dictionary entries:** become lessons in the ai-engineering path.
+- **Dictionary entries:** each becomes one lesson, restyled to [STYLE_GUIDE.md](STYLE_GUIDE.md) (no Definition callout), except `token` and `tokenizer`, which merge into one Tokens lesson. Stage 1 order: Tokens, Next-token prediction, Sampling, Context window, Model tiers (core), with Base model and post-training (extends Next-token prediction) and Reasoning models (extends Model tiers). There is no separate dictionary: the term auto-linker links a term to the lesson that teaches it. Spec in #29.
 - **Front matter:**
-  - `theme` + `stage` map to the path's stages, per [ADR 0001](docs/adr/0001-ai-engineering-themes-become-stages.md).
-  - `lens: practitioner` pages become core lessons.
-  - Leader content carries over: the Leader lens belongs to the ai-engineering and ml-systems paths (decision 12).
-- **Experiments:** need the LLM record-and-replay setup from Phase 4 before they can run in CI.
+  - `theme` + `stage` map to the path's stages, per [ADR 0001](docs/adr/0001-ai-engineering-themes-become-stages.md) and [ADR 0010](docs/adr/0010-ai-engineering-stages-stay-themes.md).
+  - Leader content carries over as `## Leading this` only where a leader would act on it (decision 12).
+- **Visuals:** the SVGs and widgets are restyled to the style guide (palette, dark mode, a code strip on every widget, recorded draws instead of browser randomness), and each lesson gains the new illustrations and Explainers listed in #29.
+- **Experiments:** each notebook's code moves into its lesson, and the lesson notebook is built from the lesson. API calls go through the record-and-replay wrapper (`paths/ai-engineering/src/field_guide_llm`), so the notebook runs from recordings; a callout tells the reader they need their own key to run it live.
 
-**Learning stays behind (2026-12-09).** ai-engineering-notes is now a learning-only repo: a scheduled job writes a daily Study there, and its published site retires once the dictionary entries above have moved here. New write-ups start from a "Write up: <topic>" issue in this repo that links the Studies and learning records they draw on, and are drafted here first by Brad. See ai-engineering-notes [ADR-0003](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/docs/adr/0003-learning-here-publishing-in-the-field-guide.md).
+**Learning stays behind (2026-12-09).** ai-engineering-notes is now a learning-only repo: a scheduled job writes a daily Study there, and its published site retires once the dictionary entries above have moved here. New write-ups start from a "Write up: <topic>" issue in this repo that links the Studies and learning records they draw on, and are drafted here by an agent from Brad's direction, then reviewed by Brad (decision 11). See ai-engineering-notes [ADR-0003](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/docs/adr/0003-learning-here-publishing-in-the-field-guide.md).
 
-**One rule must come with it.** ai-engineering-notes' CLAUDE.md says you write the first draft of every topic and dictionary page, and an agent never does. When that content moves here, the rule has to move with it, and it conflicts with this kickoff's "you draft all of this" for the AI content in the course paths. Decided: the rule applies to the ai-engineering path only (decision 11).
+**One rule stays behind.** ai-engineering-notes' CLAUDE.md says you write the first draft of every topic and dictionary page, and an agent never does. That rule stays in ai-engineering-notes, where drafting is how you learn. It doesn't come here: in the ai-engineering path an agent drafts from your direction and you review (decision 11, changed 2026-12-10).
 
 ### BANA 7075
 
@@ -427,7 +428,7 @@ Your answers from the review page, 2026-11-28. "Accepted" means my recommendatio
 | 8 | BANA 7075 | **Changed.** Revise and migrate 7075 this spring, into the ml-systems path. See [BANA 7075](#bana-7075). |
 | 9 | Deep learning tutorial | **Accepted.** Extension lesson in ml stage 7, marked `slow`. |
 | 10 | Setup guidance | **Changed.** Colab is the main way code is shared in the courses. The Anaconda and VS Code guides stay in Resources, because you also recommend them (and use VS Code yourself). No move to uv for students. |
-| 11 | Who drafts AI content | **Accepted.** I draft in wrangling and ml; you draft first in ai-engineering. |
+| 11 | Who drafts AI content | **Changed (2026-12-10, #29).** An agent drafts in every path, ai-engineering included, from your direction, and you review. "Brad drafts first" stays in ai-engineering-notes, where writing a definition yourself is how you check you understand it. |
 | 12 | The Leader lens | **Changed.** Leader content is a focus of the ml-systems and ai-engineering paths. It stays out of wrangling and ml. |
 | 13 | 4080 week 14 | **Accepted.** Week 14 lists the ml stage 7 lessons plus a course-specific wrap-up and launch deck. |
 

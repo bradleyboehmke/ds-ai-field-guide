@@ -152,4 +152,4 @@ _Avoid_: Sprint, iteration
 Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content. BANA 7075's planning documents also call one week's instructional unit a module, made of Learn It, See It, Try It, Apply It and Build It. In this repo that is a week on the course page: its lessons (Learn It), the videos inside its lessons (See It), its lab (Try It), its analysis (Apply It) and build extensions (Build It).
 
 **Theme**:
-A grouping in the ai-engineering-notes site. Each theme with a stage becomes a stage of the ai-engineering path; themes without one become extension lessons.
+A grouping in ai-engineering-notes, the repo where AI engineering is learned before it is written up here. Each theme with a stage is one stage of the ai-engineering path, however many lessons it grows; themes without one share its last stage, Alongside the path.
