@@ -79,6 +79,7 @@ WIDGET_NAMES = {
     "squares-explainer": "squares Explainer",
     "selection-explainer": "selection Explainer",
     "distance-explainer": "distance Explainer",
+    "descent-explainer": "descent Explainer",
 }
 
 

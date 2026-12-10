@@ -21,6 +21,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py tree-explorer
     python3 scripts/build_widget_data.py selection-explainer
     python3 scripts/build_widget_data.py distance-explainer
+    python3 scripts/build_widget_data.py descent-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -186,6 +187,11 @@ def squares_explainer(x):
                    "presets": r2}}
 
 
+def descent_explainer(x):
+    (_, d), = by_kind("descent-explainer", x)["data"]
+    return {"x": d["x"], "y": d["y"], "raw": d["raw"], "standardized": d["standardized"]}
+
+
 def threshold_explorer(x):
     k = by_kind("classification", x)
     return {"roc": {c["preset"]: {"chance": r["chance"], "auc": r["auc"], "fpr": r["fpr"], "tpr": r["tpr"],
@@ -255,7 +261,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "ice-explainer": ice_explainer, "shap-explainer": shap_explainer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
            "default-curve": default_curve, "tree-explorer": tree_explorer,
-           "selection-explainer": selection_explainer, "distance-explainer": distance_explainer}
+           "selection-explainer": selection_explainer, "distance-explainer": distance_explainer,
+           "descent-explainer": descent_explainer}
 
 
 def main(name):

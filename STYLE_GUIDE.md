@@ -230,6 +230,37 @@ Only when the lesson cites facts that change, such as library behavior that diff
 
 > [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, fix suggestions for errors, and the 18+ age requirement, read 2026-11-29.
 
+### Math extensions
+
+A **math extension** is an extension lesson that derives the method its core lesson teaches, builds it from scratch, and checks it against the library (see the [glossary](GLOSSARY.md)). [The Math Behind Linear Regression](paths/ml/linear-regression-math.qmd) is the first, and the reference for the rest. It uses this order:
+
+```
+front matter (tier: extension, extends: the core lesson, prerequisites, courses: [], notebook, resources)
+
+[Objective callout]
+[Opening]                  the core lesson's result and the question it leaves (".fit() found 1.65; how?"); no heading
+## What you need           the calculus and linear algebra the lesson uses, one bullet each, and a small NumPy cell
+## <Derivation>            usually three, each ending in a check against the library
+## AI in practice          an assistant derives or codes the math, and running it is the check
+## Check yourself
+## Practice                two or three exercises, then the AI challenge
+## What to avoid
+## Going deeper
+## Sources                 only when needed
+```
+
+The opening replaces the business problem, because the core lesson already posed it. There's no Putting it together: each derivation's check against the library does that job.
+
+- **Start from the core lesson's numbers.** Use its data and quote its results, so the reader recognizes what the math produces: 3,605 and 1.65, and a total of 1,510,531.
+- **Assume the math, and refresh it.** A math extension may assume calculus and linear algebra, which core lessons don't. "What you need" covers only what the lesson uses (a partial derivative, a matrix times a vector, a transpose, an inverse), a line or two each.
+- **End every derivation in the library's answer.** Compute the formula in NumPy and print the same labeled numbers the library gives, in the next cell. The reader shouldn't have to take the algebra on trust.
+- **Code reads like the math.** NumPy throughout, with `@` and `.T`. A one-feature formula uses plain `.sum()`. Where the equation shows an inverse, the code calls `np.linalg.solve()`, and What to avoid says why.
+- **Keep the core lesson's notation.** The ML path writes $b_0$, $b_1$, $b_j$ and a bold **b** for the vector. Introduce *X* with its column of 1s, and say once that many books write $\beta$.
+- **Callouts hold the results; the text holds the steps.** Each equation the reader needs to keep goes in a math callout, in the core lesson's format. The steps between them sit in the text as display math, one step per line, each with a sentence on what changed.
+- **About 1,500 to 2,000 words of prose,** shorter than a core lesson, since it goes deep on one idea.
+- **An illustration per derivation, and an Explainer for a process.** When a derivation is a process a figure can't show moving, such as gradient descent's steps, an Explainer follows its illustration, as in core lessons.
+- **The core lesson links back.** Each of its math callouts that promises the extension ends with a **Go deeper:** line linking the section that derives that equation.
+
 ## Voice
 
 The lessons are written in the author's voice: a data scientist and ML engineer who leads an engineering team at 84.51° and teaches data science and machine learning at the University of Cincinnati. The voice is plain, a little funny, and never assumes the reader finds this easy. The rules below say how, and [Sounding like a person](#sounding-like-a-person) and [Length budget for voice](#length-budget-for-voice) keep it from turning into padding.
