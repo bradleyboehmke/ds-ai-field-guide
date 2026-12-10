@@ -115,7 +115,7 @@ print('b0:', round(model.intercept_, 2))
 print('b1:', round(model.coef_[0], 4))
 ```
 
-Same line. For least squares, the bottom of the bowl has a formula.
+`.fit()` gives the same line, because for least squares the bottom of the bowl has a formula.
 
 ::: {.notebook-only}
 **Your turn:** check that the line passes through the point of averages: compute its prediction at `x.mean()`.
@@ -181,7 +181,7 @@ ad_model = LinearRegression().fit(advertising[channels], advertising['sales'])
 pd.Series([ad_model.intercept_, *ad_model.coef_], index=['intercept'] + channels).round(4)
 ```
 
-The same four numbers: one solve, however many features.
+It gives the same four numbers, so one solve handles any number of features.
 
 ::: {.notebook-only}
 **Your turn:** solve the normal equation for `sales` on `TV` alone. You should get the intercept 7.0326 and slope 0.0475.
@@ -258,9 +258,11 @@ That's least squares' total. The slope is now per standard deviation of ad spend
 ```{python}
 #| label: descent-dollars
 slope = b[1] / x.std()
-print('b0:', round(b[0] - slope * x.mean(), 2))
-print('b1:', round(slope, 4))
+print('b0:', round(b[0] - slope * x.mean(), 2), 'b1:', round(slope, 4))
+print('LinearRegression:', round(model.intercept_, 2), round(model.coef_[0], 4))
 ```
+
+Within a few cents of `.fit()`'s line, and closer with more steps.
 
 Raw ad spend blows up at a learning rate of 0.1, so it needs a far smaller one:
 
@@ -288,7 +290,7 @@ print('b0:', round(b[0], 2), 'b1:', round(b[1], 4))
 print('Squared-miss total:', round(squared_miss_total(b, X_std)))
 ```
 
-When a loss grows step after step, lower the learning rate first.
+When the total grows step after step, lower the learning rate first.
 
 ::: {.notebook-only}
 **Your turn:** run gradient descent on raw ad spend with `learning_rate = 5e-7` for 20 steps and print the total. What happened?
@@ -388,7 +390,7 @@ Answer from memory, without scrolling up.
 
    In exact math they agree. In floating point, building the inverse first does more work and lets rounding errors grow when columns nearly overlap.
 
-4. After 200 steps on raw ad spend, gradient descent has a slope of 3.86 and an intercept of 2 cents. Why?
+4. After 50 steps on raw ad spend, gradient descent has a slope of 3.86 and an intercept of 1 cent. Why?
 
    - [x] The valley is so narrow that a safe step barely moves the intercept
    - [ ] The learning rate was too large, so it bounced away
@@ -397,7 +399,7 @@ Answer from memory, without scrolling up.
 
    A step small enough for the steep walls is tiny along the valley floor. Standardized ad spend makes the bowl round, and 50 steps get there.
 
-5. On standardized ad spend, a learning rate of 1.05 sends the total past a trillion. What happened?
+5. On standardized ad spend, a learning rate of 1.05 takes the total from 287 million to about 13 billion in 20 steps. What happened?
 
    - [x] Each step overshot the bottom by more than it started
    - [ ] The steps were too small to reach the bottom

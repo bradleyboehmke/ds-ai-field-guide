@@ -201,7 +201,7 @@
     text += best;
     if (scale === "std") {
       const d = toDollars(p, scale);
-      text += " In dollars: weekly sales = " + fmt(Math.round(d.intercept), 0) + " + " + fmt(npRound(d.slope, 2), 2) + " × ad spend.";
+      text += " In dollars: weekly sales = " + fmt(rint(d.intercept), 0) + " + " + fmt(npRound(d.slope, 2), 2) + " × ad spend.";
     }
     return text;
   }
@@ -367,15 +367,12 @@
       noteEl.textContent = note;
     }
 
-    function finish() {
-      if (anim) cancelAnimationFrame(anim);
-      anim = null; steps = target; const p = path()[steps]; shown = [p[0], p[1]];
-    }
     function reset() { if (anim) cancelAnimationFrame(anim); anim = null; steps = target = 0; shown = [0, 0]; paint(); text(); }
     // Move to step `to`, one step at a time: 300 ms for one step, 40 ms each in a run.
     function go(to) {
-      if (anim) finish();
       to = Math.min(to, last());
+      // Mid-run, a press extends the run from where the dot is, rather than jumping ahead.
+      if (anim) { target = Math.max(target, to); return; }
       if (to === steps) return;
       target = to;
       if (reducedMotion()) { steps = to; const p = path()[to]; shown = [p[0], p[1]]; paint(); text(); return; }

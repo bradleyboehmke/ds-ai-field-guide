@@ -122,3 +122,21 @@ test("numbers print as NumPy prints round(b[0], 2) and round(total)", () => {
   assert.equal(W.pyStr(123456789.25), "123456789.25");
   assert.equal(W.npRound(2.5, 0), 2, "round half to even");
 });
+
+test("the preset notes quote numbers the runs really give", () => {
+  const lr = (scale, key) => W.STOPS[scale][W.PRESETS.find((p) => p.key === key).index];
+  // Standardized: each step covers 2 × learning_rate of the distance left (the bowl is 8·I).
+  assert.match(W.NOTES.std.small, /2%/);
+  assert.equal(2 * Number(lr("std", "small")), 0.02);
+  assert.match(W.NOTES.std.right, /a fifth/);
+  assert.equal(2 * Number(lr("std", "right")), 0.2);
+  // Raw, about right: slope 3.86 on the valley floor; 2 cents of intercept after 200 steps.
+  const right = W.run("raw", lr("raw", "right"));
+  assert.match(W.NOTES.raw.right, /3\.86/);
+  assert.equal(W.npRound(right[200][1], 2), 3.86);
+  assert.match(W.NOTES.raw.right, /2 cents/);
+  assert.equal(W.npRound(right[200][0], 2), 0.02);
+  // Raw, too large: blown up at step 18.
+  assert.match(W.NOTES.raw.large, /18 steps/);
+  assert.equal(W.run("raw", lr("raw", "large")).length - 1, 18);
+});
