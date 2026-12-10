@@ -1,0 +1,75 @@
+/* Sampler Explainer (widgets/sampler-explainer.js). Uses the theme's Bootstrap variables, so it
+   follows the site's light and dark modes. Kept bars and the cut line use --bs-primary, what the
+   reader is following; cut bars are grey ghosts of the probability they held. Tokens are orange
+   chips, as in the Tokens and Next-token prediction figures. */
+.sampler-explainer {
+  --se-token: #e8590c;
+  --se-grey: #868e96;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.sampler-explainer .se-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.sampler-explainer button {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .12rem .6rem;
+}
+.sampler-explainer button:hover:not(:disabled),
+.sampler-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.sampler-explainer button:disabled { opacity: .45; cursor: default; }
+.sampler-explainer button.se-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); }
+.sampler-explainer .se-prompt { margin: .2rem 0 .5rem; font-size: .85rem; color: var(--bs-secondary-color); }
+.sampler-explainer .se-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem 1.4rem; margin-bottom: .6rem; }
+.sampler-explainer .se-field { display: flex; flex-direction: column; font-size: .85rem; }
+.sampler-explainer .se-field-head { font-weight: 600; }
+.sampler-explainer .se-val { font-weight: 400; font-family: var(--bs-font-monospace, monospace); }
+.sampler-explainer input[type="range"] { width: 100%; accent-color: var(--bs-primary); }
+.sampler-explainer .se-canvas { position: relative; margin: .3rem 0 .6rem; }
+.sampler-explainer .se-bar-row {
+  display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) 3.4rem minmax(0, 1.1fr);
+  gap: .5rem; align-items: center; height: 1.55rem; font-size: .82rem;
+}
+.sampler-explainer .se-tok { justify-self: start; }
+.sampler-explainer .se-bar-row:not(.se-bucket) .se-tok {
+  padding: .05rem .4rem; border-radius: 5px; background: var(--se-token); color: #fff;
+  font-weight: 600; font-family: var(--bs-font-monospace, monospace);
+}
+.sampler-explainer .se-bucket .se-tok { color: var(--bs-secondary-color); font-size: .78rem; }
+.sampler-explainer .se-track { position: relative; height: .75rem; border-radius: 3px; background: rgba(134, 142, 150, .12); }
+.sampler-explainer .se-ghost, .sampler-explainer .se-bar {
+  position: absolute; left: 0; top: 0; height: 100%; border-radius: 3px; max-width: 100%;
+  transition: width .7s cubic-bezier(.65, 0, .35, 1);
+}
+.sampler-explainer .se-ghost { background: var(--se-grey); opacity: .3; }
+.sampler-explainer .se-bar { background: var(--bs-primary); }
+.sampler-explainer .se-p { text-align: right; font-variant-numeric: tabular-nums; }
+.sampler-explainer .se-cut-row .se-tok { opacity: .45; }
+.sampler-explainer .se-cut-row .se-p { color: var(--bs-secondary-color); font-style: italic; }
+.sampler-explainer .se-gloss { color: var(--bs-secondary-color); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sampler-explainer .se-cut {
+  position: absolute; left: 0; right: 0; top: 0; height: 0; border-top: 2px dashed var(--bs-primary);
+  pointer-events: none; transition: transform .7s cubic-bezier(.65, 0, .35, 1);
+}
+.sampler-explainer .se-cut-label { margin: 0 0 .2rem; font-size: .8rem; font-weight: 600; color: var(--bs-primary); }
+.sampler-explainer .se-drawn { display: flex; flex-wrap: wrap; gap: 4px; min-height: .5rem; margin: .1rem 0 .4rem; }
+.sampler-explainer .se-chip {
+  padding: .05rem .4rem; border-radius: 5px; background: var(--se-token); color: #fff; font-weight: 600;
+  font-family: var(--bs-font-monospace, monospace); font-size: .8rem; animation: se-pop .5s cubic-bezier(.65, 0, .35, 1) both;
+}
+.sampler-explainer .se-chip-tail { background: var(--se-grey); }
+@keyframes se-pop { from { transform: translateY(-.4rem); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.sampler-explainer .se-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(134, 142, 150, .15); }
+.sampler-explainer .se-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.sampler-explainer .se-live { margin: .3rem 0 0; font-size: .88rem; }
+.sampler-explainer .se-foot { margin: .4rem 0 0; font-size: .75rem; color: var(--bs-secondary-color); }
+@media (max-width: 575px) {
+  .sampler-explainer .se-controls { grid-template-columns: minmax(0, 1fr); }
+  .sampler-explainer .se-bar-row { grid-template-columns: 5.4rem minmax(0, 1fr) 3.2rem; }
+  .sampler-explainer .se-gloss { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sampler-explainer * { animation: none !important; transition: none !important; }
+}

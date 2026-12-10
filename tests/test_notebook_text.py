@@ -102,3 +102,26 @@ def test_slow_lessons_have_slow_notebooks(lesson):
     name = _front_matter(lesson)["notebook"].rsplit("/", 1)[1]
     meta = json.loads((lesson.parent / "notebooks" / name).read_text(encoding="utf-8"))["metadata"]
     assert meta.get("field_guide", {}).get("slow") is True
+
+
+KEY_FENCE = "```{.python .needs-api-key}"
+KEY_LESSONS = sorted(p for p in (ROOT / "paths").glob("*/*.qmd")
+                     if KEY_FENCE in p.read_text(encoding="utf-8") and _front_matter(p).get("notebook"))
+
+
+def test_key_lessons_found():
+    assert ROOT / "paths/ai-engineering/sampling.qmd" in KEY_LESSONS
+
+
+@pytest.mark.parametrize("lesson", KEY_LESSONS, ids=[str(p.relative_to(ROOT)) for p in KEY_LESSONS])
+def test_api_key_cells_are_skipped_by_the_notebook_test(lesson):
+    # Code that calls a model API with the reader's own key ({.python .needs-api-key}) becomes a
+    # notebook cell tagged skip-execution, so the weekly notebook run, which has no key, skips
+    # it. Every other cell runs.
+    text = lesson.read_text(encoding="utf-8")
+    blocks = [b.split("\n```", 1)[0].strip("\n") for b in text.split(KEY_FENCE + "\n")[1:]]
+    name = _front_matter(lesson)["notebook"].rsplit("/", 1)[1]
+    cells = json.loads((lesson.parent / "notebooks" / name).read_text(encoding="utf-8"))["cells"]
+    skipped = ["".join(c["source"]) for c in cells
+               if c["cell_type"] == "code" and "skip-execution" in c["metadata"].get("tags", [])]
+    assert skipped == blocks
