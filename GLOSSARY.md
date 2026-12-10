@@ -109,11 +109,11 @@ A 2–4 minute task on a deck slide, done in a numbered cell of the lecture note
 _Avoid_: Your Turn, exercise, think-pair-share. BANA 7075's planning documents use "Try It" for a graded, guided activity on the reference system; that is not this term.
 
 **Run It Try It**:
-A Try It where students run a given cell or command, change one setting (a configuration value or a parameter), and say what changed. It asks for no code, so it's the kind used in decks for courses whose students don't code, such as the ml-systems decks, where every Try It is a Run It or an Ask AI Try It. Numbered, timed and solved like any Try It; its slide tag reads Run It.
+A Try It where students run a given cell or command, change one setting (a configuration value or a parameter), and say what changed. It asks for no code, so it's the kind used in decks for courses whose students don't code, such as the ml-systems decks, where every Try It is a Run It or an Ask AI Try It. Numbered, timed and solved like any Try It; its slide carries the `.run-it` class and its tag reads Run It.
 _Avoid_: Config Try It, guided Try It
 
 **Ask AI Try It**:
-A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its slide tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one (stages 5 and 6 get theirs in #136).
+A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It's numbered, timed and solved like any Try It; only its kind differs: its slide carries the `.ask-ai` class and its tag reads Ask AI. Its answer slide shows a recorded reply, the check run for real, and what the AI got wrong or left out. Every deck has at least one (stages 5 and 6 get theirs in #136).
 _Avoid_: AI exercise, AI demo
 
 **Predict It**:
