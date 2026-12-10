@@ -91,6 +91,7 @@ WIDGET_NAMES = {
     "descent-explainer": "descent Explainer",
     "bpe-explainer": "BPE Explainer",
     "sampler-explainer": "sampler Explainer",
+    "budget-checker": "budget checker",
 }
 
 
