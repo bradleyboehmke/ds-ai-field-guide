@@ -381,7 +381,7 @@ def is_ask_ai_try_it(tag, body):
     """A Try It slide whose tag is the purple Ask AI one (SLIDE_STYLE_GUIDE.md § Ask AI Try It)."""
     heading = re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)
     return ("try-it" in classes(tag) and heading is not None
-            and re.search(r'<span class="tag ask-ai">', heading.group(1)) is not None)
+            and '<span class="tag ask-ai">' in heading.group(1))
 
 
 def test_is_ask_ai_try_it_reads_the_tag_in_the_title():

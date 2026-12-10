@@ -290,12 +290,12 @@ Test it with
 
 - **The task opens with what to write**, in bold (**Write an `if`/`elif`/`else` chain**, **Write a function**, **Write a `for` loop**), then the rule as a short list. A first-time student shouldn't have to work out which tool the task wants.
 - **The timer waits for its Start button** (`starton=interaction`), so the instructor sets up the task before the clock runs. The same button then pauses and resumes it, and Reset puts it back to the full time. Each timer needs its own id.
-- **The tag and the badge carry the number.** Try Its are numbered 1, 2, 3 through the deck, in slide order, and the task slide's tag says which one (`[Try It 1]`), as its solution slide's does. The badge gives the lecture notebook cell's full heading, `## Try It 1: Label the temperature`, so students can find the cell by number or by name. Keep the cell's name short enough that the badge stays on one line. Stages 1 and 6 still use the bare `[Try It]` tag on their typed Try Its, and number-only badges.
+- **The tag and the badge carry the number.** Try Its are numbered 1, 2, 3 through the deck, in slide order, and the task slide's tag says which one (`[Try It 1]`), as its solution slide's does. The badge gives the lecture notebook cell's full heading, `## Try It 1: Label the temperature`, so students can find the cell by number or by name. Keep the cell's name short enough that the badge stays on one line. Stages 1 and 6 still use the bare `[Try It]` tag and a number-only badge on their typed Try Its.
 - **The next slide is the solution**: `## [Try It 1]{.tag} One Answer {.solution}`, with the executed code in `.solution-code` on the left and an **Every test value** `.code-card` on the right. That card runs the answer on each test value from the Try It and prints a result chip per value, using the deck's `chips()` helper in a hidden `#| output: asis` chunk, so the room sees the real result for every value, edge cases included. A chip can be red (`.res.bad`) for a trap value: stage 2's `chips()` takes a third item for it, to show `temps.sort()` giving back `None`. When there are no test values, the card can show the result another way: stage 2's Try It 4 runs the cell twice and shows each run's rolls, so the room sees the seeded list repeat and the unseeded one change.
 
 ### Ask AI Try It
 
-A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It came from students asking for more interactive lectures: every lesson has an AI in practice section, and this is where they practice it in class. Stage 2's is the Jupyter Notebooks lesson's broken notebook. Stage 1's is Try It 2 (Colab's AI writes a small program), stage 5's the Advanced Data Visualization lesson's spend-by-income chart, and stage 6's the Writing Your Own Functions lesson's percent-change function, tested with a week that doesn't exist.
+A Try It where students paste a given prompt into an AI assistant, then check what comes back against something they can run or see. It came from students asking for more interactive lectures: every lesson has an AI in practice section, and this is where they practice it in class. Stage 2's is the Jupyter Notebooks lesson's broken notebook. Stage 1's Try It 2 (Colab's AI writes a small program) carries the tag, though its slide predates the What to check list and its answer slide has no recorded reply. Stage 5's is the Advanced Data Visualization lesson's spend-by-income chart, and stage 6's the Writing Your Own Functions lesson's percent-change function, tested with a week that doesn't exist.
 
 ```markdown
 ## [Ask AI · Try It 2]{.tag .ask-ai} Fix the Notebook {.try-it}
@@ -390,12 +390,12 @@ The look (look D from the #70 comparison) is set in `slides/styles.css`, not dec
 
 Students practice using an AI assistant, and checking it, in class. Every deck has one typed Try It per lesson section and **at least one Ask AI Try It** (see [Ask AI Try It](#ask-ai-try-it)), usually built on a lesson's AI in practice prompt. Beyond that, at most one AI slide per section, showing the prompt, the output and the check, as the lesson does. The lessons' other AI in practice sections go under More in Your Readings.
 
-`make test-slides` checks that every rebuilt stage deck has one ([#136](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/136)).
+`make test-slides` checks that every stage deck has one ([#136](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/136)).
 
 ## Checklist for a new deck
 
 - [ ] One deck for the stage. Each core lesson has its own section, in lesson order, behind a navy lesson divider that uses the lesson's exact title.
-- [ ] No week numbers or weekdays anywhere, notes included.
+- [ ] No week numbers or weekdays anywhere, notes included. The data's own weeks (stage 6's week 48 to 54) are fine: a term never runs past week 16.
 - [ ] About 35 slides. Welcome with today's plan and the notebook banner; its notes hold the 75-minute timing plan with a named first cut.
 - [ ] Last Time is a 2×2 card grid with a bridge.
 - [ ] Each section has 1–2 Predict Its and one typed Try It with a timer, followed by its solution.
