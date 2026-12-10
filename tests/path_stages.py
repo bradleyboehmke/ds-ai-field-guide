@@ -38,9 +38,6 @@ class PathStages:
     def week(self, stage):
         return self.first_week + stage - 1
 
-    def stage_of(self, week):
-        return week - self.first_week + 1
-
 
 PATHS = {
     "wrangling": PathStages(

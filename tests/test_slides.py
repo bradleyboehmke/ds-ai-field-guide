@@ -25,8 +25,7 @@ DECK_IDS = [str(p.relative_to(ROOT).with_suffix("")) for p in DECK_SOURCES]
 
 
 def test_decks_found():
-    # The six wrangling stage decks (#19), at least, and every other path's deck on the template.
-    assert {f"paths/wrangling/slides/{slug}" for slug in PATHS["wrangling"].stages.values()} <= set(DECK_IDS)
+    # Every stage deck on the template, the six wrangling decks (#19) among them.
     assert {f"paths/{p}/slides/{PATHS[p].stages[n]}" for p, n in stage_decks()} <= set(DECK_IDS)
     # And each project deck (ADR 0004), kept with its project.
     assert {f"courses/{p}/slides/{p}" for p in PROJECT_DECK_SECTIONS} <= set(DECK_IDS)
