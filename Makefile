@@ -48,11 +48,11 @@ test-notebooks:
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
 # test-notebooks skips: the ml Deep Learning Basics notebook, which needs TensorFlow from
-# the deep-learning group, and the AI Engineering notebooks that run GPT-2, which need
+# the deep-learning group, and the AI Engineering notebooks that run GPT-2 or SmolLM2, which need
 # torch and transformers from the local-models group.
 test-slow-notebooks:
 	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
-	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
@@ -155,6 +155,8 @@ widget-fixtures:
 	uv run --project paths/ai-engineering python -I tests/widgets/bpe_reference.py tests/widgets/bpe-explainer.cases.json > tests/widgets/bpe-explainer.expected.json
 	uv run --project paths/ai-engineering python -I tests/widgets/token_reference.py tests/widgets/token-figures.cases.json > tests/widgets/token-figures.expected.json
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/ntp_reference.py tests/widgets/ntp-figures.cases.json > tests/widgets/ntp-figures.expected.json
+	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/sampling_reference.py tests/widgets/sampler-explainer.cases.json > tests/widgets/sampler-explainer.expected.json
+	python3 scripts/build_widget_data.py sampler-explainer
 
 preview:
 	quarto preview

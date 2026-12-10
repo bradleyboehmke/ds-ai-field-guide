@@ -22,6 +22,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py selection-explainer
     python3 scripts/build_widget_data.py distance-explainer
     python3 scripts/build_widget_data.py descent-explainer
+    python3 scripts/build_widget_data.py sampler-explainer
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -252,6 +253,23 @@ def distance_explainer(x):
     return {"scaling": sets}
 
 
+def sampler_explainer(x):
+    # Per prompt: the top tokens' logits, the mass of the rest at each temperature above 0,
+    # and, for each temperature and top-p, [tokens kept, their probability before the
+    # rescale, the token each seed draws as an index into pieces].
+    ts, ps = x["temperatures"], x["top_ps"]
+    prompts = {}
+    for name, r in x["prompts"].items():
+        prompts[name] = {
+            "prompt": r["prompt"], "pieces": r["pieces"], "gloss": r["gloss"], "logits": r["logits"],
+            "rest": [round(r["rest"][str(t)], 9) for t in ts if t > 0],
+            "nucleus": [[[c["kept"], round(c["mass"], 9), c["draws"]]
+                         for c in (r["nucleus"][f"{t}|{p}"] for p in ps)] for t in ts],
+        }
+    return {"vocab": x["vocab_size"], "torch": x["torch"], "transformers": x["transformers"],
+            "temperatures": ts, "topPs": ps, "prompts": prompts}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -262,7 +280,7 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
            "default-curve": default_curve, "tree-explorer": tree_explorer,
            "selection-explainer": selection_explainer, "distance-explainer": distance_explainer,
-           "descent-explainer": descent_explainer}
+           "descent-explainer": descent_explainer, "sampler-explainer": sampler_explainer}
 
 
 def main(name):
