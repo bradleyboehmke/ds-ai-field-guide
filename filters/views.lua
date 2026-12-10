@@ -188,9 +188,9 @@ local function course_weeks()
     if notebook then table.insert(quick, link(notebook, "Notebook")) end
     if lab then table.insert(quick, link(lab_href, "Lab")) end
     if checkpoint then table.insert(quick, link(checkpoint_href, "Checkpoint")) end
-    if analysis then
-      table.insert(quick, link(reading and to_html(reading) or ("#week-" .. num .. "-analysis"), "Analysis"))
-    end
+    -- The analysis quick link opens its section, reading or not: the title and the Canvas
+    -- line say what to write and where, and the reading is one click on from there.
+    if analysis then table.insert(quick, link("#week-" .. num .. "-analysis", "Analysis")) end
     if project_href then table.insert(quick, link(project_href, "Project brief")) end
 
     local empty = not (w.project or w.lessons or w.lecture or lab or checkpoint or analysis)

@@ -381,9 +381,11 @@ def test_views_filter_shows_an_analysis_after_the_lab():
     assert section(body, "Analysis") == [("paths/wrangling/libraries.html", "Packages, Libraries, and Modules")]
     order = [body.find(s) for s in ('<p class="fg-label">Lab</p>', '<p class="fg-label">Analysis</p>')]
     assert -1 < order[0] < order[1], "the analysis should come after the lab"
-    # The week's quick links point at the reading, like the lab and checkpoint links.
+    # The week's quick link opens the analysis section, not the reading, so students see
+    # what to write and that Canvas takes it before they go to the reading.
     summary = body[:body.find("</summary>")]
-    assert '<a href="paths/wrangling/libraries.html">Analysis</a>' in summary
+    assert '<a href="#week-2-analysis">Analysis</a>' in summary
+    assert 'id="week-2-analysis"' in body
 
 
 def test_views_filter_shows_an_analysis_without_a_reading_or_a_lab():
