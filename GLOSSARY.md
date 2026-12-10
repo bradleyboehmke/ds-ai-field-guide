@@ -18,6 +18,10 @@ _Avoid_: Module, step, unit, theme
 A page that sits on a path, within a stage. Every lesson is either core or extension.
 _Avoid_: Chapter, write-up, path page, page (too broad)
 
+**Lesson notebook**:
+The Colab notebook that goes with a lesson, where a reader runs the lesson's code (in the ml-systems path, the reference system itself). It belongs to the path and never carries graded questions.
+_Avoid_: Companion notebook, lab
+
 **Core lesson**:
 A lesson a reader needs to meet its stage's intent. Whether a course assigns it is a separate choice: courses assign core and extension lessons alike.
 _Avoid_: Required, main
@@ -69,16 +73,20 @@ A slot in a course page's schedule. Weeks belong to courses, never to paths.
 _Avoid_: Module, session
 
 **Lab**:
-The hands-on session tied to a stage, shared by every course that teaches that stage.
-_Avoid_: Assignment, homework
+The hands-on session a course runs in one week, on that week's content. Labs belong to courses, not paths: a path reader works in lesson notebooks instead. Courses that teach a week the same way may share a lab. What a lab holds varies by week; a lab may revisit the week's lessons, run a team activity, and work hands-on with code or a system.
+_Avoid_: Assignment, homework, lesson notebook, Try It (in BANA 7075's planning sense)
+
+**Team activity**:
+A part of a lab where a project team discusses a case study, or how the week's ideas apply to its project. It's written so a student can also do it alone, and it's ungraded: it feeds the week's analysis or the team's next project checkpoint.
+_Avoid_: Group discussion, breakout
 
 **Project lab**:
-A lab that a course gives to project group work, kept with the project and shared by every course that runs it. In the weeks it's used, it takes the place of that stage's lab.
+A lab that a course gives to project group work, kept with the project and shared by every course that runs it. In the weeks it's used, it takes the place of that week's lab.
 _Avoid_: Group work session, project workshop
 
 **Homework question**:
 A lab challenge whose answer students submit for a grade, marked as such in the lab. Labs carry no homework numbers, points or due dates: those stay in Canvas.
-_Avoid_: Homework problem, graded challenge, quiz question
+_Avoid_: Homework problem, graded challenge, quiz question, lab check (BANA 7075's Canvas name for the quiz that grades them)
 
 **Deck**:
 The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session.
@@ -141,7 +149,7 @@ _Avoid_: Sprint, iteration
 ### Legacy
 
 **Module** / **Chapter**:
-Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content. BANA 7075's planning documents also call one week's instructional unit a module, made of Learn It, See It, Try It, Apply It and Build It. In this repo that is a week on the course page: its lessons (Learn It), the walkthrough videos inside its lessons (See It), its lab (Try It), its analysis (Apply It) and build extensions (Build It).
+Units of the old per-course Quarto books. Used only when referring to those books (e.g. "4080 Module 3"), never for new content. BANA 7075's planning documents also call one week's instructional unit a module, made of Learn It, See It, Try It, Apply It and Build It. In this repo that is a week on the course page: its lessons (Learn It), the videos inside its lessons (See It), its lab (Try It), its analysis (Apply It) and build extensions (Build It).
 
 **Theme**:
 A grouping in the ai-engineering-notes site. Each theme with a stage becomes a stage of the ai-engineering path; themes without one become extension lessons.
