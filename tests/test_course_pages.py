@@ -1,5 +1,5 @@
 """Check each course page links every week's deck, lecture notebook, lab and checkpoint:
-the wrangling weeks of BANA 4080 and BANA 7025, and the BANA 7075 weeks.
+the wrangling weeks of BANA 4080 and BANA 7025, BANA 4080's ML weeks, and the BANA 7075 weeks.
 
 Render the site first (make site), then run: make test-slides
 """
@@ -12,16 +12,13 @@ from urllib.parse import urlparse
 
 import pytest
 from bana_7075_weeks import WEEKS as WEEKS_7075, Week as Week7075
-from wrangling_stages import COURSE_INTROS, HOMEWORK_MARKER, PROJECT_DECK_WEEKS, PROJECT_LABS, STAGES
+from path_stages import (COURSE_INTROS, HOMEWORK_MARKER, PATHS, PROJECT_DECK_WEEKS, PROJECT_LABS,
+                         course_weeks)
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
 COURSES = ["bana-4080", "bana-7025"]
 COLAB = "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/"
-
-# Every stage has a lecture notebook, and only stages 1-4 have labs.
-NO_LECTURE = set()
-LABS = {1, 2, 3, 4}
 
 # The Regork project's checkpoints, by week. BANA 4080 (midterm) and BANA 7025 (semester
 # project) share the project and its checkpoints, in courses/regork-project/.
@@ -76,13 +73,20 @@ def resolve(course, href):
     return (page(course).parent / urlparse(href).path).resolve()
 
 
-CASES = [(c, w) for c in COURSES for w in STAGES]
+# Every stage week a course lists from tests/path_stages.py: (course, week, path, stage).
+STAGE_WEEKS = [(c, w, p, n) for c in COURSES for w, p, n in course_weeks(c)]
+STAGE_IDS = [f"{c}-week-{w}" for c, w, _, _ in STAGE_WEEKS]
+CASES = [(c, w) for c, w, _, _ in STAGE_WEEKS]
 
 
-@pytest.mark.parametrize("course,week", CASES)
-def test_week_links_its_stage_deck(course, week):
+@pytest.mark.parametrize("course,week,path,stage", STAGE_WEEKS, ids=STAGE_IDS)
+def test_week_links_its_stage_deck(course, week, path, stage):
     links = section(week_body(page(course).read_text(encoding="utf-8"), week), "Tuesday lecture")
     slides = [href for href, text in links if text == "Slides"]
+    # A stage's week links its deck once the deck is on the template, and not before.
+    if stage not in PATHS[path].redesigned:
+        assert slides == [], f"week {week} links a deck before its stage joins redesigned"
+        return
     assert len(slides) == 1, f"no Slides link in week {week}: {links}"
     target = resolve(course, slides[0])
     # A week with a course intro links the course's wrapper deck (ADR 0003).
@@ -93,18 +97,18 @@ def test_week_links_its_stage_deck(course, week):
         project = PROJECT_DECK_WEEKS[course, week]
         assert target == (SITE / f"courses/{project}/slides/{project}.html").resolve()
     else:
-        assert target == (SITE / f"paths/wrangling/slides/{STAGES[week]}.html").resolve()
+        assert target == (SITE / f"paths/{path}/slides/{PATHS[path].stages[stage]}.html").resolve()
     assert target.exists(), f"{slides[0]} does not resolve to a file in _site"
 
 
-@pytest.mark.parametrize("course,week", CASES)
-def test_week_links_its_lecture_notebook(course, week):
+@pytest.mark.parametrize("course,week,path,stage", STAGE_WEEKS, ids=STAGE_IDS)
+def test_week_links_its_lecture_notebook(course, week, path, stage):
     links = section(week_body(page(course).read_text(encoding="utf-8"), week), "Tuesday lecture")
     notebooks = [href for href, text in links if text == "Lecture notebook"]
-    if week in NO_LECTURE:
+    if stage not in PATHS[path].redesigned:
         assert notebooks == []
         return
-    expected = f"paths/wrangling/lectures/{STAGES[week]}.ipynb"
+    expected = f"paths/{path}/lectures/{PATHS[path].stages[stage]}.ipynb"
     if (course, week) in PROJECT_DECK_WEEKS:
         project = PROJECT_DECK_WEEKS[course, week]
         expected = f"courses/{project}/lectures/{project}.ipynb"
@@ -112,15 +116,15 @@ def test_week_links_its_lecture_notebook(course, week):
     assert (ROOT / expected).exists()
 
 
-@pytest.mark.parametrize("course,week", CASES)
-def test_week_links_its_lab(course, week):
+@pytest.mark.parametrize("course,week,path,stage", STAGE_WEEKS, ids=STAGE_IDS)
+def test_week_links_its_lab(course, week, path, stage):
     body = week_body(page(course).read_text(encoding="utf-8"), week)
     labs = [href for href, _ in section(body, "Lab")]
     # In the project weeks, the lab is a project lab, shared by both courses (ADR 0005).
     if (course, week) in PROJECT_LABS:
         expected = f"courses/regork-project/labs/{PROJECT_LABS[course, week]}.ipynb"
-    elif week in LABS:
-        expected = f"paths/wrangling/labs/{STAGES[week]}.ipynb"
+    elif stage in PATHS[path].labs:
+        expected = f"paths/{path}/labs/{PATHS[path].stages[stage]}.ipynb"
     else:
         assert labs == []
         return
@@ -234,7 +238,10 @@ def test_course_page_names_notebooks_by_repo_path(course):
     assert "colab.research.google.com" not in source
     notebooks = re.findall(r"^\s+notebook: (\S+)$", source, re.M)
     project_labs = [w for c, w in PROJECT_LABS if c == course]
-    assert len(notebooks) == (len(STAGES) - len(NO_LECTURE) + len(LABS) + len(project_labs)
+    lectures = [w for w, p, n in course_weeks(course) if n in PATHS[p].redesigned]
+    labs = [w for w, p, n in course_weeks(course)
+            if n in PATHS[p].labs and (course, w) not in PROJECT_LABS]
+    assert len(notebooks) == (len(lectures) + len(labs) + len(project_labs)
                               + len(CHECKPOINTS[course]))
     missing = [n for n in notebooks if not (ROOT / n).exists()]
     assert missing == []

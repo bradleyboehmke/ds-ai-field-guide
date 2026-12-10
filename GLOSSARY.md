@@ -89,7 +89,7 @@ A lab challenge whose answer students submit for a grade, marked as such in the 
 _Avoid_: Homework problem, graded challenge, quiz question, lab check (BANA 7075's Canvas name for the quiz that grades them)
 
 **Deck**:
-The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session.
+The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session. A deck is course material, not path content (ADR 0011): it may name a course project, but never a week number or weekday.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
 
 **Project deck**:
