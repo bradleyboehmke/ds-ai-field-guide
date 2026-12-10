@@ -1,0 +1,536 @@
+---
+title: "The Math Behind Linear Regression"
+description: "Derive the line `.fit()` finds three ways, with calculus, with the normal equation and by walking downhill with gradient descent, and check each against scikit-learn."
+tier: extension
+stage: 2
+order: 10
+extends:
+  text: "Correlation and Linear Regression"
+  href: linear-regression.qmd
+prerequisites:
+  - text: "Correlation and Linear Regression"
+    href: linear-regression.qmd
+  - text: "NumPy Arrays"
+    href: ../wrangling/numpy-arrays.qmd
+courses: []
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/linear-regression-math.ipynb"
+resources:
+  - widgets/descent-explainer.js
+  - widgets/descent-explainer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can derive the intercept and slope that `.fit()` returns, with calculus for one feature and the normal equation for several, compute both in NumPy, and reach the same line by gradient descent. You'll also know why the code solves the equation rather than inverting a matrix, and why gradient descent on unscaled features can stall far from the answer without an error.
+:::
+
+In [Correlation and Linear Regression](linear-regression.qmd), `.fit()` found weekly sales = 3,605 + 1.65 × ad spend: of every line through the eight weeks, the one with the smallest total of squared misses, 1,510,531. It didn't try every line. This lesson finds that line three ways: calculus for one feature, the **normal equation** for any number, and **gradient descent**, which walks downhill and trains models that have no formula. Each section ends by checking its answer against scikit-learn.
+
+## What you need
+
+You need four pieces of math for this lesson, and only a little of each:
+
+- **A partial derivative** is a function's slope in one direction, with every other input held still. The one rule used here is the chain rule for a square: the derivative of $(c - b)^2$ with respect to *b* is $-2(c - b)$.
+- **A matrix times a vector** multiplies each row by the vector, entry by entry, and adds them up: one number per row. NumPy writes it `@`.
+- **The transpose** $A^\top$ turns rows into columns. NumPy writes it `.T`.
+- **The inverse** $A^{-1}$ undoes multiplying by *A*, the way dividing by 3 undoes multiplying by 3. Not every matrix has one.
+
+```{python}
+#| label: refresher
+import numpy as np
+
+A = np.array([[2, 1],
+              [1, 3]])
+v = np.array([1, 2])
+
+print(A @ v)                         # [2*1 + 1*2, 1*1 + 3*2]
+print(A.T)                           # rows become columns
+print(np.linalg.solve(A, A @ v))     # undoes A: gives back v
+```
+
+The last line asks which vector *A* turns into `[4 7]`, and gets `v` back. That's what an inverse does, and `solve()` does it without ever building $A^{-1}$.
+
+## Setting the slopes to zero
+
+Start with the core lesson's eight weeks, as NumPy arrays:
+
+```{python}
+#| label: weeks
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+weeks = pd.DataFrame({
+    'ad_spend':     [500, 800, 1000, 1200, 1500, 1800, 2000, 2300],
+    'weekly_sales': [4400, 5600, 4900, 5300, 6300, 5800, 7100, 7800],
+})
+x = weeks['ad_spend'].to_numpy()
+y = weeks['weekly_sales'].to_numpy()
+```
+
+The squared-miss total depends on the line's two numbers, so write it as a function of both:
+
+::: {.callout-math title="Reading the equation: the squared-miss total"}
+$$S(b_0, b_1) = \sum_{i=1}^{n} (y_i - b_0 - b_1 x_i)^2$$
+
+**Take it a piece at a time.** $y_i$ is week *i*'s sales and $x_i$ its ad spend, so each bracket is one week's miss from the line, and *S* adds the squared misses over all *n* = 8 weeks. It's the core lesson's least-squares total, with the intercept and slope left open.
+:::
+
+The totals form a bowl over $b_0$ and $b_1$. At the bottom, nudging either number alone can't lower *S*, so both partial derivatives are 0:
+
+![](images/linear-regression-math-slices.svg){fig-alt="Two curves of the squared-miss total. Left: the total as the intercept changes, with the slope held at 1.65; it's a U with its bottom at an intercept of 3,605, where a flat tangent line marks a partial derivative of 0. Right: the total as the slope changes, with the intercept held at 3,605; also a U, with its flat bottom at a slope of 1.65. Both bottoms sit at the same total, 1,510,531."}
+
+By the chain rule, each term's derivative with respect to $b_0$ is −2 times its miss:
+
+$$\frac{\partial S}{\partial b_0} = -2\sum_{i=1}^{n} (y_i - b_0 - b_1 x_i) = 0$$
+
+Dividing by $-2n$ turns the sums into averages, $\bar{y} - b_0 - b_1 \bar{x} = 0$, so $b_0 = \bar{y} - b_1 \bar{x}$: the line passes through the point of averages, here (1,387.5, 5,900). For $b_1$, each term picks up a factor of $x_i$, the number $b_1$ multiplies:
+
+$$\frac{\partial S}{\partial b_1} = -2\sum_{i=1}^{n} x_i (y_i - b_0 - b_1 x_i) = 0$$
+
+Substituting $b_0$ makes each bracket $(y_i - \bar{y}) - b_1 (x_i - \bar{x})$, and solving for $b_1$ gives:
+
+::: {.callout-math title="Reading the equation: the least-squares line"}
+$$b_1 = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2} \qquad b_0 = \bar{y} - b_1 \bar{x}$$
+
+**Take it a piece at a time.** $\bar{x}$ and $\bar{y}$ are average ad spend and sales. The top adds each week's distance from average ad spend times its distance from average sales, the same products the core lesson's correlation adds. The bottom adds the squared distances from average ad spend.
+
+So the slope is how much sales move with ad spend, measured against how much ad spend moves at all.
+:::
+
+The formulas translate into NumPy almost symbol for symbol:
+
+```{python}
+#| label: calculus-fit
+b1 = ((x - x.mean()) * (y - y.mean())).sum() / ((x - x.mean()) ** 2).sum()
+b0 = y.mean() - b1 * x.mean()
+print('b0:', round(b0, 2))
+print('b1:', round(b1, 4))
+```
+
+Now ask scikit-learn:
+
+```{python}
+#| label: calculus-check
+model = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])
+print('b0:', round(model.intercept_, 2))
+print('b1:', round(model.coef_[0], 4))
+```
+
+`.fit()` gives the same line, because for least squares the bottom of the bowl has a formula.
+
+::: {.notebook-only}
+**Your turn:** check that the line passes through the point of averages: compute its prediction at `x.mean()`.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+print(round(b0 + b1 * x.mean(), 2))   # 5900.0, which is y.mean()
+```
+:::
+:::
+
+## The normal equation
+
+With *p* features, the same steps give *p* + 1 equations, and matrices write them as one. Put the data in a matrix *X*, one row per week, with a first column of 1s. Row *i* times the coefficients is $1 \times b_0 + x_i \times b_1$, which is the prediction. Without the 1s, $b_0$ would have nothing to multiply.
+
+![](images/linear-regression-math-matrix.svg){fig-alt="The matrix X for the eight weeks: a first column of eight 1s and a second column of ad spend, 500 to 2,300. It's multiplied by the vector b, holding 3,605.21 and 1.6539, to give the eight predictions. The first row is worked out: 1 times 3,605.21 plus 500 times 1.6539 is 4,432.16. A label on the column of 1s says it gives the intercept something to multiply."}
+
+Each partial derivative above was −2 times the sum of a column times the misses ($b_0$'s column is the 1s). Stacked for every column, that's $-2X^\top(\mathbf{y} - X\mathbf{b})$. Set it to 0 and solve:
+
+::: {.callout-math title="Reading the equation: the normal equation"}
+$$\mathbf{b} = (X^\top X)^{-1} X^\top \mathbf{y}$$
+
+**Take it a piece at a time.** **b** holds $b_0$ to $b_p$, and **y** the sales. $X^\top \mathbf{y}$ says how each column of *X* lines up with sales, and $X^\top X$ how the columns line up with each other. Its inverse takes that overlap out, which is where "holding the other features constant" comes from.
+
+At the answer, the misses are at right angles (normal) to every column of *X*, hence the name. Many books write $\beta$ where this guide writes *b*.
+:::
+
+`np.column_stack()` puts the 1s beside ad spend, and `np.linalg.solve()` solves $X^\top X \mathbf{b} = X^\top \mathbf{y}$:
+
+```{python}
+#| label: normal-weeks
+X = np.column_stack([np.ones(len(x)), x])
+b = np.linalg.solve(X.T @ X, X.T @ y)
+print('b0:', round(b[0], 2))
+print('b1:', round(b[1], 4))
+```
+
+That's the same line the calculus gave. The code never builds the inverse, and [What to avoid](#what-to-avoid) explains why. The normal equation's real use is with more than one feature. The [Advertising data](../../resources/datasets.qmd#advertising) has 200 markets' TV, radio and newspaper budgets, in thousands of dollars, and sales, in thousands of units.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/Advertising.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: normal-advertising
+advertising = pd.read_csv('data/Advertising.csv')
+channels = ['TV', 'radio', 'newspaper']
+
+X_ad = np.column_stack([np.ones(len(advertising)), advertising[channels]])
+b_ad = np.linalg.solve(X_ad.T @ X_ad, X_ad.T @ advertising['sales'])
+pd.Series(b_ad, index=['intercept'] + channels).round(4)
+```
+
+Now fit the same three channels with scikit-learn:
+
+```{python}
+#| label: normal-check
+ad_model = LinearRegression().fit(advertising[channels], advertising['sales'])
+pd.Series([ad_model.intercept_, *ad_model.coef_], index=['intercept'] + channels).round(4)
+```
+
+It gives the same four numbers. Going from one feature to three changed the columns of *X*, not the code that solves for **b**.
+
+::: {.notebook-only}
+**Your turn:** solve the normal equation for `sales` on `TV` alone. You should get the intercept 7.0326 and slope 0.0475.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+X_tv = np.column_stack([np.ones(len(advertising)), advertising['TV']])
+np.linalg.solve(X_tv.T @ X_tv, X_tv.T @ advertising['sales']).round(4)
+```
+:::
+:::
+
+## Walking downhill: gradient descent
+
+Many models, [logistic regression](logistic-regression.qmd) among them, have no formula for the bottom of their bowl. They're trained by **gradient descent**: start somewhere, find which way is downhill, take a small step, and repeat. The **gradient**, the vector of partial derivatives, points uphill, so each step moves against it:
+
+::: {.callout-math title="Reading the equation: one gradient descent step"}
+$$\mathbf{b} \leftarrow \mathbf{b} - \eta \, \frac{2}{n} X^\top (X\mathbf{b} - \mathbf{y})$$
+
+**Take it a piece at a time.** The arrow means "replace **b** with". The rest is the last section's gradient, divided by *n* so the step doesn't grow with the number of rows. $\eta$ (eta) is the **learning rate**, how far to move per unit of gradient. You pick it.
+
+**Go deeper:** the descent Explainer below takes these steps one at a time.
+:::
+
+In code, that's a function for the total, one for the gradient, and a loop:
+
+```{python}
+#| label: descent-functions
+def squared_miss_total(b, X):
+    return ((y - X @ b) ** 2).sum()
+
+def gradient(b, X):
+    return 2 * X.T @ (X @ b - y) / len(y)
+```
+
+How fast the loop gets there depends on the bowl's shape. Ad spend runs into the thousands while the column of 1s is 1, so the total changes far faster with the slope than with the intercept, and the bowl is a long, narrow valley. **Standardizing** ad spend (subtracting its mean and dividing by its standard deviation, as [`StandardScaler`](preprocessing-pipelines.qmd#put-numbers-on-one-scale) does) makes the bowl round:
+
+![](images/linear-regression-math-valley.svg){fig-alt="Two contour maps of the squared-miss total over intercept and slope, each with least squares marked and gradient descent's path from (0, 0). Left, raw ad spend: the contours are long, thin diagonal ellipses, and the path climbs straight up to a slope of 3.86 and stops on the valley floor, with the intercept still near 0, far from least squares at 3,605 and 1.65. Right, standardized ad spend: the contours are circles, and the path runs straight to the center in a few steps."}
+
+The descent Explainer draws these maps for the eight weeks. Each gray ring joins the intercepts and slopes with one squared-miss total. The dot starts at (0, 0), and each step leaves an arrow.
+
+Before you press **Run 50 steps** on raw ad spend: will the dot reach the ✕?
+
+```{=html}
+<link rel="stylesheet" href="widgets/descent-explainer.css">
+<div class="descent-explainer" data-scale="raw" data-preset="right"></div>
+<script src="widgets/descent-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a descent Explainer that draws each gradient descent step on a map of the squared-miss total, for raw and standardized ad spend. Open it in the lesson to try it.
+:::
+
+Here's the round bowl in code: standardized ad spend, a learning rate of 0.1, 50 steps from $\mathbf{b} = (0, 0)$:
+
+```{python}
+#| label: descent-standardized
+X_std = np.column_stack([np.ones(len(x)), (x - x.mean()) / x.std()])
+
+learning_rate = 0.1
+b = np.zeros(2)
+for step in range(50):
+    b = b - learning_rate * gradient(b, X_std)
+print('b0:', round(b[0], 2), 'b1:', round(b[1], 4))
+print('Squared-miss total:', round(squared_miss_total(b, X_std)))
+```
+
+That's least squares' total. The slope is now per standard deviation of ad spend, about \$582, so convert it back to dollars:
+
+```{python}
+#| label: descent-dollars
+slope = b[1] / x.std()
+print('b0:', round(b[0] - slope * x.mean(), 2), 'b1:', round(slope, 4))
+print('LinearRegression:', round(model.intercept_, 2), round(model.coef_[0], 4))
+```
+
+That's within a few cents of `.fit()`'s line, and more steps would close the gap.
+
+Raw ad spend blows up at a learning rate of 0.1, so it needs a far smaller one:
+
+```{python}
+#| label: descent-raw
+learning_rate = 1e-7
+b = np.zeros(2)
+for step in range(50):
+    b = b - learning_rate * gradient(b, X)
+print('b0:', round(b[0], 2), 'b1:', round(b[1], 4))
+print('Squared-miss total:', round(squared_miss_total(b, X)))
+```
+
+The slope shot to 3.86, the valley floor, and the intercept moved one cent. The walls are about 15 million times steeper across the valley than along it, so a step small enough not to bounce off them crawls along the floor: reaching 3,605 would take hundreds of millions of steps. The loop finishes without an error or a warning, at a total 11 times least squares', so nothing tells you it stopped short. That's another reason to scale your features.
+
+Too large a learning rate fails the other way. On standardized ad spend, a learning rate of 1.05 jumps past the bottom and lands farther away than it started, so each bounce is bigger than the last:
+
+```{python}
+#| label: descent-too-large
+learning_rate = 1.05
+b = np.zeros(2)
+for step in range(20):
+    b = b - learning_rate * gradient(b, X_std)
+print('b0:', round(b[0], 2), 'b1:', round(b[1], 4))
+print('Squared-miss total:', round(squared_miss_total(b, X_std)))
+```
+
+When the total grows step after step, lower the learning rate first.
+
+::: {.notebook-only}
+**Your turn:** run gradient descent on raw ad spend with `learning_rate = 5e-7` for 20 steps and print the total. What happened?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+learning_rate = 5e-7
+b = np.zeros(2)
+for step in range(20):
+    b = b - learning_rate * gradient(b, X)
+print('Squared-miss total:', round(squared_miss_total(b, X)))
+```
+
+It blows up. At five times 1e-7, each step jumps across the steep walls and lands higher up the other side.
+:::
+:::
+
+## AI in practice
+
+Let's ask an AI assistant for the first section's derivation, then check it by running it. The eight weeks are made-up numbers, fine to paste into an AI tool; customer or company data isn't.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt:
+
+> I'm learning the math behind linear regression. I have NumPy arrays x (weekly ad spend) and y (weekly sales) for 8 weeks. Derive the least-squares slope and intercept for one feature by setting the partial derivatives of the sum of squared errors to zero, then give me short NumPy code that computes them using the covariance and variance of x and y.
+
+**What came back.** Recorded from Claude Sonnet on 2026-12-10. Its derivation reaches this lesson's formulas, then writes the slope as the covariance of *x* and *y* over the variance of *x*:
+
+```{python}
+#| label: ai-code
+cov_xy = np.cov(x, y, ddof=1)[0, 1]   # sample covariance
+var_x  = np.var(x, ddof=1)            # sample variance (same ddof!)
+
+b1 = cov_xy / var_x                   # slope
+b0 = y.mean() - b1 * x.mean()         # intercept
+
+print(f"slope = {b1:.4f}, intercept = {b0:.4f}")
+```
+
+`ddof` sets the divisor: `ddof=1` divides by *n* − 1, and `ddof=0` by *n*. The response warned: "`np.cov` defaults to `ddof=1`, so `np.var` needs `ddof=1` explicitly (its default is 0). Mismatching them is the most common bug here and would scale your slope by (n−1)/n."
+
+**The check.** The code matches `.fit()`. The warning is a claim too, so make the mistake on purpose:
+
+```{python}
+#| label: ai-check
+wrong_b1 = np.cov(x, y)[0, 1] / np.var(x)    # both defaults: ddof=1 over ddof=0
+print('Mismatched slope:', round(wrong_b1, 4))
+print('Ratio to the right slope:', round(wrong_b1 / b1, 4))
+```
+
+The ratio is 8/7, not (*n* − 1)/*n* = 7/8. So the warning named the right bug but had the factor upside down. And a slope of 1.89 is close enough to 1.65 that you might not catch it by eye.
+
+**The fix.** The follow-up reported both numbers:
+
+> I ran your code on my 8 weeks and got slope 1.6539 and intercept 3605.21, which matches scikit-learn. Then I tried the mistake you warned about, np.cov(x, y)[0, 1] / np.var(x) with both defaults, and got a slope of 1.8902. That's 8/7 times the right slope, not (n−1)/n = 7/8 times. Which is right, and why?
+
+From the same conversation: "You're right, and my note had the factor backwards. 8/7 is correct." `np.cov` divides by the smaller *n* − 1, so the top comes out inflated. Its code already had the fix: use the same `ddof` in both places.
+
+::: {.callout-note title="My take"}
+An assistant's algebra reads as confidently when it's wrong as when it's right. The cheapest check I know is running the formula on data whose answer I already have, including the mistakes it warns me about.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up.
+
+::: {.check-yourself}
+1. At the least-squares line, what's true of the partial derivatives of the squared-miss total?
+
+   - [x] Both are 0
+   - [ ] Both equal the total
+   - [ ] Only the slope's is 0
+   - [ ] Both are at their largest
+
+   At the bottom of the bowl, nudging either coefficient alone can't lower the total, so the slope in each direction is 0. Setting both to 0 is what gives the formulas.
+
+2. Why does *X* get a column of 1s?
+
+   - [x] It gives the intercept a column to multiply
+   - [ ] It makes $X^\top X$ easier to invert
+   - [ ] It standardizes the other columns
+   - [ ] It counts the rows for the averages
+
+   Row *i* of *X* times **b** is $1 \times b_0 + x_i \times b_1$. Without the 1s there's nothing for $b_0$ to multiply, and the line is forced through 0.
+
+3. The normal equation shows $(X^\top X)^{-1}$. Why does the code call `np.linalg.solve()`?
+
+   - [x] Solving takes less arithmetic and loses less precision
+   - [ ] The inverse gives a different answer in exact math
+   - [ ] `solve()` doesn't need the column of 1s
+   - [ ] The inverse only exists for one feature
+
+   In exact math they agree. In floating point, building the inverse first does more work and lets rounding errors grow when columns nearly overlap.
+
+4. After 50 steps on raw ad spend, gradient descent has a slope of 3.86 and an intercept of 1 cent. Why?
+
+   - [x] The valley is so narrow that a safe step barely moves the intercept
+   - [ ] The learning rate was too large, so it bounced away
+   - [ ] Raw ad spend has a different least-squares line
+   - [ ] 50 steps is too few for any gradient descent
+
+   A step small enough for the steep walls is tiny along the valley floor. Standardized ad spend makes the bowl round, and 50 steps get there.
+
+5. On standardized ad spend, a learning rate of 1.05 takes the total from 287 million to about 13 billion in 20 steps. What happened?
+
+   - [x] Each step overshot the bottom by more than it started
+   - [ ] The steps were too small to reach the bottom
+   - [ ] Standardizing changed where the bottom is
+   - [ ] The gradient pointed uphill after the first step
+
+   Too large a step lands farther up the other side, so each bounce is bigger than the last. Lower the learning rate.
+
+6. With both defaults, `np.cov(x, y)[0, 1] / np.var(x)` gives what slope on the eight weeks?
+
+   - [x] 8/7 times the right slope
+   - [ ] 7/8 times the right slope
+   - [ ] The right slope
+   - [ ] The right slope, but negative
+
+   `np.cov` divides by *n* − 1 and `np.var` by *n*, so the top is inflated: 1.8902 instead of 1.6539. The assistant had it as 7/8, and running it caught that.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **The formulas on new data.** Import NumPy, pandas and `LinearRegression`, and load `data/Advertising.csv`. Compute the slope and intercept of `sales` on `TV` with the one-feature formulas, and check them against `LinearRegression`.
+2. **The column of 1s.** With `np.linalg.solve()`, fit `sales` on `TV` and `radio`, and compare with `LinearRegression`. Then leave the 1s out of *X* and solve again. What happens to the slopes, and why?
+3. **Gradient descent on TV.** Fit `sales` on standardized `TV` by gradient descent, with `learning_rate = 0.1` and 100 steps, convert back to the TV scale, and compare with exercise 1. Then try `learning_rate = 1.1`.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+advertising = pd.read_csv('data/Advertising.csv')
+tv = advertising['TV'].to_numpy()
+sales = advertising['sales'].to_numpy()
+
+b1 = ((tv - tv.mean()) * (sales - sales.mean())).sum() / ((tv - tv.mean()) ** 2).sum()
+b0 = sales.mean() - b1 * tv.mean()
+print('b0:', round(b0, 4), 'b1:', round(b1, 4))
+
+tv_model = LinearRegression().fit(advertising[['TV']], advertising['sales'])
+print('b0:', round(tv_model.intercept_, 4), 'b1:', round(tv_model.coef_[0], 4))
+```
+:::
+
+::: {.answer}
+```python
+two = ['TV', 'radio']
+X_two = np.column_stack([np.ones(len(advertising)), advertising[two]])
+print(np.linalg.solve(X_two.T @ X_two, X_two.T @ advertising['sales']).round(4))
+
+two_model = LinearRegression().fit(advertising[two], advertising['sales'])
+print(round(two_model.intercept_, 4), two_model.coef_.round(4))
+
+X_no_ones = advertising[two].to_numpy()
+print(np.linalg.solve(X_no_ones.T @ X_no_ones, X_no_ones.T @ advertising['sales']).round(4))
+```
+
+Without the 1s, the line has to pass through 0 instead of the real intercept of about 2.92, so both slopes grow to make up for it.
+:::
+
+::: {.answer}
+```python
+X_tv = np.column_stack([np.ones(len(tv)), (tv - tv.mean()) / tv.std()])
+
+def tv_gradient(b):
+    return 2 * X_tv.T @ (X_tv @ b - sales) / len(sales)
+
+for learning_rate in [0.1, 1.1]:
+    b = np.zeros(2)
+    for step in range(100):
+        b = b - learning_rate * tv_gradient(b)
+    slope = b[1] / tv.std()
+    print(learning_rate, 'b0:', round(b[0] - slope * tv.mean(), 4), 'b1:', round(slope, 4))
+```
+
+A learning rate of 0.1 matches exercise 1. At 1.1 it overshoots, as 1.05 did on the eight weeks.
+:::
+:::
+
+::: {.callout-ai-challenge title="AI challenge: gradient descent for any number of features"}
+Ask your AI assistant for a function that fits linear regression by gradient descent: it takes a DataFrame of features and a target, standardizes the features, runs a set number of steps, and returns the intercept and slopes on the original scales. Run it, then check:
+
+- [ ] On the eight weeks, it returns about 3,605 and 1.65.
+- [ ] On `Advertising.csv` with all three channels, and enough steps, its four numbers match the normal equation's to 4 decimals.
+- [ ] Given a column that's the same in every row, it raises a clear error or leaves the column out, rather than returning `nan`.
+
+Watch the intercept: converting back subtracts every slope's share of the means. Code that converts only the slopes returns average sales (14.02 on the Advertising data) as the intercept, which looks plausible.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+def fit_by_descent(features, target, learning_rate=0.1, steps=500):
+    sds = features.std(ddof=0)
+    if (sds == 0).any():
+        raise ValueError(f'These columns never change: {list(sds[sds == 0].index)}')
+    means = features.mean()
+    X = np.column_stack([np.ones(len(features)), (features - means) / sds])
+    y = target.to_numpy()
+    b = np.zeros(X.shape[1])
+    for step in range(steps):
+        b = b - learning_rate * 2 * X.T @ (X @ b - y) / len(y)
+    slopes = b[1:] / sds.to_numpy()
+    intercept = b[0] - (slopes * means.to_numpy()).sum()
+    return intercept, pd.Series(slopes, index=features.columns)
+
+print(fit_by_descent(weeks[['ad_spend']], weeks['weekly_sales']))
+print(fit_by_descent(advertising[channels], advertising['sales']))
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The code should invert $X^\top X$, because the equation does."* `np.linalg.inv()` builds the inverse and then multiplies, which takes more arithmetic and lets rounding errors grow when columns nearly overlap. `np.linalg.solve()` finds **b** directly.
+- *"Leaving out the column of 1s only drops the intercept."* It forces the line through 0, and the slopes shift to make up for it. On the eight weeks the slope becomes 3.86, the valley floor gradient descent stalled on.
+- *"When gradient descent stops changing, it has found the answer."* On raw ad spend it crawled at 11 times least squares' total. Scale features first, and compare with the normal equation's total when you can.
+- *"A bigger learning rate always gets there faster."* Past a point each step overshoots and the total grows without limit: on standardized ad spend, past 1.
+
+## Going deeper
+
+- **[Evaluating Regression Models](regression-evaluation.qmd)**: the next core lesson, on how far off the line's predictions are on data it hasn't seen.
+- **The Math Behind Logistic Regression**: gradient descent where there's no formula for the bottom of the bowl.
+- **The Math Behind Regularization**: ridge adds one term to $X^\top X$ in the normal equation, and that shrinks the coefficients.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd#put-numbers-on-one-scale)**: `StandardScaler`, which turned the valley into a round bowl here.
+
+## Sources
+
+- [NumPy `linalg.solve`](https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html) and [`linalg.inv`](https://numpy.org/doc/stable/reference/generated/numpy.linalg.inv.html): solving a linear system and computing an inverse, checked against NumPy 2.0.2, the version this path pins, 2026-12-10.
+- [NumPy `cov`](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) and [`var`](https://numpy.org/doc/stable/reference/generated/numpy.var.html): their default divisors, *n* − 1 for `cov` and *n* for `var`, checked against NumPy 2.0.2, 2026-12-10.
+- [scikit-learn `LinearRegression`](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LinearRegression.html): ordinary least squares, and the `coef_` and `intercept_` attributes, read 2026-12-04.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-04.
