@@ -52,7 +52,7 @@ test-notebooks:
 # torch and transformers from the local-models group.
 test-slow-notebooks:
 	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
-	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
@@ -157,6 +157,7 @@ widget-fixtures:
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/ntp_reference.py tests/widgets/ntp-figures.cases.json > tests/widgets/ntp-figures.expected.json
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/sampling_reference.py tests/widgets/sampler-explainer.cases.json > tests/widgets/sampler-explainer.expected.json
 	python3 scripts/build_widget_data.py sampler-explainer
+	python3 -I tests/widgets/budget_reference.py tests/widgets/budget-checker.cases.json > tests/widgets/budget-checker.expected.json
 
 preview:
 	quarto preview

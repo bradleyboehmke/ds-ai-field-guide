@@ -1,0 +1,80 @@
+{
+ "source": "def budget(input_tokens, max_tokens, window, max_output):\n    \"\"\"What one request does on Claude 4.5 or newer, worked out before you send it.\"\"\"\n    if max_tokens > max_output:\n        raise ValueError(f\"max_tokens can be at most {max_output:,} on this model\")\n    if input_tokens > window:\n        return f\"HTTP 400: prompt is too long: {input_tokens} tokens > {window} maximum\"\n    room = window - input_tokens\n    if max_tokens > room:\n        return (f\"accepted, {room:,} tokens of room: \"\n                \"can stop with model_context_window_exceeded\")\n    return f\"accepted, {room - max_tokens:,} tokens to spare: stops with end_turn or max_tokens\"",
+ "results": [
+  {
+   "code": "print(budget(120_000, 8_000, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 872,000 tokens to spare: stops with end_turn or max_tokens"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(990_000, 64_000, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 10,000 tokens of room: can stop with model_context_window_exceeded"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(210_031, 30, window=200_000, max_output=64_000))",
+   "prints": [
+    "HTTP 400: prompt is too long: 210031 tokens > 200000 maximum"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(31, 30, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 999,939 tokens to spare: stops with end_turn or max_tokens"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(936_000, 64_000, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 0 tokens to spare: stops with end_turn or max_tokens"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(936_001, 64_000, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 63,999 tokens of room: can stop with model_context_window_exceeded"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(1_000_000, 1, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "accepted, 0 tokens of room: can stop with model_context_window_exceeded"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(1_000_001, 1, window=1_000_000, max_output=128_000))",
+   "prints": [
+    "HTTP 400: prompt is too long: 1000001 tokens > 1000000 maximum"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(100, 200_000, window=1_000_000, max_output=128_000))",
+   "prints": [],
+   "error": "ValueError: max_tokens can be at most 128,000 on this model"
+  },
+  {
+   "code": "print(budget(162_162, 64_000, window=200_000, max_output=64_000))",
+   "prints": [
+    "accepted, 37,838 tokens of room: can stop with model_context_window_exceeded"
+   ],
+   "error": null
+  },
+  {
+   "code": "print(budget(0, 1, window=200_000, max_output=64_000))",
+   "prints": [
+    "accepted, 199,999 tokens to spare: stops with end_turn or max_tokens"
+   ],
+   "error": null
+  }
+ ]
+}
