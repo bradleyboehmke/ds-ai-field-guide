@@ -91,16 +91,16 @@ def chips(pairs):
 | Section | Minutes |
 |---|---:|
 | Welcome, Last Time, today's question | 5 |
-| Correlation and Linear Regression (Try It 1) | 21 |
-| Evaluating Regression Models (Try It 2, Ask AI Try It 3) | 24 |
-| Putting It Together (starts with The Plan, Try It 4) | 16 |
+| Correlation and Linear Regression (Try Its 1 and 2) | 24 |
+| Evaluating Regression Models (Try It 3, Ask AI Try It 4) | 24 |
+| Putting It Together (starts with The Plan, Try It 5) | 15 |
 | Wrap-up | 4 |
-| Slack | 5 |
+| Slack | 3 |
 | **Total** | **75** |
 
-**First cut if you're behind:** the "Categories Become 0s and 1s" slide; say in one sentence that a Y/N column becomes a 1/0 column, and leave the rest to the reading. Second cut: the "Pick the One That Fits the Cost" slide; say its takeaway aloud on the slide before it. Don't cut Ask AI Try It 3: it's the one place today where they check a model an AI built.
+**First cut if you're behind:** the "Pick the One That Fits the Cost" slide; say its takeaway aloud on the slide before it. Second cut: the "When the Training Score Lies" slide; say in one sentence that a model scored on its own training rows can look four times better than it is. Don't cut Ask AI Try It 4: it's the one place today where they check a model an AI built.
 
-**Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Every typed Try It fits or scores a model in three minutes, so the code stays short and the data is already loaded.
+**Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
 
 Today is the first time we build a model. Everything from the framing stage (the question, the target, what a wrong answer costs) is about to get a number attached.
 
@@ -183,7 +183,7 @@ Read the rule aloud. Don't explain it yet: the second section earns it.
 :::
 
 ::: {.notes}
-**About 21 minutes for this section,** including Try It 1.
+**About 24 minutes for this section,** including Try Its 1 and 2.
 
 **Transition:** "Every quarter, somebody has to split the ad budget."
 :::
@@ -213,11 +213,11 @@ TV, radio and newspaper run together
 . . .
 
 ::: {.takeaway}
-Correlation, then a line, then several features at once.
+Correlation first, then a line you can predict with.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** "Sales went up when we spent more" leaves open the three questions that set a budget. This lesson answers them in order: **correlation** for the first, **linear regression** for the second, and regression with several columns for the third.
+**Timing: ~2 minutes.** "Sales went up when we spent more" leaves open the three questions that set a budget. This section answers the first two: **correlation**, then **linear regression**. The third, which channel, waits for Putting It Together.
 
 These are the oldest tools on the path and still among the most used, because their answers come in the business's own units. On most teams a linear regression is the first model to try, and anything fancier has to beat it.
 
@@ -255,7 +255,7 @@ fig.show()
 ::::
 
 ::: {.takeaway}
-*r* runs from −1 to 1. Here, 0.91: rising, and close.
+**Correlation (*r*)** measures how closely two numeric columns follow a straight line, and which way. It runs from −1 to 1. Here, 0.91.
 :::
 
 ::: {.notes}
@@ -265,33 +265,130 @@ The dots climb from lower left to upper right with some zigzag. "Rises fairly ti
 
 Its sign gives the direction; its size says how tightly the dots hug a line. 1 or −1: every dot on a line. Near 0: no straight-line pattern.
 
-**Transition:** "Here's how far a single number can mislead."
+**Transition:** "But don't take that 0.91 at its word."
 :::
 
 ## *r* Only Sees Straight Lines
 
-![](../images/linear-regression-correlation.svg){fig-alt="Six small scatter plots with their correlations. r = 0.89: tight and rising. r = 0.25: loose and rising. r = 0.04: no pattern. r = -0.87: tight and falling. r = -0.03: a U-shaped curve, a strong pattern that is not a line. r = 0.77: nineteen points on a line and one far below it." width="100%" fig-align="center"}
+![](../images/linear-regression-correlation.svg){.nostretch fig-alt="Six small scatter plots with their correlations. r = 0.89: tight and rising. r = 0.25: loose and rising. r = 0.04: no pattern. r = -0.87: tight and falling. r = -0.03: a U-shaped curve, a strong pattern that is not a line. r = 0.77: nineteen points on a line and one far below it." width="56%" fig-align="center"}
+
+::: {.takeaway}
+Always plot it. *r* can't see a curve, a stray point, or why two columns move together.
+:::
 
 ::: {.notes}
-**Timing: ~2 minutes.** This is the lesson's picture. Walk the top row (strong, weak, none) and then the two red panels. The U has *r* near 0; the line with one stray point drops to 0.77.
+**Timing: ~2 minutes.** Don't take a correlation at its word: look at the plot behind it. This is the lesson's picture. Walk the top row (strong, weak, none) and then the two red panels. The U has *r* near 0; the line with one stray point drops to 0.77.
 
-That's why the plot comes first: the number can't tell you which story you're in. The lesson's line fitter lets them guess *r* for these patterns and more before they see it; point them to it.
+That's why the plot comes first: the number can't tell you which story you're in. The lesson's line fitter lets them guess *r* for these patterns and more; point them to it.
 
 One more thing *r* can't say: why two columns move together. Ice cream and sunburns both rise in summer, and neither causes the other. Statisticians call the hidden driver a **confounder**, and we'll meet one in today's own data in Putting It Together. Treat a correlation as a lead to check, not proof.
 
-**Transition:** "So sales move with ad spend. By how much?"
+**Transition:** "Your turn: which channel moves most with sales?"
 :::
 
-## A Line You Can Predict With
+## [Try It 1]{.tag} Rank the Channels {.try-it}
 
-![](../images/linear-regression-line.svg){fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per additional dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars." width="100%" fig-align="center"}
+::: {.try-grid}
+::: {.try-task}
+**Compute each channel's correlation** with `sales` in `advertising`:
+
+- `TV`, `radio` and `newspaper`
+- which is highest, and which lowest?
+
+[Lecture notebook · Try It 1: Rank the channels]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
 
 ::: {.notes}
-**Timing: ~2 minutes.** **Linear regression** fits a straight line through the dots, and the line becomes a formula you can predict with: weekly sales = intercept + slope × ad spend.
+**Timing: 3 minutes on the timer.** The cell has `advertising` loaded and the three channel names in a list. Click **Start** when the room is ready.
 
-The **slope**, 1.65, is the number the director wants: each additional dollar of ad spend suggests about \$1.65 more in weekly sales. The **intercept**, 3,605, is where the line meets \$0 of ad spend, far to the left of any real week (the lowest was \$500). It's where the line starts, not a forecast for a week with no ads.
+Two ways work: `.corr()` on the whole table and read the `sales` column, or `advertising['TV'].corr(advertising['sales'])` once per channel. If anyone finishes early: plot newspaper against sales. Does 0.23 look like "weak"?
 
-At \$1,500 of ad spend, the line predicts \$6,086.
+**Transition:** "Which was lowest? Is it zero?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+corr = advertising.corr()['sales']
+corr.drop('sales').round(2)
+```
+:::
+
+::: {.code-card}
+[Correlation with sales]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+print(chips((ch, f'{r:.2f}') for ch, r in corr.drop('sales').items()))
+```
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** TV is highest at 0.78, newspaper lowest at 0.23: weak, but still positive. Hold on to that 0.23; Putting It Together asks whether newspaper earns it.
+
+A correlation answers "do they move together?" in a number with no units. The director's next question is "how many more units per \$1,000?", and that takes a line.
+
+**Transition:** "So let's draw the line, with some high school algebra."
+:::
+
+## A Straight Line Is Algebra
+
+:::: {.columns}
+::: {.column width="48%"}
+```{python}
+#| label: weeks-line
+#| echo: false
+line = LinearRegression().fit(weeks[['ad_spend']], weeks['weekly_sales'])
+xs = np.array([400, 2400])
+fig = go.Figure()
+fig.add_trace(go.Scatter(x=weeks['ad_spend'], y=weeks['weekly_sales'], mode='markers',
+                         marker=dict(size=14, color=BLUE), showlegend=False,
+                         hovertemplate='ad spend $%{x:,}<br>sales $%{y:,}<extra></extra>'))
+fig.add_trace(go.Scatter(x=xs, y=line.predict(pd.DataFrame({'ad_spend': xs})), mode='lines',
+                         line=dict(color=ORANGE, width=3), hoverinfo='skip', showlegend=False))
+fig.update_layout(height=380, width=500, margin=dict(l=60, r=20, t=10, b=50),
+                  xaxis=dict(title='Ad spend ($)'), yaxis=dict(title='Weekly sales ($)'),
+                  plot_bgcolor='white', font=FONT)
+fig.show()
+```
+:::
+
+::: {.column width="52%"}
+**Algebra class**\
+*y* = *mx* + *b*
+
+. . .
+
+**Linear regression**\
+*y* = *b*~0~ + *b*~1~*x*
+
+. . .
+
+**Our eight weeks**\
+sales = 3,605 + 1.65 × ad&nbsp;spend
+:::
+::::
+
+::: {.notes}
+**Timing: ~3 minutes.** Correlation said the dots hug a rising line. **Linear regression** finds that line and writes it as an equation, so you can predict with it.
+
+It's the line from high school algebra: *y* = *mx* + *b*, where *m* is the slope and *b* is where the line crosses the *y*-axis. Regression writes the same line as *y* = *b*~0~ + *b*~1~*x*. *b*~0~ ("b-zero") is the **intercept** and *b*~1~ the **slope**. The numbering matters once there are several features: *b*~2~, *b*~3~ and so on, one per feature. (Advance.)
+
+Fit to the eight weeks: *b*~0~ = 3,605 and *b*~1~ = 1.65. The slope is the number the director wants: each additional dollar of ad spend suggests about \$1.65 more in weekly sales. The intercept is where the line meets \$0 of ad spend, far left of any real week (the lowest was \$500): where the line starts, not a forecast for a week with no ads.
+
+The link to correlation, if anyone asks: with one feature, the slope is *r* rescaled into the columns' units. 0.91 × (sales' spread ÷ ad spend's spread) = 0.91 × (1,129 ÷ 622) ≈ 1.65.
 
 **Transition:** "Out of every line you could draw, why this one?"
 :::
@@ -341,12 +438,24 @@ model.predict(pd.DataFrame({'ad_spend': [1500]}))
 
 After `.fit()`, the model keeps the intercept in `.intercept_` and the slopes in `.coef_`, one per feature. The trailing underscore is scikit-learn's mark for something learned from the data.
 
-`.predict()` needs a table with the same column name, and does the arithmetic: 3,605 + 1.654 × 1,500 = 6,086.
+`.intercept_` is *b*~0~ and `.coef_` holds *b*~1~. `.predict()` needs a table with the same column name.
+
+**Transition:** "Here's what that prediction looks like on the line."
+:::
+
+## Predicting Is Reading the Line
+
+![](../images/linear-regression-line.svg){fig-alt="The eight weeks with the fitted line, weekly sales = 3,605 + 1.65 times ad spend. The intercept, 3,605 dollars, is where the line meets zero ad spend, to the left of the data. The slope says predicted sales rise 1.65 dollars per additional dollar of ad spend. At 1,500 dollars of ad spend the line predicts 6,086 dollars." width="100%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1 minute.** The same prediction, on the line. Find \$1,500 on the bottom axis, go up to the line, and across: \$6,086. That's all `.predict()` did: 3,605 + 1.654 × 1,500 = 6,086.
+
+Every prediction a linear regression makes sits on its line. That's its strength, since anyone can check it, and its limit: a straight line can't bend, which comes back in Putting It Together.
 
 **Transition:** "Your turn, on bigger data."
 :::
 
-## [Try It 1]{.tag} Fit Sales on TV {.try-it}
+## [Try It 2]{.tag} Fit Sales on TV {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -359,11 +468,11 @@ After `.fit()`, the model keeps the intercept in `.intercept_` and the slopes in
 `50` `150` `250`
 :::
 
-[Lecture notebook · Try It 1: Fit sales on TV]{.nb}
+[Lecture notebook · Try It 2: Fit sales on TV]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-1 seconds=180 starton=interaction}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
 :::
 :::
 :::
@@ -376,12 +485,12 @@ The usual slip: `advertising['TV']` with single brackets for `X`. scikit-learn w
 **Transition:** "Who got a slope under 0.05? Read it to me in a sentence."
 :::
 
-## [Try It 1]{.tag} One Answer {.solution}
+## [Try It 2]{.tag} One Answer {.solution}
 
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
-#| label: try-it-1
+#| label: try-it-2
 tv_model = LinearRegression()
 tv_model.fit(advertising[['TV']],
              advertising['sales'])
@@ -398,7 +507,7 @@ tv_model.predict(budgets)
 [Predicted sales, thousand units]{.card-head}
 
 ```{python}
-#| label: try-it-1-results
+#| label: try-it-2-results
 #| echo: false
 #| output: asis
 predicted = tv_model.predict(budgets)
@@ -414,50 +523,6 @@ Read the slope in the director's units: `TV` is in thousands of dollars and `sal
 
 Check one by hand: 7.03 + 0.0475 × 50 ≈ 9.41.
 
-**Transition:** "Markets don't buy one channel at a time, though."
-:::
-
-## [Predict It]{.tag} Add Quality
-
-Ames homes: about \$112 per additional square foot. Add quality. Up, down or the same?
-
-. . .
-
-```{python}
-#| label: ames-area-quality
-features = ['Gr Liv Area', 'Overall Qual']
-both = LinearRegression()
-both.fit(ames[features], ames['SalePrice'])
-pd.Series(both.coef_, index=features).round(2)
-```
-
-::: {.takeaway}
-A coefficient holds the model's other features still.
-:::
-
-::: {.notes}
-**Timing: ~2 minutes.** **Multiple regression** fits one coefficient per feature. Each answers a sharper question: how much does the target change with this feature, *holding the other features constant*?
-
-The Ames data: 2,930 home sales you cleaned on the wrangling path. Price on living area alone: about \$112 per square foot. Now add `Overall Qual`, the assessor's 1 to 10 rating of materials and finish. Take votes before you advance.
-
-It halves, to about \$59. Bigger homes in Ames also tend to be better built (a correlation of 0.57), so alone, the area coefficient took credit for quality too. With quality in the model, \$59 compares homes of the *same* quality that differ only in size. Each additional quality point suggests about \$33,241 more.
-
-When someone quotes a coefficient, ask what else was in the model.
-
-**Transition:** "Quality is a number. What about a column of text?"
-:::
-
-## Categories Become 0s and 1s
-
-![](../images/linear-regression-dummies.svg){fig-alt="Left: a Central Air column with Y, N, Y becomes a Central Air_Y column with 1, 0, 1, and N is dropped as the baseline. Right: the fitted model is two parallel lines of price against living area, one for homes with central air and one 57,595 dollars lower for homes without." width="100%" fig-align="center"}
-
-::: {.notes}
-**Timing: ~1 minute.** First cut if you're behind. Every feature enters as a slope times a value, so "Y" has to become a number. `pd.get_dummies(..., drop_first=True, dtype=int)` turns `Central Air` into `Central Air_Y`: 1 with central air, 0 without. The dropped category, `N`, is the **baseline**, and the dummy's coefficient compares with it.
-
-Here: a home with central air sells for about \$57,595 more than one of the same size without. In the picture, two parallel lines.
-
-A column with 28 neighborhoods becomes 27 dummies, each compared with whichever one was dropped. The lesson's AI in practice shows what goes wrong when that baseline has two sales behind it. That's in your reading.
-
 **Transition:** "We have a line. Before anyone plans with it: how far off is it?"
 :::
 
@@ -468,7 +533,7 @@ A column with 28 neighborhoods becomes 27 dummies, each compared with whichever 
 :::
 
 ::: {.notes}
-**About 24 minutes for this section,** including Try It 2 and Ask AI Try It 3.
+**About 24 minutes for this section,** including Try It 3 and Ask AI Try It 4.
 
 **Transition:** "The director has a line and wants to plan next quarter with it."
 :::
@@ -667,7 +732,7 @@ fig.show()
 ```
 
 ::: {.notes}
-**Timing: ~2 minutes.** Ames again, with only 40 homes to train on, fit twice: living area alone, and all 36 numeric columns. The bars are built from the real fits when the deck renders.
+**Timing: ~2 minutes.** The Ames home sales you cleaned on the wrangling path, with only 40 homes to train on, fit twice: living area alone, and all 36 numeric columns. The bars are built from the real fits when the deck renders.
 
 With 36 features and 40 homes, the model nearly memorized its training rows: about \$12,700 off on them, about \$56,000 off on new homes. Scored on its training data, it looks four times better than it is. With one feature, the two scores sit close together, and both are honest.
 
@@ -676,7 +741,7 @@ That gap is **overfitting**: the model fit the quirks of its training rows inste
 **Transition:** "Your turn to split and score."
 :::
 
-## [Try It 2]{.tag} Score TV on New Markets {.try-it}
+## [Try It 3]{.tag} Score TV on New Markets {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -686,11 +751,11 @@ That gap is **overfitting**: the model fit the quirks of its training rows inste
 - fit on the training rows
 - print training MAE and test MAE
 
-[Lecture notebook · Try It 2: Score TV on new markets]{.nb}
+[Lecture notebook · Try It 3: Score TV on new markets]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-2 seconds=180 starton=interaction}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
 :::
 :::
 :::
@@ -703,12 +768,12 @@ The usual slips: scoring on `X_train` twice; swapping the order of the four piec
 **Transition:** "Training or test: which was lower?"
 :::
 
-## [Try It 2]{.tag} One Answer {.solution}
+## [Try It 3]{.tag} One Answer {.solution}
 
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
-#| label: try-it-2
+#| label: try-it-3
 X = advertising[['TV']]
 y = advertising['sales']
 X_train, X_test, y_train, y_test = \
@@ -728,7 +793,7 @@ test_mae = mean_absolute_error(
 [Both scores]{.card-head}
 
 ```{python}
-#| label: try-it-2-results
+#| label: try-it-3-results
 #| echo: false
 #| output: asis
 print(chips([('training', f'{train_mae:.2f}'), ('test', f'{test_mae:.2f}')]))
@@ -744,7 +809,7 @@ Ask: "Change `random_state` to 1 and rerun. Does the test MAE move?" It does: on
 **Transition:** "Now let's have an AI build a model, and check its number."
 :::
 
-## [Ask AI · Try It 3]{.tag .ask-ai} Price the Homes {.try-it .ask-ai}
+## [Ask AI · Try It 4]{.tag .ask-ai} Price the Homes {.try-it .ask-ai}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -756,17 +821,17 @@ Ask: "Change `random_state` to 1 and rerun. Does the test MAE move?" It does: on
 - Is RMSE well above MAE?
 - Is any predicted price below \$0?
 
-[Lecture notebook · Try It 3: Ask AI for a price model]{.nb}
+[Lecture notebook · Try It 4: Ask AI for a price model]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-3 seconds=240 starton=interaction}
+::: {.timer #try-it-4 seconds=240 starton=interaction}
 :::
 :::
 :::
 
 ::: {.notes}
-**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 3 cell holds the prompt, ready to copy. It's the Evaluating Regression Models lesson's AI in practice prompt, word for word: a manager wants a price model from five Ames columns and wants to know how far off its prices will typically be.
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 4 cell holds the prompt, ready to copy. It's the Evaluating Regression Models lesson's AI in practice prompt, word for word: a manager wants a price model from five Ames columns and wants to know how far off its prices will typically be.
 
 Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). The Ames data is public, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
 
@@ -777,7 +842,7 @@ Replies vary, so neighbors will get different code. Many will use a pipeline and
 **Transition:** "Who found a negative price?"
 :::
 
-## [Try It 3]{.tag} Check the Reply {.solution}
+## [Try It 4]{.tag} Check the Reply {.solution}
 
 ```{python}
 #| label: ai-run
@@ -798,7 +863,7 @@ assert (pred < 0).sum() == 2
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
-#| label: try-it-3
+#| label: try-it-4
 # Run the checks on its predictions
 actual, predicted = y_test, pred
 print(round(mean_absolute_error(
@@ -840,7 +905,7 @@ What the AI left out: an average error can't show you which predictions are wron
 :::
 
 ::: {.notes}
-**About 16 minutes for this section,** including Try It 4. Back to today's question: should we keep paying for newspaper ads? Mostly a demo; students follow along in the notebook, then do Try It 4.
+**About 15 minutes for this section,** including Try It 5. Back to today's question: should we keep paying for newspaper ads? Mostly a demo; students follow along in the notebook, then do Try It 5.
 
 **Transition:** "Here's the plan."
 :::
@@ -858,26 +923,7 @@ Should we keep paying for newspaper ads?
 
 Every number is a question mark for now. Ask for a guess: does newspaper earn its keep?
 
-**Transition:** "Step one starts with the correlations."
-:::
-
-## Start With the Correlations
-
-```{python}
-#| label: pit-corr
-advertising.corr()['sales'].round(2)
-```
-
-::: {.takeaway}
-Newspaper is weak, but positive. So far, so good.
-:::
-
-::: {.notes}
-**Timing: ~1 minute.** Read the `sales` row: TV 0.78, radio 0.58, newspaper 0.23. Every channel moves with sales; TV most closely. The 1 at the bottom is sales with itself.
-
-A regression on newspaper alone says the same in the director's units: each additional \$1,000 of newspaper suggests about 55 more units.
-
-**Transition:** "But markets buy all three channels together."
+**Transition:** "In Try It 1, newspaper's correlation was weak but positive. Does it earn credit once TV and radio are counted?"
 :::
 
 ## [Predict It]{.tag} Credit for Newspaper
@@ -899,16 +945,18 @@ Holding TV and radio fixed, newspaper is worth about 0.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Take votes before you advance: more than 55, about 55, or less?
+**Timing: ~3 minutes.** A regression on newspaper alone says each additional \$1,000 of newspaper suggests about 55 more units. Now put all three channels in one model: **multiple regression**, *b*~0~ + *b*~1~ × TV + *b*~2~ × radio + *b*~3~ × newspaper. Each coefficient answers a sharper question: how much do sales change with this channel, *holding the others fixed*?
+
+Take votes before you advance: more than 55, about 55, or less?
 
 About −1 unit per \$1,000, which is effectively zero. Each additional \$1,000 of radio suggests about 189 more units; TV about 46.
 
-Where did the 55 units go? Markets with big newspaper budgets also had big radio budgets (a correlation of 0.35). On its own, newspaper got credit for radio's sales: the same thing living area did with quality. Radio was the confounder.
+Where did the 55 units go? Markets with big newspaper budgets also had big radio budgets (a correlation of 0.35). On its own, newspaper got credit for radio's sales. Radio was the confounder from Lesson 1. When someone quotes a coefficient, ask what else was in the model.
 
 **Transition:** "That's credit. Does a forecast need newspaper? That's your Try It."
 :::
 
-## [Try It 4]{.tag} Drop Newspaper? {.try-it}
+## [Try It 5]{.tag} Drop Newspaper? {.try-it}
 
 ::: {.try-grid}
 ::: {.try-task}
@@ -918,11 +966,11 @@ Where did the 55 units go? Markets with big newspaper budgets also had big radio
 - features `['TV', 'radio', 'newspaper']`
 - fit on `train`, print each one's test MAE
 
-[Lecture notebook · Try It 4: Drop newspaper?]{.nb}
+[Lecture notebook · Try It 5: Drop newspaper?]{.nb}
 :::
 
 ::: {.try-clock}
-::: {.timer #try-it-4 seconds=180 starton=interaction}
+::: {.timer #try-it-5 seconds=180 starton=interaction}
 :::
 :::
 :::
@@ -935,7 +983,7 @@ The usual slip: fitting on `advertising` (all 200 markets) instead of `train`, w
 **Transition:** "Who found a difference bigger than a tenth?"
 :::
 
-## [Try It 4]{.tag} One Answer {.solution}
+## [Try It 5]{.tag} One Answer {.solution}
 
 ```{python}
 #| label: pit-split
@@ -946,7 +994,7 @@ train, test = train_test_split(advertising, test_size=0.2, random_state=42)
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
-#| label: try-it-4
+#| label: try-it-5
 #| output: false
 test_mae = {}
 for features in [['TV', 'radio'],
@@ -964,7 +1012,7 @@ for features in [['TV', 'radio'],
 [Each model's test MAE]{.card-head}
 
 ```{python}
-#| label: try-it-4-results
+#| label: try-it-5-results
 #| echo: false
 #| output: asis
 without, with_news = test_mae.values()
@@ -976,7 +1024,7 @@ print(chips([('without newspaper', f'{without:.2f}'), ('with newspaper', f'{with
 ::: {.notes}
 **Timing: ~2 minutes.** 1.44 without newspaper, 1.46 with it. Adding newspaper makes the forecast a touch *worse* on new markets: it adds a feature with nothing to say, and the model fits a little noise.
 
-For comparison, TV alone (Try It 2) was 2.44. Radio is worth about 1,000 units of accuracy per market; newspaper is worth nothing.
+For comparison, TV alone (Try It 3) was 2.44. Radio is worth about 1,000 units of accuracy per market; newspaper is worth nothing.
 
 **Transition:** "One more check before we answer."
 :::
@@ -1066,9 +1114,9 @@ Two more caveats if they ask: 40 test markets is a small sample, and a different
 :::
 
 ::: {.card}
-[🏘️ Many categories]{.card-title}
+[🏷️ Categories]{.card-title}
 
-27 neighborhood dummies, and choosing the baseline
+Y/N and neighborhood columns as 0s and 1s
 :::
 
 ::: {.card}
@@ -1103,7 +1151,7 @@ Read [Correlation and Linear Regression](../linear-regression.qmd) and [Evaluati
 :::
 
 ::: {.notes}
-**Timing: ~1 minute.** These are the parts of each lesson we skipped today. Both lessons are required reading, each with a companion notebook. The extension is optional.
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today, including how a text column such as central air or neighborhood enters a regression. Both lessons are required reading, each with a companion notebook. The extension is optional.
 
 Homework and deadlines are on the course page and in Canvas.
 
