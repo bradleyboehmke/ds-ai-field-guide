@@ -158,6 +158,8 @@ widget-fixtures:
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/sampling_reference.py tests/widgets/sampler-explainer.cases.json > tests/widgets/sampler-explainer.expected.json
 	python3 scripts/build_widget_data.py sampler-explainer
 	python3 -I tests/widgets/budget_reference.py tests/widgets/budget-checker.cases.json > tests/widgets/budget-checker.expected.json
+	python3 -I tests/widgets/tier_reference.py tests/widgets/tier-cost.cases.json > tests/widgets/tier-cost.expected.json
+	python3 scripts/build_widget_data.py tier-cost
 
 preview:
 	quarto preview

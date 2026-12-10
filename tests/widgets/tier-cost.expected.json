@@ -1,0 +1,304 @@
+{
+ "prices": {
+  "claude-fable-5-2": [
+   8.0,
+   40.0
+  ],
+  "claude-opus-5-5": [
+   4.0,
+   20.0
+  ],
+  "claude-sonnet-5-5": [
+   2.0,
+   10.0
+  ],
+  "claude-haiku-5-5": [
+   0.1,
+   0.5
+  ]
+ },
+ "run": {
+  "tickets": {
+   "inputTokens": 182,
+   "cells": [
+    [
+     "claude-haiku-5-5",
+     "low",
+     3,
+     64
+    ],
+    [
+     "claude-haiku-5-5",
+     "high",
+     3,
+     203
+    ],
+    [
+     "claude-opus-5-5",
+     "low",
+     3,
+     183
+    ],
+    [
+     "claude-opus-5-5",
+     "medium",
+     3,
+     208
+    ]
+   ]
+  },
+  "churn": {
+   "inputTokens": 171,
+   "cells": [
+    [
+     "claude-haiku-5-5",
+     "low",
+     3,
+     539
+    ],
+    [
+     "claude-haiku-5-5",
+     "high",
+     3,
+     492
+    ],
+    [
+     "claude-opus-5-5",
+     "low",
+     3,
+     439
+    ],
+    [
+     "claude-opus-5-5",
+     "medium",
+     3,
+     437
+    ]
+   ]
+  },
+  "codes": {
+   "inputTokens": 85,
+   "cells": [
+    [
+     "claude-haiku-5-5",
+     "low",
+     3,
+     2286
+    ],
+    [
+     "claude-haiku-5-5",
+     "high",
+     3,
+     1861
+    ],
+    [
+     "claude-opus-5-5",
+     "low",
+     3,
+     1286
+    ],
+    [
+     "claude-opus-5-5",
+     "medium",
+     3,
+     1265
+    ]
+   ]
+  },
+  "orders": {
+   "inputTokens": 1314,
+   "cells": [
+    [
+     "claude-haiku-5-5",
+     "low",
+     3,
+     1916
+    ],
+    [
+     "claude-haiku-5-5",
+     "high",
+     1,
+     2166
+    ],
+    [
+     "claude-opus-5-5",
+     "low",
+     3,
+     1534
+    ],
+    [
+     "claude-opus-5-5",
+     "medium",
+     3,
+     1873
+    ]
+   ]
+  },
+  "schedule": {
+   "inputTokens": 478,
+   "cells": [
+    [
+     "claude-haiku-5-5",
+     "low",
+     0,
+     16000
+    ],
+    [
+     "claude-haiku-5-5",
+     "high",
+     0,
+     16000
+    ],
+    [
+     "claude-opus-5-5",
+     "low",
+     3,
+     3829
+    ],
+    [
+     "claude-opus-5-5",
+     "medium",
+     3,
+     5259
+    ]
+   ]
+  }
+ },
+ "costs": {
+  "tickets": [
+   5.02e-05,
+   0.0001197,
+   0.004388,
+   0.004888
+  ],
+  "churn": [
+   0.0002866,
+   0.0002631,
+   0.009464,
+   0.009424
+  ],
+  "codes": [
+   0.0011515,
+   0.000939,
+   0.02606,
+   0.02564
+  ],
+  "orders": [
+   0.0010894,
+   0.0012144,
+   0.035936,
+   0.042716
+  ],
+  "schedule": [
+   0.0080478,
+   0.0080478,
+   0.078492,
+   0.107092
+  ]
+ },
+ "cheapest": [
+  "tickets   claude-haiku-5-5  low   $0.00005 a correct answer",
+  "churn     claude-haiku-5-5  high  $0.00026 a correct answer",
+  "codes     claude-haiku-5-5  high  $0.00094 a correct answer",
+  "orders    claude-haiku-5-5  low   $0.00109 a correct answer",
+  "schedule  claude-opus-5-5   low   $0.07849 a correct answer"
+ ],
+ "results": [
+  {
+   "code": "usage = {\"input_tokens\": 1_314, \"output_tokens\": 2_166}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=1):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=1) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00121 a call, $0.00364 a correct answer",
+    "$364.32 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 1_314, \"output_tokens\": 2_166}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=2):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=2) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00121 a call, $0.00182 a correct answer",
+    "$182.16 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 1_314, \"output_tokens\": 1_534}\ncost = call_cost(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.03594 a call, $0.03594 a correct answer",
+    "$3,593.60 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 478, \"output_tokens\": 16_000}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=0):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=0) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00805 a call, $inf a correct answer",
+    "$inf for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 478, \"output_tokens\": 5_259}\ncost = call_cost(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.10709 a call, $0.10709 a correct answer",
+    "$10,709.20 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 182, \"output_tokens\": 64}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00005 a call, $0.00005 a correct answer",
+    "$5.02 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 171, \"output_tokens\": 437}\ncost = call_cost(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00942 a call, $0.00942 a correct answer",
+    "$942.40 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 85, \"output_tokens\": 1_861}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 1_000_000:,.2f} for 1,000,000 correct answers\")",
+   "prints": [
+    "$0.00094 a call, $0.00094 a correct answer",
+    "$939.00 for 1,000,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 1_314, \"output_tokens\": 2_166}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=1):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=1) * 10:,.2f} for 10 correct answers\")",
+   "prints": [
+    "$0.00121 a call, $0.00364 a correct answer",
+    "$0.04 for 10 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 0, \"output_tokens\": 0}\ncost = call_cost(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.00000 a call, $0.00000 a correct answer",
+    "$0.00 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 100_000, \"output_tokens\": 500}\ncost = call_cost(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=3):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=3) * 100_000:,.2f} for 100,000 correct answers\")",
+   "prints": [
+    "$0.01025 a call, $0.01025 a correct answer",
+    "$1,025.00 for 100,000 correct answers"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 85, \"output_tokens\": 1_265}\ncost = call_cost(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.5f} a call, ${per_correct(cost, passes=2):.5f} a correct answer\")\nprint(f\"${per_correct(cost, passes=2) * 250:,.2f} for 250 correct answers\")",
+   "prints": [
+    "$0.02564 a call, $0.03846 a correct answer",
+    "$9.62 for 250 correct answers"
+   ],
+   "error": null
+  }
+ ]
+}

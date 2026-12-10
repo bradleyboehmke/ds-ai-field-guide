@@ -92,6 +92,7 @@ WIDGET_NAMES = {
     "bpe-explainer": "BPE Explainer",
     "sampler-explainer": "sampler Explainer",
     "budget-checker": "budget checker",
+    "tier-cost": "cost calculator",
 }
 
 

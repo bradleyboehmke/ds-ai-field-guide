@@ -23,6 +23,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py distance-explainer
     python3 scripts/build_widget_data.py descent-explainer
     python3 scripts/build_widget_data.py sampler-explainer
+    python3 scripts/build_widget_data.py tier-cost
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -270,6 +271,11 @@ def sampler_explainer(x):
             "temperatures": ts, "topPs": ps, "prompts": prompts}
 
 
+def tier_cost(x):
+    # The Model tiers lesson's PRICES and its recorded RUN, as the reference read them.
+    return {"prices": x["prices"], "run": x["run"]}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -280,7 +286,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "squares-explainer": squares_explainer, "threshold-explorer": threshold_explorer,
            "default-curve": default_curve, "tree-explorer": tree_explorer,
            "selection-explainer": selection_explainer, "distance-explainer": distance_explainer,
-           "descent-explainer": descent_explainer, "sampler-explainer": sampler_explainer}
+           "descent-explainer": descent_explainer, "sampler-explainer": sampler_explainer,
+           "tier-cost": tier_cost}
 
 
 def main(name):
