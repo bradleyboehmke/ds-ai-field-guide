@@ -195,10 +195,10 @@ print(f"Probability of '6': {probs[six].item():.1%}")
 print("Its rank:", (probs > probs[six]).sum().item() + 1)
 ```
 
-The right digit was sixth, at 3.0%. GPT-2 is small and old, and a current model gets this one right. But it gets it right the same way: the correct token has to win the scoring. Nothing checks the number against the context. Ask any model for a figure and you'll get a plausible-looking one, so if the true value matters, put it in the context and check the reply against it.
+The right digit was sixth, at 3.0%. GPT-2 is small and old, and a larger model is far more likely to get this one right. But it would get it right the same way: the correct token has to win the scoring. Nothing checks the number against the context. Ask any model for a figure and you'll get a plausible-looking one, so if the true value matters, put it in the context and check the reply against it.
 
 ::: {.callout-ai title="Using AI to get a number"}
-When you need a figure (a price, a total, a date), give your assistant the source and ask it to quote where the number came from, or ask for code that computes it from the data. A number written with no source in the context is a likely-looking token sequence, however exact it looks.
+When you need a figure, such as a price or a total, give your assistant the source. Ask it to quote where the number came from, or ask for code that computes it from the data. A number written with no source in the context is a likely-looking token sequence, however exact it looks.
 :::
 
 ## Why output is slower and costs more
@@ -213,7 +213,7 @@ Let's time it. `model.generate()` is transformers' own version of the loop, and 
 #| label: timing
 import time
 
-prompt = tok("The quarterly revenue increased by " * 40, return_tensors="pt").input_ids[:, :200]
+long_prompt = tok("The quarterly revenue increased by " * 40, return_tensors="pt").input_ids[:, :200]
 
 def seconds(ids, new_tokens):
     start = time.perf_counter()
@@ -222,11 +222,11 @@ def seconds(ids, new_tokens):
                    pad_token_id=tok.eos_token_id)
     return time.perf_counter() - start
 
-print(f"200 tokens in, 1 out: {seconds(prompt, 1):.2f} seconds")
-print(f"1 token in, 200 out:  {seconds(prompt[:, :1], 200):.2f} seconds")
+print(f"200 tokens in, 1 out: {seconds(long_prompt, 1):.2f} seconds")
+print(f"1 token in, 200 out:  {seconds(long_prompt[:, :1], 200):.2f} seconds")
 ```
 
-These times come from the CPU that rendered this page, and yours will differ, but the gap won't close. Two hundred tokens in take one pass. Two hundred tokens out take two hundred. So when you estimate how long a request will take, the length of the reply usually matters more than the size of the prompt. Reading a very long prompt isn't free, though: it's what you wait for before the first token appears.
+These times come from the CPU that rendered this page, and yours will differ, but the gap won't close. Reading 200 tokens takes one pass, but writing 200 takes 200 passes. So when you estimate how long a request will take, the length of the reply usually matters more than the size of the prompt. Reading a very long prompt isn't free, though: it's what you wait for before the first token appears.
 
 Cost works differently. You're billed per token, not per pass, so the number of passes isn't what drives the bill. What matters is that providers price output tokens higher than input tokens. Claude Sonnet 5.5 is listed at \$2 per million input tokens and \$10 per million output tokens ([Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing), read 2026-12-10). So an output token costs five times as much as an input token. Here's one request with 2,000 tokens in and 500 out:
 
@@ -240,7 +240,7 @@ print(f"Input:  ${tokens_in * input_price:.4f}")
 print(f"Output: ${tokens_out * output_price:.4f}")
 ```
 
-The reply is a fifth of the tokens and more than half the bill. Put the two together and a wordy reply costs you twice: once in waiting time and once in money.
+The reply is a fifth of the tokens and more than half the bill. So a long reply costs more in both ways: you wait for every token it writes, and each of those tokens is the expensive kind.
 
 ::: {.notebook-only}
 **Try it:** change `tokens_out` to `2_000`. Predict the output cost before you run the cell.
@@ -327,13 +327,13 @@ for rank, (p, token_id) in enumerate(zip(top_probs, top_ids), start=1):
     print(f"{rank}. {token!r:12} prob = {p.item():.4f}")
 ```
 
-`' $'` at 0.2153 matches the 21.5% from the first section, so the code is right. It takes the softmax over all 50,257 scores before picking the top 5, which is why the five don't add up to 1. The prediction is wrong, though: the leader isn't a number at all, and `' 10'` and `' 5'` aren't in the top 5. Running the code checked the code, not the claims around it.
+`' $'` at 0.2153 matches the 21.5% from the first section, so the code is right. It takes the softmax over all 50,257 scores before picking the top 5, which is why the five don't add up to 1. The prediction is wrong, though: the leader isn't a number at all, and `' 10'` and `' 5'` aren't in the top 5. Running the code checked the code. The prediction was a separate claim, and the output disproved it.
 
-**The fix.** One step isn't the loop yet. The follow-up asked for more:
+**The fix.** One step isn't the loop yet, so ask for the rest in a follow-up:
 
 > Thanks, that runs. Now I want to watch it write. Add the most likely token to the text and repeat, for 8 tokens. At each step print the chosen token, its probability, and the runner-up with its probability, then print the final text.
 
-The reply, from the same conversation, wraps the step in a loop and appends each chosen token with `torch.cat`, as `generate()` does. It ended with a claim you can test: `model.generate(input_ids, max_new_tokens=8, do_sample=False)` "should produce the same text in one call." Here's its loop, without its first lines, which load the model and tokenizer again:
+In its reply, from the same conversation, the assistant wrapped the step in a loop that appends each chosen token with `torch.cat`, as `generate()` does. It also made a claim you can test: `model.generate()` with `do_sample=False` "should produce the same text in one call." Here's its loop, without the first lines, which load the model and tokenizer again:
 
 ```{python}
 #| label: ai-fix
@@ -377,7 +377,7 @@ print(tokenizer.decode(out[0]))
 print("Same text:", tokenizer.decode(out[0]) == tokenizer.decode(input_ids[0]))
 ```
 
-The claim holds. Two extra arguments keep transformers from printing warnings: `attention_mask` says every token is real text, and `pad_token_id` names a padding token, which GPT-2 lacks. This time the claim was right, but you only know that because you ran it.
+The claim holds. Two extra arguments keep transformers from printing warnings: `attention_mask` says every token is real text, and `pad_token_id` names a padding token, which GPT-2 lacks. This time the claim was right, and running it is how you found out.
 
 ## Check yourself
 
@@ -441,16 +441,21 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Practice
 
-Work these in the companion notebook. Each one uses GPT-2 and `tok`, loaded as in the lesson, and the last two use `generate()`.
+Work these in the companion notebook.
 
-1. **One step on a new context.** Run one step on `"The capital of France is"` and print the top 5 tokens with their probabilities. Where's `' Paris'`?
+1. **One step on a new context.** Import `torch`, and load GPT-2 as `model` and its tokenizer as `tok` with `AutoModelForCausalLM` and `AutoTokenizer` from `transformers`. Run one step on `"The capital of France is"` and print the top 5 tokens with their probabilities. Where's `' Paris'`?
 2. **One token's probability.** For the same context, find the token ID of `" Paris"` with `tok.encode()`, then print its probability and its rank among all 50,257 tokens.
-3. **Find the close call.** Run `generate("Once upon a time", 10)`. At which step is the gap between the chosen token and the runner-up smallest?
+3. **Find the close call.** Using the lesson's `generate()`, run `generate("Once upon a time", 10)`. At which step is the gap between the chosen token and the runner-up smallest?
 4. **Price a workload.** At \$2 per million input tokens and \$10 per million output tokens, what do 1,000 requests cost if each reads 3,000 tokens and writes 400? What share of the tokens is output, and what share of the bill?
 
 ::: {.notebook-only}
 ::: {.answer}
 ```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("gpt2")
+model = AutoModelForCausalLM.from_pretrained("gpt2")
 ids = tok("The capital of France is", return_tensors="pt").input_ids
 with torch.no_grad():
     probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
@@ -477,9 +482,10 @@ print(generate("Once upon a time", 10))   # step 8: ' great' at 2.8% over ' peac
 
 ::: {.answer}
 ```python
+input_price, output_price = 2 / 1_000_000, 10 / 1_000_000   # dollars per token
 requests, tokens_in, tokens_out = 1_000, 3_000, 400
-input_cost = requests * tokens_in * 2 / 1_000_000
-output_cost = requests * tokens_out * 10 / 1_000_000
+input_cost = requests * tokens_in * input_price
+output_cost = requests * tokens_out * output_price
 print(f"Total: ${input_cost + output_cost:.2f}")                                 # $10.00
 print(f"Output share of tokens: {tokens_out / (tokens_in + tokens_out):.0%}")     # 12%
 print(f"Output share of the bill: {output_cost / (input_cost + output_cost):.0%}")  # 40%
@@ -522,12 +528,12 @@ print(top_tokens("The quarterly revenue increased by", 1))
 - *"The model picks the most likely token."* The model doesn't pick anything. A rule outside it does, and greedy is only one rule. With sampling, the most likely token often loses.
 - *"The model plans its whole answer, then writes it."* The loop has no outline and can't go back to revise a token. What happens inside one pass is a separate question: Anthropic researchers studying rhyming poetry [found the model planning the rhyme ahead](https://www.anthropic.com/research/tracing-thoughts-language-model). The safe claim is that output is committed one token at a time.
 - *"A long prompt is what makes a request slow."* The prompt is read in one pass. The reply takes one pass per token, so 200 tokens out took far longer than 200 in.
-- *"It's just autocomplete."* The mechanism is as plain as this lesson shows. All of a model's capability lives in how it arrives at those 50,257 scores.
+- *"It's just autocomplete."* The loop is as plain as this lesson shows, but the scoring isn't. Everything a model can do, from code to arithmetic, comes from how it arrives at those 50,257 scores.
 
 ## Going deeper
 
-- **Sampling**: the next lesson, on drawing the next token at random from the probabilities, and the temperature and top-p settings that shape the draw.
 - **Base model and post-training**: an extension of this lesson, on why a model trained only on next-token prediction rambles on, and how training teaches an assistant when to stop.
+- **Sampling**: the next lesson, on drawing the next token at random from the probabilities, and the temperature and top-p settings that shape the draw.
 - **Context window**: the cap on how many tokens the loop can hold, the prompt and everything it has written so far.
 - **Hallucination**: a fluent, plausible output that isn't true, like GPT-2's "$1.3" with the real figures in front of it.
 - **[How to generate text](https://huggingface.co/blog/how-to-generate)**: Hugging Face's walkthrough of greedy search and sampling with GPT-2.
@@ -536,7 +542,7 @@ print(top_tokens("The quarterly revenue increased by", 1))
 ## Sources
 
 - [Hugging Face Transformers, "Generation with LLMs"](https://huggingface.co/docs/transformers/llm_tutorial): the generation loop, the end-of-sequence token, length limits and `generate()`, from transformers 5.27.0, read 2026-12-10.
-- [NVIDIA, "Mastering LLM Techniques: Inference Optimization"](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/): the prefill and decode phases and the key-value cache.
+- [NVIDIA, "Mastering LLM Techniques: Inference Optimization"](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/): the prefill and decode phases and the key-value cache, read 2026-12-10.
 - [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing): Claude Sonnet 5.5's input and output prices, read 2026-12-10.
-- [Anthropic, "Tracing the thoughts of a large language model"](https://www.anthropic.com/research/tracing-thoughts-language-model): planning ahead within a pass.
+- [Anthropic, "Tracing the thoughts of a large language model"](https://www.anthropic.com/research/tracing-thoughts-language-model): planning ahead within a pass, read 2026-12-10.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.
