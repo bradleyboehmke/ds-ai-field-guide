@@ -35,10 +35,10 @@
     std: {
       small: "Each step covers 2% of the distance left. After 50 steps the dot is still well short of the ✕.",
       right: "Each step covers a fifth of the distance left. The bowl is round, so downhill points straight at the ✕, and 50 steps get there.",
-      large: "Each step overshoots the bottom by more than it started away, so the dot bounces from side to side, farther each time, until the total passes a trillion."
+      large: "Each step jumps past the bottom and lands farther away than it started, so the dot bounces from side to side, farther each time, until the total passes a trillion."
     },
     raw: {
-      small: "The slope moves; the intercept barely does. The dot slides down to the valley floor and then barely moves.",
+      small: "The slope moves and the intercept hardly does. The dot slides down to the valley floor, then crawls along it.",
       right: "The dot drops to the valley floor within a few steps, at a slope of 3.86 and an intercept near $0. Then it crawls: after 200 steps the intercept has moved 2 cents.",
       large: "Across the valley the walls are steep, so this step size overshoots, and each bounce is bigger than the last. Within 18 steps the total passes a trillion."
     }

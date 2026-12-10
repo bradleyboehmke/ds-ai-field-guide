@@ -323,6 +323,11 @@ Some habits mark text as machine-written, whoever wrote it. This list is adapted
 - **A maxim as a topic sentence.** "Plot before you calculate anything." Keep the advice, and give the why in the same sentence or the next.
 - **A verdict that ends a paragraph.** "A prediction nobody acts on is trivia." "One definition, two different models." If the paragraph already made the point, cut it; if not, write out the reasoning.
 - **Mirrored phrasing.** "The question decides the label, and the label decides the problem." Say it once, plainly.
+- **A sentence with no verb.** "Within a few cents of `.fit()`'s line, and closer with more steps." "The calculus answer again, without building the inverse." Give it a subject and a verb: "That's within a few cents of `.fit()`'s line, and more steps would close the gap."
+- **A colon that ends on a label instead of a clause.** "…and gets `v` back: an inverse's job, done without building the inverse." "…the prediction: the 1s give the intercept a column to multiply." Use a colon to introduce a list, code, or an equation. Otherwise end the sentence and write the next one in full.
+- **A count or a setup as the lead-in.** "Four ideas, and only this much of each:" "The payoff is more features." Say what the reader needs and why: "You need four pieces of math for this lesson, and only a little of each:"
+- **A section or a tool as the speaker.** "What to avoid says why." "The follow-up reported both numbers." Make the person or the code the subject: "[What to avoid](#what-to-avoid) explains why", "The code never builds the inverse."
+- **A comparison squeezed until it's a riddle.** "Overshoots the bottom by more than it started away." Spell out both sides: "jumps past the bottom and lands farther away than it started."
 
 The fix usually adds a few words: a "because" or a "so" that was cut. That's a good use of length.
 

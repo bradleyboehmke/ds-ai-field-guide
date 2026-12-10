@@ -27,7 +27,7 @@ In [Correlation and Linear Regression](linear-regression.qmd), `.fit()` found we
 
 ## What you need
 
-Four ideas, and only this much of each:
+You need four pieces of math for this lesson, and only a little of each:
 
 - **A partial derivative** is a function's slope in one direction, with every other input held still. The one rule used here is the chain rule for a square: the derivative of $(c - b)^2$ with respect to *b* is $-2(c - b)$.
 - **A matrix times a vector** multiplies each row by the vector, entry by entry, and adds them up: one number per row. NumPy writes it `@`.
@@ -47,7 +47,7 @@ print(A.T)                           # rows become columns
 print(np.linalg.solve(A, A @ v))     # undoes A: gives back v
 ```
 
-The last line asks which vector *A* turns into `[4 7]`, and gets `v` back: an inverse's job, done without building $A^{-1}$.
+The last line asks which vector *A* turns into `[4 7]`, and gets `v` back. That's what an inverse does, and `solve()` does it without ever building $A^{-1}$.
 
 ## Setting the slopes to zero
 
@@ -133,7 +133,7 @@ print(round(b0 + b1 * x.mean(), 2))   # 5900.0, which is y.mean()
 
 ## The normal equation
 
-With *p* features, the same steps give *p* + 1 equations, and matrices write them as one. Put the data in a matrix *X*, one row per week, with a first column of 1s. Row *i* times the coefficients is $1 \times b_0 + x_i \times b_1$, the prediction: the 1s give the intercept a column to multiply.
+With *p* features, the same steps give *p* + 1 equations, and matrices write them as one. Put the data in a matrix *X*, one row per week, with a first column of 1s. Row *i* times the coefficients is $1 \times b_0 + x_i \times b_1$, which is the prediction. Without the 1s, $b_0$ would have nothing to multiply.
 
 ![](images/linear-regression-math-matrix.svg){fig-alt="The matrix X for the eight weeks: a first column of eight 1s and a second column of ad spend, 500 to 2,300. It's multiplied by the vector b, holding 3,605.21 and 1.6539, to give the eight predictions. The first row is worked out: 1 times 3,605.21 plus 500 times 1.6539 is 4,432.16. A label on the column of 1s says it gives the intercept something to multiply."}
 
@@ -157,7 +157,7 @@ print('b0:', round(b[0], 2))
 print('b1:', round(b[1], 4))
 ```
 
-The calculus answer again, without building the inverse; [What to avoid](#what-to-avoid) says why. The payoff is more features. The [Advertising data](../../resources/datasets.qmd#advertising) has 200 markets' TV, radio and newspaper budgets, in thousands of dollars, and sales, in thousands of units.
+That's the same line the calculus gave. The code never builds the inverse, and [What to avoid](#what-to-avoid) explains why. The normal equation's real use is with more than one feature. The [Advertising data](../../resources/datasets.qmd#advertising) has 200 markets' TV, radio and newspaper budgets, in thousands of dollars, and sales, in thousands of units.
 
 ::: {.callout-note title="Following along in the companion notebook"}
 This lesson's code reads files from a `data` folder, such as `'data/Advertising.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
@@ -173,7 +173,7 @@ b_ad = np.linalg.solve(X_ad.T @ X_ad, X_ad.T @ advertising['sales'])
 pd.Series(b_ad, index=['intercept'] + channels).round(4)
 ```
 
-And scikit-learn's fit of the same three channels:
+Now fit the same three channels with scikit-learn:
 
 ```{python}
 #| label: normal-check
@@ -181,7 +181,7 @@ ad_model = LinearRegression().fit(advertising[channels], advertising['sales'])
 pd.Series([ad_model.intercept_, *ad_model.coef_], index=['intercept'] + channels).round(4)
 ```
 
-It gives the same four numbers, so one solve handles any number of features.
+It gives the same four numbers. Going from one feature to three changed the columns of *X*, not the code that solves for **b**.
 
 ::: {.notebook-only}
 **Your turn:** solve the normal equation for `sales` on `TV` alone. You should get the intercept 7.0326 and slope 0.0475.
@@ -262,7 +262,7 @@ print('b0:', round(b[0] - slope * x.mean(), 2), 'b1:', round(slope, 4))
 print('LinearRegression:', round(model.intercept_, 2), round(model.coef_[0], 4))
 ```
 
-Within a few cents of `.fit()`'s line, and closer with more steps.
+That's within a few cents of `.fit()`'s line, and more steps would close the gap.
 
 Raw ad spend blows up at a learning rate of 0.1, so it needs a far smaller one:
 
@@ -276,9 +276,9 @@ print('b0:', round(b[0], 2), 'b1:', round(b[1], 4))
 print('Squared-miss total:', round(squared_miss_total(b, X)))
 ```
 
-The slope shot to 3.86, the valley floor, and the intercept moved one cent. The walls are about 15 million times steeper across the valley than along it, so a step small enough not to bounce off them crawls along the floor: reaching 3,605 would take hundreds of millions of steps. Nothing errors, and the total is 11 times least squares'. That's another reason to scale features.
+The slope shot to 3.86, the valley floor, and the intercept moved one cent. The walls are about 15 million times steeper across the valley than along it, so a step small enough not to bounce off them crawls along the floor: reaching 3,605 would take hundreds of millions of steps. The loop finishes without an error or a warning, at a total 11 times least squares', so nothing tells you it stopped short. That's another reason to scale your features.
 
-Too large a learning rate fails the other way. On standardized ad spend, 1.05 overshoots the bottom by more than it started away, so each bounce is bigger:
+Too large a learning rate fails the other way. On standardized ad spend, a learning rate of 1.05 jumps past the bottom and lands farther away than it started, so each bounce is bigger than the last:
 
 ```{python}
 #| label: descent-too-large
@@ -308,7 +308,7 @@ for step in range(20):
 print('Squared-miss total:', round(squared_miss_total(b, X)))
 ```
 
-It blows up: five times 1e-7 overshoots across the steep walls.
+It blows up. At five times 1e-7, each step jumps across the steep walls and lands higher up the other side.
 :::
 :::
 
@@ -346,13 +346,13 @@ print('Mismatched slope:', round(wrong_b1, 4))
 print('Ratio to the right slope:', round(wrong_b1 / b1, 4))
 ```
 
-The ratio is 8/7, not (*n* − 1)/*n* = 7/8. The warning was right that mismatching is the bug, and had the factor upside down. And 1.89 is close enough to 1.65 to pass a quick look.
+The ratio is 8/7, not (*n* − 1)/*n* = 7/8. So the warning named the right bug but had the factor upside down. And a slope of 1.89 is close enough to 1.65 that you might not catch it by eye.
 
 **The fix.** The follow-up reported both numbers:
 
 > I ran your code on my 8 weeks and got slope 1.6539 and intercept 3605.21, which matches scikit-learn. Then I tried the mistake you warned about, np.cov(x, y)[0, 1] / np.var(x) with both defaults, and got a slope of 1.8902. That's 8/7 times the right slope, not (n−1)/n = 7/8 times. Which is right, and why?
 
-From the same conversation: "You're right, and my note had the factor backwards. 8/7 is correct." `np.cov` divides by the smaller *n* − 1, so the top comes out inflated. The fix is what its code already did: the same `ddof` in both places.
+From the same conversation: "You're right, and my note had the factor backwards. 8/7 is correct." `np.cov` divides by the smaller *n* − 1, so the top comes out inflated. Its code already had the fix: use the same `ddof` in both places.
 
 ::: {.callout-note title="My take"}
 An assistant's algebra reads as confidently when it's wrong as when it's right. The cheapest check I know is running the formula on data whose answer I already have, including the mistakes it warns me about.
@@ -395,7 +395,7 @@ Answer from memory, without scrolling up.
    - [x] The valley is so narrow that a safe step barely moves the intercept
    - [ ] The learning rate was too large, so it bounced away
    - [ ] Raw ad spend has a different least-squares line
-   - [ ] 200 steps is too few for any gradient descent
+   - [ ] 50 steps is too few for any gradient descent
 
    A step small enough for the steep walls is tiny along the valley floor. Standardized ad spend makes the bowl round, and 50 steps get there.
 
@@ -459,7 +459,7 @@ X_no_ones = advertising[two].to_numpy()
 print(np.linalg.solve(X_no_ones.T @ X_no_ones, X_no_ones.T @ advertising['sales']).round(4))
 ```
 
-Forced through 0, instead of the real intercept of about 2.92, both slopes grow to make up for it.
+Without the 1s, the line has to pass through 0 instead of the real intercept of about 2.92, so both slopes grow to make up for it.
 :::
 
 ::: {.answer}
@@ -477,7 +477,7 @@ for learning_rate in [0.1, 1.1]:
     print(learning_rate, 'b0:', round(b[0] - slope * tv.mean(), 4), 'b1:', round(slope, 4))
 ```
 
-0.1 matches exercise 1; 1.1 overshoots, as 1.05 did on the eight weeks.
+A learning rate of 0.1 matches exercise 1. At 1.1 it overshoots, as 1.05 did on the eight weeks.
 :::
 :::
 
