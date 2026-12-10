@@ -18,13 +18,13 @@ resources:
 By the end you can turn text into token IDs and back with a real tokenizer, explain how byte pair encoding builds a vocabulary, and count the tokens in your own files. You'll also know why a word count, the four-characters rule of thumb or another model's tokenizer can give you the wrong count.
 :::
 
-Every limit a large language model (LLM) has, and every bill its provider sends, is written in **tokens**. A token is the basic unit a model reads and writes: a chunk of text, often a whole common word, sometimes a piece of one. Before a model sees your prompt, a **tokenizer** cuts the text into tokens. It swaps each one for a number, its **token ID**, because a model is a lot of math, and math works on numbers. Once you know how the tokenizer works, "how many tokens is this?" becomes a question you can answer.
+Every limit a large language model (LLM) has, and every bill its provider sends, is written in **tokens**. A token is the basic unit a model reads and writes: a chunk of text, often a whole common word, sometimes a piece of one. Before a model sees your prompt, a **tokenizer** cuts the text into tokens. It then replaces each token with a number, called a **token ID**, because a model's computations need numbers, not text. Once you know how the tokenizer works, "how many tokens is this?" becomes a question you can answer.
 
-Every split and token ID in this lesson comes from OpenAI's `o200k_base` tokenizer, the one the GPT-4o family uses. First run on 2026-11-15, they were re-run with tiktoken 0.12.0 on 2026-12-10 and matched. Other models use other tokenizers and give other splits. The code runs on your machine, with no API key and nothing to pay.
+Every split and token ID in this lesson comes from OpenAI's `o200k_base` tokenizer, the one the GPT-4o family uses. First run on 2026-11-15, they were re-run with tiktoken 0.12.0 on 2026-12-10 and matched. Other models use other tokenizers and give other splits. This code can run on your machine or in the Colab notebook and does not require an API key.
 
 ## Why models read tokens
 
-A model needs a sequence of numbers, so the text has to be cut into pieces first. The question is how big each piece should be, and there are three options.
+An LLM needs a sequence of numbers to do its computation, so our first job is to turn text into a numeric representation. That means breaking the text into pieces and giving each piece a number. The question is how big each piece should be, and there are three options.
 
 ![](images/tokens-three-ways.svg){fig-alt="The word tokenization split three ways: 12 character tokens, 1 whole-word token, or 2 sub-word tokens, token and ization."}
 
@@ -59,7 +59,7 @@ Your text reaches the model in three steps: you write it, the tokenizer splits i
 `encode()` runs those steps, `decode()` turns IDs back into text, and decoding one ID at a time shows each piece.
 
 ```{python}
-#| label: round-trip
+#| label: encode-decode
 text = "The cat sat on the mat!"
 
 ids = enc.encode(text)                    # text -> token IDs
@@ -68,10 +68,12 @@ restored = enc.decode(ids)                # token IDs -> text
 
 print("IDs:", ids)
 print("Pieces:", pieces)
-print("Round trip matches:", restored == text)
+print("Matches the original:", restored == text)
 ```
 
-Six words and one exclamation mark make 7 tokens. Notice the leading spaces in `' cat'` and `' sat'`: the space belongs to the token that follows it, which is how `decode()` gives back exactly the text you started with. `True` confirms the round trip is lossless.
+Six words and one exclamation mark make 7 tokens. Notice the leading spaces in `' cat'` and `' sat'`: the space belongs to the token that follows it. That's how `decode()` can rebuild the text exactly, and the `True` on the last line confirms it.
+
+This is what people mean when they call a tokenizer **lossless**: turning text into IDs and back again loses nothing. Every space, capital letter, line break and emoji comes back. Compare that with a lossy step, such as lowercasing your text or stripping its punctuation: once it's done, you can't get the original back. Lossless matters because the model's reply also comes out through `decode()`. If the tokenizer dropped spaces or line breaks, the indentation in Python code the model writes would come back broken.
 
 So a tokenizer sits on both sides of the model: your prompt goes in through `encode()`, and the model's reply, written one token ID at a time, comes out through `decode()`.
 
