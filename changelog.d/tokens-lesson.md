@@ -12,3 +12,15 @@ The pilot of the Stage 1 port (#223): ai-engineering-notes' Token and Tokenizer 
 - **Notebook and environment.** `paths/ai-engineering/notebooks/tokens.ipynb` is built by `scripts/build_notebook.py` (which gains the BPE Explainer's name). A notebook-only cell installs tiktoken and pypdf if Colab lacks them, and downloads the samples. The path's environment pins `tiktoken==0.12.0` and `pypdf==6.1.1`. `ai-engineering` joins `PATHS_WITH_CODE` in the Makefile. The notebook passes under nbmake in replay mode, with the data URLs pointed at the checkout as the PR job does, and every hidden answer was run.
 - **Sidebar.** `_quarto.yml` gains the AI Engineering sidebar, with Stage 1 and this lesson.
 - **Rendered** with Quarto 1.9.20, so `make check-freeze` passes. tiktoken downloads its encodings from `openaipublic.blob.core.windows.net` on first use, so rendering, `make widget-fixtures` and the notebook job need that host.
+- **Review fixes.** A standards and spec review led to these changes:
+  - AI in practice now follows the template: the first reply's code, the check that runs it, and the follow-up as the fix.
+  - The BPE Explainer now sits right after its illustration, before the code.
+  - Printed values are labelled.
+  - Sentences over 30 words were split, and a stock phrase was rewritten.
+  - The surprise-cases cell now includes every card's text.
+  - The lesson states both run dates.
+- **Left as they are, for review:**
+  - Five topic sections, where the guide says usually two to four. Merging any two would put two ideas in one section.
+  - No illustration or widget in "Counting tokens in your own files". Its numbers come from code output, and a figure would repeat them.
+  - The Karpathy video stays a Going deeper link, not an embed, since no section sends the reader to it.
+  - `token-samples/` isn't on the Datasets page: they're lesson props, not datasets to analyze.
