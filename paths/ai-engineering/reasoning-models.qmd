@@ -20,7 +20,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can explain what a model is doing when it thinks before it answers and where that habit comes from, read how much of a reply's bill was thinking from the usage it returns, and price that thinking at scale. You'll also know why a hidden or summarized thinking block still costs the full amount, and why it can eat the cap you set for the answer.
+By the end you can explain what a model does when it thinks before answering, and where that habit comes from. You can read how much of a reply's bill was thinking from its usage, and price that thinking at scale. You'll also know why a hidden or summarized thinking block still costs the full amount, and why it can eat the cap you set for the answer.
 :::
 
 A reasoning model is a language model that was post-trained to write out intermediate steps, such as checking numbers or trying an approach, as **thinking tokens** before it writes the answer you asked for. It runs the same loop as any other model, one [token](tokens.qmd) at a time with each new token built on everything before it, so those steps become context that the answer is built on. You're billed for those thinking tokens as output, even when the API hides them.
@@ -43,19 +43,19 @@ The API labels the first stretch of output as a thinking block and the rest as t
 
 ## Where reasoning models come from
 
-Not from a new architecture. A reasoning model comes from the same place an assistant does: more training on top of a pre-trained network.
+A reasoning model doesn't come from a new architecture. It comes from the same place an assistant does: more training on top of a pre-trained network.
 
 ![](images/reasoning-models-ladder.svg){fig-alt="Three stages of training as a rising ladder. Pre-training teaches a model to continue text, one token at a time, and gives a base model. Post-training with SFT, RLHF or DPO teaches it to answer in a role and stop at its end token, and gives an assistant. More post-training with reinforcement learning teaches it to write out steps before answering, because answers reached that way score as correct more often, and gives a reasoning model. Each stage trains the same network further."}
 
 The first two steps are pre-training and post-training: a base model learns to continue text, then the same network learns to answer as an assistant and stop. The third step is new. **Reinforcement learning (RL)** means generating attempts and rewarding the good ones. Reward answers that are correct, and the model drifts toward whatever writing tends to produce them, which turns out to be working the problem in steps first. The DeepSeek-R1 paper reports that reasoning can be developed this way without human-written reasoning examples, and that self-reflection and verification emerged along the way.
 
 ::: {.callout-note title="Simplified"}
-This is the textbook ladder. Real pipelines mix these stages, and the "reasoning model" label is blurring. On Claude 5 models, thinking is on with no configuration: the model decides on each request whether to think and for how long. My view is that most current flagship models work this way, so what you control is how much they reason, through effort, not whether they reason at all.
+This is the textbook ladder. Real pipelines mix these stages, and the "reasoning model" label is blurring. On Claude 5 models, thinking is on with no configuration: the model decides on each request whether to think and for how long. So on these models, what you control is how much they reason, through effort.
 :::
 
 ## What thinking costs
 
-This is the part to take with you: what you're billed for and what you're shown aren't the same. Thinking tokens are billed as output tokens, at the output price, whether or not the response shows them. The bill follows `output_tokens`, not the length of the text you read.
+What you're billed for and what you're shown aren't the same. Thinking tokens are billed as output tokens, at the output price, whether or not the response shows them. The bill follows `output_tokens`, not the length of the text you read.
 
 | | Anthropic (Claude) | OpenAI |
 |---|---|---|
@@ -70,8 +70,8 @@ They're two providers' names for the same thing. This lesson says **thinking tok
 
 - **`output_tokens` is the inclusive total.** The thinking field is a breakdown inside it, so `output_tokens - thinking_tokens` is the part you can read. Anthropic's docs say the field counts the raw reasoning, not the summary text.
 - **Hiding it doesn't discount it.** `"omitted"` saves latency. The full thinking is billed either way, and writing the summary isn't charged on top.
-- **It can eat your cap.** Thinking comes first and shares `max_tokens` with the answer, and the cap is strict. A cap sized for the answer alone can run out while the model is still thinking, and you pay for those tokens anyway. [Context window](context-window.qmd) shows a request ending at `max_tokens`.
-- **It can come back as input.** Thinking blocks kept from earlier turns of a conversation are billed as input on later turns, and they take room in the context window.
+- **It can eat your cap.** Thinking comes first and shares `max_tokens` with the answer, and the cap is strict. A cap sized for the answer alone can run out while the model is still thinking, and you pay for those tokens anyway. You can watch a request end at `max_tokens` in [Context window](context-window.qmd).
+- **It can come back as input.** Thinking blocks kept from earlier turns are billed as input on later turns. They also take room in the context window.
 
 `thinking_share()` prices a call from its usage fields, with the same `PRICES` and `call_cost()` as [Model tiers](model-tiers.qmd), and says how much of that cost paid for thinking:
 
@@ -106,7 +106,7 @@ That's the request in the figure. Notice that 302 of 513 output tokens is 59% of
 
 ## Effort, and turning thinking off
 
-If you can't always switch thinking off, what do you turn? **Effort** is a per-request setting, `output_config.effort` on Claude, that tells the model how much to spend on the whole reply, thinking included. Claude's levels are `low`, `medium`, `high`, `xhigh` and `max`. [Model tiers](model-tiers.qmd) covers it as a dial for choosing a configuration; here it's the thing the usage field lets you measure.
+If you can't always switch thinking off, what do you turn? **Effort** is a per-request setting, `output_config.effort` on Claude, that tells the model how much to spend on the whole reply, thinking included. Claude's levels are `low`, `medium`, `high`, `xhigh` and `max`. You met it in [Model tiers](model-tiers.qmd) as a dial for choosing a configuration. Here it's the thing the usage field lets you measure.
 
 - **It's a signal, not a budget.** Anthropic's docs call it "a behavioral signal, not a strict token budget." At lower effort Claude still thinks on hard problems, only less.
 - **Defaults differ by model.** Haiku 5.5 and Opus 5.5 default to `medium`, and Sonnet 5.5 and Fable 5.2 to `high`. Leave effort unset, and a model change can quietly change your bill.
@@ -191,10 +191,10 @@ for run, rows in RUNS.items():
 Every cost matches what the script printed. All eight answers to the store question ended `mobile: B, desktop: B, overall: A`, which is correct, and both trivial calls answered `Paris`. Here's what the usage fields show:
 
 - **Thinking didn't change correctness here.** The `off` runs were right too. This is one easy question on one model, so don't read it as "thinking doesn't help." It shows you can't assume a hard-sounding question needs it.
-- **What thinking clearly changed was the bill.** Every setting with thinking cost more than `off`, by about 1.4 to 2.0 times, and thinking was 40% to 59% of the output tokens.
+- **What thinking clearly changed was the bill.** Every setting with thinking cost about 1.4 to 2.0 times as much as `off`. Thinking was 40% to 59% of the output tokens.
 - **"Low" still thought.** It wrote 206 and 174 thinking tokens. Lower effort means less thinking, not none.
-- **These runs can't tell you what effort did.** The same setting moved more between runs (`medium`: 419, then 480, a gap of 61) than `low` and `medium` differ within either run (22 in A, 48 in B). With one sample per setting per run, the run-to-run spread swamps any effort effect on this easy question.
-- **The trivial question skipped thinking.** Five output tokens and none of them thinking, both times.
+- **These runs can't tell you what effort did.** `medium` wrote 419 output tokens in run A and 480 in run B, a gap of 61. Within a run, `low` and `medium` differ by less: 22 in A, 48 in B. With one sample per setting per run, the run-to-run spread swamps any effort effect on this easy question.
+- **The trivial question skipped thinking.** It wrote five output tokens and no thinking, both times.
 - **You couldn't see most of this.** The `low` and `medium` calls used the default `display`, `"omitted"`, so there was no readable thinking to print. The `think` column is the only place those tokens show up.
 
 Run B's `high` call asked for a summary, and the script printed it:
@@ -226,7 +226,7 @@ Fractions of a cent per request look harmless. What happens at a hundred thousan
 ```
 
 ::: {.notebook-only}
-The lesson has a thinking-cost calculator loaded with these runs. You pick a recorded call and a model, edit the token counts or the number of requests, and it splits the bill into input, thinking and answer and shows the `thinking_share()` line and what it prints. Open it in the lesson to try it.
+The lesson has a thinking-cost calculator loaded with these runs. You pick a recorded call and a model, and can edit the token counts or the number of requests. It splits the bill into input, thinking and answer, and shows the `thinking_share()` line and what it prints. Open it in the lesson to try it.
 :::
 
 - **Check the math first.** With Haiku 5.5 selected and nothing edited, the cost matches what the script printed for every call.
@@ -234,7 +234,7 @@ The lesson has a thinking-cost calculator loaded with these runs. You pick a rec
 - **Pick an `off` call on Opus 5.5.** The calculator still prices it, but the note under it says you can't run it there.
 
 ::: {.callout-note title="My take"}
-I'd stop asking whether a model "reasons." Most modern ones do, so the useful questions are how much reasoning effort I think a request needs, and what that's likely to do to the cost. The cost is `output_tokens`, not the text I can read, and across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
+I'd stop asking whether a model "reasons." My view is that most current flagship models do, so the useful questions are how much reasoning effort I think a request needs, and what that does to the cost. The cost is `output_tokens`, not the text I can read. Across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
 :::
 
 ## AI in practice
@@ -247,7 +247,7 @@ Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, 1
 
 > I'm calling Claude Haiku 5.5 through the anthropic Python SDK, with thinking left at its default. Write me a short Python function thinking_cost(response) that takes the response from client.messages.create() and returns two dollar amounts: what the thinking cost, and what the answer I can read cost. Haiku 5.5 is \$0.10 per million input tokens and \$0.50 per million output tokens.
 
-**What came back.** Recorded from Claude Sonnet on 2026-12-11, with no tools. It opened with "Neither `usage` nor the response content gives you thinking tokens directly", and worked around that: it counts the answer's tokens with a second API call and treats the rest of `output_tokens` as thinking:
+**What came back.** Recorded from Claude Sonnet on 2026-12-11, with no tools. It opened with "Neither `usage` nor the response content gives you thinking tokens directly". So it counts the answer's tokens with a second API call, and treats the rest of `output_tokens` as thinking:
 
 ```python
 import anthropic
@@ -273,7 +273,7 @@ def thinking_cost(response, client=None):
 
 It said itself that the count "adds a few tokens of message framing", so the answer comes out a little high and the thinking a little low.
 
-**The check.** Check its first claim against the docs before running anything. Anthropic's Steering thinking page says `usage.output_tokens_details.thinking_tokens` reflects "the raw reasoning the model generated" and is "always less than or equal to `output_tokens`." So the response already carries the number. The function would run without an error, and its answer would come close, but it pays for a second API call on every response to estimate a number it could read, and the estimate is off by the framing.
+**The check.** Check its first claim against the docs before running anything. Anthropic's Steering thinking page says `usage.output_tokens_details.thinking_tokens` reflects "the raw reasoning the model generated" and is "always less than or equal to `output_tokens`." So the response already carries the number. The function would run without an error, and its answer would come close. But it pays for a second API call on every response to estimate a number it could read, and the estimate is off by the framing.
 
 **The fix.** Point it at the field:
 
@@ -378,6 +378,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
    - [ ] Estimate thinking as half the output tokens
 
    The field exists: `usage.output_tokens_details.thinking_tokens`. Counting the visible text would undercount, since it may be a summary or empty.
+7. Priced on Opus 5.5 instead of Haiku 5.5, what happens to the share of a call's cost that paid for thinking?
+
+   - [x] It stays the same, since both price output at 5 times input
+   - [ ] It doubles, since Opus thinks at a higher output price
+   - [ ] It falls, since Opus's input price grows faster
+   - [ ] It drops to zero, since Opus can't turn thinking off
+
+   Every Claude model here prices output at 5 times input, so the same token counts give the same share. The cost changes, and a different model would think a different amount.
 :::
 
 ## Practice
@@ -419,7 +427,7 @@ for run, rows in RUNS.items():
 :::
 
 ::: {.callout-ai-challenge title="AI challenge: summarize each setting across runs"}
-Ask your AI assistant for `summarize(runs, model)`: for each setting in `RUNS`, return the mean cost per call across the two runs and the mean share of that cost that paid for thinking, as a dict of `setting: (mean_cost, mean_share)`. It should use `thinking_share()`. Then check it:
+Ask your AI assistant for `summarize(runs, model)`. For each setting in `RUNS`, it returns the mean cost per call across the two runs and the mean share of that cost that paid for thinking, as a dict of `setting: (mean_cost, mean_share)`. It should use `thinking_share()`. Then check it:
 
 - [ ] On Haiku 5.5, `high` has a mean cost of about \$0.000243.
 - [ ] `off` and `trivial` have a share of 0.0, and nothing raises an error.
@@ -448,12 +456,12 @@ for setting, (cost, share) in summarize(RUNS, "claude-haiku-5-5").items():
 
 ## What to avoid
 
-- *"The thinking shows you why it answered."* Claude's thinking block is a summary written by a different model, never the raw reasoning. Even raw reasoning is a weak explanation: in one study, reasoning models often used a hint without mentioning it, and the share of cases where they said so was often below 20%. It's a clue, not an audit trail.
+- *"The thinking shows you why it answered."* Claude's thinking block is empty by default, and when you ask for it, it's a summary written by a different model, never the raw reasoning. Even raw reasoning is a weak explanation. In one study, reasoning models often used a hint without mentioning it, and the share of cases where they said so was often below 20%. Treat the thinking as a clue about the answer, not an account of it.
 - *"I can't see the thinking, so I'm not paying for it."* You are. Omitted thinking is billed in full, and omitting it only saves latency.
 - *"Turn thinking off to save money."* You can't on every model, and where you can, how differs. Haiku 5.5 accepts `disabled` at `high` effort or below, Sonnet 5.5 only skips up-front thinking, and Opus 5.5 and Fable 5.2 reject both. Even `low` effort thought in the runs above. Off was the cheapest setting here, but on one easy question.
 - *"Higher effort always means more tokens."* Anthropic's docs call effort a signal, not a budget, so expect more thinking on average at higher effort, not on every request. My two runs can't show the direction on this question, because the spread between runs was bigger than the gap between levels.
-- *"I set `max_tokens` for the answer I expect."* Thinking comes first and shares that cap, so a cap sized for the answer can run out before the answer starts, and you still pay for the thinking.
-- *"A reasoning model is a different kind of model."* It's the same kind of network with more post-training, and on current Claude models the same model decides on each request whether to think.
+- *"I set `max_tokens` for the answer I expect."* Thinking comes first and shares that cap, so a cap sized for the answer can run out before the answer starts. You still pay for the thinking.
+- *"A reasoning model is a different kind of model."* It's the same kind of network with more post-training. On current Claude models, the same model decides on each request whether to think.
 
 ## Going deeper
 
