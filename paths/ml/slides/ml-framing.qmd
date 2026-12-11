@@ -52,6 +52,7 @@ ames = pd.read_csv('data/ames_raw.csv')
 assert len(ames) == 2930
 assert round((ames['SalePrice'] > 200000).mean(), 2) == 0.29
 assert round(ames['Gr Liv Area'].corr(ames['SalePrice']), 2) == 0.71
+assert round(np.polyfit(ames['Gr Liv Area'], ames['SalePrice'], 1)[0]) == 112
 
 
 def chips(pairs):
@@ -97,7 +98,7 @@ def chips(pairs):
 
 **Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Today has almost no modeling code. It's the thinking that decides whether a model is worth building, and the Try Its use pandas you already know.
 
-Responsible ML is an optional lesson on the path, but this course teaches it in class: the Churn Project's checkpoints ask who a wrong prediction affects.
+Responsible ML is an optional lesson on the path, but this course teaches it in class: this week's lab asks who a wrong prediction on the Churn Project affects.
 
 Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
 
@@ -182,7 +183,7 @@ Read the rule aloud. The second section earns it.
 ::: {.notes}
 **About 21 minutes for this section,** including Try It 1.
 
-**Transition:** "Seven stages of describing data. Here's where it runs out."
+**Transition:** "Six stages of describing data. Here's where it runs out."
 :::
 
 ## Describing Arrives Too Late
@@ -646,7 +647,7 @@ The two that fool people: today's credit score is a real fact about the applican
 
 ::: {.try-grid}
 ::: {.try-task}
-**Filter `columns`** to the ones a readmission model can use:
+**Filter `timeline`** to the columns a readmission model can use:
 
 - the model predicts on the day of discharge, day 0
 - keep a column when its `known_day` is 0 or earlier
@@ -676,7 +677,7 @@ If anyone finishes early: which column's name would you have trusted without its
 #| label: try-it-2-data
 #| include: false
 # The lesson's hospital columns, each with the day its value is known, counted from discharge.
-columns = pd.DataFrame({
+timeline = pd.DataFrame({
     'column': ['diagnosis', 'first_stay_days', 'past_admissions',
                'total_days_in_hospital', 'follow_up_notes'],
     'known_day': [-2, 0, -3, 30, 14],
@@ -687,8 +688,8 @@ columns = pd.DataFrame({
 ::: {.solution-code}
 ```{python}
 #| label: try-it-2
-known = columns['known_day'] <= 0
-columns[known]['column'].tolist()
+known = timeline['known_day'] <= 0
+timeline.loc[known, 'column'].tolist()
 ```
 :::
 
@@ -700,7 +701,7 @@ columns[known]['column'].tolist()
 #| echo: false
 #| output: asis
 print(chips((c, 'keep' if d <= 0 else f'drop: day {d}', d > 0)
-            for c, d in zip(columns['column'], columns['known_day'])))
+            for c, d in zip(timeline['column'], timeline['known_day'])))
 ```
 :::
 :::
@@ -992,10 +993,10 @@ Can machine learning help us keep more members?
 
 1. **Summary first:** which locations and plans lost the most?
 2. **Then classification:** past cancellations are recorded, so flag who's likely to leave
-3. **Before launch:** check who it flags, and that the team can say why
+3. **Before launch:** check who it flags, and who it misses, by group
 
 ::: {.rule-card}
-**The caveat:** a model says who's likely to leave, not whether an offer will change their mind.
+**The caveat:** a model says who's likely to leave, not always why, and not whether an offer will change their mind.
 :::
 
 ::: {.notes}
@@ -1003,9 +1004,9 @@ Can machine learning help us keep more members?
 
 Then a classification model to flag members likely to cancel, because the gym's records show each membership's end date: the label was recorded. Frame it before you build: who's scored, cancel within what window, and what the retention team does with the list. Drop any column the gym wouldn't have on the day it scores. Clustering can shape the offers later.
 
-Then Responsible ML: check who gets flagged, and who gets missed, by group, and make sure the team can explain a flag.
+Then Responsible ML: check who gets flagged, and who gets missed, by group.
 
-The caveat for the head of the chain: a model can't say whether an offer will change a member's mind. Testing the offers is a separate step. How did the room's opening votes hold up?
+The caveat for the head of the chain, from the lesson: a model says who's likely to leave, but it can't always say exactly why. Feature Importance, later on the path, shows which patterns led it to flag each member, which isn't always the member's real reason. And no model can say whether an offer will change a member's mind. Testing the offers is a separate step. How did the room's opening votes hold up?
 
 **Transition:** "You'll do this for real, starting now."
 :::
@@ -1059,7 +1060,7 @@ They've asked for four things: understand which customers are most at risk, find
 | 3. The competition | The best model you can build |
 
 ::: {.rule-card}
-**Checkpoint 1 starts now:** frame the problem and meet the data. Optional, ungraded, and on your course page.
+**Checkpoint 1 starts now:** meet the data. Optional, ungraded, and on your course page.
 :::
 
 ::: {.notes}
