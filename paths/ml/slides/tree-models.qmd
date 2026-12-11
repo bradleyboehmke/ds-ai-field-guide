@@ -367,20 +367,20 @@ For a split, a regression tree measured squared error. A classification tree mea
 #| echo: false
 #| fig-align: center
 depths = list(range(1, 16))
-train_rmse, test_rmse = [], []
+train_by_depth, test_by_depth = [], []
 for depth in depths:
     t = DecisionTreeRegressor(max_depth=depth, random_state=42).fit(X_train, y_train)
-    train_rmse.append(root_mean_squared_error(y_train, t.predict(X_train)))
-    test_rmse.append(root_mean_squared_error(y_test, t.predict(X_test)))
+    train_by_depth.append(root_mean_squared_error(y_train, t.predict(X_train)))
+    test_by_depth.append(root_mean_squared_error(y_test, t.predict(X_test)))
 full_tree = DecisionTreeRegressor(random_state=42).fit(X_train, y_train)
 # The numbers the notes quote.
 assert full_tree.get_n_leaves() == 2218
 assert round(root_mean_squared_error(y_train, full_tree.predict(X_train)), -3) == 3000
 assert round(root_mean_squared_error(y_test, full_tree.predict(X_test)), -3) == 38000
-assert depths[int(np.argmin(test_rmse))] in (6, 7, 8)
+assert depths[int(np.argmin(test_by_depth))] in (6, 7, 8)
 
 fig = go.Figure()
-for label, values, color in [('Training homes', train_rmse, GREY), ('Test homes', test_rmse, ORANGE)]:
+for label, values, color in [('Training homes', train_by_depth, GREY), ('Test homes', test_by_depth, ORANGE)]:
     # The trailing spaces keep the legend from clipping its last letter before the font loads.
     fig.add_trace(go.Scatter(x=depths, y=values, mode='lines+markers', name=label + '   ',
                              line=dict(color=color, width=3), marker=dict(size=8),
@@ -601,9 +601,9 @@ The average single tree misses by about \$41,900. Their average misses by about 
 #| echo: false
 roots = {}
 for max_features in [1.0, 'sqrt']:
-    f = RandomForestRegressor(n_estimators=100, max_features=max_features, random_state=42, n_jobs=-1)
-    f.fit(X_train, y_train)
-    roots[max_features] = pd.Series([features[t.tree_.feature[0]] for t in f.estimators_]).value_counts()
+    roots_forest = RandomForestRegressor(n_estimators=100, max_features=max_features, random_state=42, n_jobs=-1)
+    roots_forest.fit(X_train, y_train)
+    roots[max_features] = pd.Series([features[t.tree_.feature[0]] for t in roots_forest.estimators_]).value_counts()
 # The numbers the slide and the notes quote.
 assert roots[1.0].to_dict() == {'Overall Qual': 100}
 assert roots['sqrt']['Overall Qual'] == 41
@@ -747,8 +747,8 @@ The cell under the prompt runs the second check: they set `model` to the AI's fi
 # A model like the one the prompt asks for, as in the lesson's recorded reply: 300 trees,
 # every feature on offer, an 80/20 split.
 rf = RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1).fit(X_train, y_train)
-new_home = pd.DataFrame([{'Overall Qual': 10, 'Gr Liv Area': 5000, 'Year Built': 2009,
-                          'Total Bsmt SF': 2500, 'Garage Cars': 3}])
+listing = pd.DataFrame([{'Overall Qual': 10, 'Gr Liv Area': 5000, 'Year Built': 2009,
+                         'Total Bsmt SF': 2500, 'Garage Cars': 3}])
 # The numbers the notes quote.
 assert round(mean_absolute_error(y_test, rf.predict(X_test)), -2) == 18900
 big = ames[ames['Gr Liv Area'] > 4600]
@@ -760,28 +760,30 @@ assert big['SalePrice'].between(160000, 185000).all() and big.index.isin(X_train
 ::: {.solution-code}
 ```{python}
 #| label: try-it-3
-#| output: false
-model, home = rf, new_home
+model, home = rf, listing
 price = {}
 for area in [3000, 4000, 5000]:
     bigger = home.assign(
         **{'Gr Liv Area': area})
     price[area] = model.predict(
         bigger)[0]
+    print(area, round(price[area]))
+```
+
+```{python}
+#| label: try-it-3-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+assert round(price[4000] - price[5000], -3) == 105000 and round(price[5000], -3) == 468000
 ```
 :::
 
 ::: {.code-card}
-[Predicted price by living area]{.card-head}
+[The lesson's recorded reply]{.card-head}
 
-```{python}
-#| label: try-it-3-results
-#| echo: false
-#| output: asis
-print(chips((f'{a:,}', dollars(p)) for a, p in price.items()))
-# The number the takeaway quotes.
-assert round(price[4000] - price[5000], -3) == 105000
-```
+- Test R² 0.90, a typical miss of about \$18,900
+- The listing: \$468,484
+- Warned it "will likely underestimate a home this large"
 :::
 :::
 
@@ -790,7 +792,7 @@ The 5,000 square foot home is priced \$105,000 *below* the 4,000.
 :::
 
 ::: {.notes}
-**Timing: ~3 minutes.** Run on these homes, a forest like the one the prompt asks for (300 trees, an 80/20 split) has a test MAE of about \$18,900 and prices the listing at about \$468,000. If the reply stopped there, it looks like a good answer.
+**Timing: ~3 minutes.** The card is the lesson's recorded reply (Claude Sonnet, cut to three bullets), and a forest like the one the prompt asks for (300 trees, an 80/20 split) gives the same numbers on these homes: a test MAE of about \$18,900, and about \$468,000 for the listing. The reply even warned that the home is at the edge of the data, but it guessed the wrong problem (a cap on prices), and if a student stopped at the number, it looks like a good answer.
 
 The size check breaks it. No seller would believe a bigger home is worth \$105,000 less, and the test score gave no hint. Why: Ames has only three homes over 4,600 square feet, and all three sold for \$160,000 to \$185,000, each marked `Partial` in `Sale Condition` (not finished when sold). Two are in the training set. Any tree question that isolates "huge" puts the new home in a leaf with those cheap sales, and a forest can only average prices it has seen.
 
@@ -971,6 +973,7 @@ print(chips((f, f'{d:.2f}') for f, d in ranked.items()))
 assert list(ranked.index[:2]) == ['Overall Qual', 'Gr Liv Area'] and ranked.index[-1] == 'Year Built'
 assert round(forest.score(X_test, y_test), 2) == 0.9
 assert round(ranked['Overall Qual'], 2) == 0.33 and round(ranked['Gr Liv Area'], 2) == 0.24
+assert round(ranked['Year Built'], 2) == 0.07
 ```
 :::
 :::
@@ -1010,6 +1013,7 @@ scores = pd.DataFrame({'Split credit': noisy_forest.feature_importances_,
 # The numbers the takeaway and the notes quote.
 assert round(scores.loc['random_number', 'Split credit'], 2) == 0.04
 assert scores.loc['coin_flip', 'Split credit'] < 0.01
+assert round(Xn_train['random_number'].nunique(), -2) == 2300
 assert scores.loc[['coin_flip', 'random_number'], 'Shuffle drop in test R²'].abs().max() < 0.01
 
 fig = go.Figure()
@@ -1045,6 +1049,14 @@ Orange bars, shuffle drop on the test homes: both about 0. Luck on the training 
 garage = ames.dropna(subset=['Garage Area'])
 assert round(garage['Garage Cars'].corr(garage['Garage Area']), 2) == 0.89
 assert round(drops['Garage Cars'], 3) == 0.091
+garage_features = features + ['Garage Area']
+Xg_train, Xg_test, yg_train, yg_test = train_test_split(
+    garage[garage_features], garage['SalePrice'], test_size=0.2, random_state=42)
+garage_forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+garage_forest.fit(Xg_train, yg_train)
+garage_perm = permutation_importance(garage_forest, Xg_test, yg_test, n_repeats=10, random_state=42, n_jobs=-1)
+garage_drops = pd.Series(garage_perm.importances_mean, index=garage_features)
+assert [round(garage_drops[f], 3) for f in ['Garage Cars', 'Garage Area']] == [0.071, 0.031]
 assert X_train['Year Built'].nunique() == 118 and X_train['Overall Qual'].nunique() == 10
 ```
 
