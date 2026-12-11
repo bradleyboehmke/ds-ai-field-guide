@@ -160,6 +160,8 @@ widget-fixtures:
 	python3 -I tests/widgets/budget_reference.py tests/widgets/budget-checker.cases.json > tests/widgets/budget-checker.expected.json
 	python3 -I tests/widgets/tier_reference.py tests/widgets/tier-cost.cases.json > tests/widgets/tier-cost.expected.json
 	python3 scripts/build_widget_data.py tier-cost
+	python3 -I tests/widgets/thinking_reference.py tests/widgets/thinking-cost.cases.json > tests/widgets/thinking-cost.expected.json
+	python3 scripts/build_widget_data.py thinking-cost
 
 preview:
 	quarto preview
