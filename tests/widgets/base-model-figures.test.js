@@ -53,7 +53,9 @@ test("the fixture: two models with the same parameters, run as the lesson says",
 
 test("base-model-stopping.svg: the base model's tokens, then the limit", () => {
   const svg = read("base-model-stopping.svg");
-  const shown = chips(svg, "token").slice(0, -assistant.written.length + 1);
+  // The orange chips are the base model's tokens, then the assistant's words (its end token is pink).
+  const assistantWords = assistant.written.length - 1;
+  const shown = chips(svg, "token").slice(0, -assistantWords);
   assert.deepEqual(shown, base.written.slice(0, shown.length).map(show));
   assert.ok(svg.includes(`… ${base.tokens - shown.length} more tokens`));
   assert.deepEqual(chips(svg, "limit"), [`stopped by max_tokens: ${base.tokens} of ${expected.max_tokens}`]);

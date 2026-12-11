@@ -117,7 +117,7 @@ question = "What is the capital of France?"
 run(base_tok, base, question)
 ```
 
-Notice three things. The top guess for the next token is a new line, at about two in three, and `' Paris'` sits fourth at 1.9%. The model expects the document to go on, not an answer to start. It does write "Paris, France", then repeats the question and the answer like a page of flashcards. And it never stops: only the 60-token limit ends the run.
+The top guess for the next token is a new line, at about two in three, and `' Paris'` sits fourth at 1.9%: the model expects the document to go on, not an answer to start. It does write "Paris, France", then repeats the question and the answer like a page of flashcards. And it never stops: only the 60-token limit ends the run.
 
 The first run of this lesson, on 2026-11-24, wrote an encyclopedia-style blurb instead, claiming Paris is "the most populous city in Europe", which is made up. Newer library versions shifted the arithmetic enough to flip a near tie, as in [Sampling](sampling.qmd). Either way, only the limit stops it.
 
@@ -160,7 +160,7 @@ size = sum(p.abs().sum().item() for p, _ in pairs)
 print(f"Average change, relative to the base weights: {change / size:.1%}")
 ```
 
-The same 361,821,120 numbers each moved a little, on average by under a tenth of the weights' own size. That's why most of what an assistant knows comes from pre-training. Post-training mostly shapes how it comes out: the format, the tone, the role and when to stop. There isn't one recipe for it, and these are the three names you'll see most:
+The same 361,821,120 numbers each moved a little, on average by under a tenth of the weights' own size. Nudges that small keep what pre-training learned, so post-training mostly shapes how the model answers (format, tone, role, when to stop), not what it knows. There isn't one recipe for it, and these are the three names you'll see most:
 
 - **SFT (supervised fine-tuning).** Train on example conversations with the ideal assistant reply, so the model learns to write more like them.
 - **RLHF (reinforcement learning from human feedback).** People rank several answers to the same prompt. The rankings train a scorer of what people prefer, and the model is nudged toward answers that score higher.
@@ -169,7 +169,7 @@ The same 361,821,120 numbers each moved a little, on average by under a tenth of
 SFT teaches by demonstration ("write it like this"), and RLHF and DPO by comparison ("this one is better than that one"). Judging two answers is often easier than writing a perfect one, which is part of why both kinds get used. SmolLM2-360M-Instruct got SFT, then DPO.
 
 ::: {.callout-note title="Simplified"}
-This is the textbook version. Real pipelines vary in order, add stages, and can take preferences from another model (RLAIF). The papers in [Going deeper](#going-deeper) show how each technique works.
+This is the textbook version. Real pipelines vary in order, add stages, and can take preferences from another model (RLAIF). The InstructGPT and DPO papers in [Sources](#sources) show how each technique works.
 :::
 
 ## Whose turn it is: the chat template
@@ -218,7 +218,7 @@ Now send the assistant the same question, laid out by its template:
 run(asst_tok, asst, chat)
 ```
 
-The top guesses ("The", "I", "As") are the openings of a reply, not of a longer document. It answers in one sentence, and then its next token is `<|im_end|>`, after 8 tokens. Here are the two runs side by side:
+The top guesses ("The", "I", "As") open a reply, not a longer document. It answers in one sentence, and then its next token is `<|im_end|>`, after 8 tokens. Here are the two runs side by side:
 
 ![](images/base-model-stopping.svg){fig-alt="The same question, What is the capital of France?, sent to two models. The base model, SmolLM2-360M, writes Paris, France, then repeats the question, and only stops when it reaches the limit of 60 tokens. The assistant, SmolLM2-360M-Instruct, reads the question through its chat template and writes The capital of France is Paris. then its end token, im_end: 8 tokens, stopped by the end token."}
 
@@ -228,7 +228,7 @@ A hosted API reports the same two outcomes. In Anthropic's Messages API, `stop_r
 
 ## Writing the conversation yourself
 
-A base model can still answer, if you write the beginning of a document where an answer is the natural next part. Here's a few question-and-answer pairs, with the new question last:
+A base model can still answer, if you write the beginning of a document where an answer is the natural next part. Here are two question-and-answer pairs, with the new question last:
 
 ```{python}
 #| label: few-shot
@@ -238,7 +238,7 @@ few_shot = ("Q: What is the capital of Italy?\nA: Rome\n\n"
 run(base_tok, base, few_shot)
 ```
 
-`' Paris'` is now the top guess, at 99.5%. This is **few-shot prompting**: putting examples in the prompt so the model continues the pattern. But after "Paris" the model invents the next question (Germany) and keeps going to the limit, because the document it's continuing has no end. You did an assistant's work, and you still have to cut the reply off yourself.
+`' Paris'` is now the top guess, at 99.5%. This is **few-shot prompting**: putting examples in the prompt so the model continues the pattern. But after "Paris" the model invents the next question (Germany) and keeps going to the limit, because the document it's continuing has no end.
 
 An assistant gets used in two ways, and the difference is who builds that document:
 
@@ -380,13 +380,13 @@ if __name__ == "__main__":
         run(kind, model_id)
 ```
 
-For a plain check, count the tokens: "The capital of France is Paris." plus the end token is the 8 tokens this lesson's `generate()` wrote, and 60 is the cap. So the code is right. Its base model writes the first run's blurb, not this page's flashcards, because it loads the 16-bit weights and `generate()` reuses a cache, so near ties flip. It still runs to the limit.
+To check, count tokens: "The capital of France is Paris." plus the end token is the 8 tokens this lesson's `generate()` wrote, and 60 is the cap. So the code is right. Its base model writes the first run's blurb, not this page's flashcards. It loads the stored 16-bit weights, and transformers' `model.generate()` reuses earlier work from a cache, so slightly different arithmetic flips a near tie. It still runs to the limit.
 
 **The fix.** The script works, so push it somewhere new:
 
 > Thanks, that runs. What happens if I send the Instruct model the bare question, without the chat template? Add that as a third run, and tell me what you expect it to print.
 
-In its reply, from the same conversation, the assistant added a third entry to a `RUNS` list, the Instruct model with the template switched off, and said it hadn't run it. It predicted behaviour "closer to the base model than to the templated run", probably rambling, and said that if it had to bet, the run "is more likely to hit the limit". Here's its full script, run:
+In the same conversation, the assistant added a third run to a `RUNS` list, the Instruct model without its template, and said it hadn't run it. It predicted behaviour "closer to the base model than to the templated run", and said that if it had to bet, the run "is more likely to hit the limit than the templated run". Here's its full script, run:
 
 ```{python}
 #| label: ai-fix
@@ -472,7 +472,7 @@ for t, p in top5(asst_tok, asst, ids_of(asst_tok, question)):
 run = lesson_run   # the lesson's run() again, for Practice
 ```
 
-The top guess is `<|im_end|>`. Without the template, the question reads like a finished user turn, and the model closes it. An API would report that as a natural stop with no text, so a check on the stop reason alone would pass it. The script was right and the prediction wasn't, and running it is how you found out.
+The top guess is `<|im_end|>`. Without the template, the question reads like a finished user turn, and the model closes it. An API would report that as a natural stop with no text, so a check on the stop reason alone would pass it. The script was right and the prediction wasn't.
 
 ## Check yourself
 
@@ -484,7 +484,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
    - [x] Continue the text the way a document might go on
    - [ ] Answer the question as briefly as it can
    - [ ] Look up the answer and write it out
-   - [ ] Refuse, since it wasn't asked politely
+   - [ ] Answer, then stop once it has answered
 
    Pre-training only taught it to continue text. Its top guess was a new line, and it ran on to the 60-token limit.
 
@@ -635,9 +635,11 @@ print(reply(labeller))
 
 ## Sources
 
-- [SmolLM2-360M-Instruct model card](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct): post-trained from SmolLM2-360M with SFT, then DPO; the base model's 4 trillion pre-training tokens, read 2026-12-11.
+- [SmolLM2-360M-Instruct model card](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct): post-trained from SmolLM2-360M with SFT, then DPO; the base model's pre-training on 4 trillion tokens, read 2026-12-11.
 - [Ouyang et al., "Training language models to follow instructions with human feedback" (InstructGPT, 2022)](https://arxiv.org/abs/2203.02155): the pipeline's steps, labelers writing demonstrations and ranking outputs, read 2026-11-24.
 - [Rafailov et al., "Direct Preference Optimization" (2023)](https://arxiv.org/abs/2305.18290): DPO, and preferences from AI feedback, read 2026-11-24.
 - [OpenAssistant, `oasst1`](https://huggingface.co/datasets/OpenAssistant/oasst1): row count and `role` values, read 2026-12-11.
 - [Claude Platform Docs, "Using the Messages API"](https://platform.claude.com/docs/en/build-with-claude/working-with-messages): a stateless API by default, earlier assistant turns you write yourself, and which models accept a prefill, read 2026-12-11.
+- [Claude Platform Docs, "Handling stop reasons"](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons): what `end_turn` and `max_tokens` mean, read 2026-12-11.
+- [Claude Platform Docs, "Structured outputs"](https://platform.claude.com/docs/en/build-with-claude/structured-outputs): constraining a reply to a JSON schema, read 2026-12-11.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-10.
