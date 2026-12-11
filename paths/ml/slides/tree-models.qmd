@@ -355,7 +355,7 @@ Each leaf's share is its probability: 534 of 651 is 0.82.
 
 `show_weights=True` prints each leaf's training homes as `[not over, over]`. Read the last leaf: quality above 6.5 and more than 1,482.5 square feet. 534 of its 651 homes sold for over \$200,000, so the tree says yes with a probability of 0.82. `.predict_proba()` returns that share.
 
-For a split, a regression tree measured squared error. A classification tree measures **Gini impurity**: the chance that two homes drawn at random from a group are in different classes. 0 for a pure group, 0.5 for a 50-50 one. The lesson's picture and formula walk it through, on heart patients.
+For a split, a regression tree measured squared error. A classification tree measures **Gini impurity**: the chance that two homes drawn at random from a group, with replacement, are in different classes. 0 for a pure group, 0.5 for a 50-50 one. The lesson's picture and formula walk it through, on heart patients.
 
 **Transition:** "Back to prices. How deep should a tree grow?"
 :::
@@ -519,7 +519,7 @@ Same home, three trees, \$72,500 apart.
 
 They disagree by \$72,500. None is clearly wrong: each learned real patterns from 1,171 real sales. Statisticians call this **high variance**: the model changes a lot when the training data changes a little. A full tree has a lot of it, because each leaf rests on one or two homes. If a home's estimate moved that much month to month, a lender would notice.
 
-But notice the trees err in different directions: one high, two low. If errors partly cancel, the average of many trees should land closer than most of them.
+No one tree can be trusted alone, and there's no telling which would be off next month. But an average of many trees can't swing as far as any one of them: that's the idea behind a forest.
 
 **Transition:** "To average many trees, you need many training sets. We have one."
 :::
@@ -908,7 +908,7 @@ Shuffle one column of ten new homes. Which raises the RMSE more?
 
 The lesson's shuffle explorer: the ten homes' depth 2 tree, scored on ten new Ames homes it has never seen. Ask the room before you click: quality or living area? Take a vote, then pick a column and click **Shuffle** a few times, then the other column.
 
-The honest answer on these ten homes: they're close. Over thousands of shuffles, living area raises RMSE by about \$10,800 on average and quality by about \$9,300, and any one shuffle can rank either first. That's why permutation importance shuffles several times and averages: `n_repeats`.
+The honest answer on these ten homes: they're close, and any one shuffle can rank either first. One shuffle of living area raises RMSE by about \$14,600, and the next may raise it by almost nothing. That's why permutation importance shuffles several times and averages (`n_repeats`), and why the real check uses hundreds of test homes, not ten.
 
 **Transition:** "Now on the forest and the 586 test homes. scikit-learn runs the loop for you."
 :::
