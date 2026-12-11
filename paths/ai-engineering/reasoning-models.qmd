@@ -195,6 +195,7 @@ Every cost matches what the script printed. All eight answers to the store quest
 - **"Low" still thought.** It wrote 206 and 174 thinking tokens. Lower effort means less thinking, not none.
 - **These runs can't tell you what effort did.** The same setting moved more between runs (`medium`: 419, then 480, a gap of 61) than `low` and `medium` differ within either run (22 in A, 48 in B). With one sample per setting per run, the run-to-run spread swamps any effort effect on this easy question.
 - **The trivial question skipped thinking.** Five output tokens and none of them thinking, both times.
+- **You couldn't see most of this.** The `low` and `medium` calls used the default `display`, `"omitted"`, so there was no readable thinking to print. The `think` column is the only place those tokens show up.
 
 Run B's `high` call asked for a summary, and the script printed it:
 
@@ -233,7 +234,7 @@ The lesson has a thinking-cost calculator loaded with these runs. You pick a rec
 - **Pick an `off` call on Opus 5.5.** The calculator still prices it, but the note under it says you can't run it there.
 
 ::: {.callout-note title="My take"}
-I'd stop asking whether a model "reasons." Most modern ones do, so the useful questions are how much reasoning effort a request needs, and what that's likely to do to the cost. The cost is `output_tokens`, not the text I can read, and across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
+I'd stop asking whether a model "reasons." Most modern ones do, so the useful questions are how much reasoning effort I think a request needs, and what that's likely to do to the cost. The cost is `output_tokens`, not the text I can read, and across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
 :::
 
 ## AI in practice
@@ -360,14 +361,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    `output_tokens` is the inclusive total. The thinking field is a breakdown inside it.
 
-5. You set effort to `low`. What happens on a hard question?
+5. You set effort to `low`. What does that do to thinking?
 
    - [x] The model may still think, only less
    - [ ] Thinking is switched off for the request
    - [ ] Thinking stops at a fixed number of tokens
    - [ ] The request returns a 400 error on Opus 5.5
 
-   Effort is a signal, not a budget. In the recorded runs, `low` still wrote 206 and 174 thinking tokens.
+   Anthropic's docs call effort a signal, not a budget. Even on the easy question in the recorded runs, `low` still wrote 206 and 174 thinking tokens.
 
 6. An assistant says the response doesn't report thinking tokens. What should you do?
 
@@ -449,8 +450,8 @@ for setting, (cost, share) in summarize(RUNS, "claude-haiku-5-5").items():
 
 - *"The thinking shows you why it answered."* Claude's thinking block is a summary written by a different model, never the raw reasoning. Even raw reasoning is a weak explanation: in one study, reasoning models often used a hint without mentioning it, and the share of cases where they said so was often below 20%. It's a clue, not an audit trail.
 - *"I can't see the thinking, so I'm not paying for it."* You are. Omitted thinking is billed in full, and omitting it only saves latency.
-- *"Turn thinking off to save money."* You can't on every model. Opus 5.5 and Fable 5.2 reject it, Sonnet 5.5 only skips up-front thinking, and even `low` effort thought in the runs above. Off was the cheapest setting here, but on one easy question.
-- *"Higher effort always means more tokens."* Effort is a signal, not a budget. In the runs above, the gap between two runs of `medium` was bigger than the gap between `low` and `medium`.
+- *"Turn thinking off to save money."* You can't on every model, and where you can, how differs. Haiku 5.5 accepts `disabled` at `high` effort or below, Sonnet 5.5 only skips up-front thinking, and Opus 5.5 and Fable 5.2 reject both. Even `low` effort thought in the runs above. Off was the cheapest setting here, but on one easy question.
+- *"Higher effort always means more tokens."* Anthropic's docs call effort a signal, not a budget, so expect more thinking on average at higher effort, not on every request. My two runs can't show the direction on this question, because the spread between runs was bigger than the gap between levels.
 - *"I set `max_tokens` for the answer I expect."* Thinking comes first and shares that cap, so a cap sized for the answer can run out before the answer starts, and you still pay for the thinking.
 - *"A reasoning model is a different kind of model."* It's the same kind of network with more post-training, and on current Claude models the same model decides on each request whether to think.
 
@@ -463,7 +464,7 @@ for setting, (cost, share) in summarize(RUNS, "claude-haiku-5-5").items():
 
 ## Sources
 
-- [Claude API, "Thinking"](https://platform.claude.com/docs/en/build-with-claude/thinking): thinking on by default on Claude 5 models, `display` and its default, summaries from a different model, turning thinking off by model, `max_tokens` as a strict cap, and what thinking contains, read 2026-12-11.
+- [Claude API, "Thinking"](https://platform.claude.com/docs/en/build-with-claude/thinking): thinking on by default on Claude 5 models, `display` and its default, summaries from a different model, turning thinking off by model, checking a model's supported thinking types in the Models API, `max_tokens` as a strict cap, and what thinking contains, read 2026-12-11.
 - [Claude API, "Steering thinking"](https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost): billing, `thinking_tokens`, the free summary, and earlier thinking billed as input, read 2026-12-11.
 - [Claude API, "Effort"](https://platform.claude.com/docs/en/build-with-claude/effort): levels, defaults, and the effort levels at which thinking can be turned off, read 2026-12-11.
 - [Claude API, "Pricing"](https://platform.claude.com/docs/en/about-claude/pricing): the prices in `PRICES`, read 2026-12-11.
