@@ -1,0 +1,1296 @@
+---
+title: "A mature modeling workflow"
+subtitle: "Choose a model with cross-validation, prepare its columns in a pipeline, tune its settings, and save the test set for one honest score."
+kicker: "Machine Learning with Python · Stage 5"
+title-figure: ../../../slides/images/modeling-workflow-title.svg
+title-figure-alt: "Five rounds of 5-fold cross-validation on 2,342 training homes: in each round one fold, in orange, is held out for validation and the other four train the model. The rounds feed a pipeline of impute, encode, scale and model, tuned by a search. A locked box holds the 586 test homes, and asks for the test RMSE, still a question mark."
+format: revealjs
+footer: "Machine Learning with Python · Stage 5"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets and Explainers used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets).
+# Each one shows its answer only when a button is clicked or a slider moved, so no Predict It
+# uses run-to-reveal: the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/selection-explainer.css">
+      <link rel="stylesheet" href="../widgets/fold-explorer.css">
+      <link rel="stylesheet" href="../widgets/distance-explainer.css">
+      <link rel="stylesheet" href="../widgets/pipeline-explorer.css">
+      <link rel="stylesheet" href="../widgets/tuning-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/selection-explainer.js"></script>
+      <script src="../widgets/fold-explorer.js"></script>
+      <script src="../widgets/distance-explainer.js"></script>
+      <script src="../widgets/pipeline-explorer.js"></script>
+      <script src="../widgets/tuning-explorer.js"></script>
+resources:
+  - ../../../slides/images/modeling-workflow-title.svg
+  - ../widgets/selection-explainer.js
+  - ../widgets/selection-explainer.css
+  - ../widgets/fold-explorer.js
+  - ../widgets/fold-explorer.css
+  - ../widgets/distance-explainer.js
+  - ../widgets/distance-explainer.css
+  - ../widgets/pipeline-explorer.js
+  - ../widgets/pipeline-explorer.css
+  - ../widgets/tuning-explorer.js
+  - ../widgets/tuning-explorer.css
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do, and keep scikit-learn's
+# warnings off the slides.
+%xmode Minimal
+import warnings
+warnings.filterwarnings('ignore')
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import root_mean_squared_error
+from sklearn.model_selection import (GridSearchCV, KFold, RandomizedSearchCV, cross_val_score,
+                                     cross_validate, train_test_split)
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeRegressor
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+# The lessons' data: the ten homes the fold explorer and the k picture are built on, and the
+# Ames homes every Ames example reads, split 80/20 with random_state=42 as all three lessons do.
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+ames = pd.read_csv('data/ames_raw.csv')
+RMSE = 'neg_root_mean_squared_error'
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+
+
+def dollars(x):
+    return f'${x:,.0f}'
+
+
+# Today's question: the assessor's office's columns (Hyperparameter Tuning § Putting it together).
+office_numeric = ['Gr Liv Area', 'Lot Area', 'Lot Frontage', 'Year Built', 'Overall Qual',
+                  'Total Bsmt SF', 'Garage Cars', 'Full Bath']
+office_text = ['Neighborhood', 'Kitchen Qual', 'Central Air']
+office_gaps = ames[office_numeric + office_text].isna().sum()
+assert len(ames) == 2930 and list(office_gaps[office_gaps > 0].index) == ['Lot Frontage', 'Total Bsmt SF', 'Garage Cars']
+assert office_gaps['Lot Frontage'] == 490
+```
+
+## Welcome
+
+::: {.plan}
+1. **Cross-validation**: score a model on data it hasn't seen, many times over
+2. **Preprocessing with Pipelines**: gaps, text and units, learned from training rows
+3. **Hyperparameter Tuning**: pick a model's settings with evidence
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/modeling-workflow.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 4 |
+| Cross-validation (Try It 1) | 18 |
+| Preprocessing with Pipelines (Try It 2, Ask AI Try It 3) | 24 |
+| Hyperparameter Tuning (Try It 4, The Answer) | 21 |
+| Wrap-up | 4 |
+| Slack | 4 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the "Ten Folds, Not Five" Predict It; say in one sentence that more folds give each model more rows to learn from, but each score rests on fewer, so five or ten is the usual choice. Second cut: the "Random Search Covers More" slide; say that random search tries a fixed number of random combinations, and covers the setting that matters better than a grid of the same size. Don't cut Ask AI Try It 3: it's the one place today where they check preprocessing an AI wrote.
+
+**Timing: ~2 minutes** for this slide. Three lessons today, about 20 minutes each, and no Putting It Together: The Answer to today's question closes the Hyperparameter Tuning section, and it uses all three lessons. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
+
+This stage is less about new models and more about using the ones they have honestly: how to score, how to prepare the columns, how to pick settings. It's the workflow every later stage runs on.
+
+Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
+
+**Transition:** "Quick look back before we start."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🌳 Trees ask questions]{.card-title}
+
+A leaf's average; depth decides how much it memorizes
+:::
+
+::: {.card}
+[🌲 Forests average]{.card-title}
+
+Bootstrap samples, random features at each split
+:::
+
+::: {.card}
+[🔀 Shuffle to rank]{.card-title}
+
+The accuracy lost when a column is scrambled
+:::
+
+::: {.card}
+[🎛️ Settings by hand]{.card-title}
+
+Depth and tree count: we typed them in
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+We picked settings by hand. Today: pick them with evidence.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Don't re-teach. Ask: "In Try It 1 last time, how did we choose the tree's depth?" We tried three depths and kept the best test score. That's the habit this stage breaks: the first section shows what it costs.
+
+[your example: a model setting you or your team picked because it was the default, or because it looked best once]
+
+The bridge: every model so far came with settings someone typed in, and every choice was scored on the test set. Today, cross-validation makes the choices, and the test set answers once, at the end.
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Which tuned model should draft next year's home values?
+:::
+
+- 2,930 Ames homes, 11 columns: three of them text, three with gaps
+- Staff check every draft by hand: how far off will one be?
+
+::: {.rule-card}
+**The rule for today: the test set answers once, at the very end.** Every choice before that is made with cross-validation on the training homes.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A city assessor's office drafts a value for every home each year, and a model could draft them. They have more columns than we used last time: neighborhood, kitchen quality and central air are text, and lot frontage is missing for 490 homes. Staff review every draft, so the typical miss tells them how many need a second look.
+
+Three things stand between us and an answer, one per lesson: an honest way to compare models, a way to feed a model gaps and text, and a way to pick its settings.
+
+Read the rule aloud. Last time we bent it: we picked a depth by its test score. The first section shows why that matters.
+
+[your example: an estimate you relied on that turned out to have been tuned to look good]
+
+**Transition:** "First: how do we score a choice without using up the test set?"
+:::
+
+# [Lesson 1 of 3]{.lesson-label} Cross-validation {#cross-validation .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Cross-validation]{.on} [Preprocessing with Pipelines]{} [Hyperparameter Tuning]{}
+:::
+
+::: {.notes}
+**About 18 minutes for this section,** including Try It 1.
+
+**Transition:** "Before anyone signs off on a model, three questions."
+:::
+
+## Three Questions Before Sign-Off
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🔮 On new homes?]{.card-title}
+
+How far off, on homes it hasn't seen
+:::
+
+::: {.card}
+[🏆 Which candidate?]{.card-title}
+
+Line, tree or forest
+:::
+
+::: {.card}
+[🎲 Better, or lucky?]{.card-title}
+
+Two scores a few hundred dollars apart
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+The test set answers the first, once. Cross-validation answers the rest.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A mortgage lender wants a model to price homes for its automated valuations. Three candidates: a linear regression, a decision tree and a random forest. Before anyone signs off, these three questions need answers.
+
+The trap: choosing means scoring every candidate, and each score you use to choose is a score you can no longer trust as an estimate. This section answers them in turn: a **test set**, used once at the very end, for the first; **k-fold cross-validation** for the second; and the spread of its fold scores for the third.
+
+**Transition:** "Let's see what choosing on the test set costs."
+:::
+
+## [Predict It]{.tag} Pick on the Test Set {.scrollable}
+
+Choose from one tree, not 40. Where does the pile of gaps center?
+
+::: {.slide-widget}
+```{=html}
+<div class="selection-explainer" data-mode="resplit" data-preset="lesson"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** This is the lesson's own Explainer, on the heart patients it was built for. Forty decision trees, every combination of ten depths and four leaf sizes, scored on 76 test patients (top row) and on 76 new patients the trees never see (bottom row). The highlighted tree is the one with the best test score: 77.6%. On the new patients it scores 69.7%, below the 40 trees' average there of 73.9%. The tree you'd have picked is worse than a typical one.
+
+One split could be a fluke, so click **Re-split 1,000×**: the winner's gap (test minus new) piles up below, centered about 4.3 points above 0.
+
+Now ask before you click: "If the test set only has one tree to choose from, where will the pile center?" Take a show of hands, then click **1 candidate**. It centers on 0. The gap comes from choosing: keep the best test score, and you keep the most luck along with the skill. Statisticians call it **selection bias**: a score used to choose something can't also measure it fairly.
+
+**Transition:** "So we need a second score to choose with, one that leaves the test set alone."
+:::
+
+## Five Folds, Five Scores
+
+![](../images/cross-validation-kfold.svg){.nostretch fig-alt="Ten homes, numbered 0 to 9, split into five folds of two. In each of five rounds, one fold is held out for validation and a linear regression is fit on the other eight homes. The validation RMSEs are $37,398, $41,493, $37,434, $18,247 and $47,437. Their mean, $36,402, is the cross-validation score." width="86%" fig-align="center"}
+
+::: {.takeaway}
+Every home is scored once, by a model that never saw it.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** **Cross-validation** scores a model using only the training set. In **k-fold cross-validation**, cut the training rows into k groups, called **folds**. Each fold takes one turn as the **validation set**: fit on the other folds, score on this one. The mean of the k scores is the **CV score**.
+
+Walk the picture: the ten homes from the Decision Trees lesson, five folds of two. Round 1 holds out homes 0 and 1, fits a line on the other eight, and scores it on those two: \$37,398. Five rounds, five scores, and their mean, \$36,402, is the CV score.
+
+The old line still works: each fold is a practice exam the model hasn't studied for. One exam can be lucky; five tell you more, and how much their grades vary tells you how far to trust the average.
+
+**Transition:** "scikit-learn runs all five rounds in one line."
+:::
+
+## `cross_val_score` in One Line
+
+```{python}
+#| label: homes-cvs
+kf = KFold(n_splits=5)
+scores = -cross_val_score(
+    LinearRegression(), homes[['living_area']], homes['sale_price'],
+    cv=kf, scoring='neg_root_mean_squared_error')
+print([round(s) for s in scores])
+print(round(scores.mean()), round(scores.std()))
+```
+
+::: {.takeaway}
+Same model, same homes: \$18,247 to \$47,437. Only the held-out homes changed.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** One score per fold, matching the picture. Point at the minus sign in front of `cross_val_score`: scikit-learn treats every score as "higher is better", so it reports errors as negative numbers (`'neg_root_mean_squared_error'`), and the minus flips them back to dollars.
+
+The second line prints the mean, \$36,402, and the **standard deviation**, \$9,791: about how far a typical fold lands from the mean. Most of that comes from one fold, the fourth.
+
+`KFold` doesn't shuffle by default; `shuffle=True, random_state=42` mixes the rows first. For a classifier, `cv=5` uses **stratified** folds, which keep each class's share about the same in every fold. Both are in the reading.
+
+**Transition:** "What happens to those scores with more folds?"
+:::
+
+## [Predict It]{.tag} Ten Folds, Not Five {.scrollable}
+
+Set `k` to 10. How many homes per fold, and does the spread grow?
+
+::: {.slide-widget}
+```{=html}
+<div class="fold-explorer" data-mode="folds"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's fold explorer, on the same ten homes. It opens on five folds, one row per round, with the round's validation homes marked and a bar for its RMSE.
+
+Ask before you click: "With k set to 10, how many homes are in each validation fold? And will the scores spread out more, or less?" Take a show of hands, then click **10**.
+
+One home per fold, and the scores run from about \$8,000 to \$65,000: each score is one home's miss. More folds give each model more homes to learn from, but each score rests on fewer. Five or ten folds are the common choices.
+
+If there's time, try **Shuffle** with `random_state=42` and watch the folds change while the mean barely moves.
+
+**Transition:** "Now the job cross-validation is really for: choosing."
+:::
+
+## [Try It 1]{.tag} Compare Three Models {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Score each model in `models`** with 5-fold CV on the training homes:
+
+- `cross_val_score` on `X_train`, `y_train`
+- print each one's mean RMSE
+- which wins, and by how much?
+
+[Lecture notebook · Try It 1: Compare three models]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the Ames homes split already (the five features from last time, `test_size=0.2`, `random_state=42`) and a dictionary of three models ready: a linear regression, a depth 8 tree and a 300-tree forest. Click **Start** when the room is ready. The forest takes a few seconds per run in Colab.
+
+The usual slip: forgetting the minus sign, and reading the negative numbers as "the forest is worst". The other: touching `X_test`. It stays locked until the last slide of this section.
+
+If anyone finishes early: print `scores.std()` too. Is the gap between the line and the tree bigger than their spread?
+
+**Transition:** "Who has the forest winning? By how much?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+```{python}
+#| label: ames-split
+#| include: false
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+sales = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    sales[features], sales['SalePrice'], test_size=0.2, random_state=42)
+# Kept under their own names for the tuning section, after later slides reuse X_train.
+X5_train, y5_train = X_train, y_train
+models = {
+    'Linear regression': LinearRegression(),
+    'Tree, depth 8': DecisionTreeRegressor(max_depth=8, random_state=42),
+    'Random forest': RandomForestRegressor(n_estimators=300, max_features='sqrt', random_state=42, n_jobs=-1),
+}
+assert (len(sales), len(X_train), len(X_test)) == (2928, 2342, 586)
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+#| output: false
+cv_rmse = {}
+for name, model in models.items():
+    scores = -cross_val_score(
+        model, X_train, y_train, cv=5,
+        scoring=RMSE)
+    cv_rmse[name] = scores
+    print(name, round(scores.mean()))
+```
+:::
+
+::: {.code-card}
+[Mean CV RMSE, and spread]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+print(chips((name, f'{dollars(s.mean())} ± {dollars(s.std())}') for name, s in cv_rmse.items()))
+```
+:::
+:::
+
+```{python}
+#| label: try-it-1-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+line, tree, forest_scores = cv_rmse.values()
+assert [round(s.mean()) for s in cv_rmse.values()] == [35701, 37332, 30057]
+assert (forest_scores < line).all() and (forest_scores < tree).all()
+assert (tree < line).sum() == 1 and round(line.min()) == 29889 and round(line.max()) == 40189
+```
+
+::: {.takeaway}
+The forest wins every fold. Line against tree is a tie.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** `RMSE` here is the scoring string, `'neg_root_mean_squared_error'`, saved in a name so the line fits the slide; the notebook writes it out.
+
+The forest's mean is about \$5,600 below the line's, and it wins all five folds: a real difference. The line beats the tree by about \$1,600 on average, but the line's own folds run from \$29,889 to \$40,189, and the tree wins one fold. A gap that's small next to the fold-to-fold spread is a tie: a different cut of the same homes could reverse it. Choose between those two on something else, such as which is easier to explain.
+
+`cv=5` on a regressor means `KFold(5)`, no shuffle, so all three models got the same five folds, and the comparison is fold by fold.
+
+**Transition:** "We've chosen. Now, and only now, the test set."
+:::
+
+## Lock the Test Set Until the End
+
+![](../images/cross-validation-workflow.svg){.nostretch fig-alt="The workflow in four steps. One: split the 2,928 Ames homes into a training set of 2,342 and a test set of 586, and lock the test set away. Two: cross-validate each candidate on the training set only: linear regression $35,701, a depth 8 tree $37,332, a random forest $30,057. Three: pick the lowest CV RMSE, the forest, and refit it on all 2,342 training homes. Four: unlock the test set and score the forest once: $28,473." width="92%" fig-align="center"}
+
+```{python}
+#| label: test-once
+#| include: false
+# The number the picture and the notes quote.
+forest = models['Random forest'].fit(X_train, y_train)
+assert round(root_mean_squared_error(y_test, forest.predict(X_test))) == 28473
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** The whole workflow, the lesson's picture. Split once and lock the test set. Cross-validate every candidate on the training homes. Pick the lowest CV RMSE and refit it on all 2,342 training homes. Then unlock the test set and score the winner, once: \$28,473.
+
+CV said about \$30,100, and the test set says \$28,500, inside the spread of the forest's folds. Because cross-validation made the choice, the test set had no part in it, so \$28,500 is still an honest estimate for new homes. That's today's rule.
+
+One AI habit to watch for, from the lesson: assistants often print every model's test score "for reference". That's the peek from the Explainer.
+
+**Transition:** "So far every column was a tidy number. Real tables aren't."
+:::
+
+# [Lesson 2 of 3]{.lesson-label} Preprocessing with Pipelines {#preprocessing-with-pipelines .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Cross-validation]{} [Preprocessing with Pipelines]{.on} [Hyperparameter Tuning]{}
+:::
+
+::: {.notes}
+**About 24 minutes for this section,** including Try It 2 and Ask AI Try It 3.
+
+**Transition:** "A listing website wants to use the columns it's been ignoring."
+:::
+
+## Gaps, Text and Units
+
+```{python}
+#| label: listing-gaps
+#| include: false
+# The numbers the cards and the notes quote, from the lesson's columns.
+listing_numeric = ['Gr Liv Area', 'Lot Area', 'Lot Frontage', 'Year Built', 'Overall Qual',
+                   'Total Bsmt SF', 'Garage Area']
+listing_text = ['Neighborhood', 'Garage Type']
+listing_gaps = ames[listing_numeric + listing_text].isna().sum()
+assert listing_gaps['Lot Frontage'] == 490 and listing_gaps['Garage Type'] == 157
+assert ames['Neighborhood'].nunique() == 28
+```
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🕳️ Gaps]{.card-title}
+
+Lot frontage is missing for 490 homes
+:::
+
+::: {.card}
+[🔤 Text]{.card-title}
+
+`'NAmes'` isn't a number
+:::
+
+::: {.card}
+[📏 Units]{.card-title}
+
+Lot area in the thousands, quality 1 to 10
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Fix all three, learning only from the training rows.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A listing website prices homes with a model that uses numbers only. Buyers ask about the neighborhood first, but that column is text (28 neighborhoods), and other useful columns have gaps: lot frontage for 490 homes, garage type for 157. Hand most scikit-learn models a gap or a word, and they stop with an error.
+
+**Preprocessing** is everything you do to the columns before the model sees them. An **imputer** fills the gaps, an **encoder** turns categories into numbers, a **scaler** puts numbers on one scale, and a **pipeline** bundles them with the model.
+
+Not every gap means "unknown": the Ames documentation says a missing garage type means "no garage". That gap is a value, so it gets a category of its own.
+
+**Transition:** "Every one of those steps learns something from rows. Which rows?"
+:::
+
+## Fit Learns, Transform Applies
+
+![](../images/preprocessing-pipelines-fit-transform.svg){.nostretch fig-alt="Fit learns the median lot frontage, 80, from the six training homes only. Transform then fills every gap with 80: the one gap in the training homes and the one gap in the new homes." width="86%" fig-align="center"}
+
+::: {.takeaway}
+`.fit()` on training rows. `.transform()` on any rows.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Six Ames homes to train on, two new homes to price. A scikit-learn **transformer** works in two steps. `SimpleImputer(strategy='median')` learns the median lot frontage, 80, from the training homes only, then fills every gap with it, new homes included. The new homes didn't help pick it.
+
+The same two steps run every other transformer. `OneHotEncoder` learns its categories at fit time: one 0-or-1 column per garage type in the training rows. A new home with a built-in garage, a type no training home has, is an error by default; with `handle_unknown='ignore'` it gets a 0 in every column. `StandardScaler` learns each column's mean and standard deviation, then turns every value into "standard deviations from the mean".
+
+Why it matters: a pricing tool has to fill new listings the same way, and the rule from Cross-validation still holds. Learn only from the training rows.
+
+**Transition:** "Do the units really matter? Some models add them up."
+:::
+
+## [Predict It]{.tag} Which Home Is Nearest? {.scrollable}
+
+Raw units say home 438. Press **scaled**: still 438?
+
+::: {.slide-widget}
+```{=html}
+<div class="distance-explainer" data-mode="scaling" data-preset="lot-area"></div>
+```
+:::
+
+```{python}
+#| label: knn-scaling
+#| include: false
+# The numbers the notes quote: KNN on the lesson's four Ames columns, without and with scaling.
+four = ['Gr Liv Area', 'Lot Area', 'Year Built', 'Overall Qual']
+X4_train, X4_test, y4_train, y4_test = train_test_split(
+    ames[four], ames['SalePrice'], test_size=0.2, random_state=42)
+raw_knn = KNeighborsRegressor().fit(X4_train, y4_train)
+scaler = StandardScaler().fit(X4_train)
+scaled_knn = KNeighborsRegressor().fit(scaler.transform(X4_train), y4_train)
+assert round(root_mean_squared_error(y4_test, raw_knn.predict(X4_test)), -2) == 58800
+assert round(root_mean_squared_error(y4_test, scaled_knn.predict(scaler.transform(X4_test))), -2) == 33600
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** **k-nearest neighbors (KNN)** prices a home as the average price of the *k* training homes most like it: the ones at the smallest distance across all the columns. Distance adds up each column's squared gap in its own units.
+
+Three training homes from the lesson's Ames split, on living area and lot area. Home 1413 has almost the same living area as home 381; home 438 has almost the same lot. Each distance is a triangle's long side, with a square on each leg: a square's area is that column's squared gap.
+
+Ask before you click: "Raw units call home 438 nearest. Will it still be once each column is in standard deviations?" Take a show of hands, then click **scaled**.
+
+It flips to home 1413. Raw, a 1,995-square-foot lot gap makes a square near 4 million and swamps everything. Scaled, the lot gap is a quarter of a standard deviation. On the lesson's four Ames columns, that's the difference between KNN missing by about \$58,800 unscaled and \$33,600 scaled. Trees and linear regression don't care about scale; distance-based models do.
+
+**Transition:** "Three transformers and a model: let's bundle them."
+:::
+
+## Steps for Each Kind of Column
+
+```{python}
+#| label: column-transformer
+number_steps = make_pipeline(
+    SimpleImputer(strategy='median'), StandardScaler())
+category_steps = make_pipeline(
+    SimpleImputer(strategy='constant', fill_value='None'),
+    OneHotEncoder(handle_unknown='ignore'))
+preprocess = ColumnTransformer([
+    ('numbers', number_steps, listing_numeric),
+    ('categories', category_steps, listing_text),
+])
+```
+
+::: {.takeaway}
+One `.fit()` learns every median, category and scale.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** `make_pipeline` chains steps: for the numbers, fill gaps with the median, then scale. For the text, fill gaps with the word `'None'` (no garage), then one-hot encode, ignoring categories it hasn't seen. `ColumnTransformer` sends each list of columns down its own branch.
+
+`listing_numeric` is the seven number columns and `listing_text` is neighborhood and garage type: the lesson's columns. Nothing has been fit yet; this is the recipe. Its `.fit()` learns from whatever rows you hand it, so the question is still which rows.
+
+**Transition:** "Let's see what happens when the new homes help fit it."
+:::
+
+## [Predict It]{.tag} Fit on All Eight Homes? {.scrollable}
+
+Click **All 8 homes (leak)**. Which numbers change?
+
+::: {.slide-widget}
+```{=html}
+<div class="pipeline-explorer"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's pipeline explorer: the six training homes and two new homes, one step at a time. Click through **2. Fill in missing**, **3. One-hot encode** and **4. Scale** with **Training homes only** first. New home A's living area ends up 7.85 standard deviations above the training mean, and its built-in garage is all zeros.
+
+Ask before you click: "If we fit on all eight homes instead, which numbers change?" Take a show of hands, then click **All 8 homes (leak)**.
+
+The median becomes 75, `BuiltIn` gets a column, and new home A's living area drops to 2.47 standard deviations. The new homes helped set the numbers they're measured by. That's **leakage**: information from the rows you score on seeping into what the model learned.
+
+**Transition:** "Cross-validation has the same problem, fold by fold."
+:::
+
+## Hand CV the Whole Pipeline
+
+```{python}
+#| label: pipeline-cv
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[listing_numeric + listing_text], ames['SalePrice'],
+    test_size=0.2, random_state=42)
+knn = Pipeline([('preprocess', preprocess),
+                ('model', KNeighborsRegressor())])
+rmse = -cross_val_score(knn, X_train, y_train, cv=5,
+                        scoring='neg_root_mean_squared_error')
+print(round(rmse.mean()))
+```
+
+```{python}
+#| label: pipeline-leak
+#| include: false
+# The numbers the notes quote: preprocessing fitted before CV against the pipeline inside it.
+leaky = -cross_val_score(KNeighborsRegressor(), preprocess.fit_transform(X_train), y_train, cv=5, scoring=RMSE)
+assert round(rmse.mean()) == 32337 and round(leaky.mean()) == 31994
+```
+
+::: {.takeaway}
+The pipeline refits every step inside each fold.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Add the model as the last step, and the pipeline goes from raw columns to a price. Hand the whole pipeline to `cross_val_score`, and in each round it fits the imputers, the encoder and the scaler on the four training folds only, then transforms and scores the fifth. CV RMSE about \$32,300.
+
+The leaky way, fitting `preprocess` on all the training rows first and then cross-validating, scores \$31,994: about \$343 better-looking. Small here, about 1%, because a median and a scaler learn little from any one fold. A step that learns more from the rows can leak far more, so put every step that learns inside the pipeline. The lesson's leak picture shows both ways side by side.
+
+The pipeline is also what prices new listings: one `.predict()` sends a raw row through every learned step.
+
+**Transition:** "Your turn: does the website's estimate gain from the text columns?"
+:::
+
+## [Try It 2]{.tag} Add the Text Columns {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Build `with_text`**, a copy of `numbers_only` with a second branch:
+
+- `('categories', category_steps, listing_text)`
+- 5-fold CV RMSE for both pipelines
+- does the text help?
+
+[Lecture notebook · Try It 2: Add the text columns]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the split made, `number_steps` and `category_steps` built, and `numbers_only` written out: a `ColumnTransformer` with the numbers branch and a `LinearRegression` at the end. The website's current estimate is that linear regression on numbers only. Click **Start** when the room is ready.
+
+The usual slip: a `ColumnTransformer` takes a *list* of branches, so the second branch goes inside the same square brackets. The other: running `cross_val_score` on `X_test`.
+
+**Transition:** "Who found the text worth more than \$2,000?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+#| output: false
+numbers_only = Pipeline([
+  ('preprocess', ColumnTransformer([
+    ('numbers', number_steps,
+     listing_numeric)])),
+  ('model', LinearRegression())])
+with_text = Pipeline([
+  ('preprocess', ColumnTransformer([
+    ('numbers', number_steps,
+     listing_numeric),
+    ('categories', category_steps,
+     listing_text)])),
+  ('model', LinearRegression())])
+```
+:::
+
+::: {.code-card}
+[Mean CV RMSE]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+text_rmse = {name: -cross_val_score(p, X_train, y_train, cv=5, scoring=RMSE)
+             for name, p in [('numbers only', numbers_only), ('with text', with_text)]}
+# The numbers the takeaway and the notes quote.
+assert [round(s.mean()) for s in text_rmse.values()] == [35870, 33143]
+assert (text_rmse['with text'] < text_rmse['numbers only']).all()
+print(chips((name, dollars(s.mean())) for name, s in text_rmse.items()))
+```
+:::
+:::
+
+::: {.takeaway}
+Neighborhood and garage type cut the miss by about \$2,700, in all five folds.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The card runs `cross_val_score` on both pipelines, the same five folds: about \$35,900 for numbers only, \$33,100 with the text columns, and the text wins every fold. That's the lesson's Putting It Together answer: yes, add them.
+
+The caveat from the lesson: the gain comes from neighborhoods with plenty of sales. `Landmrk` has a single home in the training rows; in the fold where it's a validation row, the encoder has never seen it, the same as a listing from a neighborhood with no past sales. `handle_unknown='ignore'` keeps that from crashing, and gives the model nothing to learn from.
+
+**Transition:** "Now let's see what an AI does with the same job, without a pipeline."
+:::
+
+## [Ask AI · Try It 3]{.tag .ask-ai} Prep and Score {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI** and run its code.
+
+**What to check:**
+
+- Are the median and scaler fit before the folds split?
+- Is the mean CV RMSE about \$33,000 to \$34,000?
+- Could this code price one new listing?
+
+[Lecture notebook · Try It 3: Ask AI to prepare the data]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**, on the lesson's own AI in practice prompt. The lecture notebook's Try It 3 cell holds it, ready to copy: a student who hasn't met pipelines asks for code that fills the gaps, encodes the text, scales the numbers and gives a 5-fold CV RMSE for KNN on six Ames columns. They asked it to stick to `fillna`, `get_dummies` and `StandardScaler`.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). The Ames data is public, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The cell under the prompt runs the check: they set `ai_rmse` to the reply's mean CV RMSE, and it scores the same model as a pipeline on the same shuffled rows. The slip to watch for: stopping at "it ran and printed an RMSE". The third check is the one that matters for the website.
+
+**Transition:** "Whose reply fit the scaler on all the rows? Did it say so?"
+:::
+
+## [Try It 3]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-reply
+#| include: false
+# The lesson's recorded reply (Preprocessing with Pipelines § AI in practice): fill, encode and
+# scale all rows with pandas, then cross-validate KNN on the result.
+ai_cols = ['Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual', 'Garage Type', 'Neighborhood']
+ai_numeric = ['Gr Liv Area', 'Lot Frontage', 'Year Built', 'Overall Qual']
+ai_text = ['Garage Type', 'Neighborhood']
+data = ames[ai_cols + ['SalePrice']].sample(frac=1, random_state=42)
+X_ai = data[ai_cols].copy()
+X_ai['Lot Frontage'] = X_ai['Lot Frontage'].fillna(X_ai['Lot Frontage'].median())
+X_ai['Garage Type'] = X_ai['Garage Type'].fillna('No Garage')
+X_ai = pd.get_dummies(X_ai, columns=['Garage Type', 'Neighborhood'], dtype=int)
+X_ai[ai_numeric] = StandardScaler().fit_transform(X_ai[ai_numeric])
+ai_rmse = -cross_val_score(KNeighborsRegressor(n_neighbors=5), X_ai, data['SalePrice'], cv=5, scoring=RMSE)
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+honest = Pipeline([
+  ('preprocess', ColumnTransformer([
+    ('numbers', number_steps,
+     ai_numeric),
+    ('categories', category_steps,
+     ai_text)])),
+  ('model', KNeighborsRegressor())])
+rmse = -cross_val_score(
+    honest, data[ai_cols],
+    data['SalePrice'], cv=5,
+    scoring=RMSE)
+print(round(ai_rmse.mean()),
+      round(rmse.mean()))
+```
+:::
+
+::: {.code-card}
+[The recorded reply]{.card-head}
+
+- `fillna`, `get_dummies` and `StandardScaler` on every row
+- Garage gap filled as `'No Garage'`
+- Flagged the leak itself, and called it "tiny"
+:::
+:::
+
+```{python}
+#| label: try-it-3-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+assert round(ai_rmse.mean()) == 33410 and round(rmse.mean()) == 33668
+assert round((rmse - ai_rmse).max()) == 1351
+```
+
+::: {.takeaway}
+The leak is small here. The bigger problem: it can't price a new listing.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The card is the lesson's recorded reply, from Claude, cut down: it filled the garage gap correctly as its own category, and it flagged the leak itself ("the median and the scaler are computed on all rows before the cross-validation splits"), calling it "tiny".
+
+That's a claim we can test, and the code on the left does: the same rows, the same shuffle, the same five folds, but every step refit inside each fold. \$33,668 against the reply's \$33,410. The assistant was right that the gap is small, \$258, though the leaky score is the better-looking one, and one fold moved by \$1,351.
+
+The bigger problem is the third check: the medians, the dummy columns and the scaler live in loose variables, so this code can't price a new listing. A pipeline can. The lesson's follow-up asks the AI to fix that, and the fix has a quiet bug of its own (a `None` that skips the imputer). It's worth reading.
+
+**Transition:** "The pipeline has settings of its own. How do we pick them?"
+:::
+
+# [Lesson 3 of 3]{.lesson-label} Hyperparameter Tuning {#hyperparameter-tuning .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Cross-validation]{} [Preprocessing with Pipelines]{} [Hyperparameter Tuning]{.on}
+:::
+
+::: {.notes}
+**About 21 minutes for this section,** including Try It 4 and The Answer.
+
+**Transition:** "Every model today came with settings someone typed in."
+:::
+
+## Settings Someone Typed In
+
+```{python}
+#| label: full-tree
+#| include: false
+# The numbers the cards quote: a tree with no depth limit, on Try It 1's homes (Cross-validation).
+full_tree = cross_validate(DecisionTreeRegressor(random_state=42), X5_train, y5_train,
+                           cv=5, scoring=RMSE, return_train_score=True)
+assert round(-full_tree['train_score'].mean()) == 2693 and round(-full_tree['test_score'].mean()) == 38926
+```
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🌳 `max_depth=8`]{.card-title}
+
+Why 8?
+:::
+
+::: {.card}
+[🌲 300 trees]{.card-title}
+
+Why 300?
+:::
+
+::: {.card}
+[📍 5 neighbors]{.card-title}
+
+Why 5?
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+No depth limit: off by \$2,693 on its training homes, \$38,926 on the folds.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A city assessor's office, today's question, wants a model to draft values, and every model on the path so far came with settings someone typed in. A **hyperparameter** is a setting you choose before a model trains, as opposed to what it learns: a tree learns its split points; you choose its `max_depth`. **Tuning** means choosing those settings with evidence instead of a guess.
+
+The takeaway is the Cross-validation lesson's tree with no depth limit, scored with `cross_validate(..., return_train_score=True)`: it memorized its training homes. That gap between training and CV scores is how you diagnose a setting.
+
+**Transition:** "The cleanest example has one setting: k."
+:::
+
+## One Setting: *k*
+
+![](../images/hyperparameter-tuning-k.svg){.nostretch fig-alt="Three plots of the same ten homes, sale price against living area, each with a KNN prediction line. With k = 1 the line jumps to pass through every home. With k = 3 it follows the upward trend in steps. With k = 10 it is a flat line at the average price of all ten homes." width="92%" fig-align="center"}
+
+::: {.takeaway}
+*k* = 1 memorizes. *k* = 10 sees nothing. The balance is in between.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** KNN on the ten homes, priced on living area alone. *k* is the only thing you choose.
+
+With *k* = 1, each home is priced by its nearest neighbor, odd sales included. That model **overfits**: it memorizes the training data, noise and all. Statisticians call this **high variance**, because a slightly different training set would give very different predictions. With *k* = 10, every home gets the same average, \$150,093. That model **underfits**: too rigid to see the pattern, or **high bias**. The **bias-variance tradeoff** is the hunt for the balance.
+
+Training error can't find it, because it always rewards memorizing. Cross-validation can.
+
+**Transition:** "Let's find it on Ames."
+:::
+
+## [Predict It]{.tag} Too Few or Too Many? {.scrollable}
+
+Slide *k* from 1 to 200. Which way does the CV line bend at each end?
+
+::: {.slide-widget}
+```{=html}
+<div class="tuning-explorer" data-mode="k"></div>
+```
+:::
+
+```{python}
+#| label: k-loop
+#| include: false
+# The numbers the notes quote: KNN on the four Ames columns, scaled, at k = 1, 10 and 200.
+k_scores = {}
+for k in [1, 10, 200]:
+    p = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor(n_neighbors=k))])
+    s = cross_validate(p, X4_train, y4_train, cv=5, scoring=RMSE, return_train_score=True)
+    k_scores[k] = (-s['train_score'].mean(), -s['test_score'].mean())
+assert round(k_scores[1][0], -2) == 1100 and round(k_scores[1][1], -3) == 41000
+assert round(k_scores[200][0], -2) == 38500 and round(k_scores[200][1], -2) == 38500
+assert round(k_scores[10][1], -2) == 32900
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's tuning explorer: KNN on four Ames columns (living area, lot area, year built, quality), with the scaler inside the pipeline. The plot draws training RMSE and 5-fold CV RMSE against *k*.
+
+Ask before you slide: "At *k* = 1, where's the training line, and where's CV? And at *k* = 200?" Take a show of hands, then drag the slider to each end.
+
+At *k* = 1, training RMSE is about \$1,100 and CV about \$41,000: a big gap, overfitting. At *k* = 200, both about \$38,500: no gap, but both high, underfitting. *k* = 10 has the lowest CV RMSE, about \$32,900. The CV line is high on the left because of variance and high on the right because of bias, so its lowest point sits between. Every tuning curve has that shape.
+
+Then click **Not scaled**: the whole curve jumps by about \$20,000. The scaler is a step worth tuning too.
+
+**Transition:** "A loop per setting gets old fast."
+:::
+
+## Search Every Combination
+
+![](../images/hyperparameter-tuning-search.svg){.nostretch fig-alt="Grid search in four steps. A grid of settings, three values of k by two weightings, gives six candidate pipelines. Each candidate is scored by 5-fold cross-validation on the training set, with the scaler refit inside every fold. The candidate with the lowest CV RMSE wins and is refit on all the training data. The test set stays locked until that one final model is scored on it once." width="92%" fig-align="center"}
+
+::: {.rule-card}
+**Reach inside the pipeline:** step name, two underscores, setting. `knn__n_neighbors` is `n_neighbors` in the step named `'knn'`.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** **Grid search** automates the loop: list values for each setting, and `GridSearchCV` scores every combination with cross-validation on the training set, then refits the winner on all the training rows. The lesson's picture: three values of *k* by two weightings, six candidates, each scored by 5-fold CV with the scaler refit inside every fold.
+
+The search takes the whole pipeline, so the scaler learns from each fold's training rows only. The double underscore is how you name a setting inside it: the same names as `set_params()` in the Pipelines lesson.
+
+`weights='uniform'` averages the neighbors equally; `'distance'` gives closer neighbors more say.
+
+**Transition:** "Your turn: run one."
+:::
+
+## [Try It 4]{.tag} Search the Grid {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Run a `GridSearchCV`** over `knn` with `grid`:
+
+- `cv=5`, scored by RMSE
+- fit on `X_train`, `y_train`
+- print `best_params_` and the CV RMSE
+
+[Lecture notebook · Try It 4: Search the grid]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the four Ames columns split, the `knn` pipeline (`'scale'` then `'knn'`), and `grid` ready: nine values of `knn__n_neighbors` and both weightings, 18 combinations. Click **Start** when the room is ready. It runs 90 fits in a couple of seconds.
+
+The usual slip: forgetting the minus sign on `best_score_`, which is negative like every scikit-learn error. The other: a setting name with one underscore, which raises "Invalid parameter".
+
+**Transition:** "What did the search pick?"
+:::
+
+## [Try It 4]{.tag} One Answer {.solution}
+
+```{python}
+#| label: knn-grid-setup
+#| include: false
+X_train, X_test, y_train, y_test = X4_train, X4_test, y4_train, y4_test
+knn = Pipeline([('scale', StandardScaler()), ('knn', KNeighborsRegressor())])
+grid = {'knn__n_neighbors': [1, 3, 5, 10, 15, 20, 30, 50, 100],
+        'knn__weights': ['uniform', 'distance']}
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+#| output: false
+search = GridSearchCV(
+    knn, grid, cv=5,
+    scoring=RMSE)
+search.fit(X_train, y_train)
+print(search.best_params_)
+print(round(-search.best_score_))
+```
+:::
+
+::: {.code-card}
+[The winner]{.card-head}
+
+```{python}
+#| label: try-it-4-results
+#| echo: false
+#| output: asis
+best = search.best_params_
+top5 = -pd.DataFrame(search.cv_results_)['mean_test_score'].nlargest(5)
+# The numbers the takeaway and the notes quote.
+assert best == {'knn__n_neighbors': 10, 'knn__weights': 'distance'}
+assert round(-search.best_score_) == 31952 and top5.max() - top5.min() < 750
+print(chips([('n_neighbors', best['knn__n_neighbors']), ('weights', f"'{best['knn__weights']}'"),
+             ('CV RMSE', dollars(-search.best_score_))]))
+```
+:::
+:::
+
+::: {.takeaway}
+Ten neighbors, closer ones counting more: about \$32,000.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** 18 combinations times 5 folds: 90 fits. `best_params_` is the winner, and `best_score_` its mean CV score, negated. The search has already refit the winner on all the training rows, so `search.predict()` is ready to use.
+
+The top five combinations are within about \$700 of each other: the search found a plateau of good settings, not one right answer, and a different cut of the folds could reorder them. Don't sweat the exact *k*.
+
+**Transition:** "Forests have more settings, and grids grow fast."
+:::
+
+## Random Search Covers More
+
+![](../images/hyperparameter-tuning-random.svg){.nostretch fig-alt="Two squares with nine tries each. In the grid search square, the nine tries sit on a 3 by 3 grid, so they test only three different values of the setting that matters, along the bottom. In the random search square, the nine tries are scattered, so they test nine different values of the setting that matters." width="70%" fig-align="center"}
+
+::: {.takeaway}
+`RandomizedSearchCV` tries `n_iter` random combinations instead of all.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A forest's settings each move it between rigid and flexible: `max_depth`, `min_samples_leaf`, `max_features`. (`n_estimators` isn't one: more trees cost time, they don't overfit.) Four values of three settings is 64 combinations, 320 fits.
+
+**Random search** takes the same lists plus `n_iter`, the number of random draws. Usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of the setting that matters; nine random points try nine. Bergstra and Bengio showed this in 2012.
+
+In the lesson, ten random draws on the forest land within about \$330 of the full grid's best, for a tenth of the work. The lesson's grid explorer lets them pick cells by hand and run a random search of six draws.
+
+**Transition:** "Now all three lessons, on today's question."
+:::
+
+## Tune Two, Compare by CV
+
+```{python}
+#| label: office-search
+#| include: false
+# Hyperparameter Tuning § Putting it together: the office's 11 columns, one preprocessing step,
+# KNN tuned by grid search and the forest by ten random draws, on the training homes only.
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[office_numeric + office_text], ames['SalePrice'], test_size=0.2, random_state=42)
+office_prep = ColumnTransformer([
+    ('numbers', make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), office_numeric),
+    ('categories', make_pipeline(SimpleImputer(strategy='constant', fill_value='None'),
+                                 OneHotEncoder(handle_unknown='ignore')), office_text),
+])
+knn_search = GridSearchCV(
+    Pipeline([('preprocess', office_prep), ('model', KNeighborsRegressor())]),
+    {'model__n_neighbors': [5, 10, 15, 20, 30], 'model__weights': ['uniform', 'distance']},
+    cv=5, scoring=RMSE)
+forest_search = RandomizedSearchCV(
+    Pipeline([('preprocess', office_prep),
+              ('model', RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1))]),
+    {'model__max_depth': [10, 20, None], 'model__min_samples_leaf': [1, 2, 5, 10],
+     'model__max_features': [0.2, 0.33, 0.5, 1.0]},
+    n_iter=10, cv=5, scoring=RMSE, random_state=42)
+knn_search.fit(X_train, y_train)
+forest_search.fit(X_train, y_train)
+untuned = Pipeline([('preprocess', office_prep),
+                    ('model', RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1))])
+untuned_rmse = -cross_val_score(untuned, X_train, y_train, cv=5, scoring=RMSE).mean()
+office = {'KNN, tuned': -knn_search.best_score_, 'Forest, untuned': untuned_rmse,
+          'Forest, tuned': -forest_search.best_score_}
+# The numbers the slide and the notes quote.
+assert [round(v, -2) for v in office.values()] == [29900, 28000, 26800]
+assert forest_search.best_params_ == {'model__min_samples_leaf': 1, 'model__max_features': 0.33,
+                                      'model__max_depth': 10}
+```
+
+::: {.code-cards}
+::: {.code-card}
+[Same pipeline, two models]{.card-head}
+
+- Preprocessing: median, `'None'`, one-hot, scale
+- KNN: grid search, 10 combinations
+- Forest: random search, 10 draws
+- All on the training homes, 5 folds
+:::
+
+::: {.code-card}
+[Mean CV RMSE]{.card-head}
+
+```{python}
+#| label: office-results
+#| echo: false
+#| output: asis
+print(chips((name, dollars(v)) for name, v in office.items()))
+```
+:::
+:::
+
+::: {.takeaway}
+The tuned forest wins. Tuning bought about \$1,250 over defaults.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The assessor's office, all three lessons at once. One preprocessing step from the Pipelines lesson for the 11 columns: medians for the three columns with gaps, `'None'` for any text gap, one-hot encoding, scaling. Two candidates on top of it, each tuned on the training homes only: KNN with a small grid search, the forest with ten random draws. Cross-validation compares them, and the test set is still locked. It runs as hidden code when the deck renders; the lesson's Putting It Together has every line.
+
+The tuned forest wins, at about \$26,800: depth 10, leaves of one home, a third of the columns at each split. Was tuning worth it? An untuned forest on the same folds scores about \$28,000, so tuning bought about \$1,250, a 4% gain. Worth one line of code; not a new model.
+
+**Transition:** "The search promised \$26,800. Time to unlock the test set."
+:::
+
+## [Predict It]{.tag} Will the Test Agree?
+
+The search promised \$26,800. On the 586 test homes: better, worse, or the same?
+
+. . .
+
+```{python}
+#| label: office-test
+pred = forest_search.predict(X_test)
+print(round(root_mean_squared_error(y_test, pred)))
+print(round((abs(pred - y_test) / y_test <= 0.10).mean(), 2))
+```
+
+```{python}
+#| label: office-test-check
+#| include: false
+# The numbers the answer and the notes quote.
+assert round(root_mean_squared_error(y_test, pred), -2) == 29500
+assert round((abs(pred - y_test) / y_test <= 0.10).mean(), 2) == 0.68
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Take votes before you advance.
+
+Worse: about \$29,500 on homes it never saw, and 68% of drafts land within 10% of the sale price. The test RMSE should land near the CV RMSE, within a few thousand dollars either way, since which homes land in the test set moves it that much. Far below hints at a lucky split; far above, at a leak. This is near.
+
+Why it's a little worse: `best_score_` is the lowest of ten noisy averages, and picking the lowest picks some luck too: the same selection bias as the 40 trees in the first section, smaller because the candidates share their folds. That's why the test set stayed out of the search.
+
+**Transition:** "So here's what we tell the office."
+:::
+
+## The Answer
+
+::: {.big-question}
+Draft with the tuned forest: off by about \$29,500 a home.
+:::
+
+- 68% of drafts land within 10%: plan a second look for about a third
+- Its settings came from cross-validation; the test set answered once
+
+::: {.rule-card}
+**One caveat:** quote the test number, not the search's \$26,800. The best of many tries is a little rosy.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The answer in the office's terms. Every choice came from cross-validation on the training homes: which model, which settings. The pipeline let them use neighborhood, kitchen quality and central air, gaps and all. The test set, used once, says the drafts miss by about \$29,500, and about two in three land within 10% of the sale price, so staff should plan a second look for about a third of them.
+
+The caveat is the stage in one sentence: a score used to choose flatters what it chose.
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **Choose with cross-validation;** a score used to choose can't also measure
+- **A gap smaller than the fold spread is a tie**
+- **Put every step that learns inside the pipeline,** so each fold fits it fresh
+- **Tune with a search scored by CV,** then quote the test score, once
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🧮 The formulas]{.card-title}
+
+The CV score and its spread, standardizing, distance, a KNN prediction
+:::
+
+::: {.card}
+[🏷️ Ordered categories]{.card-title}
+
+`OrdinalEncoder` for kitchen quality, poor to excellent
+:::
+
+::: {.card}
+[📐 MAPE]{.card-title}
+
+The lender's typical miss as a share of the price
+:::
+
+::: {.card}
+[🌲 Forest grids]{.card-title}
+
+Depth by leaf size, and what a gap means there
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+A lucky test split, a `None` the imputer skips, a tuning gain that shrank
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Cross-validation](../cross-validation.qmd), [Preprocessing with Pipelines](../preprocessing-pipelines.qmd) and [Hyperparameter Tuning](../hyperparameter-tuning.qmd).
+
+::: {.rule-card}
+**Want more? Later on the path:** [Regularized Regression](../regularized-regression.qmd), a line with a penalty you tune the same way, and [Gradient Boosting](../gradient-boosting.qmd), where tuning pays off most.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. All three lessons are required reading, each with a companion notebook. Each AI in practice section is worth reading: Cross-validation's reply hands a manager a lucky test split, Pipelines' fix has a `None` that slips past the imputer, and Tuning's "0.62 to 0.85" shrinks to 7 points once it's compared on the same folds.
+
+Stage 5 has no optional extension lessons, so the callout names two later lessons this course doesn't teach, both tuned with today's tools; point the curious to them. Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Then the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 5 lab: the careful workflow"}
+- Part A: one guided section per lesson
+- Part B: challenges that give less code as they go
+- Try each question without AI first
+:::
+
+The lab is linked from your course page.
+
+::: {.notes}
+**Timing: ~1 minute.** The lab puts today's three ideas to work: cross-validate, build a pipeline, tune it, and score the test set once. Try the questions without AI first; if you're stuck, ask, and make sure you understand any code you use.
+
+[your example: which day the lab is, and what to bring]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- Why does picking by test score flatter the winner?
+- Why does fitting a scaler before CV leak?
+- Why is the test RMSE a little worse than `best_score_`?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Modeling workflow cheat sheet](../../../resources/cheatsheets/modeling-workflow.qmd) has today's code on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: keeping the best score keeps the most luck; the validation fold helped set the median and the scaling it's scored with; the winner is the lowest of many noisy averages, so it carries some luck too.
+:::
