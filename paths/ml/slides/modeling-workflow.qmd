@@ -16,8 +16,9 @@ execute:
 # Code cards are short, so they read better without line numbers.
 code-line-numbers: false
 # The lesson widgets and Explainers used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets).
-# Each one shows its answer only when a button is clicked or a slider moved, so no Predict It
-# uses run-to-reveal: the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+# No Predict It uses run-to-reveal: the notes say to ask the room before the click that shows
+# the answer (SLIDE_STYLE_GUIDE.md § ML decks). The tuning explorer draws its curves as it opens,
+# so its slide reveals it as a fragment after the question.
 include-in-header:
   - text: |
       <link rel="stylesheet" href="../widgets/selection-explainer.css">
@@ -160,7 +161,7 @@ Bootstrap samples, random features at each split
 ::: {.card}
 [🔀 Shuffle to rank]{.card-title}
 
-The accuracy lost when a column is scrambled
+How much worse it gets when a column is scrambled
 :::
 
 ::: {.card}
@@ -177,7 +178,7 @@ We picked settings by hand. Today: pick them with evidence.
 :::
 
 ::: {.notes}
-**Timing: ~1 minute.** Don't re-teach. Ask: "In Try It 1 last time, how did we choose the tree's depth?" We tried three depths and kept the best test score. That's the habit this stage breaks: the first section shows what it costs.
+**Timing: ~1 minute.** Don't re-teach. Ask: "How did the Decision Trees lesson choose a tree's depth?" It tried several and kept the best test score, and said it was bending the rule. That's the habit this stage breaks: the first section shows what it costs.
 
 [your example: a model setting you or your team picked because it was the default, or because it looked best once]
 
@@ -340,7 +341,7 @@ Ask before you click: "With k set to 10, how many homes are in each validation f
 
 One home per fold, and the scores run from about \$8,000 to \$65,000: each score is one home's miss. More folds give each model more homes to learn from, but each score rests on fewer. Five or ten folds are the common choices.
 
-If there's time, try **Shuffle** with `random_state=42` and watch the folds change while the mean barely moves.
+If there's time, go back to **5** and try **Shuffle** with `random_state=42`: the folds change and the mean moves from \$36,402 to about \$38,100, a reminder that one cut of ten homes is noisy.
 
 **Transition:** "Now the job cross-validation is really for: choosing."
 :::
@@ -921,7 +922,9 @@ Training error can't find it, because it always rewards memorizing. Cross-valida
 
 ## [Predict It]{.tag} Too Few or Too Many? {.scrollable}
 
-Slide *k* from 1 to 200. Which way does the CV line bend at each end?
+At *k* = 1 and at *k* = 200: overfit or underfit? Where's the gap?
+
+. . .
 
 ::: {.slide-widget}
 ```{=html}
@@ -946,7 +949,7 @@ assert round(k_scores[10][1], -2) == 32900
 ::: {.notes}
 **Timing: ~3 minutes.** The lesson's tuning explorer: KNN on four Ames columns (living area, lot area, year built, quality), with the scaler inside the pipeline. The plot draws training RMSE and 5-fold CV RMSE against *k*.
 
-Ask before you slide: "At *k* = 1, where's the training line, and where's CV? And at *k* = 200?" Take a show of hands, then drag the slider to each end.
+The explorer draws both curves as soon as it opens, so ask before you advance: "At *k* = 1, overfit or underfit? Is training RMSE far below CV, or close? And at *k* = 200?" Take a show of hands, then advance and drag the slider to each end.
 
 At *k* = 1, training RMSE is about \$1,100 and CV about \$41,000: a big gap, overfitting. At *k* = 200, both about \$38,500: no gap, but both high, underfitting. *k* = 10 has the lowest CV RMSE, about \$32,900. The CV line is high on the left because of variance and high on the right because of bias, so its lowest point sits between. Every tuning curve has that shape.
 
@@ -1064,7 +1067,7 @@ The top five combinations are within about \$700 of each other: the search found
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** A forest's settings each move it between rigid and flexible: `max_depth`, `min_samples_leaf`, `max_features`. (`n_estimators` isn't one: more trees cost time, they don't overfit.) Four values of three settings is 64 combinations, 320 fits.
+**Timing: ~2 minutes.** A forest's settings each move it between rigid and flexible: `max_depth`, `min_samples_leaf`, `max_features`. (`n_estimators` isn't one: more trees cost time, they don't overfit.) In the lesson, a forest grid with four values of `max_features` and six of `min_samples_leaf` is already 96 combinations, 480 fits.
 
 **Random search** takes the same lists plus `n_iter`, the number of random draws. Usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of the setting that matters; nine random points try nine. Bergstra and Bengio showed this in 2012.
 
