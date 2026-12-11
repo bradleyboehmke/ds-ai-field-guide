@@ -1017,6 +1017,7 @@ r = recall_score(y_test, called)
 #| echo: false
 #| output: asis
 assert called.sum() == 100 and confusion_matrix(y_test, called)[1, 1] == 37
+assert round(cutoff, 2) == 0.18
 assert round(p, 2) == 0.37 and round(r, 2) == 0.54
 print(chips([('defaulters reached', f'{confusion_matrix(y_test, called)[1, 1]} of {y_test.sum()}'),
              ('precision', f'{p:.2f}'), ('recall', f'{r:.2f}')]))
@@ -1027,7 +1028,7 @@ print(chips([('defaulters reached', f'{confusion_matrix(y_test, called)[1, 1]} o
 ::: {.notes}
 **Timing: ~2 minutes.** 37 of the 69 defaulters, from 100 calls: precision 0.37, recall 0.54. Over half the month's defaults, from 5% of the customers.
 
-This cutoff is about 0.21, lower than 0.5 and much higher than the cost-based 0.036. A fixed number of calls is just another way to pick a threshold.
+This cutoff is about 0.18, lower than 0.5 and much higher than the cost-based 0.036. A fixed number of calls is just another way to pick a threshold.
 
 **Transition:** "Is 37 good? Compare it with calling at random."
 :::
