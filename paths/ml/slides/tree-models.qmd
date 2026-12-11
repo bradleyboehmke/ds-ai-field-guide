@@ -609,40 +609,25 @@ assert roots[1.0].to_dict() == {'Overall Qual': 100}
 assert roots['sqrt']['Overall Qual'] == 41
 ```
 
-:::: {.columns}
-::: {.column width="56%"}
-![](../images/random-forests-features.svg){fig-alt="Two trees' first splits. Bagged tree: all five features are on offer, so it picks Overall Qual, as every bagged tree does. Random forest tree: only two random features are on offer, Year Built and Garage Cars, so it splits on Garage Cars, and a different tree starts from a different question."}
-:::
-
-::: {.column width="44%"}
-::: {.code-card}
-[Trees opening with each feature]{.card-head}
-
-**Every feature:**
-
 ```{python}
-#| label: roots-all
+#| label: roots-table
 #| echo: false
 #| output: asis
-print(chips(roots[1.0].items()))
+order = roots['sqrt'].index
+print('| Opens with | ' + ' | '.join(order) + ' |')
+print('|---|' + '---:|' * len(order))
+for name, key in [('All five', 1.0), ("`'sqrt'`", 'sqrt')]:
+    print(f'| {name} | ' + ' | '.join(str(roots[key].get(f, 0)) for f in order) + ' |')
 ```
 
-**`max_features='sqrt'`:**
-
-```{python}
-#| label: roots-sqrt
-#| echo: false
-#| output: asis
-print(chips(roots['sqrt'].items()))
-```
+::: {.takeaway}
+Two random features per split: now quality opens only 41 of 100.
 :::
-:::
-::::
 
 ::: {.notes}
 **Timing: ~2 minutes.** Take guesses before you advance. All 100. In Ames, overall quality is the best first question on nearly any sample, so every bagged tree asks it first, and the trees end up alike. Trees that miss in the same direction can't cancel each other's misses.
 
-A **random forest** adds one more source of variety: at each split, a tree may only consider a random subset of the features, drawn fresh for every split. `max_features='sqrt'` means the square root of the number of features: with five, two per split. Now quality opens 41 trees, and garage size, year built and the rest open the others.
+A **random forest** adds one more source of variety (the lesson's picture shows it): at each split, a tree may only consider a random subset of the features, drawn fresh for every split. `max_features='sqrt'` means the square root of the number of features: with five, two per split. Now quality opens 41 trees, and garage size, year built and the rest open the others.
 
 One default to know: `RandomForestRegressor` defaults to `max_features=1.0`, every feature, which is plain bagging. `RandomForestClassifier` defaults to `'sqrt'`. Set it yourself, so your code says which you meant.
 
