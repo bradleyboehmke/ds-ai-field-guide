@@ -150,6 +150,10 @@ _Avoid_: Release notes, digest, changelog entry
 A Monday-to-Sunday ISO week, by the date a change merged to `main`. A change belongs to the week it merged in, not the week it was written.
 _Avoid_: Sprint, iteration
 
+**Review tier**:
+How much review a PR gets before it merges: low (auto-merge once checks pass), mid (AI review and automatic fixes, then auto-merge) or high (AI review, then the owner merges by hand). Changed paths set the minimum and a label can raise it. See ADR 0012.
+_Avoid_: Risk level, review level, priority
+
 ### Legacy
 
 **Module** / **Chapter**:
