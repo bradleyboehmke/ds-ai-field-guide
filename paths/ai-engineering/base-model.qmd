@@ -14,7 +14,7 @@ prerequisites:
     href: next-token-prediction.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ai-engineering/notebooks/base-model.ipynb"
-# Loads SmolLM2-360M and SmolLM2-360M-Instruct (about 700 MB each) in float32 with torch and transformers, from the local-models group:
+# Loads SmolLM2-360M and SmolLM2-360M-Instruct (about 700 MB each) in bfloat16, as stored, with torch and transformers, from the local-models group:
 #   uv run --project paths/ai-engineering --group local-models quarto render paths/ai-engineering/base-model.qmd
 slow: true
 ---
@@ -28,7 +28,7 @@ A **base model** is a language model that has only been through **pre-training**
 This lesson runs one small model before and after post-training, so you can watch the difference token by token.
 
 ::: {.callout-note title="This lesson runs two models on your machine"}
-The code runs SmolLM2-360M, a small open base model from Hugging Face, and SmolLM2-360M-Instruct, the same network after post-training. It needs no API key. The first run downloads about 700 MB per model, and the notebook takes several minutes on a free Colab CPU. The runs were first recorded on 2026-11-24 with transformers 5.23.0, then re-run with torch 2.15.0 and transformers 5.27.0 on 2026-12-11. The re-run changed the base model's rambling, and the first section says how. Other versions can change it again.
+The code runs SmolLM2-360M, a small open base model from Hugging Face, and SmolLM2-360M-Instruct, the same network after post-training. It needs no API key. The first run downloads about 700 MB per model, and the notebook takes several minutes on a free Colab CPU. The runs were recorded on 2026-11-24 with torch 2.15.0 and transformers 5.23.0, and re-run on 2026-12-11 with transformers 5.27.0, which printed the same results. Other versions or hardware can flip a near tie and change the base model's rambling.
 :::
 
 ```{python}
@@ -60,7 +60,7 @@ Pre-training gives a model one job: [next-token prediction](next-token-predictio
 - **It has no role.** There's no "you" and "me", and nobody it's supposed to be.
 - **It doesn't know when it's finished.** Nothing in its training says a reply ends after one answer.
 
-Let's see it. `load()` downloads a model and its tokenizer, and `top5()` returns the five most likely next tokens. `generate()` is the greedy loop from Next-token prediction, which stops at an end token or at `max_tokens` and says which.
+Let's see it. `load()` downloads a model and its tokenizer. It keeps the weights in **bfloat16**, the 16-bit number format they're stored in, which takes half the memory of the usual 32-bit numbers. `top5()` returns the five most likely next tokens. `generate()` is the greedy loop from Next-token prediction, which stops at an end token or at `max_tokens` and says which.
 
 ```{python}
 #| label: load
@@ -69,7 +69,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 def load(name):
     tok = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(name)   # bfloat16, as stored
     model.eval()
     return tok, model
 
@@ -96,7 +96,7 @@ def generate(tok, model, ids, max_tokens=60):
             return tok.decode(ids[0, start:]), ids.shape[1] - start, "end token"
     return tok.decode(ids[0, start:]), max_tokens, "max_tokens"
 
-def run(tok, model, text):
+def show_run(tok, model, text):
     ids = ids_of(tok, text)
     print(f"Prompt: {ids.shape[1]} tokens")
     for t, p in top5(tok, model, ids):
@@ -114,15 +114,13 @@ Now send the base model a bare question:
 ```{python}
 #| label: base-bare
 question = "What is the capital of France?"
-run(base_tok, base, question)
+show_run(base_tok, base, question)
 ```
 
-The top guess for the next token is a new line, at about two in three, and `' Paris'` sits fourth at 1.9%: the model expects the document to go on, not an answer to start. It does write "Paris, France", then repeats the question and the answer like a page of flashcards. And it never stops: only the 60-token limit ends the run.
-
-The first run of this lesson, on 2026-11-24, wrote an encyclopedia-style blurb instead, claiming Paris is "the most populous city in Europe", which is made up. Newer library versions shifted the arithmetic enough to flip a near tie, as in [Sampling](sampling.qmd). Either way, only the limit stops it.
+The top guess for the next token is a new line, at about two in three, and `' Paris'` sits third at 1.8%: the model expects the document to go on, not an answer to start. Paris does show up, inside an encyclopedia-style blurb that calls it "the most populous city in Europe", which is made up. Then the model asks the question again and starts the blurb over. It never stops on its own: only the 60-token limit ends the run.
 
 ::: {.notebook-only}
-**Your turn:** send the base model a different bare question with `run()`, and predict first whether it will stop on its own.
+**Your turn:** send the base model a different bare question with `show_run()`, and predict first whether it will stop on its own.
 
 ```python
 # Your code here
@@ -130,7 +128,7 @@ The first run of this lesson, on 2026-11-24, wrote an encyclopedia-style blurb i
 
 ::: {.answer}
 ```python
-run(base_tok, base, "Who wrote Romeo and Juliet?")   # answers, then asks itself more questions, to the limit
+show_run(base_tok, base, "Who painted the Mona Lisa?")   # praises the painting, never names the painter, to the limit
 ```
 :::
 :::
@@ -143,7 +141,7 @@ An assistant isn't a different kind of model. It comes from a second round of tr
 
 Post-training shows the model what good conversations look like, over and over, until "continue the text" means "write the assistant's next reply":
 
-- **Collect conversations.** People write prompts and the replies they'd want, and rank several replies the model produced. In the InstructGPT work, labelers did both. Some pipelines also use data written or judged by other models.
+- **Collect conversations.** People write prompts and the replies they'd want, and rank several replies the model produced. In the InstructGPT work (OpenAI's 2022 paper on following instructions), hired labelers did both. Some pipelines also use data written or judged by other models.
 - **Train on them.** The job is still next-token prediction, but now the text is conversation, and the replies are the ones people preferred.
 - **Keep the network.** No new model is built. The base model's weights are adjusted, so what it already knows comes out in an assistant's shape.
 
@@ -176,7 +174,7 @@ This is the textbook version. Real pipelines vary in order, add stages, and can 
 
 A conversation has speakers. A stream of tokens doesn't, so post-training data needs a way to mark "this part is the user" and "this part is the assistant". The answer is **special tokens**: reserved entries in the tokenizer's vocabulary that stand for structure, not text. A **chat template** is the recipe that lays a list of messages out with them.
 
-Let's ask the assistant's tokenizer to lay out our question. `add_generation_prompt=True` ends the layout by opening an assistant turn for the model to fill:
+Let's ask the assistant's tokenizer to lay out the same question. `add_generation_prompt=True` ends the layout by opening an assistant turn for the model to fill:
 
 ```{python}
 #| label: template
@@ -206,7 +204,7 @@ print("The first five:", [asst_tok.decode(i) for i in chat_ids[0, :5]])
 So the assistant reads 37 tokens where the base model read 7. Other model families spell the markers differently, but the idea carries over: roles, plus a signal that a turn has ended.
 
 ::: {.notebook-only}
-**Try it:** add a system message of your own to `messages`, as the first item, `{"role": "system", "content": "You are a terse geography tutor."}`, and rerun the template cell. Predict first: does the default system prompt still appear?
+**Try it:** change `add_generation_prompt=True` to `False` and rerun the template cell. Predict first: which line disappears from the end?
 :::
 
 ## Learning when to stop
@@ -215,12 +213,12 @@ Now send the assistant the same question, laid out by its template:
 
 ```{python}
 #| label: asst-chat
-run(asst_tok, asst, chat)
+show_run(asst_tok, asst, chat)
 ```
 
 The top guesses ("The", "I", "As") open a reply, not a longer document. It answers in one sentence, and then its next token is `<|im_end|>`, after 8 tokens. Here are the two runs side by side:
 
-![](images/base-model-stopping.svg){fig-alt="The same question, What is the capital of France?, sent to two models. The base model, SmolLM2-360M, writes Paris, France, then repeats the question, and only stops when it reaches the limit of 60 tokens. The assistant, SmolLM2-360M-Instruct, reads the question through its chat template and writes The capital of France is Paris. then its end token, im_end: 8 tokens, stopped by the end token."}
+![](images/base-model-stopping.svg){fig-alt="The same question, What is the capital of France?, sent to two models. The base model, SmolLM2-360M, writes a blurb about Paris, then repeats the question, and only stops when it reaches the limit of 60 tokens. The assistant, SmolLM2-360M-Instruct, reads the question through its chat template and writes The capital of France is Paris. then its end token, im_end: 8 tokens, stopped by the end token."}
 
 Every assistant turn in the post-training data ended with `<|im_end|>`, so after a complete answer the most likely next token is the end token. The model writes it, and the software running the model sees it and stops the loop. A base model never had to decide that a reply was done, so only the length limit stops it.
 
@@ -235,21 +233,21 @@ A base model can still answer, if you write the beginning of a document where an
 few_shot = ("Q: What is the capital of Italy?\nA: Rome\n\n"
             "Q: What is the capital of Spain?\nA: Madrid\n\n"
             "Q: What is the capital of France?\nA:")
-run(base_tok, base, few_shot)
+show_run(base_tok, base, few_shot)
 ```
 
-`' Paris'` is now the top guess, at 99.5%. This is **few-shot prompting**: putting examples in the prompt so the model continues the pattern. But after "Paris" the model invents the next question (Germany) and keeps going to the limit, because the document it's continuing has no end.
+`' Paris'` is now the top guess, at 99.6%. This is **few-shot prompting**: putting examples in the prompt so the model continues the pattern. But after "Paris" the model invents the next question (Germany) and keeps going to the limit, because the document it's continuing has no end.
 
 An assistant gets used in two ways, and the difference is who builds that document:
 
 - **In a chat app, the app builds it.** It resends your whole history every turn, with a system prompt you never see, so the model seems to remember.
 - **In an API, you build it.** You send the list of messages, and by default the API keeps nothing between requests.
 
-So an API request is the post-training format with you as the author of everything except the last reply. Put the standing rules in the system prompt, show examples as earlier turns (`assistant` messages you wrote yourself count), and end with the real request as the last `user` turn. Here's a small labeller as a message list, run on the local assistant:
+So an API request is the post-training format with you as the author of everything except the last reply. Put the standing rules in the system prompt, show examples as earlier turns (`assistant` messages you wrote yourself count), and end with the real request as the last `user` turn. Here's a small labeler as a message list, run on the local assistant:
 
 ```{python}
-#| label: labeller
-labeller = [
+#| label: labeler
+labeler = [
     {"role": "system", "content": "You label customer messages. Reply with one word: billing, bug, or other."},
     {"role": "user", "content": "I was charged twice this month."},
     {"role": "assistant", "content": "billing"},
@@ -257,8 +255,10 @@ labeller = [
     {"role": "assistant", "content": "bug"},
     {"role": "user", "content": "Can I change the email on my account?"},
 ]
-label_chat = asst_tok.apply_chat_template(labeller, tokenize=False, add_generation_prompt=True)
-print(generate(asst_tok, asst, ids_of(asst_tok, label_chat)))
+label_chat = asst_tok.apply_chat_template(labeler, tokenize=False, add_generation_prompt=True)
+label, n, reason = generate(asst_tok, asst, ids_of(asst_tok, label_chat))
+print(f"Label: {label!r}")
+print(f"{n} tokens, stopped by: {reason}")
 ```
 
 It answered in one word and stopped at its end token, as asked. The label is wrong, though: changing an email isn't billing. A natural stop says the model finished a turn, not that the turn is right, so check the content too. A hosted provider turns the same kind of list into its own token layout before its model sees it. When the format has to be exact, [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) constrain the reply to a JSON schema.
@@ -268,7 +268,7 @@ You may read about "prefilling": starting the assistant's reply yourself for the
 :::
 
 ::: {.notebook-only}
-**Try it:** add one more example pair to `labeller`, before the last message: a user asking "How do I reset my password?" and the assistant answering "other". Predict first: does the label change?
+**Try it:** change the last message in `labeler` to "My invoice shows the wrong amount." and rerun. Predict first: which label comes back, and does it stop at its end token?
 :::
 
 ## AI in practice
@@ -309,7 +309,6 @@ def build_inputs(tokenizer, kind):
 ```{python}
 #| label: ai-reply
 #| echo: false
-lesson_run = run   # the lesson's own run(), put back after this section
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -380,13 +379,38 @@ if __name__ == "__main__":
         run(kind, model_id)
 ```
 
-To check, count tokens: "The capital of France is Paris." plus the end token is the 8 tokens this lesson's `generate()` wrote, and 60 is the cap. So the code is right. Its base model writes the first run's blurb, not this page's flashcards. It loads the stored 16-bit weights, and transformers' `model.generate()` reuses earlier work from a cache, so slightly different arithmetic flips a near tie. It still runs to the limit.
+To check, compare it with the lesson's own runs: the same blurb cut off at 60 tokens, and the same 8-token answer, counting the end token. With `do_sample=False`, transformers' `model.generate()` also picks the top token at every step, so the two loops agree.
 
-**The fix.** The script works, so push it somewhere new:
+**The fix.** The script runs, but one line is unhelpful: it decodes with `skip_special_tokens=True`, so it reports that a run stopped without showing the token that stopped it. Ask about a run the script wasn't written for, to see when that matters:
 
 > Thanks, that runs. What happens if I send the Instruct model the bare question, without the chat template? Add that as a third run, and tell me what you expect it to print.
 
-In the same conversation, the assistant added a third run to a `RUNS` list, the Instruct model without its template, and said it hadn't run it. It predicted behaviour "closer to the base model than to the templated run", and said that if it had to bet, the run "is more likely to hit the limit than the templated run". Here's its full script, run:
+In the same conversation, the assistant replaced its `MODELS` dictionary with a `RUNS` list, so the Instruct model appears twice, once without its template. The rest of the script only passes the new flag along:
+
+```python
+# (label, model id, apply chat template?)
+RUNS = [
+    ("base, raw prompt", BASE_ID, False),
+    ("instruct, chat template", INSTRUCT_ID, True),
+    ("instruct, raw prompt (no template)", INSTRUCT_ID, False),
+]
+
+
+def build_inputs(tokenizer, use_template):
+    if use_template:
+        messages = [{"role": "user", "content": QUESTION}]
+        return tokenizer.apply_chat_template(
+            messages,
+            add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt",
+        )
+    return tokenizer(QUESTION, return_tensors="pt")
+
+# ... run(label, model_id, use_template) is the first script's run(), printing the label
+```
+
+It said it hadn't run it. It predicted behavior "closer to the base model than to the templated run", and said that if it had to bet, the run "is more likely to hit the limit than the templated run". Here's its full script, run:
 
 ```{python}
 #| label: ai-fix
@@ -468,11 +492,9 @@ The prediction was wrong. The third run wrote one token and "stopped on its own"
 #| label: ai-fix-check
 for t, p in top5(asst_tok, asst, ids_of(asst_tok, question)):
     print(f"{p:6.1%}  {t!r}")
-
-run = lesson_run   # the lesson's run() again, for Practice
 ```
 
-The top guess is `<|im_end|>`. Without the template, the question reads like a finished user turn, and the model closes it. An API would report that as a natural stop with no text, so a check on the stop reason alone would pass it. The script was right and the prediction wasn't.
+The top guess is `<|im_end|>`. Without the template, the question reads like a finished user turn, and the model closes it. An API would report that as a natural stop with no text, so a check on the stop reason alone would pass it. Its own script couldn't show why, because it hid that token.
 
 ## Check yourself
 
@@ -515,14 +537,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Post-training put the end token after every reply, so it's the likely next token once an answer is complete. The software sees it and stops.
 
-5. A labeller replies "billing" and stops at its end token. What does the clean stop tell you?
+5. A labeler replies "billing" and stops at its end token. What does the clean stop tell you?
 
    - [x] It finished its turn, not that the label is right
    - [ ] The label matches one of the examples
    - [ ] The model was confident in the label
    - [ ] The reply was checked against the system prompt
 
-   The local labeller stopped cleanly with the wrong label for an email change. A stop reason says how a reply ended, not whether it's right.
+   The local labeler stopped cleanly with the wrong label for an email change. A stop reason says how a reply ended, not whether it's right.
 
 6. The Instruct model, sent the bare question without its template, returned an empty reply that "stopped on its own". What happened?
 
@@ -538,15 +560,15 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 Work these in the companion notebook, with the lesson's functions and its two models (`base_tok, base` and `asst_tok, asst`).
 
-1. **Another bare question.** Send the base model "Who wrote Romeo and Juliet?" with `run()`. Does it answer, and what stops it?
+1. **Another bare question.** Send the base model "Who wrote Romeo and Juliet?" with `show_run()`. Does it answer, and what stops it?
 2. **Your own system prompt.** Lay out `[{"role": "system", "content": "You are a terse geography tutor."}, {"role": "user", "content": "What is the capital of France?"}]` with the assistant's chat template and `add_generation_prompt=True`. Print it and its token count, then generate a reply. Is the default system prompt still there, and how long is the reply?
 3. **Few-shot a base model.** Change the lesson's `few_shot` prompt to end with Japan instead of France, and print the base model's top three next tokens with their probabilities.
-4. **One more example.** Add a pair to the `labeller` list before its last message: a user asking "How do I reset my password?" and the assistant answering "other". Run it again. What label comes back now?
+4. **One more example.** Add a pair to the `labeler` list before its last message: a user asking "How do I reset my password?" and the assistant answering "other". Run it again. What label comes back now?
 
 ::: {.notebook-only}
 ::: {.answer}
 ```python
-run(base_tok, base, "Who wrote Romeo and Juliet?")   # "William Shakespeare", then more questions: max_tokens
+show_run(base_tok, base, "Who wrote Romeo and Juliet?")   # "William Shakespeare", then more questions: max_tokens
 ```
 :::
 
@@ -557,7 +579,8 @@ tutor = [{"role": "system", "content": "You are a terse geography tutor."},
 tutor_chat = asst_tok.apply_chat_template(tutor, tokenize=False, add_generation_prompt=True)
 print(tutor_chat)                                     # your system prompt replaces the default one
 print("Tokens:", ids_of(asst_tok, tutor_chat).shape[1])            # 29
-print(generate(asst_tok, asst, ids_of(asst_tok, tutor_chat)))      # ('Paris.<|im_end|>', 3, 'end token')
+text, n, reason = generate(asst_tok, asst, ids_of(asst_tok, tutor_chat))
+print(f"Reply: {text!r}, {n} tokens, stopped by: {reason}")       # 'Paris.<|im_end|>', 3 tokens, end token
 ```
 :::
 
@@ -565,30 +588,31 @@ print(generate(asst_tok, asst, ids_of(asst_tok, tutor_chat)))      # ('Paris.<|i
 ```python
 japan = few_shot.replace("France", "Japan")
 for t, p in top5(base_tok, base, ids_of(base_tok, japan))[:3]:
-    print(f"{p:6.1%}  {t!r}")                         # ' Tokyo' at 99.5%
+    print(f"{p:6.1%}  {t!r}")                         # ' Tokyo' at 99.6%
 ```
 :::
 
 ::: {.answer}
 ```python
-more = labeller[:-1] + [
+more = labeler[:-1] + [
     {"role": "user", "content": "How do I reset my password?"},
     {"role": "assistant", "content": "other"},
-    labeller[-1],
+    labeler[-1],
 ]
 more_chat = asst_tok.apply_chat_template(more, tokenize=False, add_generation_prompt=True)
-print(generate(asst_tok, asst, ids_of(asst_tok, more_chat)))       # ('other<|im_end|>', 2, 'end token')
+label, n, reason = generate(asst_tok, asst, ids_of(asst_tok, more_chat))
+print(f"Label: {label!r}, {n} tokens, stopped by: {reason}")      # 'other<|im_end|>', 2 tokens, end token
 ```
 :::
 :::
 
 ::: {.callout-ai-challenge title="AI challenge: a reply function with a stop reason"}
-Ask your AI assistant for a function `reply(messages, max_tokens=60)` that runs SmolLM2-360M-Instruct on a list of chat messages with greedy decoding, and returns a pair: the reply text, and `"end_turn"` or `"max_tokens"`, the way the Messages API reports a stop. Run what it gives you, then check it:
+Ask your AI assistant for a function `reply(messages, max_tokens=60)` that runs SmolLM2-360M-Instruct on a list of chat messages with greedy decoding. It should return a pair: the reply text, and `"end_turn"` or `"max_tokens"`, the way the Messages API reports a stop. Run what it gives you, then check it:
 
 - [ ] `reply([{"role": "user", "content": "What is the capital of France?"}])` returns `("The capital of France is Paris.", "end_turn")`.
 - [ ] The same messages with `max_tokens=3` return `("The capital of", "max_tokens")`.
 - [ ] The text never contains `<|im_end|>` or `<|im_start|>`.
-- [ ] The lesson's `labeller` list returns `("billing", "end_turn")`.
+- [ ] The lesson's `labeler` list returns `("billing", "end_turn")`.
 
 What to watch for: a template laid out without `add_generation_prompt=True`, so the model writes the `<|im_start|>assistant` line itself and it ends up in the text. Also watch for a stop reason decided by counting tokens, which can't tell an end token written at the limit from a reply that was cut off.
 
@@ -609,7 +633,7 @@ def reply(messages, max_tokens=60):
 
 print(reply([{"role": "user", "content": "What is the capital of France?"}]))
 print(reply([{"role": "user", "content": "What is the capital of France?"}], max_tokens=3))
-print(reply(labeller))
+print(reply(labeler))
 ```
 :::
 :::
@@ -620,8 +644,8 @@ print(reply(labeller))
 - *"The assistant is a different kind of model."* It's the base network, trained further: both SmolLM2 models have the same 361,821,120 parameters in the same shapes.
 - *"Post-training is where the model learns what it knows."* Most of it comes from pre-training. Post-training moved the weights by under a tenth of their size on average, and mostly shapes how the model answers.
 - *"Fine-tuning teaches the model exactly what to respond with."* It shifts the model's tendencies. The examples aren't stored as a lookup table, so each reply is still a likely answer, generated token by token.
-- *"A base model can't answer questions."* It can, if your text makes an answer the natural continuation: after two question-and-answer pairs, `' Paris'` led at 99.5%. What it can't do is know it should stop.
-- *"A natural stop means a good reply."* The labeller stopped cleanly with the wrong label, and the Instruct model without its template stopped cleanly with no text at all.
+- *"A base model can't answer questions."* It can, if your text makes an answer the natural continuation: after two question-and-answer pairs, `' Paris'` led at 99.6%. What it can't do is know it should stop.
+- *"A natural stop means a good reply."* The labeler stopped cleanly with the wrong label, and the Instruct model without its template stopped cleanly with no text at all.
 - *"The API remembers my earlier messages."* It doesn't by default. If a message isn't in the list you send, the model never sees it.
 
 ## Going deeper

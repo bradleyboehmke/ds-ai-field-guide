@@ -8,8 +8,8 @@ lesson's stopping figure (paths/ai-engineering/images/base-model-stopping.svg) i
 the models give.
 
 For each run: the prompt's token count, the top 5 first tokens, then the lesson's greedy
-loop (float32 weights, as the lesson loads them) until an end token or max_tokens,
-recording each token written, decoded on its own.
+loop (the stored bfloat16 weights, loaded as the lesson loads them) until an end token or
+max_tokens, recording each token written, decoded on its own.
 """
 import json
 import sys
@@ -20,44 +20,59 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 def load(name):
-    tok = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float32)
+    """The lesson's load(): the model in the dtype it's stored in (bfloat16 for SmolLM2)."""
+    tokenizer = AutoTokenizer.from_pretrained(name)
+    model = AutoModelForCausalLM.from_pretrained(name)
     model.eval()
-    return tok, model
+    return tokenizer, model
+
+
+def prompt_ids(tokenizer, prompt, use_template):
+    """The prompt as token IDs, laid out by the chat template when the case asks for it."""
+    if use_template:
+        prompt = tokenizer.apply_chat_template([{"role": "user", "content": prompt}],
+                                               tokenize=False, add_generation_prompt=True)
+    return tokenizer(prompt, return_tensors="pt", add_special_tokens=False).input_ids
+
+
+def first_token_top5(tokenizer, model, ids):
+    with torch.no_grad():
+        probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
+    top = torch.topk(probs, 5)
+    return [{"piece": tokenizer.decode(i), "p": round(p.item(), 6)} for p, i in zip(top.values, top.indices)]
+
+
+def greedy_run(tokenizer, model, ids, max_tokens):
+    """The lesson's generate() loop, keeping each token it writes. Returns the tokens and the stop reason."""
+    end_tokens = {tokenizer.eos_token_id, tokenizer.convert_tokens_to_ids("<|im_end|>")}
+    written = []
+    for _ in range(max_tokens):
+        with torch.no_grad():
+            next_id = model(ids).logits[0, -1].argmax().view(1, 1)
+        ids = torch.cat([ids, next_id], dim=1)
+        written.append(tokenizer.decode(next_id[0]))
+        if next_id.item() in end_tokens:
+            return written, "end token"
+    return written, "max_tokens"
+
+
+def record_case(models, case, max_tokens):
+    tokenizer, model = models[case["model"]]
+    ids = prompt_ids(tokenizer, case["prompt"], case["template"])
+    written, stopped_by = greedy_run(tokenizer, model, ids, max_tokens)
+    return {"prompt_tokens": ids.shape[1], "top5": first_token_top5(tokenizer, model, ids),
+            "written": written, "output": "".join(written), "tokens": len(written), "stopped_by": stopped_by}
 
 
 def main(path):
     cases = json.loads(open(path, encoding="utf-8").read())
     models = {key: load(cases[key]) for key in ("base", "assistant")}
-    out = {"base": cases["base"], "assistant": cases["assistant"], "max_tokens": cases["max_tokens"],
-           "torch": torch.__version__.split("+")[0], "transformers": transformers.__version__,
-           "parameters": {k: sum(p.numel() for p in m.parameters()) for k, (_, m) in models.items()},
-           "runs": {}}
-    for run in cases["runs"]:
-        tok, model = models[run["model"]]
-        text = run["prompt"]
-        if run["template"]:
-            text = tok.apply_chat_template([{"role": "user", "content": text}],
-                                           tokenize=False, add_generation_prompt=True)
-        ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids
-        end_tokens = {tok.eos_token_id, tok.convert_tokens_to_ids("<|im_end|>")}
-        with torch.no_grad():
-            probs = torch.softmax(model(ids).logits[0, -1], dim=-1)
-        top = torch.topk(probs, 5)
-        written, reason = [], "max_tokens"
-        for _ in range(cases["max_tokens"]):
-            with torch.no_grad():
-                next_id = model(ids).logits[0, -1].argmax().view(1, 1)
-            ids = torch.cat([ids, next_id], dim=1)
-            written.append(tok.decode(next_id[0]))
-            if next_id.item() in end_tokens:
-                reason = "end token"
-                break
-        out["runs"][run["name"]] = {
-            "prompt_tokens": ids.shape[1] - len(written),
-            "top5": [{"piece": tok.decode(i), "p": round(p.item(), 6)} for p, i in zip(top.values, top.indices)],
-            "written": written, "output": "".join(written), "tokens": len(written), "stopped_by": reason}
-    print(json.dumps(out, indent=1, ensure_ascii=False))
+    fixture = {"base": cases["base"], "assistant": cases["assistant"], "max_tokens": cases["max_tokens"],
+               "torch": torch.__version__.split("+")[0], "transformers": transformers.__version__,
+               "dtype": str(models["base"][1].dtype).removeprefix("torch."),
+               "parameters": {key: sum(p.numel() for p in model.parameters()) for key, (_, model) in models.items()},
+               "runs": {case["name"]: record_case(models, case, cases["max_tokens"]) for case in cases["runs"]}}
+    print(json.dumps(fixture, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":
