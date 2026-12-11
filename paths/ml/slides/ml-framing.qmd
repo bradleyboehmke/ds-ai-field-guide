@@ -1,0 +1,1175 @@
+---
+title: "Introduction to machine learning"
+subtitle: "Sort a request with two questions, frame it so a model can answer it, and ask who pays when it's wrong."
+kicker: "Machine Learning with Python · Stage 1"
+title-figure: ../../../slides/images/ml-framing-title.svg
+title-figure-alt: "A request, can ML help us keep more members?, goes through two questions. Is the answer already in the data? Yes: summarize it, no model. No: was the right answer recorded for past examples? Yes: supervised, a number or a category. No: unsupervised, find groups."
+format: revealjs
+footer: "Machine Learning with Python · Stage 1"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets). Each one
+# shows its answer only when a choice or the check button is clicked, so no Predict It uses
+# run-to-reveal: the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/problem-sorter.css">
+      <link rel="stylesheet" href="../widgets/readiness-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/problem-sorter.js"></script>
+      <script src="../widgets/readiness-explorer.js"></script>
+resources:
+  - ../../../slides/images/ml-framing-title.svg
+  - ../widgets/problem-sorter.js
+  - ../widgets/problem-sorter.css
+  - ../widgets/readiness-explorer.js
+  - ../widgets/readiness-explorer.css
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+# The lessons' data: the 2,930 Ames home sales from the wrangling path.
+ames = pd.read_csv('data/ames_raw.csv')
+
+# The numbers the slides and notes quote from the lessons.
+assert len(ames) == 2930
+assert round((ames['SalePrice'] > 200000).mean(), 2) == 0.29
+assert round(ames['Gr Liv Area'].corr(ames['SalePrice']), 2) == 0.71
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per test value; a third item marks a bad one."""
+    return '\n\n'.join(f'`{p[0]}` → [{p[1]}]{{.res{" .bad" if len(p) > 2 and p[2] else ""}}}'
+                       for p in pairs)
+```
+
+## Welcome
+
+::: {.plan}
+1. **Introduction to ML and AI**: sort a request with two questions
+2. **Before You Build**: frame it, measure it, and catch the leak
+3. **Responsible ML**: ask who a wrong prediction lands on
+4. **The Churn Project**: the problem you'll carry to the end of the course
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/ml-framing.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 5 |
+| Introduction to ML and AI (Try It 1) | 21 |
+| Before You Build (Try It 2, Ask AI Try It 3) | 22 |
+| Responsible ML (Try It 4, then The Answer) | 17 |
+| The Churn Project | 5 |
+| Wrap-up | 4 |
+| Slack | 1 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the "No Names Isn't Anonymous" slide; say in one sentence that birth date, sex and zip code together single out most people, and leave the stories to the reading. Second cut: the "Settle the Decision First" slide; its five questions are in the lesson. Don't cut Ask AI Try It 3: it's the one place today where they check an AI's answer against the data's documentation. Don't cut the Churn Project section either: Checkpoint 1 starts now.
+
+**Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Today has almost no modeling code. It's the thinking that decides whether a model is worth building, and the Try Its use pandas you already know.
+
+Responsible ML is an optional lesson on the path, but this course teaches it in class: the Churn Project's checkpoints ask who a wrong prediction affects.
+
+Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
+
+**Transition:** "Quick look back before we start."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🧹 Wrangle it]{.card-title}
+
+Import, clean, join and reshape real data
+:::
+
+::: {.card}
+[📊 Summarize it]{.card-title}
+
+Group, aggregate and sort to answer a question
+:::
+
+::: {.card}
+[📈 Plot it]{.card-title}
+
+Look before you trust a number
+:::
+
+::: {.card}
+[🗣️ Explain it]{.card-title}
+
+The Regork project: findings an executive can act on
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+All of that described what happened. Today: what happens next.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Don't re-teach. The whole wrangling path, and the midterm project, answered one kind of question: what happened? Which households spent the most, which products sold, what changed.
+
+The bridge is the point: machine learning uses the same data skills, then asks a different question. Exploratory data analysis doesn't go away; it's the first step of every ML project.
+
+[your example: a question from the midterm project that you'd love to have answered about the future instead]
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Can machine learning help us keep more members?
+:::
+
+- A regional gym chain lost members last year
+- The head of the chain wants to spend next year's retention budget well
+
+::: {.rule-card}
+**The rule for today: settle the question before the model.** An algorithm is rarely why an ML project fails. The framing usually is.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the Putting It Together problem from the Introduction to ML and AI lesson. The head of a regional gym chain asks it, word for word. "Use ML" isn't a plan yet, and by the end of today we'll turn it into one: which parts need a model, which kind, how we'd know it worked, and what could go wrong for the members it scores.
+
+Ask the room for a gut answer now: yes, no, or "it depends"? Keep the votes in mind; we come back to them at the end of Responsible ML.
+
+Read the rule aloud. The second section earns it.
+
+[your example: a request you got at work that named a solution ("build an AI model") before anyone had named the problem]
+
+**Transition:** "First: what does machine learning add?"
+:::
+
+# [Lesson 1 of 3]{.lesson-label} Introduction to ML and AI {#introduction-to-ml-and-ai .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction to ML and AI]{.on} [Before You Build]{} [Responsible ML]{}
+:::
+
+::: {.notes}
+**About 21 minutes for this section,** including Try It 1.
+
+**Transition:** "Seven stages of describing data. Here's where it runs out."
+:::
+
+## Describing Arrives Too Late
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📊 A summary]{.card-title}
+
+600 members canceled last quarter
+:::
+
+::: {.card}
+[🔮 A prediction]{.card-title}
+
+These 80 members are likely to cancel next month
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+**Machine learning** learns patterns from examples, to predict or to group.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A summary tells you what happened after it happened. A report that 600 members canceled last quarter arrives too late to keep any of them. A model that flags the members likely to cancel next month gives you a month to try.
+
+(Advance.) **Machine learning**: instead of following rules someone wrote down, the computer works the rules out from examples. The lesson's spam filter: written as rules, it says "flag emails with more than 10 links". Built with ML, it studies thousands of emails already marked as spam and works out its own rules, including some no person would think to write.
+
+The 80 is an illustration, not the lesson's number: the point is a list of names you can act on.
+
+**Transition:** "You can do this yourself, on five homes."
+:::
+
+## [Predict It]{.tag} Be the Algorithm {.smaller}
+
+:::: {.columns}
+::: {.column width="58%"}
+::: {.data-demo}
+| sq_feet | bedrooms | sale_price |
+|--:|--:|--:|
+| 1,200 | 2 | [\$150,000]{.cell-target} |
+| 1,500 | 3 | [\$200,000]{.cell-target} |
+| 1,800 | 3 | [\$240,000]{.cell-target} |
+| 2,100 | 4 | [\$280,000]{.cell-target} |
+| 2,400 | 4 | [\$320,000]{.cell-target} |
+| 1,900 | 3 | [?]{.cell-unknown} |
+:::
+:::
+
+::: {.column width="42%"}
+What will the 1,900 square foot home sell for?
+
+. . .
+
+**About \$250,000.** You just learned a pattern from examples, then used it on a new one.
+:::
+::::
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's five past sales. Ask before you advance: "What will the last home sell for? How did you get your number?" Take a few guesses out loud.
+
+You want someone to say "each extra square foot adds about \$140" or "it's between the 1,800 and the 2,100". That's the pattern. (Advance.) The lesson's answer is about \$250,000.
+
+From the old deck, word for word: "The only difference between you and an ML algorithm: the algorithm can do this with millions of rows and hundreds of columns, and it finds the pattern with math instead of intuition."
+
+**Transition:** "Let's name the parts of what you just did."
+:::
+
+## Features In, Label Out
+
+![](../images/intro-ml-ai-supervised.svg){fig-alt="Supervised learning in two steps. To learn, the model gets past homes' square feet and bedrooms together with each sale price. To predict, it gets a new home's inputs, 1,900 square feet and 3 bedrooms, and gives back a predicted price of about 250,000 dollars." width="88%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's picture of what the room just did. Each example has **features**, the inputs you know ahead of time (square feet and bedrooms), and a **label**, the answer you want to predict (the sale price).
+
+To learn, the model gets past examples with both. To predict, it gets a new example's features and supplies the label itself. The recorded labels "supervise" the learning, which is where **supervised learning** gets its name: the model guesses, compares with the real answer, and adjusts.
+
+Most ML in business is supervised. From the next stage on, every model they build starts here.
+
+**Transition:** "You'll hear ML in the same breath as two other words."
+:::
+
+## Where ML Fits
+
+![](../images/intro-ml-ai-fields.svg){fig-alt="Three overlapping circles. Data wrangling gets data into shape and describes it, such as sales by region. Machine learning learns patterns to predict or group, such as who will cancel. AI is systems that do work we'd call intelligent, such as a chat assistant. Wrangling and ML share preparing data for a model; ML and AI share LLMs, which are ML models; wrangling and AI share pulling tables out of text; data sits in the middle of all three. Arrows around the outside: wrangling gives ML clean data to learn from, ML gives AI trained models, and AI drafts wrangling code that you check." width="62%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Walk the three circles. **Data wrangling** gets data into shape and describes it. **Machine learning** learns patterns, to predict or to group. **AI** is the broad goal of systems that do work we'd call intelligent; the chat assistants people mean when they say "AI" at work run on **large language models**, which are ML models trained on enormous amounts of text.
+
+Then the arrows. Wrangling hands ML clean data: garbage in, garbage out, and a model trained on messy data learns the mess confidently. ML hands AI its models. AI hands help back to wrangling: an assistant drafts pandas code in seconds, and you still check it.
+
+Why a chat assistant can't replace the models on this path: ask it which of your company's 40,000 customers will cancel next month, and it can only guess. It has never seen your records.
+
+**Transition:** "So why go to the trouble?"
+:::
+
+## Why ML Is Worth It
+
+::: {.card-grid .cols-3}
+::: {.card}
+[⏰ Act before the outcome]{.card-title}
+
+A month's warning to keep a member
+:::
+
+::: {.card}
+[🧠 More than a person can hold]{.card-title}
+
+Millions of rows, dozens of columns
+:::
+
+::: {.card}
+[⚖️ The same way, at scale]{.card-title}
+
+Every household scored overnight
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The lesson's three reasons. A model lets you act before the outcome. It handles more than anyone can eyeball: a hand-written spam filter breaks when spammers change their wording, and one built with ML learns the new wording from fresh examples. And it decides the same way every time: a grocery chain choosing which coupons to mail each of its millions of households can't have a person review every one.
+
+ML has costs too: it takes time to build, it can be wrong in ways a summary can't, and it's only as good as its data. So before building, ask two questions.
+
+[your example: a model you've used, or that scored you, this week]
+
+**Transition:** "Here are the two questions."
+:::
+
+## Two Questions Sort a Request
+
+![](../images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or plot it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups." width="78%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's picture. **Question 1: is the answer already in the data?** "Which regions sold the most last quarter?" needs a group-by, not a model. That's the wrangling path.
+
+**Question 2: was the right answer recorded for past examples?** If yes, it's supervised: past examples carry the label to learn from. If no, and the goal is to find structure, it's **unsupervised**.
+
+The trap the lesson warns about: a request for the categories you'd *like* ("sort customers into loyal and at risk") isn't the same as having those categories recorded. Before calling a problem supervised, find the column that holds the answer.
+
+From the lesson's "My take": the most useful question at the start of an ML project is "do we need ML for this?"
+
+**Transition:** "Supervised problems split in two."
+:::
+
+## A Number or a Category?
+
+![](../images/intro-ml-ai-regression-classification.svg){fig-alt="Side by side. Regression predicts a number anywhere on a range: a home price of 250,000 dollars marked on a line from 100,000 to 400,000. Classification predicts one label from a fixed set: an email goes into spam or not spam." width="78%" fig-align="center"}
+
+::: {.takeaway}
+Look only at the label: a number is regression, a category is classification.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** **Regression** predicts a number: sale price, next month's revenue, minutes watched. **Classification** predicts a category: spam or not, fraud or legitimate, low, medium or high.
+
+"Regression" names a kind of problem here, not the linear regression from a statistics class. And a label that's a category stays classification even when its categories have an order, like low, medium and high.
+
+Classification often hides inside a yes-or-no question: "Will this customer cancel?"
+
+**Transition:** "Let's sort some."
+:::
+
+## [Predict It]{.tag} Sort the Requests {.scrollable}
+
+Read each request. Which kind of problem is it?
+
+::: {.slide-widget}
+```{=html}
+<div class="problem-sorter" data-mode="all"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's problem sorter, with all four choices: regression, classification, clustering, and no model. Read each request aloud, then have the room vote with fingers before you click: one for regression, two for classification, three for clustering, four for no model. (The finger vote is from the old deck's rapid-fire round.)
+
+Do three or four of the six requests, not all of them. The widget marks the words that give it away after you pick. The two to make sure you do:
+
+- **Executives want to know which regions sold the most last quarter:** no model. A group-by answers it.
+- **A lender predicting default or repay, from past loans whose outcomes are known:** classification.
+
+If the room splits on the streaming service request, ask "is there a column of right answers?" No: that's clustering.
+
+**Transition:** "Your turn, on data you already know."
+:::
+
+## [Try It 1]{.tag} Make Both Labels {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Write a yes-or-no label** from `SalePrice` in `ames`:
+
+- `True` when a home sold for more than \$200,000
+- then count each value, and find the share that's `True`
+
+[Lecture notebook · Try It 1: Make both labels]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the 2,930 Ames sales from the wrangling path loaded as `ames`. Click **Start** when the room is ready.
+
+The point: the same data holds both kinds of problem. `SalePrice` as it is is a regression label. "Did it sell for more than \$200,000?" is a classification label, and it's one comparison away.
+
+The usual slip: `ames['SalePrice'] > 200000` gives a column of `True` and `False`, and some will try to filter with it instead. If anyone finishes early: what share sold for more than \$300,000?
+
+**Transition:** "How many sold for more than \$200,000?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+over_200k = ames['SalePrice'] > 200000
+print(over_200k.value_counts())
+round(over_200k.mean(), 2)
+```
+:::
+
+::: {.code-card}
+[Two labels, one table]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+print(chips([('SalePrice', 'a number: regression'),
+             ('over_200k', f'{over_200k.mean():.0%} True: classification')]))
+```
+:::
+:::
+
+::: {.takeaway}
+The question you ask picks the label, and the label picks the problem.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** 857 of the 2,930 homes, 29%, sold for more than \$200,000. The `.mean()` of a column of `True` and `False` is the share that's `True`, a trick they'll use all through the classification stage.
+
+From the lesson: living area alone goes a long way toward the price. Across those sales, each additional square foot suggests about \$112 more, and the two have a correlation of 0.71. That's regression, and it's the next stage.
+
+So the data alone doesn't make a problem regression or classification. The question you ask picks the label.
+
+**Transition:** "And when there's no label at all?"
+:::
+
+## No Answers: Find Groups
+
+![](../images/intro-ml-ai-clustering.svg){fig-alt="Clustering in two steps. Left: customers plotted by annual spending and visits per month, all the same gray, with no labels. Right: the same points, colored into three groups the algorithm found." width="80%" fig-align="center"}
+
+::: {.takeaway}
+Clustering finds the groups. Naming them is your job.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A retailer with years of purchases, and nobody has ever sorted its customers into types. **Clustering** groups rows that are alike: here, customers by annual spending and visits per month. With thousands of customers and dozens of columns, you can't see the groups by eye.
+
+The algorithm doesn't name the groups. It reports that these 4,000 customers behave alike, and stops. Calling them "budget shoppers" and deciding what to send them takes business sense. Its cousin, **anomaly detection**, looks for the rows that fit no group, such as an unusual login.
+
+Clustering is the last stage of this course.
+
+**Transition:** "Now: you've decided ML fits. What do you settle before you build?"
+:::
+
+# [Lesson 2 of 3]{.lesson-label} Before You Build {#before-you-build .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction to ML and AI]{} [Before You Build]{.on} [Responsible ML]{}
+:::
+
+::: {.notes}
+**About 22 minutes for this section,** including Try It 2 and Ask AI Try It 3.
+
+**Transition:** "Most ML projects that fail don't fail on the algorithm."
+:::
+
+## Accurate and Useless
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🌫️ A goal]{.card-title}
+
+"Use AI to improve retention"
+:::
+
+::: {.card}
+[🎯 A question a model can answer]{.card-title}
+
+"Which current subscribers will cancel in the next 30 days, so we can send them an offer on the 1st?"
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Nobody pinned down what the model was for, so nobody used it.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** When an ML project fails, the algorithm is rarely the reason. More often nobody pinned down what the model was for, so the team built something accurate that nobody could use.
+
+The goal on the left is fine as a goal, but you can't build a model from it: it doesn't say who to score or what to predict. The question on the right says both. Ask the room what changed between the two before you advance.
+
+[your example: a model or dashboard you've seen built that nobody ended up using]
+
+**Transition:** "Four parts turn the left card into the right one."
+:::
+
+## A Question a Model Can Answer
+
+![](../images/before-you-build-question.svg){fig-alt="A vague request, use ML to reduce churn, becomes a question a model can answer. It names who is scored (current subscribers), what is predicted (will they cancel), the time window (the next 30 days), and the action (send a discount offer on the 1st)." width="88%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's picture. Four parts: **who** gets scored (current subscribers), **what** is predicted (will they cancel), over **what window** (the next 30 days), and **what decision** the prediction feeds (send a discount offer on the 1st).
+
+Settle the decision first, because it shapes the other three: how fast the prediction has to arrive, how many customers the team can contact, and what a wrong prediction costs. A prediction that feeds no decision changes nothing, however accurate it is.
+
+A question also needs data that can answer it, and only the people who collect the data know what a column means. From the lesson: ten minutes with the team that owns a table can save a week of modeling the wrong thing.
+
+**Transition:** "So ask about the decision."
+:::
+
+## Settle the Decision First {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[👤 Who uses it?]{.card-title}
+
+A marketing team, a rep, or no person at all
+:::
+
+::: {.card}
+[🛠️ What will they do?]{.card-title}
+
+Send an offer, flag a case, approve a loan
+:::
+
+::: {.card}
+[⏱️ How fast?]{.card-title}
+
+Real time, overnight, or monthly
+:::
+
+::: {.card}
+[💥 What if it's wrong?]{.card-title}
+
+A wasted coupon, or a denied loan
+:::
+
+::: {.card}
+[👥 Who never sees it?]{.card-title}
+
+Customers live with its decisions
+:::
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The lesson's five questions to ask before you build. Don't read all five; land the fourth one. A model that suggests movies and one that approves loans can use the same algorithm. A bad movie pick costs someone an evening; a wrongly denied loan can change their life. So the loan model needs far more care.
+
+The fifth card is the bridge to Responsible ML: customers, applicants and patients live with a model's decisions without knowing it exists.
+
+**Transition:** "And before anyone writes code, agree on how you'll know it worked."
+:::
+
+## Two Ways to Measure Success
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🎯 Model metric]{.card-title}
+
+How often the predictions are right, on data held back
+:::
+
+::: {.card}
+[💰 Business metric]{.card-title}
+
+Whether using them changed anything: customers kept
+:::
+:::
+
+::: {.rule-card}
+**A retention team can call 500 of 40,000 customers a week.** The metric that matters: how many of the model's top 500 would really have canceled.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** You need both. A **model metric** says how often the predictions are right, on data held back from training (the next stage shows how). A **business metric** says whether using the predictions changed anything: cancellations fell 15% this quarter. The business metric is the one that justifies the project, and it isn't in the data: you get it by talking with the team that asked.
+
+Their answers pick the model metric. The lesson's retention team can call 500 customers a week, so overall accuracy, which counts all 40,000 the same, measures the wrong thing. The lesson's bakery example goes the other way: running out of bread costs more than a leftover loaf, so a forecast 20 loaves short is worse than one 20 over.
+
+**Transition:** "Here's where the two most often split."
+:::
+
+## [Predict It]{.tag} 99% Accurate
+
+A fraud model is right on 99% of transactions. Is it any good?
+
+. . .
+
+::: {.takeaway}
+Call every transaction legitimate: 99% accurate, and it catches no fraud.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Take a show of hands before you advance: good model, bad model, or can't tell?
+
+If 99% of transactions are legitimate, a model that never flags anything is 99% accurate and catches no fraud at all. That's the lesson's example of a model metric pulling against the business metric. The classification stage covers the metrics that count what the business cares about, such as the fraud a model catches.
+
+From the old deck, word for word: "🚨 If your model hits **99% accuracy**, suspect leakage *before* you celebrate." That's next.
+
+**Transition:** "The other way a great score lies."
+:::
+
+## Data Leakage
+
+![](../images/before-you-build-leakage.svg){fig-alt="A timeline for a hospital readmission model that predicts on the day a patient is discharged. Known by then, and safe to use: the diagnosis, the length of the first stay, and past admissions. Known only later, and leaks: total days in hospital counting any readmission, and follow-up visit notes." width="88%" fig-align="center"}
+
+::: {.takeaway}
+Ask of every column: would I know it when the model predicts?
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** **Data leakage** is when a model trains on information it won't have at the moment it makes a real prediction. It looks remarkable when tested on past data and fails when it's used. Nothing warns you: the code runs and the score looks excellent.
+
+The lesson's hospital wants to predict, on the day a patient goes home, whether they'll be back within 30 days. A column for days in hospital sounds harmless. If it counts every day, it includes the readmission itself, so the model learns "long stay means readmitted", and it's right, because the answer is inside the feature. Counted only up to the first discharge, the same column is safe. The name doesn't change; the definition does.
+
+Three forms, from the lesson: the answer in disguise (**target leakage**), information from the future, and information that arrives too late. One test catches all three: mark the moment of prediction on a timeline, and drop anything to the right of the line.
+
+The lesson's best story: in the 2008 KDD Cup, the patient ID predicted breast cancer, because each data source had its own ID range and some sources had far more cancer cases.
+
+**Transition:** "Try the test on a loan model."
+:::
+
+## [Predict It]{.tag} Keep or Drop? {.scrollable}
+
+The model decides on the day someone applies.
+
+::: {.slide-widget}
+```{=html}
+<div class="readiness-explorer" data-mode="leak"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's leak explorer. Read each column's name and description aloud, and have the room call keep or drop. Mark the room's picks, then ask for a final vote before you click the check button.
+
+The four leaks: `income_verified` (arrives about 30 days after applying), `missed_payments_first_6_months`, `account_status` (charged off *is* the answer) and `credit_score_today`. Each is marked with when its value becomes known on the timeline.
+
+The two that fool people: today's credit score is a real fact about the applicant, and the income check really was done. Neither existed on the day the model had to decide. The leaks here would sound reasonable in a meeting.
+
+**Transition:** "Your turn: the same test, in pandas."
+:::
+
+## [Try It 2]{.tag} Keep What's Known {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Filter `columns`** to the ones a readmission model can use:
+
+- the model predicts on the day of discharge, day 0
+- keep a column when its `known_day` is 0 or earlier
+
+[Lecture notebook · Try It 2: Keep what's known]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the lesson's five hospital columns in a table, each with the day its value becomes known, counted from discharge: negative is before, positive is after. Click **Start** when the room is ready.
+
+This is the timeline test written as a filter. The usual slip: `< 0` instead of `<= 0`, which drops the length of the first stay, a column you *do* know on the day of discharge.
+
+If anyone finishes early: which column's name would you have trusted without its `known_day`?
+
+**Transition:** "Which survived?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+```{python}
+#| label: try-it-2-data
+#| include: false
+# The lesson's hospital columns, each with the day its value is known, counted from discharge.
+columns = pd.DataFrame({
+    'column': ['diagnosis', 'first_stay_days', 'past_admissions',
+               'total_days_in_hospital', 'follow_up_notes'],
+    'known_day': [-2, 0, -3, 30, 14],
+})
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+known = columns['known_day'] <= 0
+columns[known]['column'].tolist()
+```
+:::
+
+::: {.code-card}
+[Every column]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+print(chips((c, 'keep' if d <= 0 else f'drop: day {d}', d > 0)
+            for c, d in zip(columns['column'], columns['known_day'])))
+```
+:::
+:::
+
+::: {.takeaway}
+Total days counts the readmission itself, so it leaks the answer.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Three columns survive: the diagnosis, the length of the first stay, and past admissions. Total days in hospital is known only once the 30-day window ends, because it counts any readmission. Follow-up visit notes come about two weeks later.
+
+The `known_day` values are made up for this deck, to match the lesson's picture. In a real project, you get them from the team that owns the data, which is the next Try It's lesson.
+
+**Transition:** "Now let's see whether an AI assistant catches a leak."
+:::
+
+## [Ask AI · Try It 3]{.tag .ask-ai} Find the Leaks {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI**, then check what comes back.
+
+**What to check:**
+
+- Does it drop `cancellation_reason`?
+- Does it ask when the table was pulled?
+- Run the check cell: is `last_login_date` safe?
+
+[Lecture notebook · Try It 3: Ask AI to find the leaks]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**, on the Before You Build lesson's AI in practice prompt. The lecture notebook's Try It 3 cell holds the prompt, ready to copy: a meal-kit company wants to predict which customers will cancel in the next 30 days, so it can send them an offer on the 1st of each month, and the prompt lists the customer table's columns.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). The company is made up, so it's fine to paste. Say it out loud: with real data, share column names and descriptions, never the rows, and only with a tool your employer allows.
+
+Under the prompt, the cell has the company's data documentation, quoted from the lesson, and a check cell that runs as it is. The slip to watch for: stopping at "it dropped the obvious leaks". The job is the third check.
+
+Replies vary, so neighbors will get different lists. The checks still work.
+
+**Transition:** "Who got `last_login_date` on the use list?"
+:::
+
+## [Try It 3]{.tag} Check the Reply {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+# Two customers, as of November 30
+logins = pd.to_datetime(
+    ['2026-11-10', '2026-11-28'])
+predict_on = pd.Timestamp('2026-11-01')
+(logins - predict_on).days
+```
+:::
+
+::: {.code-card}
+[What the lesson's reply said]{.card-head}
+
+- Use: `last_login_date`, the 90-day counts, ...
+- Don't use: `cancellation_reason`, or the offer column
+- At the end: check when the table was pulled
+:::
+:::
+
+::: {.takeaway}
+It caught the clear leaks, then kept logins from after November 1.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's recorded reply, from Claude Sonnet: it put `last_login_date`, `skipped_weeks_last_90_days` and `support_tickets_last_90_days` on its "use" list, dropped `cancellation_reason` ("only exists *after* someone cancels, so it's target leakage") and `retention_offer_accepted`, and only at the end warned "Check when the table was snapshotted."
+
+The check: the documentation says the table was pulled on November 30, and the model predicts on November 1. One customer canceled on November 10, so their last login is around then. The other stayed and logged in on November 28. Both logins are after November 1: 9 and 27 days in the future. No real customer on a real November 1 has a login from later that month, but in this table most customers who stayed do. The model would learn to spot that and look brilliant until its first real month.
+
+When the lesson gave the assistant the documentation, it answered "Yes, it changes things a lot" and moved three columns to the leaky side. From the lesson's "My take": give it the documentation and the moment of prediction up front, and you'll get the careful answer first.
+
+The year on the dates is ours; the lesson gives only the month and day.
+
+**Transition:** "A model can pass every check so far and still go wrong."
+:::
+
+# [Lesson 3 of 3]{.lesson-label} Responsible ML {#responsible-ml .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Introduction to ML and AI]{} [Before You Build]{} [Responsible ML]{.on}
+:::
+
+::: {.notes}
+**About 17 minutes for this section,** including Try It 4 and The Answer. Responsible ML is an optional extension of Before You Build on the path; this course teaches it in class.
+
+**Transition:** "Three ways accuracy doesn't measure."
+:::
+
+## Accurate Isn't Enough
+
+::: {.card-grid .cols-3}
+::: {.card}
+[⚖️ Is it fair?]{.card-title}
+
+Does it treat groups differently?
+:::
+
+::: {.card}
+[🔒 Is data protected?]{.card-title}
+
+Could it expose a person?
+:::
+
+::: {.card}
+[🔍 Can you explain it?]{.card-title}
+
+Can you say why it decided?
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Each needs a question asked at the start, not after launch.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Models make decisions about people: who gets a loan, an interview, or a second look from a fraud team. A model can pass every check in Before You Build, with a clear question, honest metrics and no leakage, and still go wrong in three ways that accuracy doesn't measure.
+
+From the old deck: "It's one year from now, and the model is in the news. **What's the headline you'd hate to read?**" Take one or two headlines from the room before you advance.
+
+**Transition:** "Start with fairness, and the fix that doesn't work."
+:::
+
+## Leaving Race Out Isn't Enough
+
+![](../images/responsible-ml-proxy.svg){fig-alt="A hiring model is never given applicants' race, but it is given their zip code. Because neighborhoods are often segregated, zip code carries much of the same information, so the model can treat groups differently without ever seeing race." width="80%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** A model learns whatever patterns its data holds, including unfair ones. The lesson names four ways bias gets in: **historical bias** (past decisions were unfair), **representation bias** (too few rows for a group), **measurement bias** (arrest counts record where police patrol), and **proxies**, the one in the picture.
+
+Leaving a sensitive column out feels like a fix. But zip code carries much of the same information as race, because neighborhoods are often segregated. University name can carry race and family income; gaps in employment can carry gender and disability.
+
+The lesson's best-known case: Amazon's resume-rating model, trained on 10 years of resumes mostly from men, taught itself to mark down resumes containing the word "women's". Gender was never a column. The team removed those terms, and nobody could be sure it wouldn't find quieter ones. Amazon dropped the project.
+
+So reading the feature list can't tell you whether a model is fair. You measure its outcomes.
+
+**Transition:** "Here's the measurement."
+:::
+
+## [Predict It]{.tag} The Four-Fifths Rule
+
+A model sends 30% of men and 15% of women to interview. Close enough?
+
+. . .
+
+::: {.rule-card}
+**Divide by the highest group's rate:** 15% ÷ 30% = 50%. Below 80%, it gets a closer look.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Take votes before you advance: fair, unfair, can't tell?
+
+The **selection rate** is the share of a group that gets the good outcome. US hiring has a rule of thumb from federal guidelines written in 1978, the **four-fifths rule**: divide each group's selection rate by the highest group's. Below 80%, the process gets a closer look. Here it's 50%, well below the line.
+
+It's a screening test, not a verdict: passing it doesn't prove a model is fair, and failing doesn't prove it's illegal. Compare error rates by group too: the model can miss qualified people in one group far more often.
+
+The measurement needs the **protected** columns, such as gender. Keep them apart from the model: it never trains on them, and you join them back on afterward to split its results.
+
+**Transition:** "Now compute one."
+:::
+
+## [Try It 4]{.tag} Compare by Group {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Group `screened` by `gender`** and compare who got an interview:
+
+- each group's selection rate, the mean of `interview`
+- then the lower rate divided by the higher
+
+[Lecture notebook · Try It 4: Compare by group]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `screened`: 200 applicants a model scored, with each one's gender, kept apart from the model, and whether the model sent them to interview (1 or 0). The rates match the Responsible ML lesson's AI in practice example; the 200 rows are made up for this deck. Click **Start** when the room is ready.
+
+The usual slip: dividing the higher rate by the lower, which gives a number above 1. The four-fifths rule divides by the highest group's rate.
+
+**Transition:** "Does it pass?"
+:::
+
+## [Try It 4]{.tag} One Answer {.solution}
+
+```{python}
+#| label: try-it-4-data
+#| include: false
+# 100 men and 100 women, at the selection rates in the lesson's AI in practice example.
+screened = pd.DataFrame({
+    'gender': ['man'] * 100 + ['woman'] * 100,
+    'interview': [1] * 41 + [0] * 59 + [1] * 28 + [0] * 72,
+})
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+by_group = screened.groupby('gender')
+rates = by_group['interview'].mean()
+print(rates)
+round(rates.min() / rates.max(), 2)
+```
+:::
+
+::: {.code-card}
+[Each group]{.card-head}
+
+```{python}
+#| label: try-it-4-results
+#| echo: false
+#| output: asis
+ratio = rates.min() / rates.max()
+print(chips([(g, f'{r:.0%} sent to interview') for g, r in rates.items()]
+            + [('ratio', f'{ratio:.2f}: under 0.8', ratio < 0.8)]))
+```
+:::
+:::
+
+::: {.takeaway}
+0.68, with gender nowhere in the model's features.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** 41% of men and 28% of women: a ratio of 0.68, under the four-fifths line. In the lesson, the model behind these numbers used only four features, none of them gender. An assistant had reviewed the feature list and called all four fine. Its likeliest carrier of gender was `years_experience`: if women in the pool have shorter continuous tenure, the model ranks them lower.
+
+The lesson's lesson: removing the proxies you can name is a good start, not a finish. Score the model and compare outcomes by group. And for high-stakes decisions such as hiring, lending or medical care, keep a person in the loop who makes the final call.
+
+**Transition:** "Fairness is one of three. Next: privacy."
+:::
+
+## No Names Isn't Anonymous
+
+![](../images/responsible-ml-reidentify.svg){fig-alt="Three ordinary columns narrow a city of 100,000 people to one. Born on the same day as someone leaves about 3 people. Living in the same zip code as well usually leaves 1." width="80%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Start by collecting less: use only the columns the model needs. Europe's GDPR calls it **data minimization**.
+
+Removing names doesn't make data anonymous. A few ordinary columns together point to one person. The lesson's story: in 1997, Latanya Sweeney matched a "de-identified" Massachusetts hospital dataset to the Cambridge voter list on birth date, sex and zip code, and found Governor William Weld's medical records. Her later study estimated those three columns single out 87% of Americans.
+
+The prediction can be sensitive too: Target's model guessed from about 25 ordinary products whether a shopper was pregnant, and the coupons revealed it.
+
+The same caution applies to AI tools: share column names and descriptions, never the rows.
+
+**Transition:** "The third: can you say why it decided?"
+:::
+
+## [Predict It]{.tag} Explain It to Whom?
+
+![](../images/responsible-ml-explain.svg){fig-alt="Two kinds of explanation for a loan model. Global: what drives the model overall, shown as bars where credit score matters most, then debt-to-income ratio, then income, then years at current job. Local: why one applicant was denied, with debt-to-income ratio pushing hardest toward denial, a short credit history pushing a little, and steady income pushing toward approval." width="80%" fig-align="center"}
+
+A denied applicant asks why. Which one do they need?
+
+::: {.notes}
+**Timing: ~2 minutes.** Ask before you explain: left picture or right picture?
+
+The applicant needs the **local** one: why *this* applicant got *this* answer. A **global** explanation, what drives the model overall, is what a manager or a regulator asks for.
+
+Some decisions need a reason by law. In the US, a lender who denies credit must give the applicant the specific main reasons, and the Consumer Financial Protection Bureau has said a complex model is no excuse. And you can't fix a bias you can't see, so explanation is also how you debug fairness.
+
+The lesson's Apple Card story: a regulator found no unlawful discrimination, but nobody had told customers why their limits differed, and the confusion did the damage. A linear regression's coefficients and a decision tree's splits are their own explanation; those are the next stages.
+
+**Transition:** "Back to the gym."
+:::
+
+## The Answer
+
+::: {.big-question}
+Can machine learning help us keep more members?
+:::
+
+1. **Summary first:** which locations and plans lost the most?
+2. **Then classification:** past cancellations are recorded, so flag who's likely to leave
+3. **Before launch:** check who it flags, and that the team can say why
+
+::: {.rule-card}
+**The caveat:** a model says who's likely to leave, not whether an offer will change their mind.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The Introduction to ML and AI lesson's answer, with today's other two lessons added. Yes, but start with the summary this week: count cancellations by location and plan. It costs nothing and might show most of the loss is one location's problem.
+
+Then a classification model to flag members likely to cancel, because the gym's records show each membership's end date: the label was recorded. Frame it before you build: who's scored, cancel within what window, and what the retention team does with the list. Drop any column the gym wouldn't have on the day it scores. Clustering can shape the offers later.
+
+Then Responsible ML: check who gets flagged, and who gets missed, by group, and make sure the team can explain a flag.
+
+The caveat for the head of the chain: a model can't say whether an offer will change a member's mind. Testing the offers is a separate step. How did the room's opening votes hold up?
+
+**Transition:** "You'll do this for real, starting now."
+:::
+
+# [Your project]{.lesson-label} The Churn Project {#the-churn-project .lesson-divider background-color="#0f2740"}
+
+::: {.notes}
+**About 5 minutes for this section.** This is the course's final project, introduced today because its first checkpoint uses today's lessons. Keep it short: the brief has the detail, and the lab starts the framing.
+
+**Transition:** "Meet your new employer."
+:::
+
+## Meet Regork Telecom
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📉 The problem]{.card-title}
+
+Customers keep leaving for competitors
+:::
+
+::: {.card}
+[🧭 Your job]{.card-title}
+
+Understand, find the drivers, predict, recommend
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Churn: a customer who leaves has churned. Leave or stay is classification.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** You're a data scientist at **Regork Telecom**, which sells phone, internet and streaming services. Customers keep leaving, and each one takes their monthly bill with them. Winning a new customer costs several times more than keeping one, so the executive team wants to get ahead of it.
+
+They've asked for four things: understand which customers are most at risk, find what the customers who leave have in common, predict which current customers will leave next, and recommend what to do.
+
+(Advance.) Leaving is called **churn**. For each customer, the model predicts one of two outcomes, leave or stay, so by today's first lesson it's classification. Don't frame it any further here: that's this week's lab.
+
+**Transition:** "Three parts, one notebook."
+:::
+
+## Three Parts, One Notebook {.smaller}
+
+| Part | What you do |
+|---|---|
+| 1. Explore the data | Find what predicts churn, and explain it |
+| 2. Model it the careful way | A fixed workflow, three models |
+| 3. The competition | The best model you can build |
+
+::: {.rule-card}
+**Checkpoint 1 starts now:** frame the problem and meet the data. Optional, ungraded, and on your course page.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The project follows the order of a real project. Part 1 is telling signal from noise: the data engineering team handed over everything, useful columns mixed with ones that mean nothing. Part 2 fixes almost every choice (the split, the seed, the models), so scores can be checked and rerun. Part 3 takes the guardrails off.
+
+Six checkpoints, one with each ML stage, build it a piece at a time. They aren't required or graded; they keep the project moving. Checkpoint 1 is this week's: lay out the project notebook, load the data, and check the churn rate and missing values.
+
+Due dates, points and how to submit are in Canvas and the project write-up, not here.
+
+[your example: what a strong final project looked like in a past term]
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **Two questions sort a request:** is the answer in the data, and was it recorded?
+- **The label picks the problem:** a number is regression, a category classification
+- **Frame it first:** who, what, by when, which decision, and two metrics
+- **Leakage never errors:** check each column against the moment of prediction
+- **Measure fairness by outcome,** not by reading the feature list
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+An assistant sorts five requests, and misses a label
+:::
+
+::: {.card}
+[🍞 Costs that differ]{.card-title}
+
+When being short is worse than being over
+:::
+
+::: {.card}
+[🏥 Leakage stories]{.card-title}
+
+A patient ID that predicted cancer
+:::
+
+::: {.card}
+[⚖️ Fairness, step by step]{.card-title}
+
+Four kinds of bias, and a person in the loop
+:::
+
+::: {.card}
+[📜 The law]{.card-title}
+
+GDPR, HIPAA, credit denials and the EU AI Act
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Introduction to ML and AI](../intro-ml-ai.qmd), [Before You Build](../before-you-build.qmd) and [Responsible ML](../responsible-ml.qmd).
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. Introduction to ML and AI and Before You Build are the core lessons, each with a check-yourself quiz and practice. Responsible ML is optional on the path, and this course asks you to read it: its stories (Amazon, the Apple Card, Netflix's ratings) are worth the time.
+
+For more beyond the lessons, Responsible ML recommends Cathy O'Neil's *Weapons of Math Destruction*.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Then the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 1 lab: frame the Churn Project"}
+- A short memo from Regork Telecom's executives, and the data
+- Frame the question, find the leaks, ask who's affected
+- A team plan, presented to the room
+:::
+
+The lab is linked from your course page.
+
+::: {.notes}
+**Timing: ~1 minute.** The lab is a framing workshop on the Churn Project: the same questions as today, on the problem you'll carry to the end of the course. You get the memo and the training data, with no data dictionary, so finding the leaky columns is up to you. Teams then present their framing.
+
+If the lab isn't on the course page yet, say when it will be.
+
+[your example: which day the lab is, and how teams are formed]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- When doesn't a request need a model?
+- Why ask about the decision before the metric?
+- Why measure outcomes by group, not just read the features?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [ML framing cheat sheet](../../../resources/cheatsheets/ml-framing.qmd) has today's vocabulary and checklist on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: when the answer is already in the data, a summary does it; the decision sets the window, the speed and what a wrong prediction costs; proxies and biased labels don't show up in a feature list.
+:::
