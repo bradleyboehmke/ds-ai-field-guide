@@ -1,0 +1,1211 @@
+---
+title: "Classification foundations"
+subtitle: "Predict a yes or no as a probability, then count the mistakes that matter."
+kicker: "Machine Learning with Python · Stage 3"
+title-figure: ../../../slides/images/classification-title.svg
+title-figure-alt: "Twelve cardholders plotted as dots at 0, paid, and 1, defaulted, against their balance, with an S-shaped curve rising from 0 to 1 between them; the five defaulters are orange. A box asks how many of 69 defaulters the top 100 calls reach, still a question mark."
+format: revealjs
+footer: "Machine Learning with Python · Stage 3"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets and Explainers used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets).
+# Each one shows its answer only when a preset is clicked, so no Predict It uses run-to-reveal:
+# the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/default-curve.css">
+      <link rel="stylesheet" href="../widgets/threshold-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/default-curve.js"></script>
+      <script src="../widgets/threshold-explorer.js"></script>
+resources:
+  - ../../../slides/images/classification-title.svg
+  - ../../../slides/images/classification-plan.svg
+  - ../widgets/default-curve.js
+  - ../widgets/default-curve.css
+  - ../widgets/threshold-explorer.js
+  - ../widgets/threshold-explorer.css
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.metrics import (accuracy_score, confusion_matrix, precision_score,
+                             recall_score, roc_auc_score)
+from sklearn.model_selection import train_test_split
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#8aa0b8'
+FONT = dict(family='Source Sans 3', size=16)
+
+# The lessons' data: twelve cardholders, and the 10,000 in Default.csv, split as the lessons split it.
+cards = pd.DataFrame({
+    'balance':   [300, 500, 700, 900, 1100, 1300, 1500, 1700, 1900, 2100, 2300, 2500],
+    'defaulted': [0,   0,   0,   0,   0,    0,    1,    0,    1,    1,    1,    1],
+})
+default_data = pd.read_csv('data/Default.csv')
+default_data['defaulted'] = (default_data['default'] == 'Yes').astype(int)
+default_data['student_yes'] = (default_data['student'] == 'Yes').astype(int)
+train, test = train_test_split(default_data, test_size=0.2, random_state=42)
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per test value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+```
+
+## Welcome
+
+::: {.plan}
+1. **Logistic Regression**: predict a yes or no as a probability
+2. **Evaluating Classification Models**: count the mistakes that matter
+3. **Putting It Together**: build one month's call list end to end
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/classification.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 4 |
+| Logistic Regression (Try Its 1 and 2) | 25 |
+| Evaluating Classification Models (Try It 3, Ask AI Try It 4) | 25 |
+| Putting It Together (starts with The Plan, Try It 5) | 14 |
+| Wrap-up | 4 |
+| Slack | 3 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the "Why It Flipped" slide; say in one sentence that students carry bigger balances, so as a group they default more, but at the same balance they default less. Second cut: the "Would More Calls Pay?" slide; say that how many calls to make is a cost question, and leave it for the lab. Don't cut Ask AI Try It 4: it's the one place today where they check a threshold an AI chose.
+
+**Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
+
+So far every model predicted a number. Today it predicts a yes or no: will this customer default? Most business models do that: churn, fraud, click, buy.
+
+Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
+
+**Transition:** "Quick look back before we start."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📈 A fitted line]{.card-title}
+
+`.fit()` finds it, `.predict()` reads it
+:::
+
+::: {.card}
+[🧩 Holding others fixed]{.card-title}
+
+A coefficient can change when you add a feature
+:::
+
+::: {.card}
+[📏 MAE and RMSE]{.card-title}
+
+The typical miss, in the business's units
+:::
+
+::: {.card}
+[✂️ Train and test]{.card-title}
+
+Score on data the model hasn't seen
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Same tools today, for a yes or no instead of a number.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Don't re-teach. Ask: "Newspaper looked worth 44 units per \$1,000 until radio joined the model. Why?" (Big newspaper budgets went with big radio budgets.) Today a student coefficient does the same thing.
+
+The bridge is the point: `.fit()`, `.predict()`, a train/test split and "holding the others fixed" all carry over. What changes is the target, a 0 or 1, and the way we score the model.
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Call the 100 riskiest of 2,000 cardholders: how many defaulters do we reach?
+:::
+
+- 10,000 credit card customers: balance, student status, income
+- Only 3.3% of them defaulted
+
+::: {.rule-card}
+**The rule for today: count the misses, not just the right answers.** When almost everyone pays, a model can be right 97% of the time and still miss most of the defaults.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A card issuer's collections team asks. Their staff can make about 100 calls a month, out of about 2,000 cardholders, and each defaulter nobody calls is a balance the bank may write off. They want to know whether a model's list beats calling at random.
+
+Read the rule aloud. Don't explain it yet: the second section earns it.
+
+[your example: a yes-or-no prediction you've seen a business act on, such as a fraud alert or a "you might cancel" offer]
+
+**Transition:** "First: a model that predicts a yes or no."
+:::
+
+# [Lesson 1 of 2]{.lesson-label} Logistic Regression {#logistic-regression .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Logistic Regression]{.on} [Evaluating Classification Models]{}
+:::
+
+::: {.notes}
+**About 25 minutes for this section,** including Try Its 1 and 2.
+
+**Transition:** "The risk team has three questions about every cardholder."
+:::
+
+## Will This Customer Default?
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🎲 How likely?]{.card-title}
+
+A chance between 0 and 1, not just a yes
+:::
+
+::: {.card}
+[📞 Which to act on?]{.card-title}
+
+Who gets a call, a lower limit, a review
+:::
+
+::: {.card}
+[🔍 What raises it?]{.card-title}
+
+Balance? Being a student? By how much?
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Logistic regression answers all three. It's a classifier, despite its name.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Whether a customer defaults is a category, not a number. A model that predicts a category is a **classifier**; with two categories it's **binary classification**. Code the event you're watching for as 1 (a default) and everything else as 0.
+
+This section answers all three questions with **logistic regression**. "Regression" in its name is a leftover from the statistics it grew out of; it's a classifier. It's the first model most teams try for a yes or no, the way linear regression is for a number.
+
+**Transition:** "We already know one model. Why not use it?"
+:::
+
+## [Predict It]{.tag} A Line on 0s and 1s
+
+Twelve cardholders, 1 = defaulted. Fit a straight line to the 0s and 1s, and read it as the chance of default. What goes wrong?
+
+. . .
+
+```{python}
+#| label: cards-line
+#| echo: false
+#| fig-align: center
+line = LinearRegression().fit(cards[['balance']], cards['defaulted'])
+curve = LogisticRegression().fit(cards[['balance']], cards['defaulted'])
+xs = np.linspace(200, 2600, 200)
+grid = pd.DataFrame({'balance': xs})
+# The numbers the notes quote.
+line_pred = line.predict(cards[['balance']]).round(2)
+assert line_pred[0] == -0.22 and line_pred[-1] == 1.05
+
+fig = go.Figure()
+fig.add_trace(go.Scatter(x=cards['balance'], y=cards['defaulted'], mode='markers',
+                         marker=dict(size=14, color=[ORANGE if d else BLUE for d in cards['defaulted']]),
+                         showlegend=False,
+                         hovertemplate='balance $%{x:,}<br>defaulted %{y}<extra></extra>'))
+fig.add_trace(go.Scatter(x=xs, y=line.predict(grid), mode='lines', name='straight line',
+                         line=dict(color=GREY, width=3, dash='dash'), hoverinfo='skip'))
+fig.add_hrect(y0=-0.3, y1=0, fillcolor=ORANGE, opacity=0.08, line_width=0)
+fig.add_hrect(y0=1, y1=1.15, fillcolor=ORANGE, opacity=0.08, line_width=0)
+fig.update_layout(height=380, width=760, margin=dict(l=60, r=20, t=10, b=50),
+                  xaxis=dict(title='Balance ($)'), yaxis=dict(title='Chance of default', range=[-0.3, 1.15]),
+                  legend=dict(x=0.02, y=0.98), plot_bgcolor='white', font=FONT)
+fig.show()
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Ask before you advance: "What's the problem with reading a line as a chance?" Take two or three answers.
+
+The line we know, fit by least squares to the 0s and 1s. At \$300 it predicts −0.22; at \$2,500, 1.05. A −22% chance of default means nothing. A straight line keeps going both ways, and a probability has to stay between 0 and 1. The shaded bands are where the line leaves that range.
+
+**Transition:** "So bend it."
+:::
+
+## Bend the Line Into an S
+
+![](../images/logistic-regression-line-vs-curve.svg){.nostretch fig-alt="The twelve cardholders plotted as dots at 0 or 1 against balance. A straight line runs through them from below 0 at a 300 dollar balance to above 1 at 2,500 dollars. An S-shaped curve stays between 0 and 1, flat at both ends and rising steeply between about 1,300 and 2,100 dollars." width="58%" fig-align="center"}
+
+```{python}
+#| label: cards-curve
+curve = LogisticRegression()
+curve.fit(cards[['balance']], cards['defaulted'])
+curve.predict_proba(cards[['balance']])[:, 1].round(2)
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Logistic regression fits an S-shaped curve instead: flat near 0 where defaults are rare, steep through the balances where defaulters and payers mix, flat again near 1. Every value stays between 0 and 1.
+
+The code is the same pattern as `LinearRegression`: create it, `.fit()` it. For chances, call `.predict_proba()`. It returns one column per category, the chance of 0 and then the chance of 1, so `[:, 1]` keeps the chance of default.
+
+The chance climbs fastest in the middle, from 12% to 88% between \$1,300 and \$1,900.
+
+**Transition:** "Now the real 10,000 cardholders."
+:::
+
+## Fit It on 10,000 Customers
+
+```{python}
+#| label: balance-model
+balance_model = LogisticRegression().fit(
+    train[['balance']], train['defaulted'])
+
+new = pd.DataFrame({'balance': [1000, 1500, 2000, 2500]})
+print(balance_model.predict_proba(new)[:, 1].round(3))
+print(balance_model.predict(new))
+```
+
+::: {.takeaway}
+`.predict_proba()` gives the chance. `.predict()` says yes above 50%.
+:::
+
+```{python}
+#| label: balance-model-check
+#| include: false
+# The numbers the notes and Try It 1 quote.
+assert list(balance_model.predict_proba(new)[:, 1].round(3)) == [0.005, 0.08, 0.594, 0.961]
+```
+
+::: {.notes}
+**Timing: ~1 minute.** `train` is 8,000 of the 10,000, split as last stage with `test_size=0.2` and `random_state=42`; `defaulted` is 1 for the defaulters. The test set waits for the second section.
+
+A \$1,000 balance: a 0.5% chance of default. \$2,500: 96%. `.predict()` answers 1 whenever the chance is above 50%, so the \$2,000 customer, at 59%, gets a 1. That 50% is only scikit-learn's default; the second section is about choosing it.
+
+**Transition:** "Your turn: three more customers."
+:::
+
+## [Try It 1]{.tag} Score Three Customers {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Use `balance_model`** on balances of \$1,200, \$1,800 and \$2,400:
+
+- print each one's chance of default
+- which would `.predict()` flag?
+- would you call the \$1,800 one?
+
+[Lecture notebook · Try It 1: Score three customers]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `balance_model` fit and the three balances in a table. Click **Start** when the room is ready.
+
+The usual slip: printing `.predict_proba()` whole and reading the first column, which is the chance of *not* defaulting. The other: passing a list instead of a table with a `balance` column.
+
+**Transition:** "What did the \$1,800 customer get?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+customers = pd.DataFrame(
+    {'balance': [1200, 1800, 2400]})
+chance = balance_model.predict_proba(
+    customers)[:, 1]
+flag = balance_model.predict(customers)
+```
+:::
+
+::: {.code-card}
+[Chance of default, and the flag]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+assert list(chance.round(3)) == [0.016, 0.321, 0.933] and list(flag) == [0, 0, 1]
+print(chips((f'${b:,}', f'{c:.1%} · {"flagged" if f else "not flagged"}')
+            for b, c, f in zip(customers['balance'], chance, flag)))
+```
+:::
+:::
+
+::: {.takeaway}
+A 1-in-3 chance of default, and `.predict()` still says no.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** 1.6%, 32% and 93%. Only the \$2,400 customer is flagged at 50%.
+
+Ask: "Would you call the \$1,800 customer?" Most collections teams would: a one-in-three chance of a written-off balance is worth a phone call. That's the second section in one question: the 50% cutoff is a default, not a decision.
+
+**Transition:** "Now the third question: what raises the risk, and by how much?"
+:::
+
+## [Predict It]{.tag} Which \$100 Step? {.scrollable}
+
+\$1,000 → \$1,100, or \$1,900 → \$2,000. Which moves the chance of default more?
+
+::: {.slide-widget}
+```{=html}
+<div class="default-curve" data-mode="odds"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The widget shows the balance model: its **score**, the intercept plus the coefficient times the balance, the **odds**, and the probability. The **logistic function** bends the score into the S. The odds are the chance something happens divided by the chance it doesn't: a 20% chance is odds of 0.25, or 1 to 4.
+
+Ask before you click: "Which \$100 step moves the chance more?" Take a show of hands, then click the presets.
+
+From \$1,000 to \$1,100 the chance goes from 0.5% to 0.9%. From \$1,900 to \$2,000 it goes from 45% to 59%. Watch the odds: they rise by the same 1.76 times both times. The score is a straight line on the log-odds, so a coefficient is a fixed multiplier on the odds, not a fixed change in probability.
+
+**Transition:** "That multiplier is the sentence to give a manager."
+:::
+
+## Read a Coefficient as Odds
+
+```{python}
+#| label: odds-ratio
+b = balance_model.coef_[0][0]
+print(b.round(5))
+print(np.exp(b * 100).round(2))
+```
+
+::: {.rule-card}
+**Reading the coefficient:** each additional \$100 of balance is associated with odds of default about 1.76 times as high.
+:::
+
+```{python}
+#| label: odds-ratio-check
+#| include: false
+assert round(b, 5) == 0.00565 and round(np.exp(b * 100), 2) == 1.76
+assert round(balance_model.intercept_[0], 2) == -10.92
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** The coefficient, 0.00565, is the change in log-odds per dollar. Nobody can picture that. `np.exp()` undoes the log: \$100 more balance adds 100 × 0.00565 to the score, so the odds are multiplied by *e* to that power, 1.76.
+
+Above 1, the odds rise with the feature; below 1, they fall. And it's a multiplier on the odds, not on the probability: on the flat part of the S, tiny odds times 1.76 are still tiny.
+
+**Transition:** "Now the question the risk team actually asked: are students riskier?"
+:::
+
+## [Predict It]{.tag} Are Students Riskier?
+
+Student status alone: a student's odds of default are about 1.7 times a non-student's. Add balance. What happens?
+
+. . .
+
+```{python}
+#| label: student-alone
+#| include: false
+student_model = LogisticRegression().fit(train[['student_yes']], train['defaulted'])
+assert round(np.exp(student_model.coef_[0][0]), 2) == 1.70
+```
+
+```{python}
+#| label: student-groups
+default_data.groupby('student')[
+    ['defaulted', 'balance']].mean().round(3)
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** `student_yes` is 1 for students, made the same way as `defaulted`. Fit on it alone, the odds multiplier is 1.70.
+
+Take votes before you advance: with balance in the model too, does the student multiplier go up, stay about the same, or go down?
+
+Advance to the group averages: students default more often, 4.3% against 2.9%, and carry bigger balances, \$988 against \$772. Don't give the answer yet: it's Try It 2.
+
+**Transition:** "Find out for yourself."
+:::
+
+## [Try It 2]{.tag} Add Student Status {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Fit `both_model`** on `balance` and `student_yes`:
+
+- print the odds multiplier per \$100 of balance
+- and for being a student
+- one sentence for the student multiplier
+
+[Lecture notebook · Try It 2: Add student status]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the two feature names in a list. Click **Start** when the room is ready.
+
+`.coef_[0]` holds both coefficients, in the order of the features. Balance's multiplier needs `* 100`; student's doesn't, since `student_yes` moves by 1.
+
+The usual slip: the sentence leaves out "at the same balance". Without it, the multiplier reads as if balance weren't in the model.
+
+**Transition:** "Which way did the student multiplier go?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+features = ['balance', 'student_yes']
+both_model = LogisticRegression().fit(
+    train[features], train['defaulted'])
+b_bal, b_stu = both_model.coef_[0]
+```
+:::
+
+::: {.code-card}
+[Odds multipliers]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+assert round(np.exp(b_bal * 100), 2) == 1.80 and round(np.exp(b_stu), 2) == 0.53
+print(chips([('+$100 balance', f'× {np.exp(b_bal * 100):.2f}'),
+             ('student', f'× {np.exp(b_stu):.2f}')]))
+```
+:::
+:::
+
+::: {.takeaway}
+At the same balance, a student's odds of default are about half a non-student's.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The student coefficient flipped to negative: × 0.53. Balance barely moved, 1.76 to 1.80.
+
+Both models are right: they answer different questions. Alone, "do students default more?" Yes. With balance, "at the same balance, do students default more?" No, less. It's newspaper and radio again: one feature getting credit for another it travels with.
+
+**Transition:** "Here's why it flipped."
+:::
+
+## Why It Flipped {.scrollable}
+
+::: {.slide-widget}
+```{=html}
+<div class="default-curve" data-mode="student" data-view="groups"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** On top, `both_model`'s two curves, student and non-student. Underneath, each group's balances in \$250 bins, students above the line, non-students below; the solid part of a bar is the customers who defaulted.
+
+Ask first: "Whose balances reach further right, and are the curves high or low out there?" Then switch to **At the same balance** and drag the cursor to \$1,500.
+
+The student curve sits to the right everywhere: at \$1,500 the model gives a student 5.5% and a non-student 9.9%. But 14% of students owe \$1,500 or more, against 7% of non-students, and that's where both curves climb. Their extra defaults come from their balances, not from being students.
+
+**Transition:** "We have a model that gives every customer a chance. Is it any good?"
+:::
+
+```{python}
+#| label: student-flip-check
+#| include: false
+same = pd.DataFrame({'balance': [1500, 1500], 'student_yes': [0, 1]})
+assert list(both_model.predict_proba(same)[:, 1].round(3)) == [0.099, 0.055]
+```
+
+# [Lesson 2 of 2]{.lesson-label} Evaluating Classification Models {#evaluating-classification-models .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Logistic Regression]{} [Evaluating Classification Models]{.on}
+:::
+
+::: {.notes}
+**About 25 minutes for this section,** including Try It 3 and Ask AI Try It 4.
+
+**Transition:** "The collections team wants to use the model. First, a number they'll be shown."
+:::
+
+## [Predict It]{.tag} 97% Accurate
+
+`both_model` is right on 97% of the 2,000 test customers. Is that good?
+
+. . .
+
+```{python}
+#| label: accuracy
+X_test, y_test = test[features], test['defaulted']
+predicted = both_model.predict(X_test)
+print(accuracy_score(y_test, predicted))
+print(1 - y_test.mean())   # always "No"
+```
+
+::: {.takeaway}
+A model that never flags anyone is right 96.6% of the time.
+:::
+
+```{python}
+#| label: accuracy-check
+#| include: false
+assert accuracy_score(y_test, predicted) == 0.9695 and 1 - y_test.mean() == 0.9655
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Take a vote: good, bad, or can't tell? Then advance.
+
+**Accuracy** is the share of predictions that are right. The model gets 97.0%; answering "No" for everyone gets 96.6%. The model adds 0.4 percentage points. When 97 customers in 100 pay, almost all the right answers are customers who paid.
+
+Data where one outcome is much rarer than the other is **imbalanced**: defaults, fraud, rare diseases, customers who cancel. They're the cases businesses build classifiers for, and accuracy can't judge them. Count the kinds of mistake separately.
+
+**Transition:** "Which mistakes, though?"
+:::
+
+## Which Mistake Costs More?
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🚨 A false alarm]{.card-title}
+
+A good customer flagged. One wasted call, maybe an annoyed customer
+:::
+
+::: {.card}
+[🕳️ A miss]{.card-title}
+
+A defaulter nobody flagged. A balance the bank may write off
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+They rarely cost the same, so count them separately.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The **discovery conversation** from Before You Build: what does each kind of mistake cost? Here, a call costs a few minutes of staff time; a missed default can cost thousands.
+
+Ask for one example where a false alarm is the expensive one. Spam filters that hide a real email; freezing a good customer's card for fraud.
+
+[your example: a model whose false alarms or misses you've had to live with]
+
+**Transition:** "Here's a table that counts both."
+:::
+
+## The Confusion Matrix {.scrollable}
+
+Twenty scored customers, 4 defaulted. Click **Always No**: what happens to each count?
+
+::: {.slide-widget}
+```{=html}
+<div class="threshold-explorer" data-mode="matrix"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Twenty customers a model has scored, flagged at 50%. Each lands in one of four groups, named for whether the prediction was right (true or false) and what it predicted (positive for a default):
+
+- **True positive:** a defaulter flagged. A catch.
+- **False positive:** a customer who paid but was flagged. A false alarm.
+- **False negative:** a defaulter missed.
+- **True negative:** a customer who paid and wasn't flagged.
+
+The 2×2 table of the four counts is a **confusion matrix**. Rows are what happened; columns are what the model said.
+
+Ask before you click **Always No**: which counts change? Both catches become misses, both false alarms become true negatives, and accuracy stays at 16 of 20, 80%. Same accuracy; only one of them finds any defaulters.
+
+**Transition:** "Now the real test set."
+:::
+
+## Two Numbers From the Matrix
+
+:::: {.columns}
+::: {.column width="50%"}
+```{python}
+#| label: matrix
+confusion_matrix(y_test, predicted)
+```
+:::
+
+::: {.column width="50%"}
+**Precision** 19 ÷ 30 = 0.63\
+when it flags, how often it's right
+
+**Recall** 19 ÷ 69 = 0.28\
+of the defaults, how many it saw
+:::
+::::
+
+::: {.takeaway}
+Right 63% of the time it flags someone. It sees only 28% of the defaults coming.
+:::
+
+```{python}
+#| label: matrix-check
+#| include: false
+assert confusion_matrix(y_test, predicted).ravel().tolist() == [1920, 11, 50, 19]
+assert round(precision_score(y_test, predicted), 2) == 0.63 and round(recall_score(y_test, predicted), 2) == 0.28
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** `confusion_matrix()` takes the actual values first, then the predictions. Rows are 0 then 1, what happened; columns are what the model said. Of 69 defaulters it caught 19 and missed 50, with 11 false alarms. Accuracy showed none of that.
+
+Two ratios sum it up, each from one person's point of view:
+
+- **Precision** = catches ÷ everyone flagged. The person acting on the flags: "when it points at someone, how often is it right?"
+- **Recall** = catches ÷ all defaulters. The person who owns the losses: "how many defaults did we see coming?"
+
+Neither uses the 1,920 true negatives, so they can't be flattered by the customers who were always going to pay. `precision_score()` and `recall_score()` compute them.
+
+Precision matters when acting on a flag is costly (freezing a card); recall when a miss hurts (a write-off, a missed tumor). **F1** combines the two; it's fine when both mistakes cost about the same, and hides the trade-off when they don't.
+
+**Transition:** "So catch more. How?"
+:::
+
+## [Predict It]{.tag} Lower the Cutoff {.scrollable}
+
+What's the highest cutoff that catches all four defaulters?
+
+::: {.slide-widget}
+```{=html}
+<div class="threshold-explorer" data-mode="threshold"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The same twenty customers. The **threshold** is the chance above which the model flags someone; `.predict()` uses 0.5.
+
+Ask first: "What's the highest cutoff that catches all four?" Then slide it. 0.18 catches all four defaulters, with five false alarms.
+
+Lower it, and defaulters move from missed to caught: recall goes up. Customers who paid move to false alarms: precision usually goes down. Every gain in recall is paid for in false alarms.
+
+**Transition:** "Your turn, on 2,000 real customers."
+:::
+
+## [Try It 3]{.tag} Lower the Threshold {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Flag test customers at 0.5, 0.2 and 0.1:**
+
+- `chance` holds each one's chance of default
+- print precision and recall at each threshold
+- which would you hand the collections team?
+
+[Lecture notebook · Try It 3: Lower the threshold]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `chance` computed from `both_model` on the test set and a loop over the three thresholds started. Click **Start** when the room is ready.
+
+The flags are `(chance >= t).astype(int)`. The usual slip: passing `chance` itself to `precision_score()`, which wants 0s and 1s.
+
+**Transition:** "How much recall did 0.1 buy, and what did it cost?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+```{python}
+#| label: chance
+#| include: false
+chance = both_model.predict_proba(X_test)[:, 1]
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+#| output: false
+for t in [0.5, 0.2, 0.1]:
+    flag = (chance >= t).astype(int)
+    p = precision_score(y_test, flag)
+    r = recall_score(y_test, flag)
+    print(t, round(p, 2), round(r, 2))
+```
+:::
+
+::: {.code-card}
+[Precision · recall]{.card-head}
+
+```{python}
+#| label: try-it-3-results
+#| echo: false
+#| output: asis
+rows = []
+for t in [0.5, 0.2, 0.1]:
+    flag = (chance >= t).astype(int)
+    rows.append((t, f'{precision_score(y_test, flag):.2f} · {recall_score(y_test, flag):.2f}'))
+assert [r[1] for r in rows] == ['0.63 · 0.28', '0.41 · 0.52', '0.29 · 0.67']
+print(chips(rows))
+```
+:::
+:::
+
+::: {.takeaway}
+At 0.1 the model sees two thirds of the defaults coming. Three flags in ten are right.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Recall climbs from 0.28 to 0.67; precision falls from 0.63 to 0.29. No free lunch.
+
+Which to hand over? It depends on what a miss and a call each cost, which is the Ask AI Try It. Put a cost on each, count both at each threshold, and pick the cheapest. And pick it on the training rows, not the test rows: a number tuned on the rows you score on looks better than it will on new customers.
+
+**Transition:** "One more number, for when the order matters more than the cutoff."
+:::
+
+## Does It Rank the Riskiest First?
+
+:::: {.columns}
+::: {.column width="52%"}
+![](../images/classification-evaluation-roc.svg){.nostretch fig-alt="The ROC curve for the twenty customers. Walking down the list from riskiest to safest, the curve steps up for each of the 4 defaulters and right for each of the 16 customers who paid, on a grid of 64 squares, one per defaulter-and-payer pair. 55 squares lie under the curve, so AUC is 55 of 64, 0.86. A dashed diagonal shows a random ranking, AUC 0.5." width="100%"}
+:::
+
+::: {.column width="48%"}
+```{python}
+#| label: auc
+auc = roc_auc_score(y_test, chance)
+print(round(auc, 2))
+```
+
+**AUC:** the chance a random defaulter outranks a random payer. 1 is perfect; 0.5 is random.
+:::
+::::
+
+```{python}
+#| label: auc-check
+#| include: false
+assert round(auc, 2) == 0.94
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** A team with time for 100 calls will call the 100 riskiest, whatever their chances. What matters then is the order.
+
+**AUC** measures it. Pick one defaulter and one customer who paid, at random: AUC is the chance the model gave the defaulter the higher score. The twenty customers make 4 × 16 = 64 pairs; in 55 the defaulter is higher, so AUC is 55/64 = 0.86. The grid has one square per pair, and the squares under the curve are the pairs in the right order. The name is "area under the ROC curve". `roc_auc_score()` takes the chances, not the 0/1 flags, because it's about order.
+
+The real model scores 0.94: a strong ranking. It doesn't contradict the 28% recall at 50%: AUC says defaulters sit near the top; recall says how many sit above one cutoff.
+
+**Transition:** "So where to cut? Let's have an AI choose, and check its choice."
+:::
+
+## [Ask AI · Try It 4]{.tag .ask-ai} Pick a Threshold {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI** and run its code.
+
+**What to check:**
+
+- Did it choose on training rows, not test?
+- How many of the 69 defaulters does it catch?
+- Its cost at \$1,000 a miss and \$50 a call?
+
+[Lecture notebook · Try It 4: Ask AI for a threshold]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**. The lecture notebook's Try It 4 cell holds the prompt, ready to copy: the model only catches about a quarter of the defaulters at 0.5, so find the best threshold and say how many it catches. The notebook has `X_train, X_test, y_train, y_test` and `model` ready, the names the prompt uses.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). The Default data is simulated and public, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The cell under the prompt runs the checks: they set `threshold` to the AI's choice and run it. It prints the catches, the false alarms and the cost. The slip to watch for: stopping at "it printed a threshold". "Best" by what? The prompt never said what a miss or a call costs.
+
+Replies vary, so neighbors will get different thresholds. The checks still work.
+
+**Transition:** "Whose threshold was cheapest?"
+:::
+
+## [Try It 4]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-run
+#| include: false
+# The reply recorded in the lesson picked the F1-best threshold from cross-validated
+# training predictions, 0.3282. A cost-based choice on the training rows picks 0.036.
+y_train = train['defaulted']
+train_chance = both_model.predict_proba(train[features])[:, 1]
+grid = np.linspace(0.001, 0.999, 999)
+def train_cost(t):
+    tn, fp, fn, tp = confusion_matrix(y_train, (train_chance >= t).astype(int)).ravel()
+    return 1000 * fn + 50 * (tp + fp)
+cheapest = grid[np.argmin([train_cost(t) for t in grid])]
+assert round(cheapest, 3) == 0.036
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+#| output: false
+def cost(threshold):
+    flag = (chance >= threshold)
+    tn, fp, fn, tp = confusion_matrix(
+        y_test, flag).ravel()
+    print(tp, 'caught,', fp, 'false')
+    return 1000 * fn + 50 * (tp + fp)
+```
+:::
+
+::: {.code-card}
+[Test-set cost at each threshold]{.card-head}
+
+```{python}
+#| label: try-it-4-results
+#| echo: false
+#| output: asis
+def quiet_cost(t):
+    tn, fp, fn, tp = confusion_matrix(y_test, chance >= t).ravel()
+    return int(1000 * fn + 50 * (tp + fp))
+costs = [(t, quiet_cost(t)) for t in [0.5, 0.3282, 0.036]]
+assert [c for _, c in costs] == [51500, 44600, 24700]
+print(chips([('0.5', f'\\${costs[0][1]:,}'), ('0.33 (F1)', f'\\${costs[1][1]:,}'),
+             ('0.036 (cost)', f'\\${costs[2][1]:,}')]))
+```
+:::
+:::
+
+::: {.takeaway}
+"Best" by F1 catches 27 of 69. Best by cost catches 59, for half the loss.
+:::
+
+```{python}
+#| label: ai-check
+#| include: false
+def counts(t):
+    tn, fp, fn, tp = confusion_matrix(y_test, chance >= t).ravel()
+    return int(tp), int(fp)
+assert counts(0.3282) == (27, 25) and counts(0.036) == (59, 235)
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson recorded one reply, from Claude Sonnet. It picked the threshold with the best F1 score, using cross-validated predictions on the training set (a stage 5 tool), and explained why: "Choosing the threshold on the test set would make the test result optimistic, because you'd be tuning to the same data you score on." That's the first check, passed.
+
+Its threshold, about 0.33, catches 27 of the 69 defaulters with 25 false alarms. At \$1,000 a miss and \$50 a call, that's \$44,600, against \$51,500 at 0.5. Better, but F1 weighs a miss and a false alarm about the same, and here a miss costs twenty calls.
+
+Choose by cost instead, on the training rows: the cheapest threshold is about 0.036. On the test set it catches 59 of 69 with 235 false alarms, for \$24,700, about half the loss at 0.5. The reply did say "best" depends on what you value, and offered a cost-based version if given the costs. What an AI can't know is your costs: you have to bring them.
+
+**Transition:** "Both lessons, on today's question."
+:::
+
+# [Both lessons]{.lesson-label} Putting It Together {#putting-it-together .pit-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Logistic Regression]{.on} [Evaluating Classification Models]{.on}
+:::
+
+::: {.notes}
+**About 14 minutes for this section,** including Try It 5. Back to today's question: call the 100 riskiest of 2,000 cardholders, how many defaulters do we reach? Mostly a demo; students follow along in the notebook, then do Try It 5.
+
+**Transition:** "Here's the plan."
+:::
+
+## The Plan
+
+::: {.big-question}
+Call the 100 riskiest of 2,000 cardholders: how many defaulters do we reach?
+:::
+
+![](../../../slides/images/classification-plan.svg){fig-alt="The plan for today's question. Default.csv, 10,000 cardholders, feeds two steps. Lesson 1: fit LogisticRegression on balance and student_yes using 8,000 training customers, and give each of the 2,000 test customers a chance of default. Lesson 2: check the ranking with AUC, a question mark, then call the top 100 and count the defaulters reached, a question mark out of 69. The answer, how many defaulters 100 calls reach, is a question mark too." width="92%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Two steps, one per lesson. The first gives every test customer a chance of default: that's `both_model` from Try It 2. The second checks the ranking with AUC (0.94, from the AUC slide) and cuts the list at 100.
+
+The 2,000 test customers stand in for one month's cardholders; 69 of them defaulted. Ask for a guess: how many of the 69 will 100 calls reach?
+
+**Transition:** "Your turn: build the list."
+:::
+
+## [Try It 5]{.tag} Build the Call List {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Call the top 100 test customers:**
+
+- `cutoff` is the 100th highest chance, given
+- flag everyone at or above it
+- print the confusion matrix, precision and recall
+
+[Lecture notebook · Try It 5: Build the call list]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-5 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `chance` from `both_model` and `cutoff = sorted(chance)[-100]`: `sorted()` puts the chances in order, and `[-100]` takes the 100th from the end. Click **Start** when the room is ready.
+
+The usual slip: flagging with `>` instead of `>=`, which calls 99. The check: the flagged column of the matrix should add to 100.
+
+**Transition:** "How many of the 69?"
+:::
+
+## [Try It 5]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-5
+#| output: false
+cutoff = sorted(chance)[-100]
+called = (chance >= cutoff).astype(int)
+print(confusion_matrix(y_test, called))
+p = precision_score(y_test, called)
+r = recall_score(y_test, called)
+```
+:::
+
+::: {.code-card}
+[The top 100 calls]{.card-head}
+
+```{python}
+#| label: try-it-5-results
+#| echo: false
+#| output: asis
+assert called.sum() == 100 and confusion_matrix(y_test, called)[1, 1] == 37
+assert round(p, 2) == 0.37 and round(r, 2) == 0.54
+print(chips([('defaulters reached', f'{confusion_matrix(y_test, called)[1, 1]} of {y_test.sum()}'),
+             ('precision', f'{p:.2f}'), ('recall', f'{r:.2f}')]))
+```
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** 37 of the 69 defaulters, from 100 calls: precision 0.37, recall 0.54. Over half the month's defaults, from 5% of the customers.
+
+This cutoff is about 0.21, lower than 0.5 and much higher than the cost-based 0.036. A fixed number of calls is just another way to pick a threshold.
+
+**Transition:** "Is 37 good? Compare it with calling at random."
+:::
+
+## The List Beats Random
+
+```{python}
+#| label: gain
+#| echo: false
+#| fig-align: center
+order = np.argsort(-chance)
+reached = np.cumsum(y_test.to_numpy()[order])
+calls = np.arange(1, len(reached) + 1)
+assert reached[99] == 37 and reached[49] == 26 and reached[199] == 53
+
+fig = go.Figure()
+fig.add_trace(go.Scatter(x=calls, y=reached, mode='lines', name="model's list",
+                         line=dict(color=BLUE, width=3),
+                         hovertemplate='%{x} calls<br>%{y} defaulters reached<extra></extra>'))
+fig.add_trace(go.Scatter(x=[0, 2000], y=[0, y_test.sum()], mode='lines', name='calling at random',
+                         line=dict(color=GREY, dash='dash'), hoverinfo='skip'))
+fig.add_trace(go.Scatter(x=[100], y=[37], mode='markers', showlegend=False,
+                         marker=dict(size=14, color=ORANGE), hoverinfo='skip'))
+fig.update_layout(height=400, width=800, margin=dict(l=60, r=20, t=10, b=50),
+                  xaxis=dict(title='Calls, riskiest first', range=[0, 600]),
+                  yaxis=dict(title='Defaulters reached (of 69)', range=[0, 72]),
+                  legend=dict(x=0.6, y=0.15), plot_bgcolor='white', font=FONT)
+fig.show()
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** Walk down the model's list, riskiest first, and count the defaulters reached. The orange dot is 100 calls, 37 defaulters. The dashed line is calling at random: about 3.5 defaulters per 100 calls, so 100 random calls reach about 3 or 4. Hover the curve for any number of calls. The chart is built from the real fit when the deck renders.
+
+The steep start is the high AUC: the defaulters sit near the top. 50 calls reach 26; 200 reach 53. Then it flattens: past a few hundred calls, each extra call mostly reaches customers who'll pay.
+
+**Transition:** "So should the team make more calls?"
+:::
+
+## Would More Calls Pay?
+
+```{python}
+#| label: more-calls
+#| echo: false
+#| output: asis
+def list_cost(k):
+    return int((y_test.sum() - reached[k - 1]) * 1000 + k * 50)
+assert [list_cost(k) for k in [100, 200, 300]] == [37000, 26000, 25000]
+print(chips((f'{k} calls', f'{reached[k - 1]} reached · \\${list_cost(k):,}') for k in [100, 200, 300]))
+```
+
+::: {.rule-card}
+**At \$1,000 a miss and \$50 a call,** 100 calls cost \$37,000; 200 cost \$26,000. Past about 300, more calls cost more than they save.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The cost from the Ask AI Try It, on the list: \$1,000 for each defaulter not called, \$50 for each call. Made-up numbers, but the shape holds for any costs where a miss is much dearer than a call.
+
+100 calls: \$37,000. 200: \$26,000. 300: \$25,000. 400 is back to \$26,000. So if staff time allows, doubling the calls would pay for itself. That's a decision for the business, with their real costs; the model's job is the order.
+
+**Transition:** "So here's what we tell the collections team."
+:::
+
+## The Answer
+
+::: {.big-question}
+About 37 of the month's 69 defaulters.
+:::
+
+- Calling 100 at random would reach about 3 or 4
+- The model ranks well: AUC 0.94
+
+::: {.rule-card}
+**One caveat:** the list still misses 32 defaulters. If a miss costs much more than a call, more calls may pay: that's a cost question, not a model question.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The answer in the asker's terms, plus the caveat they need. 37 of 69 from 100 calls, ten times what random calls would reach.
+
+Two more caveats if they ask: 2,000 customers is one sample, and a different split would move these numbers a little (cross-validation, in stage 5, fixes that). And the data is simulated: a real list would also need checking that it treats groups of customers fairly, the subject of Responsible ML.
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **Logistic regression gives a chance**, between 0 and 1; `.predict()` just cuts it at 50%
+- **Read a coefficient as an odds multiplier**, holding the other features fixed
+- **Accuracy misleads when the outcome is rare:** count misses and false alarms
+- **Choose the threshold from what each mistake costs**, on the training rows
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🧮 The equations]{.card-title}
+
+The logistic function and log-odds, a piece at a time
+:::
+
+::: {.card}
+[🧷 Calibration]{.card-title}
+
+Do the chances match the share who default?
+:::
+
+::: {.card}
+[📊 F1 and ROC]{.card-title}
+
+When each fits, and the ROC curve step by step
+:::
+
+::: {.card}
+[🎓 Students and limits]{.card-title}
+
+The lesson's own Putting it together
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+A 97% model, and a threshold an AI picked
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Logistic Regression](../logistic-regression.qmd) and [Evaluating Classification Models](../classification-evaluation.qmd).
+
+::: {.rule-card}
+**Looking ahead:** [Cross-validation](../cross-validation.qmd), in stage 5, scores a model on several splits and gives honest training-set predictions, like the AI's reply used.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today, including the equations behind the S-curve and the odds. Both lessons are required reading, each with a companion notebook. Point the curious to the Cross-validation lesson for the tool the AI used to pick its threshold.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Then the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 3 lab: classification on real data"}
+- Part A: one guided section per lesson
+- Part B: challenges that give less code as they go
+- Try each question without AI first
+:::
+
+The lab is linked from your course page.
+
+::: {.notes}
+**Timing: ~1 minute.** The lab puts today's ideas to work on a new question: fit a classifier, read its coefficients, and choose a threshold from what each mistake costs. Try the questions without AI first; if you're stuck, ask, and make sure you understand any code you use.
+
+[your example: which day the lab is, and what to bring]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- Why can't a straight line give a chance?
+- Why did the student coefficient flip?
+- Why isn't 97% accuracy good news here?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Classification cheat sheet](../../../resources/cheatsheets/classification.qmd) has today's code and metrics on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: a line runs below 0 and above 1; students carry bigger balances, so balance was doing the work; "always No" scores 96.6% and catches no one.
+:::

@@ -63,7 +63,7 @@ PATHS = {
                 5: "modeling-workflow", 6: "unsupervised"},
         first_week=8,
         courses=("bana-4080",),
-        redesigned={2},
+        redesigned={2, 3},
     ),
 }
 
