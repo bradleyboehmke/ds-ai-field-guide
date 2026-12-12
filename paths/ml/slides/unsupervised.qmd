@@ -106,7 +106,7 @@ def chips(pairs):
 <div class="colab-launch">
   <div class="colab-text">
     <strong>Lecture notebook</strong>
-    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+    <span>Every Try It has its own cell, with the data loaded. The setup cell installs what Colab lacks.</span>
   </div>
   <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/unsupervised.ipynb" target="_blank" rel="noopener">Open in Colab</a>
 </div>
@@ -437,7 +437,7 @@ assert profile.loc[0, 'discount_share'] == 0.22
 ::: {.notes}
 **Timing: ~1 minute.** Fit four, then **profile** each group: its averages in the original units, with a count. Scaled numbers are for k-means; people read dollars and trips.
 
-Don't name them yet; that's the next Try It. Just point out that each row stands out on about one thing, against the overall averages of 5.3 visits, \$32 a trip and 15% saved.
+Don't name them yet; that's the next Try It. Point out that each row stands out on about one thing, against the overall averages of 5.3 visits, \$32 a trip and 15% saved.
 
 **Transition:** "Let's see what an AI calls them."
 :::
@@ -481,7 +481,7 @@ Replies vary, so neighbors will get different names. The check still works.
 ::: {.solution-code}
 ```{python}
 #| label: try-it-2
-# The names, read from the profile
+# This run's ids, read from the profile
 names = {
     2: 'Frequent drop-ins',
     3: 'Stock-up shoppers',
@@ -536,6 +536,13 @@ Ask whose reply named a segment from its row, and whose from a guess. Code that 
 #| label: wide-corr
 cols = ['visits', 'weeks_shopped', 'products']
 households[cols].corr().round(2)
+```
+
+```{python}
+#| label: wide-corr-check
+#| include: false
+# The correlation the notes quote.
+assert round(households['avg_basket'].corr(households['products_per_trip']), 2) == 0.91
 ```
 
 ::: {.takeaway}
@@ -733,6 +740,7 @@ PC2: big baskets against frequent trips. PC3: discounts, almost alone.
 # The loadings the notes quote.
 assert loadings.loc['avg_basket', 'PC2'].round(2) == 0.62 and loadings.loc['visits', 'PC2'].round(2) == -0.37
 assert loadings.loc['discount_share', 'PC3'].round(2) == 0.99
+assert loadings.loc[['products_per_trip', 'weeks_shopped'], 'PC2'].round(2).tolist() == [0.63, -0.27]
 assert loadings.loc[['visits', 'weeks_shopped', 'products'], 'PC1'].round(2).tolist() == [0.48, 0.52, 0.59]
 assert ratio.cumsum()[2].round(2) == 0.92
 ```
@@ -874,6 +882,21 @@ standout = {
     p['discount_share'].idxmax(): f"{p['discount_share'].max():.0%} saved",
 }
 standout[p['products'].idxmin()] = f"{p['products'].min():.0f} products a year"
+seg_names = {
+    p['visits'].idxmax(): 'Regulars',
+    p['avg_basket'].idxmax(): 'Stock-up shoppers',
+    p['discount_share'].idxmax(): 'Deal seekers',
+    p['products'].idxmin(): 'Occasional shoppers',
+}
+# The numbers the notes quote.
+avg = households[wide].mean()
+assert (round(avg['visits'], 1), round(avg['avg_basket']), round(avg['discount_share'], 2), round(avg['weeks_shopped'])) == (5.3, 32, 0.15, 28)
+reg, stock, occ = p.loc[p['visits'].idxmax()], p.loc[p['avg_basket'].idxmax()], p.loc[p['products'].idxmin()]
+assert (round(reg['visits'], 1), round(reg['weeks_shopped']), round(reg['products'], -1)) == (11.6, 46, 650)
+assert (round(stock['avg_basket']), round(stock['products_per_trip'])) == (68, 22)
+assert round(occ['discount_share'], 2) == 0.11 and round(p.loc[p['discount_share'].idxmax(), 'visits'], 1) == 2.5
+sil = {k: silhouette_score(Z, KMeans(n_clusters=k, n_init=10, random_state=42).fit(Z).labels_) for k in (3, 4)}
+assert (round(sil[3], 2), round(sil[4], 2)) == (0.33, 0.27)
 # Each standout names a different segment, and the notes quote these.
 assert len(standout) == 4 and p['households'].sort_values().tolist() == [360, 579, 703, 827]
 print(chips((f"{p.loc[s, 'households']:,}", standout[s]) for s in p.sort_values('households').index))
@@ -886,12 +909,12 @@ print(chips((f"{p.loc[s, 'households']:,}", standout[s]) for s in p.sort_values(
 
 - **Regulars** (703): about 11.6 trips a month, in 46 of the 53 weeks, and about 650 different products.
 - **Stock-up shoppers** (360): about \$68 a trip and 22 products a trip, on an ordinary three trips a month.
-- **Deal seekers** (579): few trips and ordinary baskets, but 22% saved through discounts.
+- **Deal seekers** (579): about two and a half trips a month and ordinary baskets, but 22% saved through discounts.
 - **Occasional shoppers** (827): under three trips a month, the fewest different products (about 160 in a year), the smallest baskets, and the lowest discount use (11%).
 
 Each group stands out on about one component: PC1 for the regulars and the occasional shoppers, PC2 for stock-up, PC3 for deal seekers.
 
-Silhouette on the three components prefers three groups (0.33) to four (0.28); three merges the deal seekers into the occasional shoppers. The team can run four campaigns, and the deal seekers are a group they can act on, so four it is. Neither number has the final say.
+Silhouette on the three components prefers three groups (0.33) to four (0.27); three merges the deal seekers into the occasional shoppers. The team can run four campaigns, and the deal seekers are a group they can act on, so four it is. Neither number has the final say.
 
 **Transition:** "PCA has one more use: a picture."
 :::
@@ -901,12 +924,6 @@ Silhouette on the three components prefers three groups (0.33) to four (0.28); t
 ```{python}
 #| label: pit-map
 #| echo: false
-seg_names = {
-    p['visits'].idxmax(): 'Regulars',
-    p['avg_basket'].idxmax(): 'Stock-up shoppers',
-    p['discount_share'].idxmax(): 'Deal seekers',
-    p['products'].idxmin(): 'Occasional shoppers',
-}
 colors = {'Regulars': BLUE, 'Stock-up shoppers': ORANGE, 'Deal seekers': GREEN, 'Occasional shoppers': GREY}
 fig = go.Figure()
 for seg, name in seg_names.items():
