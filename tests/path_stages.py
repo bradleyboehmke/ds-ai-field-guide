@@ -92,6 +92,18 @@ PROJECT_DECK_WEEKS = {(course, 5): "regork-project" for course in ("bana-4080", 
 PROJECT_DECK_SECTIONS = {"regork-project": ["Exploring and Explaining Data", "The Regork Project",
                                             "What Good Looks Like", "Finding Your Question"]}
 
+# Course decks: (course, week) -> the slug of a deck that belongs to the course itself, not
+# to a path stage or a shared project, at courses/<course>/slides/<slug>.qmd. BANA 4080's
+# week 14 deck wraps up the course and walks through the Churn Project (#192). The course
+# page links it as the week's slides, with no lecture notebook.
+COURSE_DECKS = {("bana-4080", 14): "final-project"}
+
+# Each course deck's sections, declared as a project deck's are. A course deck may name its
+# course and week, like a course intro, so the no-weeks check doesn't cover it, and it has
+# no Try Its, so the Try It checks don't either.
+COURSE_DECK_SECTIONS = {"final-project": ["Looking Back", "Course Feedback",
+                                          "The Churn Project", "Questions"]}
+
 # Weeks where a course gives the lab to Regork project group work (ADR 0005): (course, week)
 # -> the slug of the project lab, courses/regork-project/labs/<slug>.ipynb. The course page
 # links it in place of the stage's lab, the way COURSE_INTROS swaps the deck.

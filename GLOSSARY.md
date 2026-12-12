@@ -93,7 +93,7 @@ A lab challenge whose answer students submit for a grade, marked as such in the 
 _Avoid_: Homework problem, graded challenge, quiz question, lab check (BANA 7075's Canvas name for the quiz that grades them)
 
 **Deck**:
-The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session. A deck is course material, not path content (ADR 0011): it may name a course project, but never a week number or weekday.
+The slides for one class session, built around the lessons a course teaches that week. Those are usually one stage's lessons, but a deck may draw lessons from other stages. Shared by every course that teaches the same lessons in the same session. A deck is course material, not path content (ADR 0011): it may name a course project, but never a week number or weekday. A course deck, below, is the one kind of deck that may.
 _Avoid_: Lecture, slides (for the deck itself), week-N deck
 
 **Project deck**:
@@ -102,7 +102,11 @@ _Avoid_: Kickoff deck, project lecture, week-N deck
 
 **Course intro**:
 A course's own opening slides, placed ahead of a deck in a week where that course differs from the others (such as the first class, which covers the course's intent and projects).
-_Avoid_: Course deck, welcome slides
+_Avoid_: welcome slides
+
+**Course deck**:
+A deck that belongs to one course, for a session no stage deck or project deck covers, kept with the course. It may name its course and week, as a course intro does, but due dates and points stay in Canvas. BANA 4080's week 14 deck, a course wrap-up and the Churn Project's requirements, is one.
+_Avoid_: Wrap-up deck, week-N deck
 
 **Lecture notebook**:
 The notebook that goes with a deck, which students open in Colab to follow along in class.
