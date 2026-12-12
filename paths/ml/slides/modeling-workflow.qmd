@@ -310,6 +310,22 @@ print([round(s) for s in scores])
 print(round(scores.mean()), round(scores.std()))
 ```
 
+```{python}
+#| label: homes-cvs-check
+#| include: false
+# The numbers the notes on this slide and the next quote.
+assert round(scores.mean()) == 36402 and round(scores.std()) == 9791
+assert np.argmax(abs(scores - scores.mean())) == 3  # the fourth fold
+ten = -cross_val_score(LinearRegression(), homes[['living_area']], homes['sale_price'],
+                       cv=KFold(n_splits=10), scoring=RMSE)
+assert round(ten.min(), -3) == 8000 and round(ten.max(), -3) == 65000
+shuffled = -cross_val_score(LinearRegression(), homes[['living_area']], homes['sale_price'],
+                            cv=KFold(n_splits=5, shuffle=True, random_state=42), scoring=RMSE)
+assert round(shuffled.mean(), -2) == 38100
+# k = 10 on ten homes predicts their average for every home.
+assert round(homes['sale_price'].mean()) == 150093
+```
+
 ::: {.takeaway}
 Same model, same homes: \$18,247 to \$47,437. Only the held-out homes changed.
 :::
@@ -798,19 +814,19 @@ ai_rmse = -cross_val_score(KNeighborsRegressor(n_neighbors=5), X_ai, data['SaleP
 ::: {.solution-code}
 ```{python}
 #| label: try-it-3
-honest = Pipeline([
+check_pipe = Pipeline([
   ('preprocess', ColumnTransformer([
     ('numbers', number_steps,
      ai_numeric),
     ('categories', category_steps,
      ai_text)])),
   ('model', KNeighborsRegressor())])
-rmse = -cross_val_score(
-    honest, data[ai_cols],
+pipe_rmse = -cross_val_score(
+    check_pipe, data[ai_cols],
     data['SalePrice'], cv=5,
     scoring=RMSE)
 print(round(ai_rmse.mean()),
-      round(rmse.mean()))
+      round(pipe_rmse.mean()))
 ```
 :::
 
@@ -827,8 +843,8 @@ print(round(ai_rmse.mean()),
 #| label: try-it-3-check
 #| include: false
 # The numbers the takeaway and the notes quote.
-assert round(ai_rmse.mean()) == 33410 and round(rmse.mean()) == 33668
-assert round((rmse - ai_rmse).max()) == 1351
+assert round(ai_rmse.mean()) == 33410 and round(pipe_rmse.mean()) == 33668
+assert round((pipe_rmse - ai_rmse).max()) == 1351
 ```
 
 ::: {.takeaway}
@@ -944,6 +960,10 @@ for k in [1, 10, 200]:
 assert round(k_scores[1][0], -2) == 1100 and round(k_scores[1][1], -3) == 41000
 assert round(k_scores[200][0], -2) == 38500 and round(k_scores[200][1], -2) == 38500
 assert round(k_scores[10][1], -2) == 32900
+# Not scaled, the CV curve sits $20,000 or more higher at every k the notes visit.
+for k in [1, 10, 200]:
+    raw = -cross_val_score(KNeighborsRegressor(n_neighbors=k), X4_train, y4_train, cv=5, scoring=RMSE).mean()
+    assert raw - k_scores[k][1] > 20000
 ```
 
 ::: {.notes}
@@ -953,7 +973,7 @@ The explorer draws both curves as soon as it opens, so ask before you advance: "
 
 At *k* = 1, training RMSE is about \$1,100 and CV about \$41,000: a big gap, overfitting. At *k* = 200, both about \$38,500: no gap, but both high, underfitting. *k* = 10 has the lowest CV RMSE, about \$32,900. The CV line is high on the left because of variance and high on the right because of bias, so its lowest point sits between. Every tuning curve has that shape.
 
-Then click **Not scaled**: the whole curve jumps by about \$20,000. The scaler is a step worth tuning too.
+Then click **Not scaled**: the whole curve jumps by \$20,000 or more. The scaler is a step worth tuning too.
 
 **Transition:** "A loop per setting gets old fast."
 :::
@@ -1067,11 +1087,11 @@ The top five combinations are within about \$700 of each other: the search found
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** A forest's settings each move it between rigid and flexible: `max_depth`, `min_samples_leaf`, `max_features`. (`n_estimators` isn't one: more trees cost time, they don't overfit.) In the lesson, a forest grid with four values of `max_features` and six of `min_samples_leaf` is already 96 combinations, 480 fits.
+**Timing: ~2 minutes.** A forest's settings each move it between rigid and flexible: `max_depth`, `min_samples_leaf`, `max_features`. (`n_estimators` isn't one: more trees cost time, they don't overfit.) In the lesson, the forest's 16-cell grid of depths and leaf sizes, with four values of `max_features` and six of `min_samples_leaf` added, is already 96 combinations, 480 fits.
 
 **Random search** takes the same lists plus `n_iter`, the number of random draws. Usually only a few settings matter much, and you don't know which in advance. Nine grid points try three values of the setting that matters; nine random points try nine. Bergstra and Bengio showed this in 2012.
 
-In the lesson, ten random draws on the forest land within about \$330 of the full grid's best, for a tenth of the work. The lesson's grid explorer lets them pick cells by hand and run a random search of six draws.
+In the lesson, ten random draws on that 96-combination forest grid land within about \$330 of the 16-cell grid's best, for about a tenth of the full grid's work. The lesson's grid explorer lets them pick cells by hand and run a random search of six draws.
 
 **Transition:** "Now all three lessons, on today's question."
 :::
@@ -1109,6 +1129,8 @@ office = {'KNN, tuned': -knn_search.best_score_, 'Forest, untuned': untuned_rmse
           'Forest, tuned': -forest_search.best_score_}
 # The numbers the slide and the notes quote.
 assert [round(v, -2) for v in office.values()] == [29900, 28000, 26800]
+assert round(untuned_rmse + forest_search.best_score_, -1) == 1250
+assert round((untuned_rmse + forest_search.best_score_) / untuned_rmse, 2) == 0.04
 assert forest_search.best_params_ == {'model__min_samples_leaf': 1, 'model__max_features': 0.33,
                                       'model__max_depth': 10}
 ```
@@ -1173,7 +1195,7 @@ assert round((abs(pred - y_test) / y_test <= 0.10).mean(), 2) == 0.68
 
 Worse: about \$29,500 on homes it never saw, and 68% of drafts land within 10% of the sale price. The test RMSE should land near the CV RMSE, within a few thousand dollars either way, since which homes land in the test set moves it that much. Far below hints at a lucky split; far above, at a leak. This is near.
 
-Why it's a little worse: `best_score_` is the lowest of ten noisy averages, and picking the lowest picks some luck too: the same selection bias as the 40 trees in the first section, smaller because the candidates share their folds. That's why the test set stayed out of the search.
+Why it's a little worse: mostly which homes landed in the test set. In the first section the forest's test score came in *better* than its CV score; here it comes in worse. Picking the lowest of ten noisy averages does pick some luck too, the same selection bias as the 40 trees in the first section, but it's small here because the top candidates share their folds and rise and fall together. That's why the test set stayed out of the search: used to choose, it would flatter the winner the same way.
 
 **Transition:** "So here's what we tell the office."
 :::
@@ -1295,5 +1317,5 @@ The lab is linked from your course page.
 :::
 
 ::: {.notes}
-**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: keeping the best score keeps the most luck; the validation fold helped set the median and the scaling it's scored with; the winner is the lowest of many noisy averages, so it carries some luck too.
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: keeping the best score keeps the most luck; the validation fold helped set the median and the scaling it's scored with; mostly which homes landed in the test set; picking the lowest of many noisy averages adds a little luck too, which is why the test set stays out of the search.
 :::
