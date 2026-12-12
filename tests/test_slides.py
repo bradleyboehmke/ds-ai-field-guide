@@ -686,13 +686,15 @@ def test_course_deck_titles_and_code_cards_fit(course_deck):
 # stay in Canvas and the project write-up (#192), speaker notes included.
 TERM_DETAILS = re.compile(
     r"\b(?:\d+\s*(?:points?|pts)\b|(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b"
-    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b"
+    r"|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}\b"
     r"|due\s+(?:on|by)\b)", re.I)
 
 
 def test_term_details_catches_dates_points_and_weekdays():
     text = ("Worth 35 points, or 30 pts. Due Tue Dec 8. Office hours Friday. Due by midnight. "
-            "Fourteen weeks; the 1,000 test customers; an AUC of 0.83; part 2 of 3.")
+            "Fourteen weeks; the 1,000 test customers; an AUC of 0.83; part 2 of 3; "
+            "decision 2; market 5; octave 4.")
     assert [m.lower() for m in TERM_DETAILS.findall(text)] == [
         "35 points", "30 pts", "dec 8", "friday", "due by"]
 

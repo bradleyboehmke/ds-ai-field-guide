@@ -92,7 +92,7 @@ include-after-body:
 Stage 1's deck opens the path, and in a course it shares the first class with a 25-minute course intro. So it doesn't follow one section per lesson, and it's built differently from the other decks:
 
 - **Its slides are split by section**, in `paths/wrangling/slides/_getting-started-find-your-way.qmd`, `_getting-started-environment.qmd`, `_getting-started-ai.qmd` and `_getting-started-wrap-up.qmd`. They hold only content slides.
-- **Each deck writes its own title, agenda (`## Today {.agenda}` or `## Welcome {.agenda}`) and `Part N of M` dividers** around those includes, so no divider or welcome slide lands in the middle of a class. A course deck can put its own slides between the shared ones: the Canvas slide opens Find Your Way Around.
+- **Each deck writes its own title, agenda (`## Today {.agenda}` or `## Welcome {.agenda}`) and `Part N of M` dividers** around those includes, so no divider or welcome slide lands in the middle of a class. A course intro can put its own slides between the shared ones: the Canvas slide opens Find Your Way Around.
 - **The sections**, after a course's own Welcome section:
   1. **Find Your Way Around:** a live tour of the field guide, with a fallback slide for each stop: paths, stages and lessons (on a faded journey picture, `slides/images/path-journey.svg`); lectures, lessons and labs, each with its own Colab notebook; then Resources and extensions (core lessons for newcomers, extensions for those with experience).
   2. **Our Environment:** why code and why Python, then Colab, with the lecture notebook's Colab button, then Try It 1: Hello, World (5 minutes, a hard stop for sign-in trouble). Try It 2 waits for the AI section, so students hear how to use AI before they try it.
