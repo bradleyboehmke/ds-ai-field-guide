@@ -286,6 +286,15 @@ print(kmeans.labels_)
 print(round(kmeans.inertia_, 2))
 ```
 
+```{python}
+#| label: kmeans-fit-check
+#| include: false
+# The numbers the notes quote: 0.62 here, and on How Many Groups the silhouette's peak, 0.8 at k = 3.
+sil9 = {k: silhouette_score(X, KMeans(n_clusters=k, n_init=10, random_state=42).fit(X).labels_) for k in range(2, 6)}
+assert round(kmeans.inertia_, 2) == 0.62
+assert max(sil9, key=sil9.get) == 3 and round(sil9[3], 1) == 0.8
+```
+
 ::: {.takeaway}
 `labels_` is each row's group. `inertia_` is how tight the groups are: lower is tighter.
 :::
@@ -481,25 +490,42 @@ Replies vary, so neighbors will get different names. The check still works.
 ::: {.solution-code}
 ```{python}
 #| label: try-it-2
-# This run's ids, read from the profile
-names = {
-    2: 'Frequent drop-ins',
-    3: 'Stock-up shoppers',
-    0: 'Deal seekers',
-    1: 'Everyday shoppers',
-}
-counts = profile['households']
+# Name each group from its own row
+hi = profile[features].idxmax()
+names = dict(zip(hi, [
+    'Frequent drop-ins',
+    'Stock-up shoppers',
+    'Deal seekers']))
+rest = profile.index.difference(
+    list(names))
+names[rest[0]] = 'Everyday shoppers'
+```
+
+```{python}
+#| label: try-it-2-check
+#| include: false
+# The checks the card runs: unscaled, dollars decide; the frequent drop-ins' baskets are below average.
+raw = KMeans(n_clusters=4, n_init=10, random_state=42).fit(households[features])
+unscaled = households.groupby(raw.labels_)[features].mean()
+avg3 = households[features].mean()
+freq = profile.loc[hi['visits']]
+assert len(names) == 4 and names[profile['households'].idxmax()] == 'Everyday shoppers'
+assert (round(unscaled['avg_basket'].min()), round(unscaled['avg_basket'].max())) == (16, 107)
+assert unscaled['discount_share'].round(2).between(0.14, 0.16).all()
+assert round(freq['avg_basket']) == 24 and round(avg3['avg_basket']) == 32
 ```
 :::
 
 ::: {.code-card}
-[Each segment's size]{.card-head}
+[What to look for in a reply]{.card-head}
 
 ```{python}
 #| label: try-it-2-results
 #| echo: false
 #| output: asis
-print(chips((names[s], f'{counts[s]:,}') for s in names))
+print(f"- **Scaled?** Unscaled, baskets alone decide: \\${unscaled['avg_basket'].min():.0f} to \\${unscaled['avg_basket'].max():.0f}")
+print(f"- **Each name fits its row:** {profile.loc[hi['visits'], 'visits']:.0f} trips, \\${profile.loc[hi['avg_basket'], 'avg_basket']:.0f} baskets, {profile['discount_share'].max():.0%} saved")
+print(f"- **A missing group:** none shops often *and* big; drop-ins spend \\${freq['avg_basket']:.0f} a trip")
 ```
 :::
 :::
@@ -509,7 +535,9 @@ In the lesson, a careful-sounding reply called the 1,109 everyday shoppers "Loya
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** These names come from reading the profile: about 19 trips a month (frequent drop-ins), \$66 baskets (stock-up shoppers), 22% saved (deal seekers), and the biggest group, average on everything with the lowest discount use (everyday shoppers).
+**Timing: ~2 minutes.** These names come from reading the profile: about 19 trips a month (frequent drop-ins), \$66 baskets (stock-up shoppers), 22% saved (deal seekers), and the biggest group, average on everything with the lowest discount use (everyday shoppers). The code reads each id off the profile with `idxmax`, since another run can number the groups differently.
+
+The card runs the three checks from the Try It. Unscaled, k-means splits on basket dollars alone, because dollars have the biggest numbers. The last check is the one an average hides: no group shops often and spends big, and the frequent drop-ins actually spend less a trip than average.
 
 The lesson recorded a reply from Claude Sonnet to this prompt. It said, rightly, that cluster numbers change between runs, so it didn't hardcode names. Instead it matched each cluster to four "archetypes", its guesses at what grocery segments usually look like. Our data has no frequent, big-basket group, but the matching had to hand out all four names, so "Loyal Regulars" went to the 1,109 ordinary shoppers. A campaign for loyal regulars would have gone to them.
 
@@ -608,7 +636,7 @@ Three components keep 92%. Six columns, about three ideas.
 
 Scale, then PCA, in a pipeline: PCA works with distances like k-means, so the same rule applies. `pca[-1]` is the pipeline's last step, the fitted PCA. `explained_variance_ratio_` is each component's share of the total spread, from most to least.
 
-PC1 keeps 42%, PC2 33%, PC3 17%. Together, 92%. The last three add a few percent each. So the six columns carry about three ideas, and the next slides find out what they are.
+PC1 keeps 43%, PC2 33%, PC3 17%. Together, 92%. The last three add a few percent each. So the six columns carry about three ideas, and the next slides find out what they are.
 
 **Transition:** "How do you decide where to stop?"
 :::
@@ -743,6 +771,7 @@ assert loadings.loc['discount_share', 'PC3'].round(2) == 0.99
 assert loadings.loc[['products_per_trip', 'weeks_shopped'], 'PC2'].round(2).tolist() == [0.63, -0.27]
 assert loadings.loc[['visits', 'weeks_shopped', 'products'], 'PC1'].round(2).tolist() == [0.48, 0.52, 0.59]
 assert ratio.cumsum()[2].round(2) == 0.92
+assert ratio[:3].round(2).tolist() == [0.43, 0.33, 0.17]
 ```
 
 ::: {.notes}
@@ -893,7 +922,8 @@ avg = households[wide].mean()
 assert (round(avg['visits'], 1), round(avg['avg_basket']), round(avg['discount_share'], 2), round(avg['weeks_shopped'])) == (5.3, 32, 0.15, 28)
 reg, stock, occ = p.loc[p['visits'].idxmax()], p.loc[p['avg_basket'].idxmax()], p.loc[p['products'].idxmin()]
 assert (round(reg['visits'], 1), round(reg['weeks_shopped']), round(reg['products'], -1)) == (11.6, 46, 650)
-assert (round(stock['avg_basket']), round(stock['products_per_trip'])) == (68, 22)
+assert (round(stock['avg_basket']), round(stock['products_per_trip']), round(stock['visits'])) == (68, 22, 3)
+assert occ['visits'] < 3 and occ['avg_basket'] == p['avg_basket'].min() and round(occ['products'], -1) == 160
 assert round(occ['discount_share'], 2) == 0.11 and round(p.loc[p['discount_share'].idxmax(), 'visits'], 1) == 2.5
 sil = {k: silhouette_score(Z, KMeans(n_clusters=k, n_init=10, random_state=42).fit(Z).labels_) for k in (3, 4)}
 assert (round(sil[3], 2), round(sil[4], 2)) == (0.33, 0.27)
@@ -945,7 +975,7 @@ Each dot is a household, placed by its three component scores. Drag the plot to 
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Six columns can't be drawn; three components can. Each household sits at its three scores, colored by its segment. The axes are cut at 8, so a few extreme households sit off the edge. Built from the real fit when the deck renders.
+**Timing: ~2 minutes.** Six columns can't be drawn; three components can. Each household sits at its three scores, colored by its segment. The axes run from -3 to 8, so a few dozen extreme households sit off the edges. Built from the real fit when the deck renders.
 
 Rotate it. Looking down PC3, the deal seekers hide among the occasional shoppers; turn it, and they rise above them. That's why PC3 earned its place, though it keeps only 17% of the spread.
 
