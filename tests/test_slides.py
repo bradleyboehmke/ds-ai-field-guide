@@ -12,7 +12,8 @@ import pytest
 import json
 
 from bana_7075_weeks import ML_SYSTEMS_DECK_SECTIONS
-from path_stages import COURSE_INTROS, PATHS, PROJECT_DECK_SECTIONS, stage_decks
+from path_stages import (COURSE_DECK_SECTIONS, COURSE_DECKS, COURSE_INTROS, PATHS,
+                         PROJECT_DECK_SECTIONS, stage_decks)
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -29,6 +30,8 @@ def test_decks_found():
     assert {f"paths/{p}/slides/{PATHS[p].stages[n]}" for p, n in stage_decks()} <= set(DECK_IDS)
     # And each project deck (ADR 0004), kept with its project.
     assert {f"courses/{p}/slides/{p}" for p in PROJECT_DECK_SECTIONS} <= set(DECK_IDS)
+    # And each course deck, kept with its course.
+    assert {f"courses/{c}/slides/{s}" for (c, _), s in COURSE_DECKS.items()} <= set(DECK_IDS)
 
 
 @dataclass(frozen=True)
@@ -342,15 +345,20 @@ def test_shared_deck_names_no_week_or_weekday(shared_deck):
     assert COURSE_TIME.findall(body) == []
 
 
-def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
-    deck, _, html = shared_deck
+def divider_headings(html):
+    """The section dividers' headings, in order, without their "Lesson 1 of 3" labels."""
     dividers = []
     for tag, body in slides(html):
         if "lesson-divider" in classes(tag):
             heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S).group(1)
             heading = re.sub(r'<span class="lesson-label">.*?</span>', "", heading, flags=re.S)
             dividers.append(text_of(heading))
-    assert dividers == deck.sections
+    return dividers
+
+
+def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
+    deck, _, html = shared_deck
+    assert divider_headings(html) == deck.sections
 
 
 def test_every_slide_has_speaker_notes(shared_deck):
@@ -616,3 +624,77 @@ def test_wrapped_deck_also_stands_alone_on_its_path(course, week):
     start = standalone.find('<div class="reveal">')
     assert start != -1, "no reveal container found: check the marker"
     assert "BANA" not in text_of(standalone[start:])
+
+
+# ---------------------------------------------------------------------------
+# Course decks (#192). A deck that belongs to one course, such as BANA 4080's week 14
+# wrap-up and Churn Project walkthrough. It has the template's look and speaker notes but
+# no Try Its, and it may name its course and week. Due dates and points stay in Canvas.
+# ---------------------------------------------------------------------------
+
+COURSE_DECK_CASES = sorted(COURSE_DECKS)
+COURSE_DECK_IDS = [f"{c}-week-{w}" for c, w in COURSE_DECK_CASES]
+
+
+@pytest.fixture(scope="module", params=COURSE_DECK_CASES, ids=COURSE_DECK_IDS)
+def course_deck(request):
+    course, week = request.param
+    slug = COURSE_DECKS[course, week]
+    return slug, rendered_html(SITE / f"courses/{course}/slides/{slug}.html")
+
+
+def test_course_deck_sections_follow_its_declared_list(course_deck):
+    slug, html = course_deck
+    assert divider_headings(html) == COURSE_DECK_SECTIONS[slug]
+
+
+def test_course_deck_has_speaker_notes_on_every_slide(course_deck):
+    _, html = course_deck
+    missing = [slide_id(tag) for tag, body in slides(html)
+               if slide_id(tag) != "title-slide" and '<aside class="notes">' not in body]
+    assert missing == []
+
+
+def test_course_deck_opens_with_a_75_minute_timing_plan(course_deck):
+    # The first slide after the title carries the timing plan, as a Welcome slide does.
+    _, html = course_deck
+    first = [body for tag, body in slides(html) if slide_id(tag) != "title-slide"][0]
+    notes = text_of(first[first.find('<aside class="notes">'):])
+    assert "Timing plan" in notes
+    assert re.search(r"Total\s+75\b", notes), "the timing plan doesn't total 75 minutes"
+
+
+def test_course_deck_has_no_empty_slides(course_deck):
+    _, html = course_deck
+    assert not re.search(r'<section(?![^>]*\sid=)[^>]*\sclass="[^"]*\bslide\b', html)
+    empty = [slide_id(tag) for tag, body in slides(html) if not re.search(r"<h[12]\b", body)]
+    assert empty == []
+
+
+def test_course_deck_titles_fit_on_one_line(course_deck):
+    _, html = course_deck
+    long = [text_of(m.group(1)) for _, body in slides(html)
+            for m in [re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)]
+            if m and len(text_of(m.group(1))) > TITLE_CHARS]
+    assert long == []
+
+
+# A due date, a weekday, or a grade in points. These change from term to term, so they
+# stay in Canvas and the project write-up (#192), speaker notes included.
+TERM_DETAILS = re.compile(
+    r"\b(?:\d+\s*(?:points?|pts)\b|(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b"
+    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b"
+    r"|due\s+(?:on|by)\b)", re.I)
+
+
+def test_term_details_catches_dates_points_and_weekdays():
+    text = ("Worth 35 points, or 30 pts. Due Tue Dec 8. Office hours Friday. Due by midnight. "
+            "Fourteen weeks; the 1,000 test customers; an AUC of 0.83; part 2 of 3.")
+    assert [m.lower() for m in TERM_DETAILS.findall(text)] == [
+        "35 points", "30 pts", "dec 8", "friday", "due by"]
+
+
+def test_course_deck_leaves_dates_and_points_to_canvas(course_deck):
+    _, html = course_deck
+    body = text_of(html[html.find('<div class="reveal">'):])
+    assert TERM_DETAILS.findall(body) == []

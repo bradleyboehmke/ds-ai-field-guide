@@ -465,15 +465,18 @@
 .reveal .slide-widget input,
 .reveal .slide-widget select { font-size: inherit; }
 
-/* Try It: the task on the left, a ring timer on the right */
-.reveal section.try-it .try-grid {
+/* Try It: the task on the left, a ring timer on the right. A timed discussion slide
+   (.timed, such as week 14's Keep, Change, Add) uses the same layout. */
+.reveal section.try-it .try-grid,
+.reveal section.timed .try-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 48px;
   align-items: center;
   min-height: 70%;
 }
-.reveal section.try-it .try-task { font-size: 0.85em; }
+.reveal section.try-it .try-task,
+.reveal section.timed .try-task { font-size: 0.85em; }
 .reveal .vals p { display: flex; flex-wrap: wrap; gap: 12px; margin: 0.3em 0; }
 .reveal .vals code { background: #eef4fc; border-radius: 6px; padding: 0.1em 0.5em; color: #1b64b5; }
 .reveal .nb {
@@ -679,3 +682,14 @@
 .reveal .colab-bar .cb-label { color: var(--deck-mute); font-weight: 600; margin-right: 0.3em; }
 .reveal .colab-bar .cb-btn { border: 1.5px solid var(--deck-line); border-radius: 6px; padding: 0.1em 0.7em; color: var(--deck-ink); background: #f8f9fa; }
 .reveal .colab-bar .cb-btn.on { border-color: var(--deck-blue); background: var(--deck-blue); color: #fff; font-weight: 700; }
+
+/* A model's ranked customers, riskiest first, with one cutoff line (BANA 4080's week 14
+   deck, F1 or AUC?): the bar is the predicted risk, orange for a customer who left. */
+.reveal .risk-list { font-size: 0.62em; max-width: 640px; margin: 0.2em auto 0.4em; }
+.reveal .risk-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 3em 4.2em; align-items: center; gap: 0.6em; height: 1.45em; }
+.reveal .risk-row .bar { height: 0.75em; border-radius: 3px; background: var(--deck-blue); }
+.reveal .risk-row.left .bar { background: #e8590c; }
+.reveal .risk-row .who { font-weight: 700; color: var(--deck-mute); }
+.reveal .risk-row.left .who { color: #e8590c; }
+.reveal .risk-cut { border-top: 2px dashed var(--deck-navy); margin: 0.25em 0; text-align: right; }
+.reveal .risk-cut span { position: relative; top: -0.75em; background: #fff; padding: 0 0.4em; font-size: 0.85em; color: var(--deck-navy); }

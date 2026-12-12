@@ -1,0 +1,1081 @@
+---
+title: "BANA 4080: Data Mining"
+subtitle: "Look back on the course, then finish the Churn Project."
+kicker: "Week 14 · Final project"
+format: revealjs
+footer: "BANA 4080 · Week 14"
+# BANA 4080's week 14 course deck (#192): a course wrap-up, course feedback, a walkthrough
+# of the Churn Project's requirements, and questions. It belongs to the course, like the
+# week 1 course intro, so it may name the course and the week. It has the template's look
+# and speaker notes (SLIDE_STYLE_GUIDE.md), with its four sections declared in
+# tests/path_stages.py (COURSE_DECK_SECTIONS), and no Try Its.
+# The project brief, courses/bana-4080/churn-project/index.qmd, is the source of truth for
+# every requirement on these slides. Due dates, points and weights stay in Canvas and the
+# project write-up.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+code-line-numbers: false
+---
+
+## Today {.agenda}
+
+::: {.plan}
+1. **Looking Back**: fourteen weeks, and how they fit together
+2. **Course Feedback**: what to keep, change and add
+3. **The Churn Project**: every requirement, part by part
+4. **Questions**: anything about the project
+:::
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Today | 1 |
+| Looking Back (Predict It 1) | 15 |
+| Course Feedback | 10 |
+| The Churn Project (Predict Its 2, 3 and 4) | 40 |
+| Questions | 9 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the Two Projects, Two Portfolio Pieces slide; say "both projects run from raw data to a recommendation, so both belong in a portfolio" and move on. **Second cut:** the Where You Should Be slide; say "the checkpoints built each part a piece at a time, and the brief lists them". Don't cut Course Feedback or the Churn Project's submission slides: the feedback can't happen anywhere else, and the file slides are where students lose work they already did.
+
+Today has no new lesson and no lecture notebook. The first quarter looks back over the course, then ten minutes for feedback, then most of the class on the Churn Project, so everyone leaves knowing exactly what to hand in. This week's reading is on the course page; we don't cover it here.
+
+**Transition:** "Let's start by looking back."
+:::
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_.
+np.set_printoptions(legacy='1.25')
+
+NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#9fb0c2'
+FONT = dict(family='Source Sans 3', size=16)
+
+# Last term's ROC AUCs on the hidden test set: one per valid predictions file, values only,
+# with no names or other columns (#192). They come from the old week 14 deck.
+LAST_TERM_AUCS = np.array([
+    0.522, 0.580, 0.637, 0.710, 0.737, 0.741, 0.758, 0.777, 0.779, 0.794, 0.794, 0.795, 0.797, 0.797,
+    0.799, 0.809, 0.810, 0.810, 0.812, 0.813, 0.814, 0.815, 0.816, 0.816, 0.821, 0.821, 0.822, 0.824,
+    0.824, 0.825, 0.825, 0.826, 0.826, 0.827, 0.828, 0.828, 0.828, 0.828, 0.828, 0.829, 0.829, 0.830,
+    0.831, 0.831, 0.832, 0.833, 0.833, 0.833, 0.833, 0.834, 0.834, 0.834, 0.834, 0.835, 0.835, 0.835,
+    0.836, 0.837, 0.837, 0.837, 0.837, 0.837, 0.837, 0.838, 0.838, 0.838, 0.838, 0.838, 0.838, 0.839,
+    0.839, 0.839, 0.839, 0.839, 0.840, 0.840, 0.840, 0.840, 0.840, 0.841, 0.842, 0.842, 0.842, 0.842,
+])
+
+
+def beaten(auc):
+    """How many of last term's files an AUC beats."""
+    return int((LAST_TERM_AUCS < auc).sum())
+
+
+# The "small gains move your rank a lot" step: +0.01 AUC, from 0.830 to 0.840.
+STEP_FROM, STEP_TO = 0.830, 0.840
+
+# The eight customers on the ranking slide: each one's predicted risk, and whether they left.
+RISK = [(0.94, True), (0.81, True), (0.66, False), (0.58, True),
+        (0.41, True), (0.27, False), (0.12, False), (0.05, False)]
+left = [p for p, gone in RISK if gone]
+stayed = [p for p, gone in RISK if not gone]
+# AUC: of every (left, stayed) pair, the share where the customer who left got the higher risk.
+pairs_right = sum(a > b for a in left for b in stayed)
+pairs = len(left) * len(stayed)
+flagged = [gone for p, gone in RISK if p >= 0.5]
+
+# The numbers the slides and notes quote. If the data changes, the render stops here.
+assert len(LAST_TERM_AUCS) == 84
+assert round(LAST_TERM_AUCS.mean(), 3) == 0.814 and LAST_TERM_AUCS.max() == 0.842
+assert round(float(np.median(LAST_TERM_AUCS)), 2) == 0.83
+assert ((LAST_TERM_AUCS >= 0.82) & (LAST_TERM_AUCS <= 0.842)).sum() == 60
+assert beaten(STEP_FROM) == 41 and beaten(STEP_TO) == 74
+assert (pairs_right, pairs) == (14, 16) and pairs_right / pairs == 0.875
+assert len(flagged) == 4 and sum(flagged) == 3 and sum(gone for _, gone in RISK) == 4
+```
+
+# [Part 1 of 4]{.lesson-label} Looking Back {#looking-back .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Looking Back]{.on} [Course Feedback]{} [The Churn Project]{} [Questions]{}
+:::
+
+::: {.notes}
+**Timing: a few seconds.**
+:::
+
+## Fourteen Weeks, Two Halves {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🧹 Weeks 1–7: wrangling]{.card-title}
+
+[Data Wrangling with Python](../../../paths/wrangling/index.qmd)
+
+- Getting started, then the data science ecosystem
+- DataFrames and importing data
+- Manipulating data
+- Visualization and EDA
+- Automating repeated work
+- **Midterm: the Regork project**
+:::
+
+::: {.card}
+[🤖 Weeks 8–14: machine learning]{.card-title}
+
+[Machine Learning with Python](../../../paths/ml/index.qmd)
+
+- Introduction to machine learning
+- Regression, then classification
+- Tree-based models
+- Model optimization and validation
+- Unsupervised learning
+- **Final: the Churn Project**
+:::
+:::
+
+::: {.takeaway}
+You can't model data you can't clean, so cleaning came first.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Walk down each card and let the room call out one thing they remember from each line. Keep it quick: the point is the shape, not a review.
+
+The first half built the tools to get data ready and find what's in it: Python, pandas, charts and functions, ending in a team project on a year of grocery data. The second half taught a model to find patterns in data, ending in a project you do on your own.
+
+[your example: the week you think the room found hardest, and what clicked after it]
+
+**Transition:** "Here's how far the code itself came."
+:::
+
+## From `print()` to a Pipeline
+
+::: {.code-cards}
+::: {.code-card}
+[Your first line of code]{.card-head}
+
+```python
+print('Hello, World!')
+```
+:::
+
+::: {.code-card}
+[A model scored honestly]{.card-head}
+
+```python
+pipe = Pipeline([
+    ('prep', preprocess),
+    ('model', forest)])
+cross_val_score(
+    pipe, X_train, y_train,
+    cv=folds)
+```
+:::
+:::
+
+::: {.takeaway}
+Every line on the right is something you've written yourself.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The left card is the Hello, World from the first lecture. The right card is the shape of the careful workflow from Model Optimization and Validation: preprocessing and a model in one pipeline, scored with cross-validation on the training rows only.
+
+Ask: "Which piece of the right card would you have found hardest to explain at the start of the machine learning half?" Usually it's why preprocessing goes inside the pipeline: so nothing about the held-out fold leaks into the fit.
+
+**Transition:** "That right card hides a bigger idea. Let's test it."
+:::
+
+## [Predict It]{.tag} Swap the Model
+
+Swap `forest` for a logistic regression. What else in that pipeline code has to change?
+
+. . .
+
+::: {.rule-card}
+**Only the model step.** The split, the preprocessing, the folds, the tuning and the one look at the test set stay the same for every model.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Read the question, then take a few answers before you advance. Common guesses: the preprocessing, the scoring, the split.
+
+The answer: only the line that names the model. Scaling matters to a logistic regression and not to a forest, but the preprocessing step already scales, and the forest doesn't mind. The tuning grid changes, because each model has its own settings, but the search that runs it doesn't.
+
+That's the habit that carries past this course. Algorithms change every few years; an honest split, a pipeline, cross-validation and one look at the test set don't.
+
+**Transition:** "Here's every model you swapped in and out."
+:::
+
+## Every Model You Built {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🎯 Predict a target]{.card-title}
+
+Linear regression · logistic regression · decision trees · random forests
+:::
+
+::: {.card}
+[🧭 Find structure]{.card-title}
+
+k-means clustering · principal component analysis (PCA)
+:::
+:::
+
+::: {.card-grid .cols-3}
+::: {.card}
+[✂️ Split it]{.card-title}
+
+Train and test, stratified when few rows are positive
+:::
+
+::: {.card}
+[🔁 Validate it]{.card-title}
+
+Cross-validation and tuning inside a pipeline
+:::
+
+::: {.card}
+[🗣️ Explain it]{.card-title}
+
+Metrics that match the decision, and feature importance
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The top row is the models: supervised on the left, where there's a target to predict, unsupervised on the right, where there isn't. The bottom row is the workflow around every one of them, which is the part that the Predict It said carries over.
+
+The Churn Project uses the left card and the whole bottom row. PCA and k-means aren't required, but nothing stops you exploring with them in Part 1.
+
+**Transition:** "And the wrangling half is in there too."
+:::
+
+## Wrangling Feeds Every Model
+
+::: {.flow .compact}
+::: {.card}
+[🧹 Wrangle]{.card-title}
+
+Load, clean, join
+:::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[🔎 Explore]{.card-title}
+
+Group, compare, plot
+:::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[🧩 Frame]{.card-title}
+
+Question, metric, leaks
+:::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[🤖 Model]{.card-title}
+
+Fit, validate, tune
+:::
+
+::: {.arrow}
+→
+:::
+
+::: {.card}
+[📣 Explain]{.card-title}
+
+Numbers, plainly
+:::
+:::
+
+::: {.takeaway}
+Part 1 of the Churn Project is the first two boxes.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The course in one line, left to right. Most of a real project's time goes into the first two boxes, which is why the course spent seven weeks there before fitting a single model.
+
+The Churn Project walks the whole line: Part 1 is wrangling and exploring, Checkpoint 1 framed it, Parts 2 and 3 model it, and every part ends with explaining what you found.
+
+**Transition:** "Which means you'll finish with two real projects."
+:::
+
+## Two Projects, Two Portfolio Pieces {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🛒 Midterm: Regork]{.card-title}
+
+Raw grocery tables to one recommendation for the CEO
+:::
+
+::: {.card}
+[📞 Final: Regork Telecom]{.card-title}
+
+Customer data to a tuned model and a ranked list of who might leave
+:::
+:::
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🔚 End to end]{.card-title}
+
+From raw data to a decision
+:::
+
+::: {.card}
+[🏢 A real problem]{.card-title}
+
+A business question, not a textbook dataset
+:::
+
+::: {.card}
+[📝 Clearly explained]{.card-title}
+
+Writing an executive can act on
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A good portfolio project runs end to end, tackles a real problem, and explains itself clearly. Both projects already have all three, so tidy them up and you have two pieces to show an employer, not one.
+
+Tidying up means: a clear title and question at the top, headers for each step, and a notebook that runs top to bottom.
+
+[your example: a former student whose project came up in an interview]
+
+**Transition:** "Where to go after this course."
+:::
+
+## Where to Go Next {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🌲 More models]{.card-title}
+
+The rest of [Machine Learning with Python](../../../paths/ml/index.qmd): gradient boosting, explaining predictions, deep learning
+:::
+
+::: {.card}
+[🏗️ Systems]{.card-title}
+
+[Designing ML Systems](../../../paths/ml-systems/index.qmd): the pipelines, deployment and monitoring around a model
+:::
+
+::: {.card}
+[✨ AI applications]{.card-title}
+
+[AI Engineering](../../../paths/ai-engineering/index.qmd): building on large language models
+:::
+:::
+
+::: {.takeaway}
+Pick one that pulls you, and start with its first lesson.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The field guide keeps going after the course does, and it stays online. The machine learning path has stages this course didn't reach, starting with advanced models for tabular data, where gradient boosting lives. The other two paths go in different directions: the system around a model, or applications built on large language models.
+
+Ask for a show of hands: which of the three pulls you hardest? Don't push for a career plan; the point is that the next step is one lesson, not a degree.
+
+[your example: the path you'd take next if you were in their seat, and why]
+
+**Transition:** "Before we get to the project, I need something from you."
+:::
+
+# [Part 2 of 4]{.lesson-label} Course Feedback {#course-feedback .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Looking Back]{} [Course Feedback]{.on} [The Churn Project]{} [Questions]{}
+:::
+
+::: {.notes}
+**Timing: a few seconds.**
+:::
+
+## Keep, Change, Add {.timed}
+
+::: {.try-grid}
+::: {.try-task}
+**Keep:** what helped you learn most?
+
+. . .
+
+**Change:** where did the pace or the explanations get in the way?
+
+. . .
+
+**Add:** what do you wish we'd covered?
+:::
+
+::: {.try-clock}
+::: {.timer #feedback seconds=360 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 6 minutes on the timer** (about 2 per prompt). Click **Start** when the first prompt is up, and reveal the next each time the discussion slows.
+
+**Keep:** push past "everything was good" toward specifics. Ask "which week?" or "which lab?" so you know exactly what to protect when you revise. If someone names a topic, ask what about how it was taught made it click.
+
+**Change:** steer toward what you can actually change: pacing, the order of topics, how a concept was explained, the size or timing of an assignment. When a complaint is vague ("it was hard"), ask "what would have made that week easier?" Thank students for criticism and don't defend the course in the moment; just write it down.
+
+**Add:** ask what they wish they'd seen before the final project or before job interviews. Gently test each idea against the time budget: "if we add that, what would you drop?" That turns a wish list into a trade-off you can act on.
+
+Take notes during the discussion, or ask a student volunteer to capture them.
+
+**Transition:** "And there's one more place for anything you didn't want to say out loud."
+:::
+
+## The Course Evaluation
+
+::: {.callout-important}
+## Fill it in now
+
+The end-of-term course evaluation is in Canvas, under **Anthology Course Evaluations**. It's anonymous.
+:::
+
+::: {.takeaway}
+Honest, specific feedback is the most useful kind.
+:::
+
+::: {.notes}
+**Timing: ~4 minutes.** Give the room the time to fill it in now: a survey left for later mostly doesn't happen. It takes most people a few minutes.
+
+The survey is anonymous, so it's the place for anything students didn't want to say out loud. Make it clear that honest, constructive criticism is welcome, and that it changes the course for the next class.
+
+[your example: one thing you changed in this course because of last term's feedback]
+
+**Transition:** "Now, the Churn Project."
+:::
+
+# [Part 3 of 4]{.lesson-label} The Churn Project {#the-churn-project .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Looking Back]{} [Course Feedback]{} [The Churn Project]{.on} [Questions]{}
+:::
+
+::: {.notes}
+**Timing: a few seconds.** Everything in this section comes from the [project brief](../churn-project/index.qmd). If a slide and the brief ever disagree, the brief wins. Due dates, points and the scoring curve's details are in Canvas and the project write-up, and these slides leave them there.
+:::
+
+## Churn at Regork Telecom
+
+You're a data scientist at **Regork Telecom**: phone, internet and streaming. Customers keep leaving for competitors.
+
+::: {.card-grid .cols-4 .compact}
+::: {.card}
+[1 · Understand]{.card-title}
+
+Which customers are most at risk of leaving
+:::
+
+::: {.card}
+[2 · Find the drivers]{.card-title}
+
+What the customers who leave have in common
+:::
+
+::: {.card}
+[3 · Predict]{.card-title}
+
+Which current customers will leave next
+:::
+
+::: {.card}
+[4 · Recommend]{.card-title}
+
+What Regork should do to keep them
+:::
+:::
+
+::: {.takeaway}
+Winning a new customer costs several times more than keeping one.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Set up the business problem before any technical detail. Each customer who leaves takes their monthly bill with them, and winning a new one costs several times more than keeping one you have, so the executive team wants to get ahead of it.
+
+These four asks are the brief's. Leaving is **churn**, and a customer who leaves has **churned**. It's a classification problem: for each customer, leave or stay.
+
+Ask: "If you could only do one of the four for the executives, which matters most?" Often the answer is recommend, which is why every part ends with explaining what you found in their terms.
+
+**Transition:** "Here's how the project is laid out."
+:::
+
+## Three Parts, One Notebook
+
+| Part | What you do | What it teaches |
+|---|---|---|
+| 1. Explore the data | Find what predicts churn, explain it to an executive | Telling signal from noise |
+| 2. Model it the careful way | Follow a fixed workflow with three models | A reproducible, honest process |
+| 3. The competition | Build the best model you can, by any method | Choosing and tuning on your own |
+
+On your own, in one Jupyter notebook, in the order a real project runs.
+
+::: {.notes}
+**Timing: ~3 minutes.** The table is the brief's. The project is individual work, in three parts, all in one notebook: get to know the data, build models the careful way, then build the best model you can.
+
+The three parts are one story, not three assignments. Part 1's list of signal and noise is what Part 3 acts on, and Part 2's fixed workflow is the honest baseline you start Part 3 from.
+
+**Transition:** "You've been building these parts for six weeks already."
+:::
+
+## Where You Should Be {.smaller}
+
+::: {.card-grid .cols-3 .compact}
+::: {.card}
+[Checkpoints 1–2 · Part 1]{.card-title}
+
+Frame the problem, meet the data, tell signal from noise
+:::
+
+::: {.card}
+[Checkpoints 3–5 · Part 2]{.card-title}
+
+The fixed split, a first model, trees and forests, the careful workflow
+:::
+
+::: {.card}
+[Checkpoint 6 · Part 3]{.card-title}
+
+Drop the noise, tune a forest, write a predictions file
+:::
+:::
+
+::: {.callout-tip}
+Checkpoints weren't required or graded. If you skipped some, the [project brief](../churn-project/index.qmd) links all six: each is a short Colab notebook.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** One checkpoint a week, weeks 8 to 13, each built a piece of the project with that week's lessons. Their worked examples use columns and settings the project doesn't ask about, and blank cells leave the project's own steps to you, so a finished checkpoint isn't a finished part.
+
+If you skipped some, don't panic: start with the one for the part you're on. The brief has the table of all six, with what each does.
+
+**Transition:** "Part 1 first."
+:::
+
+## Part 1: Signal or Noise?
+
+The data team handed you everything they had: 34 columns, in five groups.
+
+::: {.card-grid .cols-3 .compact}
+::: {.card}
+[👤 Demographics]{.card-title}
+
+`Gender`, `SeniorCitizen`, ...
+:::
+
+::: {.card}
+[🧾 Account]{.card-title}
+
+`Tenure`, `Contract`, ...
+:::
+
+::: {.card}
+[📶 Services]{.card-title}
+
+`InternetService`, ...
+:::
+
+::: {.card}
+[📱 Usage metrics]{.card-title}
+
+`NumAppCrashes`, ...
+:::
+
+::: {.card}
+[🏷️ Internal flags]{.card-title}
+
+`RandomIDHash`, ...: maybe noise
+:::
+
+::: {.card}
+[🎯 The target]{.card-title}
+
+`Status`: `Left` or `Current`
+:::
+:::
+
+::: {.takeaway}
+Your job: find out which columns are signal and which are noise.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** A column that predicts churn is **signal**. A column that only looks like it might, such as an internal code that's the same for customers who leave and customers who stay, is **noise**. The write-up warns that the internal flags may be noise. Part 1 asks you to find out, not to take its word for it.
+
+"Garbage in, garbage out": a model can't tell on its own which columns mean something, so it'll happily find patterns in noise that won't hold up on new customers. Your exploration decides what the model sees later.
+
+So Part 1's questions aren't only "what's the average?". They ask how churn rates differ across groups, and which columns separate customers who leave from those who stay, and which don't.
+
+Don't hint at which columns are noise, even if asked: that's the project.
+
+**Transition:** "Then you explain what you found, to someone who doesn't read code."
+:::
+
+## Explain It to an Executive
+
+::: {.code-cards}
+::: {.code-card}
+[Weak]{.card-head}
+
+"Contract type is one of the most important features for churn, so the company should focus on it."
+:::
+
+::: {.code-card}
+[Strong]{.card-head}
+
+"Month-to-month customers churn at 42%, against 3% on two-year contracts. They're the easiest to win away, so offer them a discount to move to an annual plan."
+:::
+:::
+
+::: {.takeaway}
+A number from your analysis, what it means, and what to do.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The brief asks you to explain what you found to an executive who doesn't read code: back each finding with numbers from your analysis, and say what it means for Regork.
+
+Read the weak one aloud and ask what's missing. No numbers; "important feature" is model talk; "focus on it" isn't something anyone can do tomorrow. Then walk the strong one: the evidence, the plain-language why, and an action.
+
+The numbers in the strong example are illustrative, from the write-up's own example. Make it clear students cite their own results, not these.
+
+**Transition:** "Part 2 is where the rules get strict."
+:::
+
+## Part 2: The Fixed Workflow {.smaller}
+
+::: {.card-grid .cols-4 .compact}
+::: {.card}
+[1 · Split]{.card-title}
+
+30% held out, stratified, seed 42
+:::
+
+::: {.card}
+[2 · Preprocess]{.card-title}
+
+Fill gaps, one-hot, scale, in a pipeline
+:::
+
+::: {.card}
+[3 · Folds]{.card-title}
+
+Five stratified folds, seed 42
+:::
+
+::: {.card}
+[4 · Tune three models]{.card-title}
+
+Logistic regression, a tree, a forest, each over its set grid
+:::
+
+::: {.card}
+[5 · Choose]{.card-title}
+
+The best cross-validated F1
+:::
+
+::: {.card}
+[6 · Rank features]{.card-title}
+
+Permutation importance
+:::
+
+::: {.card}
+[7 · Test once]{.card-title}
+
+Score the chosen model on the test set
+:::
+
+::: {.card}
+[📄 The settings]{.card-title}
+
+Every grid and seed is in the write-up
+:::
+:::
+
+::: {.takeaway}
+Every column goes in, noise included. Every choice is made before the test set.
+:::
+
+::: {.notes}
+**Timing: ~4 minutes.** Walk the steps in order. Part 2 fixes almost every choice for you: the split, the random seed, the preprocessing and the cross-validation, the three models and the settings each is tuned over. You pick the best model by its cross-validated F1, rank its features by permutation importance (how much worse it predicts when a column is shuffled), and score it once on the test set.
+
+Every step has a lesson, and the brief lists them: Cross-validation for the split and folds, Preprocessing with Pipelines, Hyperparameter Tuning for the grid search, Feature Importance for the ranking. Checkpoints 3 and 5 built steps 1 to 5 with the project's own split and folds.
+
+The test set comes out once, at the end. Choosing a model by its test score makes that score optimistic: cross-validation picks the model, and the test set only reports on it.
+
+**Transition:** "Two of those rules can feel like busywork. Guess why they're there."
+:::
+
+## [Predict It]{.tag} Why Keep the Noise?
+
+Part 1 told you some columns are junk. Part 2 says leave them in, and fixes every seed. Why?
+
+. . .
+
+::: {.rule-card}
+**To see how each model copes with noise**, and so everyone's scores match: the quiz can check them, and a teammate can rerun your work and get your numbers.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Take a few guesses before you advance.
+
+- **Every column goes in, noise included.** Part 2 shows how each kind of model copes with noisy data. Some shrug it off; a tree's own importance can give a noise column credit that shuffling exposes, as Checkpoint 4 showed. Part 3 is where you get to clean it up.
+- **The split, the seed and the grids are fixed.** A random seed is the number that makes a "random" step, such as shuffling rows into a split, come out the same every time. With the same seed and settings, your scores match everyone else's. That's how the quiz can check them, and it's how a teammate at work can rerun your analysis and get your numbers before they act on them.
+
+**Transition:** "In Part 3, the guardrails come off."
+:::
+
+## Part 3: Guardrails Off
+
+::: {.code-cards}
+::: {.code-card}
+[Part 2: guardrails on]{.card-head}
+
+- Every column, noise included
+- Three set models, set grids
+- Scored on **F1**
+:::
+
+::: {.code-card}
+[Part 3: guardrails off]{.card-head}
+
+- Drop the noise, build features
+- Any model, tuned your way
+- Scored on **ROC AUC**
+:::
+:::
+
+Predict churn for the **1,000 customers** in `test_features.csv`, whose outcomes are hidden from you.
+
+::: {.notes}
+**Timing: ~3 minutes.** Use what you learned in Part 1 to drop the noise, build new features if they help, and try any model you like, tuned however you like. The one rule that stays is honest validation: compare your candidates with cross-validated ROC AUC on the training customers, as Checkpoint 6 did.
+
+The brief points to three lessons for Part 3: Gradient Boosting, which on tables like this one is often the most accurate model the course points to; the random search in Hyperparameter Tuning, which tries many more settings in the same time; and Ranking customers by risk, in Evaluating Classification Models, which explains AUC. Ensembling and target encoding often help in competitions like this but are beyond the course: welcome, not needed.
+
+Your score is how well your predictions for those 1,000 customers match what really happened, compared with the rest of the class.
+
+**Transition:** "Why the metric switches from F1 to AUC."
+:::
+
+## [Predict It]{.tag} F1 or AUC?
+
+```{python}
+#| label: risk-list
+#| echo: false
+#| output: asis
+rows = []
+for rank, (p, gone) in enumerate(RISK, start=1):
+    if rank == 5:
+        rows.append('<div class="risk-cut"><span>F1 cutoff: 0.5</span></div>')
+    who = 'Left' if gone else 'Stayed'
+    rows.append(f'<div class="risk-row{" left" if gone else ""}"><span>{rank}</span>'
+                f'<div class="bar" style="width:{p * 100:.0f}%"></div>'
+                f'<span>{p:.2f}</span><span class="who">{who}</span></div>')
+print('<div class="risk-list">' + ''.join(rows) + '</div>')
+```
+
+Customer 5 left. Does F1 give the model credit? Does AUC?
+
+. . .
+
+::: {.rule-card}
+**F1: no.** 0.41 is below the cutoff, so it's a miss. **AUC: partly.** Of the 16 (left, stayed) pairs, the one who left ranks higher in 14: AUC = 0.875.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Take votes on both questions before you advance.
+
+A retention team can't call every customer. They start with the riskiest and work down a list until the time or the budget runs out. What matters then is whether the customers who are going to leave are near the top of the list.
+
+- **F1** only sees the yes-or-no calls at one cutoff, the dashed line. Customer 5 left but scored 0.41, so F1 counts a miss, even though the model ranked them above three customers who stayed.
+- **ROC AUC** sees the whole ordering: pick one customer who left and one who stayed, and AUC is the chance the model gave the one who left the higher risk. Here customer 3, who stayed, is ranked above two who left; every other pair is in the right order.
+
+That's why Part 3 needs predicted probabilities from `.predict_proba()`, not yes-or-no labels from `.predict()`: labels throw the ranking away.
+
+**Transition:** "So how good is a good AUC?"
+:::
+
+## [Predict It]{.tag} Worth 0.01?
+
+Last term, 84 valid predictions files were scored.
+
+Raising your AUC from **0.830 to 0.840** moved you past how many of them?
+
+::: {.card-grid .cols-3}
+::: {.card}
+[A]{.card-title}
+
+About 3
+:::
+
+::: {.card}
+[B]{.card-title}
+
+About 10
+:::
+
+::: {.card}
+[C]{.card-title}
+
+About 33
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Take a vote with fingers: one, two or three. Most people guess A or B, because 0.01 sounds like nothing.
+
+Don't give the answer here. The next slide shows it on last term's real scores.
+
+**Transition:** "Here's last term's class."
+:::
+
+## Last Term's Scores
+
+```{python}
+#| label: auc-rank
+#| echo: false
+X_MIN, X_MAX = 0.74, 0.85
+slider = np.round(np.arange(X_MIN, X_MAX + 1e-9, 0.001), 3)
+in_view = LAST_TERM_AUCS[LAST_TERM_AUCS >= X_MIN]
+n_below = len(LAST_TERM_AUCS) - len(in_view)
+rng = np.random.default_rng(4080)
+total = len(LAST_TERM_AUCS)
+
+fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.7, 0.3],
+                    vertical_spacing=0.08)
+# How many files each AUC beats: the step curve of last term's ranks.
+grid = np.round(np.arange(X_MIN, X_MAX + 1e-9, 0.0005), 4)
+fig.add_trace(go.Scatter(x=grid, y=[beaten(a) for a in grid], mode='lines',
+                         line=dict(color=BLUE, width=3, shape='hv'), hoverinfo='skip',
+                         showlegend=False), row=1, col=1)
+# The step: +0.01 AUC, from 0.830 to 0.840.
+lo, hi = beaten(STEP_FROM), beaten(STEP_TO)
+fig.add_trace(go.Scatter(x=[STEP_FROM, STEP_TO, STEP_TO], y=[lo, lo, hi], mode='lines',
+                         line=dict(color=NAVY, width=2), hoverinfo='skip', showlegend=False),
+              row=1, col=1)
+fig.add_annotation(x=STEP_TO, y=(lo + hi) / 2, xref='x', yref='y', showarrow=False,
+                   xanchor='left', text=f'  +0.01 AUC = <b>{hi - lo} more</b> files beaten',
+                   font=dict(size=14, color=NAVY))
+# Last term's files, one dot each, jittered so they don't sit on top of each other.
+fig.add_trace(go.Scatter(x=in_view, y=rng.uniform(-1, 1, len(in_view)), mode='markers',
+                         marker=dict(color=NAVY, size=7, opacity=0.45), hoverinfo='skip',
+                         showlegend=False), row=2, col=1)
+fig.add_annotation(x=X_MIN, y=1.3, xref='x2', yref='y2', showarrow=False, xanchor='left',
+                   text=f'◀ {n_below} more below 0.74', font=dict(size=12, color=NAVY))
+n_fixed = len(fig.data)
+
+# One pair of traces per slider step: your point on the curve, your line in the strip.
+steps = []
+for i, a in enumerate(slider):
+    b = beaten(a)
+    fig.add_trace(go.Scatter(x=[a], y=[b], mode='markers', visible=False, hoverinfo='skip',
+                             marker=dict(size=14, color=ORANGE, line=dict(color='#333', width=1)),
+                             showlegend=False), row=1, col=1)
+    fig.add_trace(go.Scatter(x=[a, a], y=[-1.4, 1.4], mode='lines', visible=False,
+                             line=dict(color=ORANGE, width=3), hoverinfo='skip',
+                             showlegend=False), row=2, col=1)
+    visible = [True] * n_fixed + [False] * (2 * len(slider))
+    visible[n_fixed + 2 * i] = visible[n_fixed + 2 * i + 1] = True
+    steps.append(dict(method='update', label=f'{a:.2f}' if round(a * 1000) % 10 == 0 else '',
+                      args=[{'visible': visible},
+                            {'title.text': f'Your AUC <b>{a:.3f}</b>: higher than '
+                                           f'<b>{b} of {total}</b> last term'}]))
+start = int(np.argmin(np.abs(slider - STEP_FROM)))
+for trace in fig.data[n_fixed + 2 * start:n_fixed + 2 * start + 2]:
+    trace.visible = True
+
+fig.update_layout(
+    title=dict(text=steps[start]['args'][1]['title.text'], x=0.5, font=dict(size=17)),
+    sliders=[dict(active=start, steps=steps, currentvalue=dict(visible=False), pad=dict(t=20))],
+    xaxis=dict(range=[X_MIN, X_MAX], dtick=0.01),
+    yaxis=dict(title='Files beaten', range=[0, total + 2], gridcolor='#e6edf5'),
+    xaxis2=dict(range=[X_MIN, X_MAX], dtick=0.01, tickformat='.2f', title='ROC AUC'),
+    yaxis2=dict(visible=False, range=[-1.6, 1.6]),
+    height=430, width=1000, plot_bgcolor='white', font=FONT,
+    margin=dict(l=60, r=20, t=45, b=10))
+fig.show(config={'displayModeBar': False})
+```
+
+::: {.notes}
+**Timing: ~4 minutes.** Values only: one dot per valid predictions file from last term, with no names or other columns. This term's class sets this term's scoring; the shape is what to take away.
+
+**The answer to the Predict It is C.** Point at the black step: going from 0.830 to 0.840 moved a file past 33 of the 84. Most of the class sat in a tight cluster: 60 of the 84 files scored between 0.82 and 0.842. Inside a cluster that tight, small gains move your rank a lot. One dropped noise column or a better-tuned model is the difference between the middle and the top.
+
+**Drag the slider.** Start at 0.830, about the middle of the class. Drag to 0.840, then to the best, 0.842. Then drag left: below about 0.82 the curve flattens, because only a few files scored there.
+
+A handful of weak files pull the class average down to about 0.814, below the cluster. That doesn't make Part 3 easy: it means you're competing inside the cluster.
+
+Trust your cross-validated AUC on the training customers, not one lucky split. The competition is scored on hidden outcomes, so you can't check your rank before you submit.
+
+**Transition:** "None of that counts if the file doesn't arrive. How you submit."
+:::
+
+## Submitting Your Project
+
+::: {.card-grid .cols-3}
+::: {.card}
+[📝 One Canvas quiz]{.card-title}
+
+Your answers to all three parts
+:::
+
+::: {.card}
+[📎 Two uploads]{.card-title}
+
+Your notebook and your Part 3 predictions
+:::
+
+::: {.card}
+[⚠️ Notebook first]{.card-title}
+
+Finish it before you open the quiz
+:::
+:::
+
+::: {.takeaway}
+The quiz is a form for answers you've already worked out.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** As the brief says: you submit your answers through a Canvas quiz, along with the notebook and your Part 3 predictions. The quiz is a form for answers you've already worked out, so finish the notebook, with every cell run, before you open the quiz. Debugging code with a quiz timer running is no fun.
+
+The file names, due date and the rest of the submission rules are in Canvas and the project write-up. Point students there rather than repeating them from memory.
+
+**Transition:** "The predictions file is the one that goes wrong most often."
+:::
+
+## Your Predictions File
+
+```python
+probs = best.predict_proba(test_X)[:, 1]
+submission = pd.DataFrame({
+    'id': range(1, 1001),
+    'prediction': probs})
+submission.to_csv('predictions.csv',
+                  index=False)
+```
+
+1,000 rows · `id` from 1 to 1,000, in the test file's order · `prediction`, each customer's probability of leaving
+
+::: {.notes}
+**Timing: ~2 minutes.** This is the shape Checkpoint 6 wrote. `best` is your chosen pipeline, refit on every training customer, and `test_X` is the test file with the same columns dropped or built as your training data. Doing that work inside your pipeline makes it automatic.
+
+- `.predict_proba(...)[:, 1]` is the probability of leaving, not a yes-or-no label.
+- `id` numbers the customers 1 to 1,000 in the order they appear in the test file.
+- `index=False` keeps pandas from writing an extra unnamed index column.
+
+Check the write-up for the file name it asks for and any other rules.
+
+**Transition:** "Four ways to lose work you've already done."
+:::
+
+## Don't Lose Easy Credit {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[1 · Upload a real `.csv`]{.card-title}
+
+Not a notebook, spreadsheet or PDF of predictions
+:::
+
+::: {.card}
+[2 · Probabilities, not labels]{.card-title}
+
+`.predict_proba()`, not `.predict()`
+:::
+
+::: {.card}
+[3 · No index column]{.card-title}
+
+`to_csv(..., index=False)`: just `id,prediction`
+:::
+
+::: {.card}
+[4 · Run it top to bottom]{.card-title}
+
+Restart and run all before you upload
+:::
+:::
+
+::: {.takeaway}
+Last term, about 12 of 97 had a predictions-file problem.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** These are the cheapest marks in the project to keep, and every one is lost after the modeling work is done.
+
+- **A real `.csv`:** last term, about 12 of 97 had a predictions-file problem: no file at all, or the predictions came in as a notebook, a Numbers or Google Sheets file, or a PDF. The competition scores a `.csv`.
+- **Probabilities, not labels:** a file of 0s and 1s throws away the ranking AUC measures, and turns a good model into a poor score.
+- **The index column:** `to_csv` writes the DataFrame's index by default, so the file gets an extra unnamed column. `index=False` fixes it.
+- **Top to bottom:** the write-up asks for a notebook that's organized and runs top to bottom. Restart and run all before you upload.
+
+Close with: "Open your predictions file in a text editor before you upload it. You should see `id,prediction` and 1,000 rows of numbers between 0 and 1."
+
+**Transition:** "That's the whole project. Your questions."
+:::
+
+# [Part 4 of 4]{.lesson-label} Questions {#questions .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Looking Back]{} [Course Feedback]{} [The Churn Project]{} [Questions]{.on}
+:::
+
+::: {.notes}
+**Timing: a few seconds.**
+:::
+
+## Any Final Questions?
+
+- What's the first thing you'll do in Part 1?
+- Which part worries you most?
+- What would you check before you upload?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [project brief](../churn-project/index.qmd) explains every part and links the lesson for each step. The write-up in Canvas has the questions, dates and scoring.
+:::
+
+::: {.notes}
+**Timing: ~8 minutes.** Open the floor for project questions. If nobody starts, use the prompts on the slide.
+
+- Answer questions about requirements and logistics, but don't hint at which columns are noise or what AUC a particular approach gets. That's the project.
+- Anything that needs a look at a student's code goes to the help sessions: [your example: when and where students can get help with their code before the project is due].
+- Any time left over can go here.
+
+**Transition:** "One last thing."
+:::
+
+## Thank You
+
+::: {.big-question}
+You came in writing `print()`. You leave building models a business can act on.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Thank the room for the term.
+
+[your example: what you hope they take from the course, in a sentence or two]
+:::
