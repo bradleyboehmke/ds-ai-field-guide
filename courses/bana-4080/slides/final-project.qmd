@@ -61,7 +61,7 @@ from plotly.subplots import make_subplots
 # Show numbers as 12.0 and True, not np.float64(12.0) and np.True_.
 np.set_printoptions(legacy='1.25')
 
-NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#9fb0c2'
+NAVY, BLUE, ORANGE = '#0f2740', '#2780e3', '#e8590c'
 FONT = dict(family='Source Sans 3', size=16)
 
 # Last term's ROC AUCs on the hidden test set: one per valid predictions file, values only,
@@ -190,7 +190,7 @@ Every line on the right is something you've written yourself.
 ::: {.notes}
 **Timing: ~2 minutes.** The left card is the Hello, World from the first lecture. The right card is the shape of the careful workflow from Model Optimization and Validation: preprocessing and a model in one pipeline, scored with cross-validation on the training rows only.
 
-Ask: "Which piece of the right card would you have found hardest to explain at the start of the machine learning half?" Usually it's why preprocessing goes inside the pipeline: so nothing about the held-out fold leaks into the fit.
+Ask: "Which piece of the right card would you have found hardest to explain at the start of the machine learning half?" A good one to draw out: why preprocessing goes inside the pipeline, so nothing about the held-out fold leaks into the fit.
 
 **Transition:** "That right card hides a bigger idea. Let's test it."
 :::
@@ -394,7 +394,7 @@ Pick one that pulls you, and start with its first lesson.
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** The field guide keeps going after the course does, and it stays online. The machine learning path has stages this course didn't reach, starting with advanced models for tabular data, where gradient boosting lives. The other two paths go in different directions: the system around a model, or applications built on large language models.
+**Timing: ~2 minutes.** The field guide keeps going after the course does, and it stays online. The machine learning path goes on past the stages we covered in class: advanced models for tabular data (gradient boosting, which the brief points to for Part 3), explaining predictions, and deep learning. The other two paths go in different directions: the system around a model, or applications built on large language models.
 
 Ask for a show of hands: which of the three pulls you hardest? Don't push for a career plan; the point is that the next step is one lesson, not a degree.
 
@@ -439,7 +439,7 @@ Ask for a show of hands: which of the three pulls you hardest? Don't push for a 
 
 **Keep:** push past "everything was good" toward specifics. Ask "which week?" or "which lab?" so you know exactly what to protect when you revise. If someone names a topic, ask what about how it was taught made it click.
 
-**Change:** steer toward what you can actually change: pacing, the order of topics, how a concept was explained, the size or timing of an assignment. When a complaint is vague ("it was hard"), ask "what would have made that week easier?" Thank students for criticism and don't defend the course in the moment; just write it down.
+**Change:** steer toward what you can actually change: pacing, the order of topics, how a concept was explained, the size or timing of an assignment. When a complaint is vague ("it was hard"), ask "what would have made that week easier?" Thank students for criticism and don't defend the course in the moment; write it down.
 
 **Add:** ask what they wish they'd seen before the final project or before job interviews. Gently test each idea against the time budget: "if we add that, what would you drop?" That turns a wish list into a trade-off you can act on.
 
@@ -519,7 +519,7 @@ Winning a new customer costs several times more than keeping one.
 
 These four asks are the brief's. Leaving is **churn**, and a customer who leaves has **churned**. It's a classification problem: for each customer, leave or stay.
 
-Ask: "If you could only do one of the four for the executives, which matters most?" Often the answer is recommend, which is why every part ends with explaining what you found in their terms.
+Ask: "If you could only do one of the four for the executives, which matters most?" Whatever the room picks, point out that every part ends with explaining what you found in the executives' terms.
 
 **Transition:** "Here's how the project is laid out."
 :::
@@ -717,7 +717,7 @@ Every grid and seed is in the write-up
 :::
 
 ::: {.takeaway}
-Every column goes in, noise included. Every choice is made before the test set.
+Every column in, every choice before the test set.
 :::
 
 ::: {.notes}
@@ -772,9 +772,9 @@ Part 1 told you some columns are junk. Part 2 says leave them in, and fixes ever
 Predict churn for the **1,000 customers** in `test_features.csv`, whose outcomes are hidden from you.
 
 ::: {.notes}
-**Timing: ~3 minutes.** Use what you learned in Part 1 to drop the noise, build new features if they help, and try any model you like, tuned however you like. The one rule that stays is honest validation: compare your candidates with cross-validated ROC AUC on the training customers, as Checkpoint 6 did.
+**Timing: ~3 minutes.** Use what you learned in Part 1 to drop the noise, build new features if they help, and try any model you like, tuned however you like. One habit worth keeping: compare your candidates with cross-validated ROC AUC on the training customers, as Checkpoint 6 did.
 
-The brief points to three lessons for Part 3: Gradient Boosting, which on tables like this one is often the most accurate model the course points to; the random search in Hyperparameter Tuning, which tries many more settings in the same time; and Ranking customers by risk, in Evaluating Classification Models, which explains AUC. Ensembling and target encoding often help in competitions like this but are beyond the course: welcome, not needed.
+The brief points to three lessons for Part 3: Gradient Boosting, which on tables like this one is often the most accurate model you can reach for; the random search in Hyperparameter Tuning, which tries many more settings in the same time; and Ranking customers by risk, in Evaluating Classification Models, which explains AUC. Ensembling and target encoding often help in competitions like this but are beyond the course: welcome, not needed.
 
 Your score is how well your predictions for those 1,000 customers match what really happened, compared with the rest of the class.
 
@@ -846,7 +846,7 @@ About 33
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** Take a vote with fingers: one, two or three. Most people guess A or B, because 0.01 sounds like nothing.
+**Timing: ~2 minutes.** Take a vote with fingers: one, two or three. 0.01 sounds like nothing, so expect plenty of A and B.
 
 Don't give the answer here. The next slide shows it on last term's real scores.
 
@@ -923,7 +923,7 @@ fig.show(config={'displayModeBar': False})
 ::: {.notes}
 **Timing: ~4 minutes.** Values only: one dot per valid predictions file from last term, with no names or other columns. This term's class sets this term's scoring; the shape is what to take away.
 
-**The answer to the Predict It is C.** Point at the black step: going from 0.830 to 0.840 moved a file past 33 of the 84. Most of the class sat in a tight cluster: 60 of the 84 files scored between 0.82 and 0.842. Inside a cluster that tight, small gains move your rank a lot. One dropped noise column or a better-tuned model is the difference between the middle and the top.
+**The answer to the Predict It is C.** Point at the navy step: going from 0.830 to 0.840 moved a file past 33 of the 84. Most of the class sat in a tight cluster: 60 of the 84 files scored between 0.82 and 0.842. Inside a cluster that tight, small gains move your rank a lot. One dropped noise column or a better-tuned model is the difference between the middle and the top.
 
 **Drag the slider.** Start at 0.830, about the middle of the class. Drag to 0.840, then to the best, 0.842. Then drag left: below about 0.82 the curve flattens, because only a few files scored there.
 

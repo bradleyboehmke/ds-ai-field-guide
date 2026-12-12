@@ -361,13 +361,16 @@ def test_lesson_dividers_follow_the_stage_lessons(shared_deck):
     assert divider_headings(html) == deck.sections
 
 
+def slides_without_notes(html):
+    """Ids of the slides with no speaker notes. The title slide is built from the front
+    matter, so it's skipped: the first slide after it carries the timing plan instead."""
+    return [slide_id(tag) for tag, body in slides(html)
+            if slide_id(tag) != "title-slide" and '<aside class="notes">' not in body]
+
+
 def test_every_slide_has_speaker_notes(shared_deck):
-    # The title slide is built from the front matter, so the Welcome slide carries
-    # the timing plan instead.
     _, _, html = shared_deck
-    missing = [slide_id(tag) for tag, body in slides(html)
-               if slide_id(tag) != "title-slide" and '<aside class="notes">' not in body]
-    assert missing == []
+    assert slides_without_notes(html) == []
 
 
 def lecture_notebook_try_its(notebook):
@@ -521,20 +524,19 @@ CARD_CODE_CHARS = 32
 SOLUTION_CODE_CHARS = 40
 
 
+def long_titles(html):
+    """Slide titles too long for one line."""
+    titles = [re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S) for _, body in slides(html)]
+    return [text_of(m.group(1)) for m in titles if m and len(text_of(m.group(1))) > TITLE_CHARS]
+
+
 def test_slide_titles_fit_on_one_line(shared_deck):
     _, _, html = shared_deck
-    long = []
-    for tag, body in slides(html):
-        m = re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)
-        if m:
-            title = text_of(m.group(1))
-            if len(title) > TITLE_CHARS:
-                long.append(title)
-    assert long == []
+    assert long_titles(html) == []
 
 
-def test_code_card_lines_fit_the_card(shared_deck):
-    _, _, html = shared_deck
+def long_card_lines(html):
+    """Lines of Python in a code card too long to fit it."""
     long = []
     for card in re.findall(r'<div class="code-card[^"]*">(.*?)</div>\s*</div>', html, re.S):
         for code in re.findall(r'<code class="sourceCode python">(.*?)</code>', card, re.S):
@@ -542,7 +544,12 @@ def test_code_card_lines_fit_the_card(shared_deck):
                 line = line.replace("&#39;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
                 if len(line) > CARD_CODE_CHARS:
                     long.append(line)
-    assert long == []
+    return long
+
+
+def test_code_card_lines_fit_the_card(shared_deck):
+    _, _, html = shared_deck
+    assert long_card_lines(html) == []
 
 
 def test_solution_code_lines_fit(shared_deck):
@@ -650,9 +657,7 @@ def test_course_deck_sections_follow_its_declared_list(course_deck):
 
 def test_course_deck_has_speaker_notes_on_every_slide(course_deck):
     _, html = course_deck
-    missing = [slide_id(tag) for tag, body in slides(html)
-               if slide_id(tag) != "title-slide" and '<aside class="notes">' not in body]
-    assert missing == []
+    assert slides_without_notes(html) == []
 
 
 def test_course_deck_opens_with_a_75_minute_timing_plan(course_deck):
@@ -671,12 +676,10 @@ def test_course_deck_has_no_empty_slides(course_deck):
     assert empty == []
 
 
-def test_course_deck_titles_fit_on_one_line(course_deck):
+def test_course_deck_titles_and_code_cards_fit(course_deck):
     _, html = course_deck
-    long = [text_of(m.group(1)) for _, body in slides(html)
-            for m in [re.search(r"<h2\b[^>]*>(.*?)</h2>", body, re.S)]
-            if m and len(text_of(m.group(1))) > TITLE_CHARS]
-    assert long == []
+    assert long_titles(html) == []
+    assert long_card_lines(html) == []
 
 
 # A due date, a weekday, or a grade in points. These change from term to term, so they
