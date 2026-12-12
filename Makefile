@@ -52,7 +52,7 @@ test-notebooks:
 # torch and transformers from the local-models group.
 test-slow-notebooks:
 	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
-	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb paths/ai-engineering/notebooks/base-model.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:
@@ -160,6 +160,7 @@ widget-fixtures:
 	python3 -I tests/widgets/budget_reference.py tests/widgets/budget-checker.cases.json > tests/widgets/budget-checker.expected.json
 	python3 -I tests/widgets/tier_reference.py tests/widgets/tier-cost.cases.json > tests/widgets/tier-cost.expected.json
 	python3 scripts/build_widget_data.py tier-cost
+	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/base_model_reference.py tests/widgets/base-model-figures.cases.json > tests/widgets/base-model-figures.expected.json
 
 preview:
 	quarto preview
