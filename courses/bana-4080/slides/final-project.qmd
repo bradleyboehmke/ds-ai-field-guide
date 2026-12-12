@@ -419,13 +419,13 @@ Ask for a show of hands: which of the three pulls you hardest? Don't push for a 
 ::: {.try-task}
 **Keep:** what helped you learn most?
 
-. . .
-
+::: {.fragment}
 **Change:** where did the pace or the explanations get in the way?
+:::
 
-. . .
-
+::: {.fragment}
 **Add:** what do you wish we'd covered?
+:::
 :::
 
 ::: {.try-clock}
@@ -524,7 +524,7 @@ Ask: "If you could only do one of the four for the executives, which matters mos
 **Transition:** "Here's how the project is laid out."
 :::
 
-## Three Parts, One Notebook
+## Three Parts, One Notebook {.smaller}
 
 | Part | What you do | What it teaches |
 |---|---|---|
@@ -877,8 +877,8 @@ lo, hi = beaten(STEP_FROM), beaten(STEP_TO)
 fig.add_trace(go.Scatter(x=[STEP_FROM, STEP_TO, STEP_TO], y=[lo, lo, hi], mode='lines',
                          line=dict(color=NAVY, width=2), hoverinfo='skip', showlegend=False),
               row=1, col=1)
-fig.add_annotation(x=STEP_TO, y=(lo + hi) / 2, xref='x', yref='y', showarrow=False,
-                   xanchor='left', text=f'  +0.01 AUC = <b>{hi - lo} more</b> files beaten',
+fig.add_annotation(x=STEP_FROM, y=hi, xref='x', yref='y', showarrow=False,
+                   xanchor='right', text=f'+0.01 AUC = <b>{hi - lo} more</b> files beaten  ',
                    font=dict(size=14, color=NAVY))
 # Last term's files, one dot each, jittered so they don't sit on top of each other.
 fig.add_trace(go.Scatter(x=in_view, y=rng.uniform(-1, 1, len(in_view)), mode='markers',
@@ -910,10 +910,10 @@ for trace in fig.data[n_fixed + 2 * start:n_fixed + 2 * start + 2]:
 
 fig.update_layout(
     title=dict(text=steps[start]['args'][1]['title.text'], x=0.5, font=dict(size=17)),
-    sliders=[dict(active=start, steps=steps, currentvalue=dict(visible=False), pad=dict(t=20))],
+    sliders=[dict(active=start, steps=steps, currentvalue=dict(visible=False), pad=dict(t=30))],
     xaxis=dict(range=[X_MIN, X_MAX], dtick=0.01),
     yaxis=dict(title='Files beaten', range=[0, total + 2], gridcolor='#e6edf5'),
-    xaxis2=dict(range=[X_MIN, X_MAX], dtick=0.01, tickformat='.2f', title='ROC AUC'),
+    xaxis2=dict(range=[X_MIN, X_MAX], dtick=0.01, tickformat='.2f'),
     yaxis2=dict(visible=False, range=[-1.6, 1.6]),
     height=430, width=1000, plot_bgcolor='white', font=FONT,
     margin=dict(l=60, r=20, t=45, b=10))
