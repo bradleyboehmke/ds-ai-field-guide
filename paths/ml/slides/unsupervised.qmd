@@ -1,0 +1,1101 @@
+---
+title: "Unsupervised learning"
+subtitle: "Find groups in data with no answer column, then compress many columns into a few."
+kicker: "Machine Learning with Python · Stage 6"
+title-figure: ../../../slides/images/unsupervised-title.svg
+title-figure-alt: "Shoppers as dots on two axes, visits and basket size. On the left they are all gray, with no labels. An arrow leads to the same dots in four colors, each group with an X at its center. A box asks what to call each group, still a question mark."
+format: revealjs
+footer: "Machine Learning with Python · Stage 6"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets). Each one
+# shows its answer only when a toggle, preset or step is clicked, so no Predict It uses
+# run-to-reveal: the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/kmeans-explorer.css">
+      <link rel="stylesheet" href="../widgets/pca-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/kmeans-explorer.js"></script>
+      <script src="../widgets/pca-explorer.js"></script>
+resources:
+  - ../../../slides/images/unsupervised-title.svg
+  - ../../../slides/images/unsupervised-plan.svg
+  - ../widgets/kmeans-explorer.js
+  - ../widgets/kmeans-explorer.css
+  - ../widgets/pca-explorer.js
+  - ../widgets/pca-explorer.css
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from completejourney_py import get_data
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#8aa0b8'
+GREEN, YELLOW = '#2f9e44', '#f08c00'
+FONT = dict(family='Source Sans 3', size=16)
+
+# The lessons' data: the nine households, and a year of Complete Journey transactions,
+# one row per household. The first three columns are the k-means lesson's; the deck adds
+# three more about the same shopping (how many of the 53 weeks a household shopped, how
+# many different products it bought, and how many a trip), so PCA has columns that overlap.
+shoppers = pd.DataFrame({
+    'household':  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+    'visits':     [14, 12, 15, 2, 3, 1, 4, 5, 4],
+    'avg_basket': [20, 45, 38, 42, 22, 26, 118, 135, 126],
+})
+transactions = get_data()['transactions']
+households = (
+    transactions
+    .groupby('household_id')
+    .agg(trips=('basket_id', 'nunique'),
+         spend=('sales_value', 'sum'),
+         saved=('retail_disc', 'sum'),
+         weeks_shopped=('week', 'nunique'),
+         products=('product_id', 'nunique'))
+)
+households['visits'] = households['trips'] / 12
+households['avg_basket'] = households['spend'] / households['trips']
+households['discount_share'] = households['saved'] / (households['spend'] + households['saved'])
+per_trip = transactions.groupby(['household_id', 'basket_id'])['product_id'].nunique()
+households['products_per_trip'] = per_trip.groupby('household_id').mean()
+
+features = ['visits', 'avg_basket', 'discount_share']
+wide = ['visits', 'weeks_shopped', 'products',
+        'avg_basket', 'products_per_trip', 'discount_share']
+X_households = StandardScaler().fit_transform(households[features])
+assert len(households) == 2469
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+```
+
+## Welcome
+
+::: {.plan}
+1. **Clustering with k-means**: find groups when there's no answer column
+2. **Dimension Reduction with PCA**: say what many columns say, in a few
+3. **Putting It Together**: brief a team on its kinds of shopper
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/unsupervised.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 4 |
+| Clustering with k-means (Try It 1, Ask AI Try It 2) | 25 |
+| Dimension Reduction with PCA (Try It 3) | 19 |
+| Putting It Together (starts with The Plan, Try It 4) | 12 |
+| Wrap-up | 4 |
+| Slack | 11 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the "Where to Stop" slide; say in one sentence that each component keeps less than the one before, so you stop where the bars flatten or the running total passes your target. Second cut: the "A Bad Start" Predict It; say that k-means only improves on where it starts, so `n_init=10` runs ten starts and keeps the best. Don't cut Ask AI Try It 2: it's the one place today where they check names an AI gave to real customers.
+
+**Timing: ~2 minutes** for this slide. Most of the room hasn't read the lessons yet, and that's the plan: today is their first look. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
+
+Every model so far had an answer column to learn from. Today's doesn't, and that changes how you judge the result: there's no test score to check against.
+
+Ask everyone to open the lecture notebook now and run the setup cell. It installs the Complete Journey package if Colab doesn't have it, and builds the household table, which takes a few seconds.
+
+**Transition:** "Quick look back before we start."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[🔁 Cross-validation]{.card-title}
+
+Five folds, five scores: choose on their average
+:::
+
+::: {.card}
+[🧪 Pipelines]{.card-title}
+
+Every step that learns is fit on training rows only
+:::
+
+::: {.card}
+[🎛️ Tuning]{.card-title}
+
+Settings someone types in, chosen by a CV search
+:::
+
+::: {.card}
+[🔒 The test set]{.card-title}
+
+Locked until the end, and quoted once
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Every model so far learned from a recorded answer. Today there isn't one.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Don't re-teach. Ask: "What did cross-validation, pipelines and tuning all need?" A score to compare against: a sale price or a diagnosis the model could be checked on.
+
+Two things carry over today. `StandardScaler`, from Pipelines, comes back in both lessons. And the habit of fitting a learning step on training rows only comes back in PCA.
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+What kinds of shoppers do we have?
+:::
+
+- 2,469 households: a year of a grocery chain's transactions
+- The loyalty team can run three to five campaigns next quarter
+
+::: {.rule-card}
+**The rule for today: scale before you measure distance.** Both of today's methods measure distance across columns, and a column in bigger units drowns out the rest.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A grocery chain's loyalty team asks. They don't want a prediction: they want to know what kinds of shopper they have, so they can plan one campaign per kind and brief a designer on each. Nobody has ever labeled a household "deal seeker", so there's nothing to learn from.
+
+The data is Complete Journey, which they used in the wrangling half of the course: one row per product bought, for a year.
+
+Read the rule aloud. Don't explain it yet: the first section earns it.
+
+[your example: a customer segmentation you've seen used, or one that went wrong]
+
+**Transition:** "First: what does it mean to find groups with no answer column?"
+:::
+
+# [Lesson 1 of 2]{.lesson-label} Clustering with k-means {#clustering-with-k-means .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Clustering with k-means]{.on} [Dimension Reduction with PCA]{}
+:::
+
+::: {.notes}
+**About 25 minutes for this section,** including Try It 1 and Ask AI Try It 2.
+
+**Transition:** "Start with nine households, small enough to see whole."
+:::
+
+## No Answer Column
+
+![](../images/k-means-clustering-groups.svg){.nostretch fig-alt="Nine households plotted by visits per month and average basket. Left: all gray, with no labels. Right: the same households in three colors, a group of frequent small-basket households labeled quick trips, a group of infrequent small-basket households labeled occasional, and a group of large-basket households labeled stock-up. K-means finds the groups; the names come from you." width="82%" fig-align="center"}
+
+::: {.takeaway}
+**Clustering** puts alike rows in the same group. With no answer to learn from, it's **unsupervised learning**.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Nine households and two columns: trips per month and dollars per trip. This is the lesson's picture. On the left, no labels; on the right, three kinds of shopper your eye finds at once: frequent small-basket trips (A, B, C), occasional small baskets (D, E, F), and big stock-up trips (G, H, I).
+
+With two columns your eye does the clustering. With thousands of households and ten columns, k-means does it. The algorithm finds the groups; the names come from you.
+
+There's no score to check against. A clustering is good if the groups are distinct and someone can act on them. Both are judgments, and this section gives you the tools for them.
+
+**Transition:** "To group alike rows, you need a meaning for 'alike'."
+:::
+
+## [Predict It]{.tag} Raw or Scaled? {.scrollable}
+
+Cluster the nine households with raw columns. Who ends up together?
+
+::: {.slide-widget}
+```{=html}
+<div class="kmeans-explorer" data-mode="scale"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** K-means measures **distance**: the straight-line distance between two rows, each column an axis, like measuring between two dots on the plot.
+
+Ask before you click: "Basket dollars run from 20 to 135, visits only from 1 to 15. If we cluster the raw columns, which households end up together?" Take a guess or two, then click **Raw columns**.
+
+Raw, k-means sorts by basket size and mostly ignores visits: A lands with E and F, the occasional shoppers, though A shops 14 times a month. A \$25 basket gap counts as much as 25 visits. Click **Scaled columns**: `StandardScaler` turns each column into standard deviations from its mean, and the three real groups come back.
+
+Nothing warns you about the raw version. You get tidy groups that answer a different question. That's today's rule.
+
+**Transition:** "So how does k-means find the groups?"
+:::
+
+## Assign, Then Update
+
+![](../images/k-means-clustering-steps.svg){.nostretch fig-alt="K-means in four panels on the nine scaled households. 1, Start: three starting centroids, drawn as X marks, on households A, D and G, with every household gray. 2, Assign: each household takes the color of its nearest centroid. 3, Update: each X moves to the average position of its households. 4, Repeat: assigning again changes no household, so k-means stops." width="92%" fig-align="center"}
+
+::: {.takeaway}
+Each row joins its nearest **centroid**; each centroid moves to the average of its rows. Repeat until nothing changes.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** **K-means** splits the rows into *k* groups, and you choose *k*. Each group has a **centroid**, its center: the average of its rows. Two steps, over and over:
+
+1. **Assign.** Each row joins the group whose centroid is nearest.
+2. **Update.** Each centroid moves to the average of its rows.
+
+It starts from *k* centroids placed somewhere, often on *k* rows picked at random, and stops when an assign step changes no row. Walk the four panels.
+
+**Transition:** "Here it is in scikit-learn."
+:::
+
+## Fit It in Code
+
+```{python}
+#| label: kmeans-fit
+X = StandardScaler().fit_transform(shoppers[['visits', 'avg_basket']])
+
+kmeans = KMeans(n_clusters=3, n_init=10, random_state=42)
+kmeans.fit(X)
+print(kmeans.labels_)
+print(round(kmeans.inertia_, 2))
+```
+
+::: {.takeaway}
+`labels_` is each row's group. `inertia_` is how tight the groups are: lower is tighter.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Scale first, then fit. `n_clusters` is *k*.
+
+`labels_` holds each row's group, numbered from 0. The numbers are only names: cluster 2 isn't bigger or better than cluster 0, and another run can number the same groups differently. Here A, B and C are cluster 2; that's an accident of the run.
+
+`inertia_` adds up, over every row, the squared distance to its own centroid. Lower means rows sit closer to their centroids. On these nine, 0.62.
+
+`n_init` and `random_state` are about where k-means starts. That matters more than it looks.
+
+**Transition:** "Does the start matter? Let's find out."
+:::
+
+## [Predict It]{.tag} A Bad Start {.scrollable}
+
+Start all three centroids among the quick trips. Will it still reach 0.62?
+
+::: {.slide-widget}
+```{=html}
+<div class="kmeans-explorer" data-mode="steps"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's Explainer: each household's squared distance to its centroid is drawn as a square, and the square beside the plot adds them up. That total is the inertia.
+
+Click **Start at A, B, C**, then ask before you step: "It starts with all three centroids among the quick-trip households. Will the total shrink all the way to 0.62?" Take a show of hands, then click **Run to the end**.
+
+It stops at 7.56. K-means splits the quick trips three ways, then lumps the other six together, and nothing moves: every household is already nearer its own centroid than any other. Neither step can make the total bigger, so k-means only ever improves on where it starts. A bad start leaves it stuck.
+
+That's why `n_init=10` runs ten starts and keeps the lowest inertia, and `random_state=42` makes those starts the same every run. If there's time, click **Start at A, D, G** for the contrast.
+
+**Transition:** "K-means also needs *k* up front. How do you pick it?"
+:::
+
+## How Many Groups?
+
+![](../images/k-means-clustering-silhouette.svg){.nostretch fig-alt="Silhouette for household B in the scaled data. Solid orange lines join B to A and C, its own group: their average length, a, is 0.64. Dashed green lines join B to D, E and F, the nearest other group: their average length, b, is 1.99. B's silhouette is b minus a, divided by the larger of the two: 0.68. Near 1 means well inside its group, near 0 on a border, below 0 closer to another group." width="84%" fig-align="center"}
+
+::: {.takeaway}
+The **silhouette score** asks: is each row much closer to its own group than to the next? Near 1, yes; near 0, the groups overlap.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** With no answer column, there's no test score to pick *k* with. And inertia can't do it alone: more groups always means rows sit closer to a centroid, so inertia falls every time *k* goes up. Ask for nine groups and each household is its own, with an inertia of 0.
+
+The silhouette asks a better question. For one row: *a* is its average distance to the rest of its group, *b* its average distance to the nearest other group. Its silhouette is (*b* − *a*) over the larger of the two. Walk household B: 0.68, well inside its group. `silhouette_score()` averages it over every row.
+
+On the nine households, silhouette peaks at *k* = 3, at 0.8, while inertia keeps falling. You'll also see the **elbow method**, inertia plotted against *k*; on real data its bend is often too gentle to read, which is why the lesson leans on silhouette. The lesson's k-means explorer has a mode that shows both for *k* from 2 to 5.
+
+Neither number has the final say. A team that can run four campaigns won't thank you for eleven segments.
+
+**Transition:** "Your turn, on 2,469 real households."
+:::
+
+## [Try It 1]{.tag} Choose k {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Score *k* from 2 to 7** on the scaled `X_households`:
+
+- fit `KMeans(n_clusters=k, n_init=10, random_state=42)`
+- print each *k*'s `silhouette_score`
+- which *k* would you give the team?
+
+[Lecture notebook · Try It 1: Choose k]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `households` built, one row per household with the lesson's three columns (`visits` a month, `avg_basket` in dollars, `discount_share` of the shelf price saved), and `X_households` already scaled. Click **Start** when the room is ready.
+
+The usual slip: clustering `households[features]` instead of the scaled `X_households`, which lets basket dollars decide everything again. The other: passing the model to `silhouette_score` instead of the data and the labels, `silhouette_score(X_households, model.labels_)`.
+
+**Transition:** "Which *k* won? And how high was it?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+#| output: false
+scores = {}
+for k in range(2, 8):
+    model = KMeans(n_clusters=k,
+        n_init=10, random_state=42)
+    model.fit(X_households)
+    scores[k] = silhouette_score(
+        X_households, model.labels_)
+```
+:::
+
+::: {.code-card}
+[Silhouette for each *k*]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+assert max(scores, key=scores.get) == 4 and round(scores[4], 2) == 0.31
+print(chips((k, f'{s:.2f}') for k, s in scores.items()))
+```
+:::
+:::
+
+::: {.takeaway}
+Four groups score best, and four fits the team's three to five. But 0.31 is far from 0.8: the edges are soft.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** The silhouette peaks at 4, at 0.31, which also fits the team's budget of three to five campaigns.
+
+Compare it with the nine households' 0.8. Real shoppers sit on a spread, not in tidy clumps, so a household near a border could land in either group. That's the caveat that goes to the team: useful groups, soft edges.
+
+**Transition:** "Four groups. What do we call them?"
+:::
+
+## Profile, Then Name
+
+```{python}
+#| label: profile
+kmeans = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_households)
+households['segment'] = kmeans.labels_
+
+profile = households.groupby('segment')[features].mean().round(2)
+profile['households'] = households['segment'].value_counts()
+profile
+```
+
+```{python}
+#| label: profile-check
+#| include: false
+# The lesson's segments, which the notes and the Ask AI answer quote.
+assert profile['households'].tolist() == [706, 1109, 219, 435]
+assert profile.loc[2, 'visits'] == 19.09 and profile.loc[3, 'avg_basket'] == 65.69
+assert profile.loc[0, 'discount_share'] == 0.22
+```
+
+::: {.notes}
+**Timing: ~1 minute.** Fit four, then **profile** each group: its averages in the original units, with a count. Scaled numbers are for k-means; people read dollars and trips.
+
+Don't name them yet; that's the next Try It. Just point out that each row stands out on about one thing, against the overall averages of 5.3 visits, \$32 a trip and 15% saved.
+
+**Transition:** "Let's see what an AI calls them."
+:::
+
+## [Ask AI · Try It 2]{.tag .ask-ai} Name Them {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI** and run its code.
+
+**What to check:**
+
+- Are the columns scaled before `KMeans`?
+- Does each name match its row of the profile?
+- Is there a group the names promise but the data lacks?
+
+[Lecture notebook · Try It 2: Ask AI to name the segments]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**, and its prompt is the lesson's own AI in practice prompt: make four segments with k-means and add a short, marketing-friendly name for each. The lecture notebook's Try It 2 cell holds it, ready to copy.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). Complete Journey is public data, so it's fine to describe. Say it out loud: never paste customer data from a company into a public AI tool.
+
+The cell under the prompt prints the average of each named segment, so they can read every name against its row. The slip to watch for: stopping at "it ran, and the names sound right". The job is the second check.
+
+Replies vary, so neighbors will get different names. The check still works.
+
+**Transition:** "Did anyone get a name that doesn't fit its row?"
+:::
+
+## [Try It 2]{.tag} Check the Names {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+# The names, read from the profile
+names = {
+    2: 'Frequent drop-ins',
+    3: 'Stock-up shoppers',
+    0: 'Deal seekers',
+    1: 'Everyday shoppers',
+}
+counts = profile['households']
+```
+:::
+
+::: {.code-card}
+[Each segment's size]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+print(chips((names[s], f'{counts[s]:,}') for s in names))
+```
+:::
+:::
+
+::: {.takeaway}
+In the lesson, a careful-sounding reply called the 1,109 everyday shoppers "Loyal Regulars". Read the profile, then name.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** These names come from reading the profile: about 19 trips a month (frequent drop-ins), \$66 baskets (stock-up shoppers), 22% saved (deal seekers), and the biggest group, average on everything with the lowest discount use (everyday shoppers).
+
+The lesson recorded a reply from Claude Sonnet to this prompt. It said, rightly, that cluster numbers change between runs, so it didn't hardcode names. Instead it matched each cluster to four "archetypes", its guesses at what grocery segments usually look like. Our data has no frequent, big-basket group, but the matching had to hand out all four names, so "Loyal Regulars" went to the 1,109 ordinary shoppers. A campaign for loyal regulars would have gone to them.
+
+Ask whose reply named a segment from its row, and whose from a guess. Code that runs and names that sound right aren't the check. A name is a claim about real customers.
+
+**Transition:** "Three columns gave us four groups. What happens when a table has many more columns, and they repeat each other?"
+:::
+
+# [Lesson 2 of 2]{.lesson-label} Dimension Reduction with PCA {#dimension-reduction-with-pca .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Clustering with k-means]{} [Dimension Reduction with PCA]{.on}
+:::
+
+::: {.notes}
+**About 19 minutes for this section,** including Try It 3.
+
+**Transition:** "Give the households three more columns."
+:::
+
+## When Columns Say the Same Thing
+
+```{python}
+#| label: wide-corr
+cols = ['visits', 'weeks_shopped', 'products']
+households[cols].corr().round(2)
+```
+
+::: {.takeaway}
+Six columns about shopping don't carry six ideas. **Dimension reduction** keeps most of the information in fewer columns.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The household table now has six columns: the three from k-means, plus how many of the year's 53 weeks a household shopped, how many different products it bought, and how many a trip. Trips a month, weeks shopped and products move together, at 0.70 to 0.76: a household that comes often also shops more weeks and buys more different things. Basket dollars and products a trip move together even more tightly, at 0.91.
+
+Wide data repeats itself. The lesson's example is ten Ames size columns; ours is shopping, and the idea is the same.
+
+Two ways to cut columns. **Feature selection** keeps some of the originals and drops the rest. **Feature extraction** builds new columns, each a mix of the old ones. **Principal component analysis (PCA)** is the most common extraction method.
+
+Why bother: fewer columns are easier to plot (you can't draw six dimensions), and a clustering stops counting the same idea three times.
+
+**Transition:** "What does PCA build? Easier to see on two columns."
+:::
+
+## [Predict It]{.tag} Find PC1 {.scrollable}
+
+Which angle spreads the shadows out the most?
+
+::: {.slide-widget}
+```{=html}
+<div class="pca-explorer" data-mode="direction"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's Explainer, on its eight homes: living area and rooms, both scaled. Each home drops a shadow onto the line. Along most lines the shadows bunch up; along one they spread out as far as they can. That line is the **first principal component**, PC1: the direction the data varies most. PC2 sits at a right angle and picks up what PC1 missed.
+
+Ask before you click: "Which angle spreads the shadows out most?" Take a guess or two, then drag the slider, then click **Snap to PC1**: about 45°, capturing 87.5% of the spread.
+
+Then ask: "If rooms tracked living area more closely, would PC1's share go up or down?" Click **Closely related**, then **Loosely related**. The closer two columns move together, the more one component can stand in for both.
+
+Each home's position along PC1 is its **score**. One number now says what two did.
+
+**Transition:** "Back to the households: six columns, how many ideas?"
+:::
+
+## [Predict It]{.tag} How Many Ideas?
+
+Six household columns. How many components keep 90% of the spread?
+
+. . .
+
+```{python}
+#| label: wide-pca
+pca = make_pipeline(StandardScaler(), PCA())
+pca.fit(households[wide])
+
+ratio = pca[-1].explained_variance_ratio_
+print('Each:   ', ratio.round(2))
+print('Running:', ratio.cumsum().round(2))
+```
+
+::: {.takeaway}
+Three components keep 92%. Six columns, about three ideas.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** Take guesses before you advance: two, three, four?
+
+Scale, then PCA, in a pipeline: PCA works with distances like k-means, so the same rule applies. `pca[-1]` is the pipeline's last step, the fitted PCA. `explained_variance_ratio_` is each component's share of the total spread, from most to least.
+
+PC1 keeps 42%, PC2 33%, PC3 17%. Together, 92%. The last three add a few percent each. So the six columns carry about three ideas, and the next slides find out what they are.
+
+**Transition:** "How do you decide where to stop?"
+:::
+
+## Where to Stop
+
+```{python}
+#| label: scree
+#| echo: false
+#| fig-align: center
+n = np.arange(1, len(ratio) + 1)
+fig = go.Figure()
+# The trailing spaces keep the legend from clipping its last letter before the font loads.
+fig.add_trace(go.Bar(x=n, y=ratio, name='Each component   ', marker_color=BLUE,
+                     texttemplate='%{y:.0%}', textposition='outside',
+                     hovertemplate='PC%{x}: %{y:.1%}<extra></extra>'))
+fig.add_trace(go.Scatter(x=n, y=ratio.cumsum(), name='Running total   ', mode='lines+markers',
+                         line=dict(color=ORANGE, width=3), marker=dict(size=10),
+                         hovertemplate='PC1 to PC%{x}: %{y:.1%}<extra></extra>'))
+fig.add_hline(y=0.9, line_color=GREY, line_dash='dash')
+fig.update_layout(height=400, width=760, margin=dict(l=60, r=20, t=20, b=50),
+                  xaxis=dict(title='Component', tickvals=n, ticktext=[f'PC{i}' for i in n]),
+                  yaxis=dict(title='Share of the spread', tickformat='.0%', range=[0, 1.08]),
+                  legend=dict(orientation='h', x=0.5, xanchor='center', y=1.1),
+                  plot_bgcolor='white', font=FONT)
+fig.show()
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Each bar is one component's share; that's a **scree plot**. The orange line is the running total, and the dashed line is 90%. The figure is built from the fit above when the deck renders.
+
+Three common ways to choose:
+
+- **A share set in advance:** enough for 90% (or 80%, or 95%). Here, three. `PCA(n_components=0.9)` does it for you.
+- **The bend:** stop where the bars flatten. Here it's sharp, after PC3. On real data it's often gentle, as with the elbow method.
+- **What the job needs:** two components for a plot, or as many as give the best test score when they feed a model.
+
+Whatever you choose, say what you gave up: "three components keep 92% of the spread" is honest; "three components capture the data" isn't. The lesson's PCA explorer has a slider for this on its Ames columns.
+
+**Transition:** "Three ideas. Which three?"
+:::
+
+## Reading PC1
+
+```{python}
+#| label: pc1
+loadings = pd.DataFrame(
+    pca[-1].components_[:3].T,
+    index=wide, columns=['PC1', 'PC2', 'PC3'])
+loadings['PC1'].round(2)
+```
+
+::: {.rule-card}
+**Reading PC1:** trips, weeks shopped and products weigh most, all positive. A household scores high when it shops with us a lot.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** A component's weights, one per original column, are its **loadings**: `components_` holds them, one row per component. Read them for sign and size.
+
+PC1 leans on visits (0.48), weeks shopped (0.52) and products (0.59), all positive; basket size counts a little, and discount share barely at all. So PC1 is how much a household shops with us. Most PCAs on spending data have a first component like this, as the lesson's Ames PC1 is overall size.
+
+The signs only matter relative to each other. Other software might flip every sign of a component; it's the same component, read from the other end.
+
+**Transition:** "Your turn: name the other two."
+:::
+
+## [Try It 3]{.tag} Name PC2 and PC3 {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Read the `loadings`** for PC2 and PC3:
+
+- which columns weigh most, and with which sign?
+- name each component in a few words
+
+[Lecture notebook · Try It 3: Name PC2 and PC3]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the pipeline fit and the `loadings` table built, one row per column and one column per component. Click **Start** when the room is ready.
+
+The usual slip: reading only the biggest positive weight. A component is a contrast when big weights have opposite signs, and the name has to say both ends. The other: sorting by the weights instead of their size; `.abs()` first, or just read the six rows.
+
+**Transition:** "Who named PC2 as a contrast?"
+:::
+
+## [Try It 3]{.tag} One Answer {.solution}
+
+:::: {.columns}
+::: {.column width="40%"}
+```{python}
+#| label: try-it-3
+print(loadings[['PC2', 'PC3']]
+      .round(2))
+```
+:::
+
+::: {.column width="60%"}
+```{python}
+#| label: try-it-3-figure
+#| echo: false
+order = wide[::-1]
+fig = go.Figure()
+for pc, color in [('PC1', GREY), ('PC2', BLUE), ('PC3', ORANGE)]:
+    fig.add_trace(go.Bar(y=order, x=loadings.loc[order, pc], name=pc + '   ', orientation='h',
+                         marker_color=color, hovertemplate=pc + ' · %{y}: %{x:.2f}<extra></extra>'))
+fig.update_layout(barmode='group', height=420, width=560, margin=dict(l=140, r=20, t=30, b=40),
+                  xaxis=dict(title='Loading', range=[-0.5, 1.05], zeroline=True, zerolinecolor=NAVY),
+                  legend=dict(orientation='h', x=0.5, xanchor='center', y=1.1),
+                  plot_bgcolor='white', font=FONT)
+fig.show()
+```
+:::
+::::
+
+::: {.takeaway}
+PC2: big baskets against frequent trips. PC3: discounts, almost alone.
+:::
+
+```{python}
+#| label: try-it-3-check
+#| include: false
+# The loadings the notes quote.
+assert loadings.loc['avg_basket', 'PC2'].round(2) == 0.62 and loadings.loc['visits', 'PC2'].round(2) == -0.37
+assert loadings.loc['discount_share', 'PC3'].round(2) == 0.99
+assert loadings.loc[['visits', 'weeks_shopped', 'products'], 'PC1'].round(2).tolist() == [0.48, 0.52, 0.59]
+assert ratio.cumsum()[2].round(2) == 0.92
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** **PC2 is basket size against trip count.** Avg basket (0.62) and products a trip (0.63) pull one way; visits (−0.37) and weeks shopped (−0.27) pull the other. A household that comes rarely and fills the cart scores high; one that drops in often for a few things scores low.
+
+**PC3 is discounts.** Discount share weighs 0.99, and nothing else counts. It's the one column no other column repeats, so it gets a component to itself.
+
+Look at what came back: shopping a lot, big baskets, and discounts. Those are the three ideas the k-means lesson's three columns were about, found here from six columns with no one choosing them.
+
+**Transition:** "Two rules before you use the scores."
+:::
+
+## Two Rules for the Components
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📋 Every column, still]{.card-title}
+
+Each component mixes all six columns, so scoring a new household needs all six
+:::
+
+::: {.card}
+[🔒 Fit on training rows]{.card-title}
+
+The scaler and PCA learn from what they're fit on: put them in a pipeline
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+PCA cuts what a model takes in, not what you have to collect.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Two limits that are often missed.
+
+**Every original column is still needed.** A component is a weighted mix of all six columns, so you need all six to compute it. The lesson's AI in practice shows the trap: a reply printed "10 components (down from 30)", and a lab manager read that as "we can stop measuring 20 things". They can't. Measuring fewer things is feature selection.
+
+**Fit on training rows only.** When the components feed a model, fit the scaler and PCA on the training rows, or the test rows have shaped the components and the test score flatters the model. A `Pipeline` handles it, as in stage 5. The lesson's Putting It Together does exactly this on the breast cancer data: seven components score as well as all 30 measurements.
+
+Today's clustering has no test set, so we fit on every household. That's fine for describing the households we have.
+
+**Transition:** "Both lessons, on today's question."
+:::
+
+# [Both lessons]{.lesson-label} Putting It Together {#putting-it-together .pit-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Clustering with k-means]{.on} [Dimension Reduction with PCA]{.on}
+:::
+
+::: {.notes}
+**About 12 minutes for this section,** including Try It 4. Back to today's question: what kinds of shoppers do we have? This time from all six columns.
+
+**Transition:** "Here's the plan."
+:::
+
+## The Plan
+
+::: {.big-question}
+What kinds of shoppers do we have?
+:::
+
+![](../../../slides/images/unsupervised-plan.svg){fig-alt="The plan for today's question. A table of 2,469 households with six columns, from a year of Complete Journey transactions, feeds two steps. Lesson 2: scale the six columns and fit PCA; how many components to keep, and what each measures, are question marks. Lesson 1: fit k-means with four clusters on the component scores, then profile each segment in the original units; the segments' sizes and names are question marks. The answer, what kinds of shoppers there are, is a question mark too." width="92%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~1 minute.** Two steps, one per lesson. PCA first: six overlapping columns become three components, so k-means doesn't count "shops a lot" three times. Then k-means on the component scores, four groups for the team's budget, profiled in the original units and named from the profile.
+
+The segments' sizes and names are question marks for now. Ask for a guess: will the same four kinds of shopper come back as in the first section?
+
+**Transition:** "PCA is done: three components, 92% of the spread. The clustering is your Try It."
+:::
+
+## [Try It 4]{.tag} Cluster the Components {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Fit `KMeans` with 4 clusters** on the scores `Z`:
+
+- `n_init=10`, `random_state=42`
+- set `households['segment6']` to its labels
+- profile the six `wide` columns, with a count
+
+[Lecture notebook · Try It 4: Cluster the components]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has `Z` ready: each household's scores on the three components, from a pipeline of `StandardScaler()` and `PCA(n_components=3)` fit on the six columns. The profile is the same `groupby` as Profile, Then Name. Click **Start** when the room is ready.
+
+The usual slip: profiling the component scores instead of the original columns. Nobody can brief a designer on "PC2 = 1.4". The other: clustering `households[wide]`, unscaled and uncompressed.
+
+**Transition:** "Who can name one of their segments from its row?"
+:::
+
+## [Try It 4]{.tag} One Answer {.solution}
+
+```{python}
+#| label: pit-scores
+#| include: false
+Z = make_pipeline(StandardScaler(), PCA(n_components=3)).fit_transform(households[wide])
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+#| output: false
+model = KMeans(n_clusters=4,
+    n_init=10, random_state=42)
+households['segment6'] = \
+    model.fit(Z).labels_
+profile6 = (households
+    .groupby('segment6')[wide].mean())
+profile6['households'] = (households
+    ['segment6'].value_counts())
+```
+:::
+
+::: {.code-card}
+[Households → what stands out]{.card-head}
+
+```{python}
+#| label: try-it-4-results
+#| echo: false
+#| output: asis
+p = profile6
+standout = {
+    p['visits'].idxmax(): f"{p['visits'].max():.1f} trips a month",
+    p['avg_basket'].idxmax(): f"${p['avg_basket'].max():.0f} a trip",
+    p['discount_share'].idxmax(): f"{p['discount_share'].max():.0%} saved",
+}
+standout[p['products'].idxmin()] = f"{p['products'].min():.0f} products a year"
+# Each standout names a different segment, and the notes quote these.
+assert len(standout) == 4 and p['households'].sort_values().tolist() == [360, 579, 703, 827]
+print(chips((f"{p.loc[s, 'households']:,}", standout[s]) for s in p.sort_values('households').index))
+```
+:::
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Read each row against the averages (5.3 trips a month, 28 of the 53 weeks, \$32 a trip, 15% saved):
+
+- **Regulars** (703): about 11.6 trips a month, in 46 of the 53 weeks, and about 650 different products.
+- **Stock-up shoppers** (360): about \$68 a trip and 22 products a trip, on an ordinary three trips a month.
+- **Deal seekers** (579): few trips and ordinary baskets, but 22% saved through discounts.
+- **Occasional shoppers** (827): under three trips a month, the fewest different products (about 160 in a year), the smallest baskets, and the lowest discount use (11%).
+
+Each group stands out on about one component: PC1 for the regulars and the occasional shoppers, PC2 for stock-up, PC3 for deal seekers.
+
+Silhouette on the three components prefers three groups (0.33) to four (0.28); three merges the deal seekers into the occasional shoppers. The team can run four campaigns, and the deal seekers are a group they can act on, so four it is. Neither number has the final say.
+
+**Transition:** "PCA has one more use: a picture."
+:::
+
+## A Map of the Segments
+
+```{python}
+#| label: pit-map
+#| echo: false
+seg_names = {
+    p['visits'].idxmax(): 'Regulars',
+    p['avg_basket'].idxmax(): 'Stock-up shoppers',
+    p['discount_share'].idxmax(): 'Deal seekers',
+    p['products'].idxmin(): 'Occasional shoppers',
+}
+colors = {'Regulars': BLUE, 'Stock-up shoppers': ORANGE, 'Deal seekers': GREEN, 'Occasional shoppers': GREY}
+fig = go.Figure()
+for seg, name in seg_names.items():
+    rows = households['segment6'].to_numpy() == seg
+    fig.add_trace(go.Scatter3d(x=Z[rows, 0], y=Z[rows, 1], z=Z[rows, 2], mode='markers', name=name + '   ',
+                               marker=dict(size=2.5, color=colors[name], opacity=0.75),
+                               hovertemplate=name + '<extra></extra>'))
+fig.update_layout(height=470, width=820, margin=dict(l=0, r=0, t=0, b=0), font=FONT,
+                  legend=dict(orientation='h', x=0.5, xanchor='center', y=1.0, itemsizing='constant'),
+                  scene=dict(xaxis=dict(title=dict(text='PC1 · shops a lot', font=dict(size=14)), range=[-3, 8]),
+                             yaxis=dict(title=dict(text='PC2 · big baskets', font=dict(size=14)), range=[-3, 8]),
+                             zaxis=dict(title=dict(text='PC3 · discounts', font=dict(size=14)), range=[-3, 8]),
+                             aspectmode='cube', camera=dict(eye=dict(x=1.25, y=-1.25, z=0.6))))
+fig.show()
+```
+
+::: aside
+Each dot is a household, placed by its three component scores. Drag the plot to rotate it.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Six columns can't be drawn; three components can. Each household sits at its three scores, colored by its segment. The axes are cut at 8, so a few extreme households sit off the edge. Built from the real fit when the deck renders.
+
+Rotate it. Looking down PC3, the deal seekers hide among the occasional shoppers; turn it, and they rise above them. That's why PC3 earned its place, though it keeps only 17% of the spread.
+
+The groups touch: no gaps between them. That's the soft edges the silhouette warned about, in a picture.
+
+**Transition:** "Before we brief anyone: would another run give the same segments?"
+:::
+
+## Do the Segments Hold Up?
+
+```{python}
+#| label: pit-stable
+for seed in [0, 1, 2]:
+    run = KMeans(n_clusters=4, n_init=10,
+                 random_state=seed).fit(Z)
+    sizes = pd.Series(run.labels_).value_counts()
+    print(seed, sorted(sizes))
+```
+
+::: {.takeaway}
+Three different starts, the same four groups, give or take a few households.
+:::
+
+```{python}
+#| label: pit-stable-check
+#| include: false
+# The sizes the notes quote.
+for seed in [0, 1, 2]:
+    sizes = sorted(pd.Series(KMeans(n_clusters=4, n_init=10, random_state=seed).fit(Z).labels_).value_counts())
+    assert all(abs(a - b) <= 4 for a, b in zip(sizes, [360, 579, 703, 827]))
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** The check before the answer. Refit from three other sets of starts and compare the segment sizes, sorted, since the numbers attached to the groups can change between runs.
+
+The sizes barely move: every group stays within about four households of its size here (360, 579, 703 and 827). A few households near a border switch groups; that's the soft edges again, and it's why the team should get segment profiles, not a promise about each customer.
+
+**Transition:** "So here's what we tell the loyalty team."
+:::
+
+## The Answer
+
+::: {.big-question}
+Four kinds of shopper, four campaigns.
+:::
+
+- **Regulars** (703) and **occasional shoppers** (827) differ on how much they shop
+- **Stock-up shoppers** (360) fill the cart; **deal seekers** (579) lean on discounts
+
+::: {.rule-card}
+**One caveat:** the edges are soft, and the columns you choose shape the groups. Treat segments as a summary, not a fact about each customer.
+:::
+
+```{python}
+#| label: pit-compare
+#| include: false
+# The overlap the notes quote: of the first section's 706 deal seekers, how many are deal seekers here.
+both = pd.crosstab(households['segment'], households['segment6'])
+assert both.loc[0, p['discount_share'].idxmax()] == 537
+assert both.loc[2, p['visits'].idxmax()] == 218
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** The answer in the team's terms, one line per campaign, plus the caveat they need to hear.
+
+Compare with the first section's four, from three columns. Three of the four come back: all but one of the 219 frequent drop-ins are regulars now, and 537 of the 706 deal seekers are still deal seekers. But the big everyday group is gone: with products and weeks shopped in the table, it split into a bigger regular group and the occasional shoppers. Same households, different columns, different segments. Neither is wrong; they answer slightly different questions, which is why the columns are a choice to make with the team.
+
+Re-profile whenever the data is refreshed: segment numbers change between runs, and a few households near a border move.
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **Scale before you measure distance,** in k-means and in PCA
+- **Run k-means from several starts,** and pick *k* with silhouette and the team's budget
+- **Name segments from their profiles,** never from a guess
+- **PCA keeps most of the spread in a few components;** read their loadings, and remember they still need every column
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[📏 Distance by hand]{.card-title}
+
+The nine households' distances, raw and scaled
+:::
+
+::: {.card}
+[📐 Elbows and silhouettes]{.card-title}
+
+Inertia and silhouette for every *k*, side by side
+:::
+
+::: {.card}
+[🏠 PCA on Ames]{.card-title}
+
+Ten size columns: overall size, then upstairs against ground floor
+:::
+
+::: {.card}
+[🩺 Components in a model]{.card-title}
+
+Seven components against 30 measurements, in a pipeline
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+"Loyal Regulars", and "10 (down from 30)"
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Clustering with k-means](../k-means-clustering.qmd) and [Dimension Reduction with PCA](../dimension-reduction.qmd).
+
+::: {.rule-card}
+**Want more? Read ahead:** the lessons' Going deeper sections point to hierarchical clustering and DBSCAN, which don't need *k* up front, and [Feature Importance](../feature-importance.qmd), for a model that needs fewer columns to collect.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. The PCA lesson works on Ames size columns and then the breast cancer data, where the components feed a classifier inside a pipeline; the deck kept to the households instead. Both lessons are required reading, each with a companion notebook. Stage 6 has no optional extension lessons, so the callout points to what the lessons' Going deeper sections name.
+
+Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Then the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 6 lab: segments and components"}
+- Part A: one guided section per lesson
+- Part B: challenges that give less code as they go
+- Try each question without AI first
+:::
+
+The lab is linked from your course page.
+
+::: {.notes}
+**Timing: ~1 minute.** The lab puts today's ideas to work on a new question: scale, cluster, profile, compress and read the components. Try the questions without AI first; if you're stuck, ask, and make sure you understand any code you use.
+
+[your example: which day the lab is, and what to bring]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- Why scale before k-means or PCA?
+- Why not pick *k* by the lowest inertia?
+- What does a component still need to be computed?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Unsupervised learning cheat sheet](../../../resources/cheatsheets/unsupervised.qmd) has today's code on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: a column in bigger units drowns out the rest; inertia falls with every cluster you add, down to 0 at one row a cluster; every original column, since each component is a mix of them all.
+:::
