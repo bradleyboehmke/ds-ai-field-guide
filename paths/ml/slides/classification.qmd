@@ -236,7 +236,6 @@ Twelve cardholders, 1 = defaulted. Fit a straight line to the 0s and 1s, and rea
 #| echo: false
 #| fig-align: center
 line = LinearRegression().fit(cards[['balance']], cards['defaulted'])
-curve = LogisticRegression().fit(cards[['balance']], cards['defaulted'])
 xs = np.linspace(200, 2600, 200)
 grid = pd.DataFrame({'balance': xs})
 # The numbers the notes quote.
@@ -277,6 +276,13 @@ curve.fit(cards[['balance']], cards['defaulted'])
 curve.predict_proba(cards[['balance']])[:, 1].round(2)
 ```
 
+```{python}
+#| label: cards-curve-check
+#| include: false
+# The steepest stretch the notes quote: 12% at $1,300 to 88% at $1,900.
+assert curve.predict_proba(pd.DataFrame({'balance': [1300, 1900]}))[:, 1].round(2).tolist() == [0.12, 0.88]
+```
+
 ::: {.notes}
 **Timing: ~2 minutes.** Logistic regression fits an S-shaped curve instead: flat near 0 where defaults are rare, steep through the balances where defaulters and payers mix, flat again near 1. Every value stays between 0 and 1.
 
@@ -308,6 +314,9 @@ print(balance_model.predict(new))
 #| include: false
 # The numbers the notes and Try It 1 quote.
 assert list(balance_model.predict_proba(new)[:, 1].round(3)) == [0.005, 0.08, 0.594, 0.961]
+# The two $100 steps the Which $100 Step? notes quote: $1,000 → $1,100 and $1,900 → $2,000.
+steps = pd.DataFrame({'balance': [1000, 1100, 1900, 2000]})
+assert list(balance_model.predict_proba(steps)[:, 1].round(3)) == [0.005, 0.009, 0.454, 0.594]
 ```
 
 ::: {.notes}
@@ -553,6 +562,9 @@ The student curve sits to the right everywhere: at \$1,500 the model gives a stu
 #| include: false
 same = pd.DataFrame({'balance': [1500, 1500], 'student_yes': [0, 1]})
 assert list(both_model.predict_proba(same)[:, 1].round(3)) == [0.099, 0.055]
+# Share of each group owing $1,500 or more: 14% of students, 7% of non-students.
+high = (default_data['balance'] >= 1500).groupby(default_data['student']).mean().round(2)
+assert high.to_dict() == {'No': 0.07, 'Yes': 0.14}
 ```
 
 # [Lesson 2 of 2]{.lesson-label} Evaluating Classification Models {#evaluating-classification-models .lesson-divider background-color="#0f2740"}
@@ -917,7 +929,7 @@ print(chips([('0.5', f'\\${costs[0][1]:,}'), ('0.33 (F1)', f'\\${costs[1][1]:,}'
 :::
 
 ::: {.takeaway}
-"Best" by F1 catches 27 of 69. Best by cost catches 59, for half the loss.
+"Best" by F1 catches 27 of 69. Best by cost catches 59, for half the loss at 0.5.
 :::
 
 ```{python}
@@ -1019,14 +1031,17 @@ r = recall_score(y_test, called)
 assert called.sum() == 100 and confusion_matrix(y_test, called)[1, 1] == 37
 assert round(cutoff, 2) == 0.18
 assert round(p, 2) == 0.37 and round(r, 2) == 0.54
-print(chips([('defaulters reached', f'{confusion_matrix(y_test, called)[1, 1]} of {y_test.sum()}'),
+matrix = confusion_matrix(y_test, called)
+assert matrix.tolist() == [[1868, 63], [32, 37]]
+print(chips([('confusion matrix', matrix.tolist()),
+             ('defaulters reached', f'{matrix[1, 1]} of {y_test.sum()}'),
              ('precision', f'{p:.2f}'), ('recall', f'{r:.2f}')]))
 ```
 :::
 :::
 
 ::: {.notes}
-**Timing: ~2 minutes.** 37 of the 69 defaulters, from 100 calls: precision 0.37, recall 0.54. Over half the month's defaults, from 5% of the customers.
+**Timing: ~2 minutes.** 37 of the 69 defaulters, from 100 calls: precision 0.37, recall 0.54. Over half the month's defaults, from 5% of the customers. The flagged column of the matrix, 63 false alarms and 37 defaulters, adds to 100.
 
 This cutoff is about 0.18, lower than 0.5 and much higher than the cost-based 0.036. A fixed number of calls is just another way to pick a threshold.
 
@@ -1075,18 +1090,22 @@ The steep start is the high AUC: the defaulters sit near the top. 50 calls reach
 #| output: asis
 def list_cost(k):
     return int((y_test.sum() - reached[k - 1]) * 1000 + k * 50)
-assert [list_cost(k) for k in [100, 200, 300]] == [37000, 26000, 25000]
+assert [list_cost(k) for k in [100, 200, 300, 400]] == [37000, 26000, 25000, 26000]
+# The cheapest list is 253 calls; from 400 calls on, the cost never gets back below $26,000.
+list_costs = [list_cost(k) for k in range(1, len(reached) + 1)]
+assert np.argmin(list_costs) + 1 == 253 and min(list_costs) == 22650
+assert min(list_costs[399:]) == 26000
 print(chips((f'{k} calls', f'{reached[k - 1]} reached · \\${list_cost(k):,}') for k in [100, 200, 300]))
 ```
 
 ::: {.rule-card}
-**At \$1,000 a miss and \$50 a call,** 100 calls cost \$37,000; 200 cost \$26,000. Past about 300, more calls cost more than they save.
+**At \$1,000 a miss and \$50 a call,** 100 calls cost \$37,000. The cheapest list, about 250 calls, costs \$22,650.
 :::
 
 ::: {.notes}
 **Timing: ~2 minutes.** The cost from the Ask AI Try It, on the list: \$1,000 for each defaulter not called, \$50 for each call. Made-up numbers, but the shape holds for any costs where a miss is much dearer than a call.
 
-100 calls: \$37,000. 200: \$26,000. 300: \$25,000. 400 is back to \$26,000. So if staff time allows, doubling the calls would pay for itself. That's a decision for the business, with their real costs; the model's job is the order.
+100 calls: \$37,000. 200: \$26,000. 300: \$25,000. 400 is back to \$26,000. The cheapest list is 253 calls, at \$22,650; between about 250 and 400 it wobbles, \$50 more per call and \$1,000 back per defaulter caught, and past 400 it never gets back below \$26,000. So if staff time allows, doubling the calls would pay for itself. That's a decision for the business, with their real costs; the model's job is the order.
 
 **Transition:** "So here's what we tell the collections team."
 :::
