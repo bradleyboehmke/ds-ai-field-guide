@@ -1,0 +1,1195 @@
+---
+title: "Tree-based models"
+subtitle: "Grow a tree of if-then rules, average hundreds of them into a forest, then find out what the forest leans on."
+kicker: "Machine Learning with Python · Stage 4"
+title-figure: ../../../slides/images/tree-models-title.svg
+title-figure-alt: "A decision tree grown on ten Ames homes. The root asks whether living_area is at most 1,537.5; each side then asks about overall_qual, at 4.5 and at 7; the four leaves predict 82,259, 142,788, 201,000 and 281,000 dollars. A box below asks which feature a forest of such trees leans on most, still a question mark."
+format: revealjs
+footer: "Machine Learning with Python · Stage 4"
+# The look D title slide: the text on the left, the stage's picture on the right.
+template-partials:
+  - ../../../slides/title-slide.html
+title-slide-attributes:
+  data-background-color: "#0f2740"
+execute:
+  echo: true
+# Code cards are short, so they read better without line numbers.
+code-line-numbers: false
+# The lesson widgets and Explainers used on this deck's slides (SLIDE_STYLE_GUIDE.md § Widgets).
+# Each one shows its answer only when a button is clicked, so no Predict It uses run-to-reveal:
+# the notes say to ask the room first (SLIDE_STYLE_GUIDE.md § ML decks).
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="../widgets/tree-explorer.css">
+      <link rel="stylesheet" href="../widgets/shuffle-explorer.css">
+include-after-body:
+  - text: |
+      <script src="../widgets/tree-explorer.js"></script>
+      <script src="../widgets/shuffle-explorer.js"></script>
+resources:
+  - ../../../slides/images/tree-models-title.svg
+  - ../widgets/tree-explorer.js
+  - ../widgets/tree-explorer.css
+  - ../widgets/shuffle-explorer.js
+  - ../widgets/shuffle-explorer.css
+---
+
+```{python}
+#| label: setup
+#| include: false
+# Show only the last line of each error, as the lessons do.
+%xmode Minimal
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from sklearn.tree import DecisionTreeRegressor, DecisionTreeClassifier, export_text
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.model_selection import train_test_split
+from sklearn.inspection import permutation_importance
+
+# Show numbers as 12.0 and True, not np.float64(12.0) and np.True_ (the lecture notebook does the same).
+np.set_printoptions(legacy='1.25')
+
+NAVY, BLUE, ORANGE, GREY = '#0f2740', '#2780e3', '#e8590c', '#8aa0b8'
+FONT = dict(family='Source Sans 3', size=16)
+
+# The lessons' data: the ten homes the Explainers are built on, and the Ames homes with the
+# five features and the 80/20 split all three lessons use.
+homes = pd.DataFrame({
+    'overall_qual': [3, 6, 5, 5, 4, 4, 5, 6, 8, 6],
+    'living_area':  [797, 981, 990, 1134, 1178, 1204, 1466, 1609, 1970, 1991],
+    'sale_price':   [44000, 143250, 143000, 135000, 102776, 100000, 149900, 182000, 281000, 220000],
+})
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42)
+
+
+def chips(pairs):
+    """Markdown for 'value → result' chips, one per value."""
+    return '\n\n'.join(f'`{value}` → [{label}]{{.res}}' for value, label in pairs)
+
+
+def dollars(x):
+    return f'${x:,.0f}'
+
+
+# The numbers the opening slides quote: the homes, the split, and the office's linear regression.
+line_rmse = root_mean_squared_error(y_test, LinearRegression().fit(X_train, y_train).predict(X_test))
+assert (len(ames), len(X_train), len(X_test)) == (2928, 2342, 586)
+assert round(line_rmse, -2) == 42300
+```
+
+## Welcome
+
+::: {.plan}
+1. **Decision Trees**: rules that price a home
+2. **Random Forests**: hundreds of trees, one average
+3. **Feature Importance**: what the forest leans on
+:::
+
+```{=html}
+<div class="colab-launch">
+  <div class="colab-text">
+    <strong>Lecture notebook</strong>
+    <span>Every Try It has its own cell, with the data loaded. Nothing to install.</span>
+  </div>
+  <a class="colab-btn" href="https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/lectures/tree-models.ipynb" target="_blank" rel="noopener">Open in Colab</a>
+</div>
+```
+
+::: {.notes}
+**Timing plan (75 minutes):**
+
+| Section | Minutes |
+|---|---:|
+| Welcome, Last Time, today's question | 4 |
+| Decision Trees (Try It 1) | 20 |
+| Random Forests (Try It 2, Ask AI Try It 3) | 22 |
+| Feature Importance (Try It 4, The Answer) | 20 |
+| Wrap-up | 4 |
+| Slack | 5 |
+| **Total** | **75** |
+
+**First cut if you're behind:** the "Trees Say Yes or No Too" slide; say in one sentence that a classification tree predicts a leaf's most common class, and its share is the probability. Second cut: the "Two Columns of Noise" Predict It; say that a column with many values can win split credit by luck, so trust the shuffle ranking on test data. Don't cut Ask AI Try It 3: it's the one place today where they check a price an AI's model gave.
+
+**Timing: ~2 minutes** for this slide. Three lessons today, about 20 minutes each, and no Putting It Together: The Answer to today's question closes the Feature Importance section. Feature Importance is a later lesson on the path, taught here because it's how you explain a forest. Every typed Try It takes three minutes, so the code stays short and the data is already loaded.
+
+Ask everyone to open the lecture notebook now and run the setup cell, so nobody hits a missing import during Try It 1.
+
+**Transition:** "Quick look back before we start."
+:::
+
+## Last Time {.smaller}
+
+::: {.card-grid .cols-2}
+::: {.card}
+[📈 The S-curve]{.card-title}
+
+Logistic regression predicts a probability between 0 and 1
+:::
+
+::: {.card}
+[✖️ Odds]{.card-title}
+
+Each coefficient multiplies the odds
+:::
+
+::: {.card}
+[🎯 Accuracy can lie]{.card-title}
+
+On rare outcomes, "always No" scores high
+:::
+
+::: {.card}
+[🎚️ Pick the threshold]{.card-title}
+
+From what each kind of mistake costs
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Both models so far were equations. Today: models made of rules.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Don't re-teach. Ask: "Linear and logistic regression both hand you an equation. What's one decision you make with rules instead of an equation?" Most people price, triage or sort with a few if-then questions in their head.
+
+[your example: a set of if-then rules you or your team use to make a call]
+
+The bridge: both models so far add up terms, one coefficient per feature. Today's models ask questions instead, and that changes how they fit, how they overfit, and how you explain them.
+
+**Transition:** "Here's the question we'll answer by the end."
+:::
+
+## Today's Question
+
+::: {.big-question}
+Should the appraisal office price homes with a forest?
+:::
+
+- 2,928 Ames homes, five features an appraiser records
+- Today's linear regression is off by about \$42,300 a home
+
+::: {.rule-card}
+**The rule for today: every model is scored on the same 586 test homes.** Then a better score means a better model, not a luckier split.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** An appraisal office prices homes for lenders, and every price has to be defended: to the bank, and sometimes to a homeowner who thinks it's too low. Today they use a linear regression on five features: overall quality, living area, year built, basement size and garage size. Its test RMSE is about \$42,300.
+
+They've heard trees and forests predict better on tables like this. Before they switch, they need to know how much better, and whether they can still say what drives a price.
+
+Read the rule aloud. Every model today uses the lessons' split: 2,342 training homes and 586 test homes, `random_state=42`.
+
+[your example: a price or estimate you had to defend to someone who didn't like it]
+
+**Transition:** "First, a model an appraiser could read."
+:::
+
+# [Lesson 1 of 3]{.lesson-label} Decision Trees {#decision-trees .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Decision Trees]{.on} [Random Forests]{} [Feature Importance]{}
+:::
+
+::: {.notes}
+**About 20 minutes for this section,** including Try It 1.
+
+**Transition:** "Appraisers don't reason in sums."
+:::
+
+## Rules an Appraiser Can Defend
+
+::: {.card-grid .cols-3}
+::: {.card}
+[📏 Which rules?]{.card-title}
+
+Readable, and chosen by a method you can check
+:::
+
+::: {.card}
+[🔢 How many?]{.card-title}
+
+Too few lump homes together; too many memorize
+:::
+
+::: {.card}
+[🧾 Defend it]{.card-title}
+
+"Large and well built" beats a sum of five terms
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+A tree learns if-then rules, and you can watch it choose them.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A linear regression gives every home the same deal: so many dollars per square foot, so many per quality point, added up. It predicts well, but a sum of five terms is hard to defend across a kitchen table. Appraisers reason in rules: a large, well-built home belongs in one price range, a small, plain one in another.
+
+A **decision tree** learns rules like that from past sales. It answers the first two questions on the slide: which rules (it picks each one by a search you can follow) and how many (its depth, judged on test homes).
+
+Trees are worth learning well. People can read them, and they're the building block of random forests and gradient boosting, two of the strongest models for tables like this one.
+
+**Transition:** "Start small: ten homes, small enough to see whole."
+:::
+
+## Grow a Tree on Ten Homes
+
+```{python}
+#| label: homes-tree
+cols = ['overall_qual', 'living_area']
+tree = DecisionTreeRegressor(max_depth=2, random_state=0)
+tree.fit(homes[cols], homes['sale_price'])
+print(export_text(tree, feature_names=cols))
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** Ten real Ames homes, with their quality rating, living area and sale price. They're in the lecture notebook as `homes`.
+
+`DecisionTreeRegressor` grows a tree that predicts a number. It works like `LinearRegression`: `.fit()` with the features and the target. `max_depth=2` allows at most two questions on the way down; `random_state=0` makes it repeatable. `export_text()` prints the tree as indented rules.
+
+Read it from the top. First question: living area at most 1,537.5 square feet, or more? Each side then asks about quality, at a different cut point. The four `value` lines are the predictions: the average price of the training homes that answered the questions the same way.
+
+**Transition:** "Here's the same tree drawn, with the names of its parts."
+:::
+
+## Root, Splits, Leaves
+
+![](../images/decision-trees-anatomy.svg){.nostretch fig-alt="The tree drawn as a diagram. The root node asks living_area at most 1,537.5. Its left child asks overall_qual at most 4.5 and its right child asks overall_qual at most 7. The four leaves predict 82,259 dollars from 3 homes, 142,788 dollars from 4 homes, 201,000 dollars from 2 homes and 281,000 dollars from 1 home. Labels mark the root, a split, a leaf, and depth 1 and 2." width="78%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** The lesson's picture of the tree we just grew. Point as you name them:
+
+- Each question is a **split**. The first one, at the top, is the **root**.
+- The end points, where the predictions live, are **leaves**. Each shows its average price and how many homes landed there.
+- A tree's **depth** is the number of questions on its longest path: depth 2, four leaves.
+
+To predict a new home, it answers the questions from the top until it lands in a leaf, and gets that leaf's average.
+
+**Transition:** "Let's price one."
+:::
+
+## [Predict It]{.tag} Price a Quality 7 Home
+
+1,400 square feet, quality 7. What does the tree predict?
+
+. . .
+
+```{python}
+#| label: homes-predict
+new_home = pd.DataFrame({'overall_qual': [7], 'living_area': [1400]})
+tree.predict(new_home)
+```
+
+::: {.takeaway}
+A tree can only predict one of its leaf averages.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Ask the room to trace it on the picture before you advance, and take a few guesses out loud.
+
+1,400 is at most 1,537.5, so left. Quality 7 is above 4.5, so it lands in the leaf of four homes averaging \$142,788. A quality 7 home gets the same price as the quality 5 and 6 homes in that leaf, because this small tree never asks about quality above 4.5 on that side.
+
+That's the trade a tree makes: every prediction is a leaf's average, so a depth 2 tree can only say four prices. More depth, more prices.
+
+**Transition:** "So why did it ask about living area at 1,537.5, and not somewhere else?"
+:::
+
+## [Predict It]{.tag} Where's the Best Cut? {.scrollable}
+
+Will the best cut land between the two priciest homes, or lower?
+
+::: {.slide-widget}
+```{=html}
+<div class="tree-explorer" data-mode="split"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's split Explainer, on the same ten homes and living area alone. It opens on a cut at 1,335 square feet. Each side's average price is a line, and each home's miss from its side's average is drawn as a square: its area is the squared miss, so the cut's error is the total area. One big miss makes one huge square.
+
+Ask before you click: "Between the two priciest homes, or lower?" Take a show of hands, then click **Best split**. It tries every cut from left to right, as the tree does, and the strip below traces each cut's total.
+
+It settles at 1,537.5, with a total of 13,580 million, down from 39,371 million with no split at all. The tree tried quality's cut points too, and none did better, so living area became the root. Then it repeats the same search inside each side. That's the whole algorithm, **CART**: find the best split, split, repeat.
+
+The search is **greedy**: it takes the best split now, without looking ahead. If there's time, drag home 0's odd \$44,000 sale up to about \$140,000 and watch the best cut jump to 1,789.5. A few different homes, a different tree; the next section turns that into a strength.
+
+**Transition:** "Trees answer yes-or-no questions too."
+:::
+
+## Trees Say Yes or No Too
+
+```{python}
+#| label: over-tree
+over_train = y_train > 200000
+clf = DecisionTreeClassifier(max_depth=2, random_state=42)
+clf.fit(X_train, over_train)
+print(export_text(clf, feature_names=features, show_weights=True))
+```
+
+```{python}
+#| label: over-tree-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+assert round(over_train.mean(), 2) == 0.29
+leaf = pd.Series(clf.predict_proba(pd.DataFrame([[8, 2000, 2005, 1200, 2]], columns=features))[0])
+assert round(leaf[1], 2) == 0.82
+```
+
+::: {.takeaway}
+Each leaf's share is its probability: 534 of 651 is 0.82.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Now on all the Ames training homes, and a yes-or-no target: did the home sell for over \$200,000? About 29% did. A **classification tree** asks the same kind of questions. Each leaf predicts its most common class, and the share of each class in the leaf is the probability.
+
+`show_weights=True` prints each leaf's training homes as `[not over, over]`. Read the last leaf: quality above 6.5 and more than 1,482.5 square feet. 534 of its 651 homes sold for over \$200,000, so the tree says yes with a probability of 0.82. `.predict_proba()` returns that share.
+
+For a split, a regression tree measured squared error. A classification tree measures **Gini impurity**: the chance that two homes drawn at random from a group, with replacement, are in different classes. 0 for a pure group, 0.5 for a 50-50 one. The lesson's picture and formula walk it through, on heart patients.
+
+**Transition:** "Back to prices. How deep should a tree grow?"
+:::
+
+## Deeper Isn't Better
+
+```{python}
+#| label: depths
+#| echo: false
+#| fig-align: center
+depths = list(range(1, 16))
+train_by_depth, test_by_depth = [], []
+for depth in depths:
+    t = DecisionTreeRegressor(max_depth=depth, random_state=42).fit(X_train, y_train)
+    train_by_depth.append(root_mean_squared_error(y_train, t.predict(X_train)))
+    test_by_depth.append(root_mean_squared_error(y_test, t.predict(X_test)))
+full_tree = DecisionTreeRegressor(random_state=42).fit(X_train, y_train)
+# The numbers the notes quote.
+assert full_tree.get_n_leaves() == 2218
+assert round(root_mean_squared_error(y_train, full_tree.predict(X_train)), -3) == 3000
+assert round(root_mean_squared_error(y_test, full_tree.predict(X_test)), -3) == 38000
+assert depths[int(np.argmin(test_by_depth))] in (6, 7, 8)
+
+fig = go.Figure()
+for label, values, color in [('Training homes', train_by_depth, GREY), ('Test homes', test_by_depth, ORANGE)]:
+    # The trailing spaces keep the legend from clipping its last letter before the font loads.
+    fig.add_trace(go.Scatter(x=depths, y=values, mode='lines+markers', name=label + '   ',
+                             line=dict(color=color, width=3), marker=dict(size=8),
+                             hovertemplate='max_depth %{x}<br>' + label + ' RMSE $%{y:,.0f}<extra></extra>'))
+fig.update_layout(height=420, width=820, margin=dict(l=70, r=20, t=20, b=50),
+                  xaxis=dict(title='max_depth', dtick=1),
+                  yaxis=dict(title='RMSE ($)', tickformat='$,.0f', rangemode='tozero'),
+                  legend=dict(orientation='h', x=0.5, xanchor='center', y=1.1),
+                  plot_bgcolor='white', font=FONT)
+fig.show()
+```
+
+::: {.notes}
+**Timing: ~2 minutes.** Leave out `max_depth` and scikit-learn keeps splitting until every leaf is pure. On the Ames training homes, that's 2,218 leaves for 2,342 homes. It's off by about \$3,000 on homes it has seen, and about \$38,000 on homes it hasn't. The figure is built from real fits, depth 1 to 15, when the deck renders. Hover for each depth's numbers. The lesson's tree explorer shows the same thing on the ten homes, one depth at a time: point them to it.
+
+Read the gap between the lines. Up to about depth 6, both fall: each extra level learns something real. After depth 8, training error keeps dropping while test error climbs back. The extra levels fit quirks of the training homes, such as one odd sale. That's **overfitting**, the same gap as the regression stage's five-market model.
+
+`max_depth` isn't the only brake: `min_samples_leaf` refuses a split that would leave fewer rows than that in a leaf. Both are **hyperparameters**, settings you choose before fitting.
+
+One caution: picking the depth with the lowest test error uses the test homes to make a choice. Cross-validation, next stage, fixes that.
+
+**Transition:** "Your turn: find a good depth yourself."
+:::
+
+## [Try It 1]{.tag} Pick a Depth {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Fit a `DecisionTreeRegressor`** for each `max_depth`:
+
+- `3`, `6` and `None` (no limit)
+- fit on `X_train`, `y_train`
+- print each tree's test RMSE
+
+[Lecture notebook · Try It 1: Pick a depth]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-1 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the Ames split made (`X_train`, `X_test`, `y_train`, `y_test`) and a loop over the three depths started. Click **Start** when the room is ready.
+
+The usual slip: scoring on `X_train`, which makes the deepest tree look best. The other: writing `'None'` in quotes, which scikit-learn rejects; `None` is Python's own "no limit". Early finishers: try `min_samples_leaf=20` with no depth limit.
+
+**Transition:** "Which depth won, and by how much?"
+:::
+
+## [Try It 1]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-1
+test_rmse = {}
+for depth in [3, 6, None]:
+    t = DecisionTreeRegressor(
+        max_depth=depth,
+        random_state=42)
+    t.fit(X_train, y_train)
+    test_rmse[depth] = \
+        root_mean_squared_error(
+            y_test, t.predict(X_test))
+```
+:::
+
+::: {.code-card}
+[Test RMSE by max_depth]{.card-head}
+
+```{python}
+#| label: try-it-1-results
+#| echo: false
+#| output: asis
+print(chips((d, dollars(r)) for d, r in test_rmse.items()))
+```
+:::
+:::
+
+::: {.takeaway}
+Depth 6 beats both: too few rules and too many each cost accuracy.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Depth 3, eight rules, is off by about \$44,500: about as close as the office's linear regression (\$42,300), and a new appraiser could follow it by hand. Depth 6 is the best of the three, about \$32,700. No limit is worse again, about \$38,300: it memorized the training homes.
+
+The depth 3 rules ask only about quality and living area. That's the lesson's Putting It Together: eight rules price homes about as well as the line. The catch: rules jump at their cut points, so two nearly identical homes on either side of one can be tens of thousands apart.
+
+**Transition:** "Depth 6 beats the line. Can we do better than any single tree?"
+:::
+
+# [Lesson 2 of 3]{.lesson-label} Random Forests {#random-forests .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Decision Trees]{} [Random Forests]{.on} [Feature Importance]{}
+:::
+
+::: {.notes}
+**About 22 minutes for this section,** including Try It 2 and Ask AI Try It 3.
+
+**Transition:** "First, a problem with single trees."
+:::
+
+## Three Trees, One Home
+
+```{python}
+#| label: three-trees
+one_home = X_test.iloc[[0]]  # sold for $344,133
+for seed in [1, 2, 3]:
+    half = X_train.sample(frac=0.5, random_state=seed)
+    tree = DecisionTreeRegressor(random_state=42)
+    tree.fit(half, y_train[half.index])
+    print('Tree', seed, 'predicts:', round(tree.predict(one_home)[0]))
+```
+
+```{python}
+#| label: three-trees-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+assert y_test.iloc[0] == 344133
+prices = []
+for seed in [1, 2, 3]:
+    half = X_train.sample(frac=0.5, random_state=seed)
+    prices.append(DecisionTreeRegressor(random_state=42).fit(half, y_train[half.index]).predict(one_home)[0])
+assert max(prices) - min(prices) == 72500 and len(half) == 1171
+```
+
+::: {.takeaway}
+Same home, three trees, \$72,500 apart.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Imagine the office retrains its tree each month as new sales come in. Here are three full trees, each grown on a different random half of the training homes, pricing the same test home.
+
+They disagree by \$72,500. None is clearly wrong: each learned real patterns from 1,171 real sales. Statisticians call this **high variance**: the model changes a lot when the training data changes a little. A full tree has a lot of it, because each leaf rests on one or two homes. If a home's estimate moved that much month to month, a lender would notice.
+
+No one tree can be trusted alone, and there's no telling which would be off next month. But an average of many trees can't swing as far as any one of them: that's the idea behind a forest.
+
+**Transition:** "To average many trees, you need many training sets. We have one."
+:::
+
+## Draw With Replacement
+
+![](../images/random-forests-bootstrap.svg){.nostretch fig-alt="Ten homes on the left, numbered 0 to 9. Three bootstrap samples on the right, each ten draws with replacement. Sample 1 draws homes 0, 5 and 9 twice and leaves out 2, 3 and 4. Each sample trains its own tree, and the forest's prediction is the average of the trees' predictions." width="80%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** The trick is the **bootstrap sample**: draw rows *with replacement*, as many as the data has. Some rows get drawn twice or three times, some not at all. Sample 1 here draws homes 0, 5 and 9 twice and never draws 2, 3 or 4. In pandas: `homes.sample(frac=1, replace=True, random_state=1)`.
+
+**Bagging**, short for bootstrap aggregating, does it over and over: draw a sample, grow a full tree on it, repeat. To predict, average every tree's prediction.
+
+**Transition:** "How different is one sample from the data it came from?"
+:::
+
+## [Predict It]{.tag} How Many Homes? {.scrollable}
+
+Ten draws with replacement. How many different homes land in a sample?
+
+::: {.slide-widget}
+```{=html}
+<div class="tree-explorer" data-mode="forest"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The lesson's forest Explainer, with real pandas draws (`random_state=0`, `1`, `2` and so on). Ask before you click: "Out of ten draws, how many different homes?" Take guesses, then click **Grow one tree**.
+
+Across the top, each home's column stacks one square for every time the sample drew it; a home never drawn is greyed out. Usually six or seven homes make it in, rarely more than eight. On average a bootstrap sample holds about 63% of the rows.
+
+Grow more trees. Each tree is drawn as faint steps; the bold line is the forest, their average. On the right, each tree's price for one home lands in a pile, and the dark tick is the forest's price. One tree jumps to hit every home it drew. With 100, the pile is wide but the average holds still: no single odd sale can drag it far, because most trees didn't train on it.
+
+**Transition:** "Now on Ames: 100 trees, by hand."
+:::
+
+## Average 100 Trees
+
+```{python}
+#| label: bagging
+predictions = []
+for seed in range(100):
+    boot = X_train.sample(frac=1, replace=True, random_state=seed)
+    tree = DecisionTreeRegressor(random_state=42)
+    tree.fit(boot, y_train[boot.index])
+    predictions.append(tree.predict(X_test))
+bagged = np.mean(predictions, axis=0)
+print(round(root_mean_squared_error(y_test, bagged)))
+```
+
+```{python}
+#| label: bagging-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+single = np.mean([root_mean_squared_error(y_test, p) for p in predictions])
+assert round(single, -2) == 41900 and round(root_mean_squared_error(y_test, bagged), -2) == 28700
+```
+
+::: {.takeaway}
+One tree: off by about \$41,900. Their average: about \$28,700.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The same idea at full size. Each pass draws a bootstrap sample of the 2,342 training homes, grows a full tree on it, and keeps its predictions for the 586 test homes. `np.mean(..., axis=0)` averages down the trees: one averaged prediction per home.
+
+The average single tree misses by about \$41,900. Their average misses by about \$28,700, nearly a third less, with no new data and no new features. That's bagging.
+
+**Transition:** "There's one more trick, and it's the one that gives a random forest its name."
+:::
+
+## [Predict It]{.tag} The First Question
+
+100 bagged trees, every feature on offer. How many open with `Overall Qual`?
+
+. . .
+
+```{python}
+#| label: root-features
+#| echo: false
+roots = {}
+for max_features in [1.0, 'sqrt']:
+    roots_forest = RandomForestRegressor(n_estimators=100, max_features=max_features, random_state=42, n_jobs=-1)
+    roots_forest.fit(X_train, y_train)
+    roots[max_features] = pd.Series([features[t.tree_.feature[0]] for t in roots_forest.estimators_]).value_counts()
+# The numbers the slide and the notes quote.
+assert roots[1.0].to_dict() == {'Overall Qual': 100}
+assert roots['sqrt']['Overall Qual'] == 41
+```
+
+```{python}
+#| label: roots-table
+#| echo: false
+#| output: asis
+order = roots['sqrt'].index
+print('| Opens with | ' + ' | '.join(order) + ' |')
+print('|---|' + '---:|' * len(order))
+for name, key in [('All five', 1.0), ("`'sqrt'`", 'sqrt')]:
+    print(f'| {name} | ' + ' | '.join(str(roots[key].get(f, 0)) for f in order) + ' |')
+```
+
+::: {.takeaway}
+Two random features per split: now quality opens only 41 of 100.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Take guesses before you advance. All 100. In Ames, overall quality is the best first question on nearly any sample, so every bagged tree asks it first, and the trees end up alike. Trees that miss in the same direction can't cancel each other's misses.
+
+A **random forest** adds one more source of variety (the lesson's picture shows it): at each split, a tree may only consider a random subset of the features, drawn fresh for every split. `max_features='sqrt'` means the square root of the number of features: with five, two per split. Now quality opens 41 trees, and garage size, year built and the rest open the others.
+
+One default to know: `RandomForestRegressor` defaults to `max_features=1.0`, every feature, which is plain bagging. `RandomForestClassifier` defaults to `'sqrt'`. Set it yourself, so your code says which you meant.
+
+**Transition:** "Your turn: grow one."
+:::
+
+## [Try It 2]{.tag} Grow a Forest {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Fit a `RandomForestRegressor`** on `X_train`, `y_train`:
+
+- `n_estimators=500`, `max_features='sqrt'`
+- `random_state=42`
+- print its test RMSE: does it beat the depth 6 tree?
+
+[Lecture notebook · Try It 2: Grow a forest]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-2 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the import and the depth 6 tree's test RMSE ready to compare. Click **Start** when the room is ready.
+
+`n_estimators` is the number of trees. `n_jobs=-1` grows them on every processor core at once; it's optional but makes Colab faster. 500 trees on 2,342 homes takes a few seconds.
+
+The usual slip: `max_features=sqrt` without quotes, which Python reads as a variable that doesn't exist. Name it `forest`: the Feature Importance section uses it.
+
+**Transition:** "Who beat \$32,700?"
+:::
+
+## [Try It 2]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-2
+forest = RandomForestRegressor(
+    n_estimators=500,
+    max_features='sqrt',
+    random_state=42, n_jobs=-1)
+forest.fit(X_train, y_train)
+pred = forest.predict(X_test)
+round(root_mean_squared_error(
+    y_test, pred))
+```
+:::
+
+::: {.code-card}
+[Test RMSE]{.card-head}
+
+```{python}
+#| label: try-it-2-results
+#| echo: false
+#| output: asis
+forest_rmse = root_mean_squared_error(y_test, pred)
+print(chips([('depth 6 tree', dollars(test_rmse[6])), ('forest', dollars(forest_rmse))]))
+# The numbers the takeaway and the notes quote.
+assert round(test_rmse[6] - forest_rmse, -2) == 4200 and round(forest_rmse, -2) == 28500
+assert round(test_rmse[6], -2) == 32700 and round(test_rmse[3], -2) == 44500 and round(test_rmse[None], -2) == 38300
+```
+:::
+:::
+
+::: {.takeaway}
+500 trees beat the best single tree by about \$4,200 a home.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** About \$28,500, against \$32,700 for the depth 6 tree and \$42,300 for the office's linear regression. No tuning: forests do well with their defaults, which is part of why they're so widely used.
+
+More trees can't make a forest overfit, since each is grown the same way; they only cost time. The lesson plots test RMSE from 1 to 500 trees: most of the gain comes in the first 25.
+
+**Transition:** "A good test score. Now let's have an AI price a real listing, and check it."
+:::
+
+## [Ask AI · Try It 3]{.tag .ask-ai} Price a Big Home {.try-it .ask-ai}
+
+::: {.try-grid}
+::: {.try-task}
+**Paste the prompt into Colab's AI** and run its code.
+
+**What to check:**
+
+- Did it score on test homes it held back?
+- Does the price rise with size? Try 3,000 and 4,000 square feet
+- How many training homes are this big?
+
+[Lecture notebook · Try It 3: Ask AI to price a home]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-3 seconds=240 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 4 minutes on the timer.** This is an **Ask AI Try It**, the lesson's own AI in practice prompt. The lecture notebook's Try It 3 cell holds it, ready to copy: fit a random forest on the five features, then price a home about to be listed: quality 10, 5,000 square feet, built in 2009, a 2,500 square foot basement and a 3-car garage.
+
+Before you start the clock, show where Colab's AI chat is: the Gemini spark icon in the notebook footer. Colab's AI is for ages 18 and up; anyone under 18, or anyone without it, can use any chat assistant (Claude, ChatGPT, Copilot). The Ames data is public, so it's fine to paste. Say it out loud: never paste customer or company data into a public AI tool.
+
+The cell under the prompt runs the second check: they set `model` to the AI's fitted forest and `home` to its new home's table, then run it. The slip to watch for: stopping at "it ran and printed a price". A good test score says nothing about one unusual home.
+
+**Transition:** "Whose forest priced the bigger home lower?"
+:::
+
+## [Try It 3]{.tag} Check the Reply {.solution}
+
+```{python}
+#| label: ai-run
+#| include: false
+# A model like the one the prompt asks for, as in the lesson's recorded reply: 300 trees,
+# every feature on offer, an 80/20 split.
+rf = RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1).fit(X_train, y_train)
+listing = pd.DataFrame([{'Overall Qual': 10, 'Gr Liv Area': 5000, 'Year Built': 2009,
+                         'Total Bsmt SF': 2500, 'Garage Cars': 3}])
+# The numbers the notes quote.
+assert round(mean_absolute_error(y_test, rf.predict(X_test)), -2) == 18900
+big = ames[ames['Gr Liv Area'] > 4600]
+assert len(big) == 3 and (big['Sale Condition'] == 'Partial').all()
+assert big['SalePrice'].between(160000, 185000).all() and big.index.isin(X_train.index).sum() == 2
+```
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-3
+model, home = rf, listing
+price = {}
+for area in [3000, 4000, 5000]:
+    bigger = home.assign(
+        **{'Gr Liv Area': area})
+    price[area] = model.predict(
+        bigger)[0]
+    print(area, round(price[area]))
+```
+
+```{python}
+#| label: try-it-3-check
+#| include: false
+# The numbers the takeaway and the notes quote.
+assert round(price[4000] - price[5000], -3) == 105000 and round(price[5000], -3) == 468000
+```
+:::
+
+::: {.code-card}
+[The lesson's recorded reply]{.card-head}
+
+- Test R² 0.90, a typical miss of about \$18,900
+- The listing: \$468,484
+- Warned it "will likely underestimate a home this large"
+:::
+:::
+
+::: {.takeaway}
+The 5,000 square foot home is priced \$105,000 *below* the 4,000.
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** The card is the lesson's recorded reply (Claude Sonnet, cut to three bullets), and a forest like the one the prompt asks for (300 trees, an 80/20 split) gives the same numbers on these homes: a test MAE of about \$18,900, and about \$468,000 for the listing. The reply even warned that the home is at the edge of the data, but it guessed the wrong problem (a cap on prices), and if a student stopped at the number, it looks like a good answer.
+
+The size check breaks it. No seller would believe a bigger home is worth \$105,000 less, and the test score gave no hint. Why: Ames has only three homes over 4,600 square feet, and all three sold for \$160,000 to \$185,000, each marked `Partial` in `Sale Condition` (not finished when sold). Two are in the training set. Any tree question that isolates "huge" puts the new home in a leaf with those cheap sales, and a forest can only average prices it has seen.
+
+What to look for in a reply: a test score first, a warning that the home is at the edge of the data, and advice not to quote a number for it (the lesson's reply suggested comparable sales or an appraiser). The lesson walks the follow-up conversation.
+
+[your example: a model that did well on average and badly on the one case your boss asked about]
+
+**Transition:** "So a forest predicts well, and still has to be explained. That's the last section."
+:::
+
+# [Lesson 3 of 3]{.lesson-label} Feature Importance {#feature-importance .lesson-divider background-color="#0f2740"}
+
+::: {.lesson-strip}
+[Decision Trees]{} [Random Forests]{} [Feature Importance]{.on}
+:::
+
+::: {.notes}
+**About 20 minutes for this section,** including Try It 4 and The Answer. Feature Importance is a later lesson on the path; this course teaches it now, with forests, because it's how you explain one.
+
+**Transition:** "The office has a better model. Now they have to defend it."
+:::
+
+## Which Features Does It Lean On?
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🧾 Credit]{.card-title}
+
+Which features did the splits use most?
+:::
+
+::: {.card}
+[🔀 Need]{.card-title}
+
+Which does it need to price new homes?
+:::
+
+::: {.card}
+[⚠️ Trust]{.card-title}
+
+Noise and look-alike columns fool rankings
+:::
+:::
+
+. . .
+
+::: {.takeaway}
+Two ways to rank features, and where each one misleads.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** A forest is 500 trees: too many rules to read, and no coefficient to point at. But the office still has to say what drives a price, and appraisers want to know which details to measure most carefully, because a mistake there moves the estimate most.
+
+**Impurity-based importance** answers the first card, from the splits. **Permutation importance** answers the second, by shuffling. Where they disagree answers the third.
+
+A ranking is worth reading for another reason: a top feature that shouldn't be there, such as an ID or something recorded after the sale, is often the first sign of a leak, the framing stage's worst problem.
+
+**Transition:** "Start with the credit the splits give."
+:::
+
+## Credit From the Splits
+
+![](../images/feature-importance-splits.svg){.nostretch fig-alt="The depth 2 tree on ten homes. The first split, on living area at 1,537.5 square feet, cuts the squared error by 25,790 million. The two splits below it, both on overall quality, cut it by 6,281 and 4,267 million. Living area's credit is 25,790 of 36,338 million, or 71%, and quality's is 10,548 million, or 29%." width="80%" fig-align="center"}
+
+::: {.notes}
+**Timing: ~2 minutes.** Back to the ten homes' depth 2 tree. Each split was chosen for how much it cut the squared error, so give each split's cut to the feature it asked about. The root split on living area took the squared error from 39,371 million to 13,580 million: 25,790 million of credit. The two quality splits cut 6,281 and 4,267 million.
+
+Add each feature's credit and divide by the total: living area 71%, quality 29%. That's exactly what scikit-learn reports in `.feature_importances_`. A forest does the same sum over every split in every tree, and averages.
+
+A score is a feature's *share* of the error-cutting, not a number of dollars.
+
+**Transition:** "Here it is for your Try It 2 forest."
+:::
+
+## Split Credit on Ames
+
+```{python}
+#| label: impurity
+impurity = pd.Series(forest.feature_importances_, index=features)
+impurity.sort_values(ascending=False).round(3)
+```
+
+```{python}
+#| label: impurity-check
+#| include: false
+# The numbers the notes quote.
+assert [round(impurity[f], 2) for f in ['Overall Qual', 'Year Built']] == [0.36, 0.17]
+assert abs(impurity['Gr Liv Area'] - 0.21) < 0.01
+```
+
+::: {.takeaway}
+Quality gets the most credit, then living area. Year built is third.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** It comes free with every forest: `.feature_importances_`, one score per feature, adding up to 1. Quality gets about 36%, living area about 21%, year built about 17%.
+
+0.36 doesn't mean quality explains 36% of the price. It ranks the features against each other. And notice: every split was chosen on the *training* homes, so this credit describes what helped the trees fit the homes they learned from. Hold on to year built's third place.
+
+**Transition:** "The other way to ask: what does the model need?"
+:::
+
+## [Predict It]{.tag} Which Shuffle Hurts? {.scrollable}
+
+Shuffle one column of ten new homes. Which raises the RMSE more?
+
+::: {.slide-widget}
+```{=html}
+<div class="shuffle-explorer"></div>
+```
+:::
+
+::: {.notes}
+**Timing: ~3 minutes.** **Permutation importance** asks how much worse a model predicts when it can't use a feature. You can't delete a column from a trained model, but you can scramble it: shuffle one column of the test data, so each home gets another home's value, and score again. The increase in error is the importance.
+
+The lesson's shuffle explorer: the ten homes' depth 2 tree, scored on ten new Ames homes it has never seen. Ask the room before you click: quality or living area? Take a vote, then pick a column and click **Shuffle** a few times, then the other column.
+
+The honest answer on these ten homes: they're close, and any one shuffle can rank either first. One shuffle of living area raises RMSE by about \$14,600, and the next may raise it by almost nothing. That's why permutation importance shuffles several times and averages (`n_repeats`), and why the real check uses hundreds of test homes, not ten.
+
+**Transition:** "Now on the forest and the 586 test homes. scikit-learn runs the loop for you."
+:::
+
+## [Try It 4]{.tag} Shuffle and Score {.try-it}
+
+::: {.try-grid}
+::: {.try-task}
+**Run `permutation_importance()`** on your `forest`:
+
+- use `X_test`, `y_test`
+- `n_repeats=10`, `random_state=42`
+- rank the features by `.importances_mean`
+
+[Lecture notebook · Try It 4: Shuffle and score]{.nb}
+:::
+
+::: {.try-clock}
+::: {.timer #try-it-4 seconds=180 starton=interaction}
+:::
+:::
+:::
+
+::: {.notes}
+**Timing: 3 minutes on the timer.** The cell has the import and refits the Try It 2 forest, in case anyone's didn't finish. Click **Start** when the room is ready.
+
+For a regressor, `permutation_importance()` scores with R², so each importance is the average drop in test R² when that feature is shuffled. It works with any fitted model, not only forests.
+
+The usual slip: passing `X_train`, `y_train`. That ranks what helped the forest fit its training homes, which is the question split credit already answered. The other: printing the raw array without the feature names: wrap it in a `pd.Series` with `index=features`.
+
+**Transition:** "Which feature fell furthest from its split-credit rank?"
+:::
+
+## [Try It 4]{.tag} One Answer {.solution}
+
+::: {.solution-grid}
+::: {.solution-code}
+```{python}
+#| label: try-it-4
+perm = permutation_importance(
+    forest, X_test, y_test,
+    n_repeats=10, random_state=42)
+drops = pd.Series(
+    perm.importances_mean,
+    index=features)
+drops.sort_values(ascending=False)
+```
+:::
+
+::: {.code-card}
+[Drop in test R² when shuffled]{.card-head}
+
+```{python}
+#| label: try-it-4-results
+#| echo: false
+#| output: asis
+ranked = drops.sort_values(ascending=False)
+print(chips((f, f'{d:.2f}') for f, d in ranked.items()))
+# The numbers the takeaway and the notes quote.
+assert list(ranked.index[:2]) == ['Overall Qual', 'Gr Liv Area'] and ranked.index[-1] == 'Year Built'
+assert round(forest.score(X_test, y_test), 2) == 0.9
+assert round(ranked['Overall Qual'], 2) == 0.33 and round(ranked['Gr Liv Area'], 2) == 0.24
+assert round(ranked['Year Built'], 2) == 0.07
+```
+:::
+:::
+
+::: {.takeaway}
+Year built: third in split credit, last when shuffled.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The forest's test R² is about 0.90. Shuffling quality drops it by about 0.33, living area by about 0.24. The top two agree with split credit.
+
+Year built doesn't: 17% of the split credit, but shuffling it costs only about 0.07, the least of the five. Two reasons, and they're the next two slides. It has 118 different years to cut on, where quality has 10, so it gets more chances to win a split by luck. And it overlaps with quality: newer homes tend to be rated higher, so when year built is shuffled, quality still tells the forest much of what age would.
+
+**Transition:** "Let's test the first reason with columns we know are useless."
+:::
+
+## [Predict It]{.tag} Two Columns of Noise
+
+Add `coin_flip` (0 or 1) and `random_number` (0 to 1). Which earns more split credit?
+
+. . .
+
+```{python}
+#| label: noise
+#| echo: false
+#| fig-align: center
+rng = np.random.default_rng(42)
+noisy = ames.assign(coin_flip=rng.integers(0, 2, len(ames)), random_number=rng.random(len(ames)))
+noisy_features = features + ['coin_flip', 'random_number']
+Xn_train, Xn_test, yn_train, yn_test = train_test_split(
+    noisy[noisy_features], noisy['SalePrice'], test_size=0.2, random_state=42)
+noisy_forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+noisy_forest.fit(Xn_train, yn_train)
+noisy_perm = permutation_importance(noisy_forest, Xn_test, yn_test, n_repeats=10, random_state=42, n_jobs=-1)
+scores = pd.DataFrame({'Split credit': noisy_forest.feature_importances_,
+                       'Shuffle drop in test R²': noisy_perm.importances_mean}, index=noisy_features)
+# The numbers the takeaway and the notes quote.
+assert round(scores.loc['random_number', 'Split credit'], 2) == 0.04
+assert scores.loc['coin_flip', 'Split credit'] < 0.01
+assert round(Xn_train['random_number'].nunique(), -2) == 2300
+assert scores.loc[['coin_flip', 'random_number'], 'Shuffle drop in test R²'].abs().max() < 0.01
+
+fig = go.Figure()
+for label, color in [('Split credit', GREY), ('Shuffle drop in test R²', ORANGE)]:
+    fig.add_trace(go.Bar(name=label + '   ', y=noisy_features, x=scores[label], orientation='h',
+                         marker_color=color, texttemplate='%{x:.3f}', textposition='outside',
+                         hovertemplate='%{y}<br>' + label + ': %{x:.3f}<extra></extra>'))
+fig.update_layout(barmode='group', height=430, width=820, margin=dict(l=130, r=40, t=20, b=40),
+                  xaxis=dict(range=[-0.02, 0.4]), yaxis=dict(autorange='reversed'),
+                  legend=dict(orientation='h', x=0.5, xanchor='center', y=1.1),
+                  plot_bgcolor='white', font=FONT)
+fig.show()
+```
+
+::: {.notes}
+**Timing: ~3 minutes.** Take votes before you advance: `coin_flip`, `random_number`, or the same? Both are pure noise, added to the Ames homes with a random number generator. The figure is built from the real forests when the deck renders.
+
+Grey bars, split credit: `random_number` gets about 4%, several times `coin_flip`'s, though both are noise. It had about 2,300 cut points to get lucky with, and `coin_flip` had one. Each split keeps the best cut it tries, and the best of many noisy tries beats the best of one. A deep tree's lower nodes hold only a few homes each, so that's where noise collects its credit.
+
+Orange bars, shuffle drop on the test homes: both about 0. Luck on the training homes doesn't carry over to new ones. The lesson's split-luck Explainer plays this out one node at a time.
+
+**Transition:** "The second reason: two columns that say the same thing."
+:::
+
+## Look-Alike Columns Share Credit
+
+![](../images/feature-importance-shared-credit.svg){.nostretch fig-alt="Two bar rows. Alone, Garage Cars has a permutation importance of 0.091. With Garage Area added, Garage Cars drops to 0.071 and Garage Area gets 0.031: the garage information is split between the two columns." width="80%" fig-align="center"}
+
+```{python}
+#| label: shared-credit-check
+#| include: false
+# The numbers the notes quote, on the lessons' split.
+garage = ames.dropna(subset=['Garage Area'])
+assert round(garage['Garage Cars'].corr(garage['Garage Area']), 2) == 0.89
+assert round(drops['Garage Cars'], 3) == 0.091
+garage_features = features + ['Garage Area']
+Xg_train, Xg_test, yg_train, yg_test = train_test_split(
+    garage[garage_features], garage['SalePrice'], test_size=0.2, random_state=42)
+garage_forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+garage_forest.fit(Xg_train, yg_train)
+garage_perm = permutation_importance(garage_forest, Xg_test, yg_test, n_repeats=10, random_state=42, n_jobs=-1)
+garage_drops = pd.Series(garage_perm.importances_mean, index=garage_features)
+assert [round(garage_drops[f], 3) for f in ['Garage Cars', 'Garage Area']] == [0.071, 0.031]
+assert X_train['Year Built'].nunique() == 118 and X_train['Overall Qual'].nunique() == 10
+```
+
+::: {.rule-card}
+**When the rankings disagree,** believe the shuffle ranking on test data.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** Ames has `Garage Cars` (how many cars fit) and `Garage Area` (in square feet), which move together (a correlation of about 0.89). The lesson's picture, on today's forest and split: alone, shuffling `Garage Cars` costs 0.091 of R², the number in your Try It 4. Add `Garage Area` and it falls to 0.071, and `Garage Area` picks up 0.031. Shuffling one garage column hurts less, because the other still tells the model the garage's size.
+
+Both methods split credit this way. So report look-alike features as a group ("garage size"), or shuffle them together. That's also year built's second excuse: it overlaps with quality.
+
+Read the rule card: when the two rankings disagree, the shuffle ranking on test data measures what the model needs to price homes it hasn't seen.
+
+**Transition:** "Back to today's question."
+:::
+
+## The Answer
+
+::: {.big-question}
+Yes, for typical homes: off by about \$28,500, against \$42,300.
+:::
+
+- It leans most on quality and living area
+- Quality is a rating someone assigns: measure it carefully
+
+::: {.rule-card}
+**One caveat:** quote no price for a home unlike its training homes, and don't read the ranking as cause.
+:::
+
+::: {.notes}
+**Timing: ~2 minutes.** The answer in the office's terms. On the same 586 test homes, the forest's typical miss is about \$28,500, against \$42,300 for their linear regression and \$32,700 for the best single tree. And they can still say what drives a price: shuffling quality or living area costs the most accuracy, so those are where a careless measurement moves an estimate most. Quality is a rating, so two appraisers who rate a home differently will get noticeably different prices.
+
+The caveat has two halves. The Ask AI Try It's 5,000 square foot home: a forest can only average prices it has seen, so a home unlike its training homes gets no number. And the ranking says what the model relies on, not what makes a home worth more: adding a fireplace won't raise a price by whatever its score suggests.
+
+**Transition:** "Let's wrap up."
+:::
+
+## Key Takeaways
+
+- **A tree predicts its leaf's average;** its depth decides how much it memorizes
+- **A forest averages trees** grown on bootstrap samples, with random features at each split
+- **Rank features by shuffling test data;** split credit rewards luck and many values
+- **Check one unusual prediction,** not only the test score
+
+::: {.notes}
+**Timing: ~1 minute.** Read them, don't explain them again. Ask which one surprised anyone.
+
+**Transition:** "The lessons go further than we did today."
+:::
+
+## More in Your Readings {.smaller}
+
+::: {.card-grid .cols-3}
+::: {.card}
+[🧮 The formulas]{.card-title}
+
+A split's squared error, Gini, the forest's average, and permutation importance
+:::
+
+::: {.card}
+[🩺 Heart patients]{.card-title}
+
+Classification trees and forests on a yes-or-no diagnosis
+:::
+
+::: {.card}
+[🌲 How many trees?]{.card-title}
+
+Test RMSE from 1 tree to 500
+:::
+
+::: {.card}
+[🎲 Split luck]{.card-title}
+
+An Explainer for why noise wins splits
+:::
+
+::: {.card}
+[🤖 AI in practice]{.card-title}
+
+A model comparison that flips with the split, and a neighborhood never in the model
+:::
+
+::: {.card}
+[🧪 Practice]{.card-title}
+
+Each lesson ends with exercises to try
+:::
+:::
+
+Read [Decision Trees](../decision-trees.qmd), [Random Forests](../random-forests.qmd) and [Feature Importance](../feature-importance.qmd).
+
+::: {.rule-card}
+**Want more? Later on the path:** [Gradient Boosting](../gradient-boosting.qmd), trees that fix each other's misses, and [Explaining Predictions with SHAP](../shap.qmd), why one home got its price.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today. All three lessons are required reading, each with a companion notebook. Decision Trees' AI in practice shows a tree-versus-line comparison that flips when you change the random split; Feature Importance's shows a ranking that left out every text column, `Neighborhood` included.
+
+Gradient Boosting and SHAP aren't part of this course; point the curious to them. Homework and deadlines are on the course page and in Canvas.
+
+**Transition:** "Then the lab."
+:::
+
+## This Week's Lab
+
+::: {.callout-tip title="Stage 4 lab: trees, forests and importance"}
+- Part A: one guided section per lesson
+- Part B: challenges that give less code as they go
+- Try each question without AI first
+:::
+
+The lab is linked from your course page.
+
+::: {.notes}
+**Timing: ~1 minute.** The lab puts today's three ideas to work: grow and limit a tree, grow a forest, and rank what it leans on. Try the questions without AI first; if you're stuck, ask, and make sure you understand any code you use.
+
+[your example: which day the lab is, and what to bring]
+
+**Transition:** "Questions before we stop?"
+:::
+
+## Any Final Questions?
+
+- Why does a tree with no depth limit score worse on test homes?
+- Why does averaging many trees beat the best one?
+- Why trust the shuffle ranking over split credit?
+
+::: {.rule-card .wrap-cheat}
+**Keep this handy:** the [Tree-based models cheat sheet](../../../resources/cheatsheets/tree-models.qmd) has today's code on one page.
+:::
+
+::: {.notes}
+**Timing: ~1 minute.** Point out the cheat sheet first: it's on the site under Resources, and it's the page to have open during the lab. Then use these questions if the room is quiet. Good answers: it memorized its training homes, quirks included; the trees' misses point different ways and partly cancel; split credit is earned on training homes, where luck and many cut points help, while the shuffle is scored on homes the model hasn't seen.
+:::
