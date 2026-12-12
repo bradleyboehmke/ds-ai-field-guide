@@ -63,10 +63,15 @@ PATHS = {
                 5: "modeling-workflow", 6: "unsupervised"},
         first_week=8,
         courses=("bana-4080",),
-        redesigned={2, 3, 4, 5, 6},
-        # Stage 4's deck teaches Feature Importance, a stage 8 lesson, as its third section, the
-        # way BANA 4080 teaches it with trees and forests (#20; SLIDE_STYLE_GUIDE.md § ML decks).
-        deck_sections={4: ["Decision Trees", "Random Forests", "Feature Importance"]},
+        redesigned={1, 2, 3, 4, 5, 6},
+        # Stage 1's deck teaches its optional Responsible ML lesson as a third section, then
+        # ends with a short Churn Project segment, since BANA 4080 launches the project in
+        # the same week. Stage 4's deck teaches Feature Importance, a stage 8 lesson, as its
+        # third section, the way BANA 4080 teaches it with trees and forests
+        # (#20; SLIDE_STYLE_GUIDE.md § ML decks).
+        deck_sections={1: ["Introduction to ML and AI", "Before You Build", "Responsible ML",
+                           "The Churn Project"],
+                       4: ["Decision Trees", "Random Forests", "Feature Importance"]},
     ),
 }
 
