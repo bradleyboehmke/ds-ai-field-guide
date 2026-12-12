@@ -63,7 +63,7 @@ PATHS = {
                 5: "modeling-workflow", 6: "unsupervised"},
         first_week=8,
         courses=("bana-4080",),
-        redesigned={2, 4},
+        redesigned={2, 4, 6},
         # Stage 4's deck teaches Feature Importance, a stage 8 lesson, as its third section, the
         # way BANA 4080 teaches it with trees and forests (#20; SLIDE_STYLE_GUIDE.md § ML decks).
         deck_sections={4: ["Decision Trees", "Random Forests", "Feature Importance"]},
