@@ -154,6 +154,14 @@ _Avoid_: Release notes, digest, changelog entry
 A Monday-to-Sunday ISO week, by the date a change merged to `main`. A change belongs to the week it merged in, not the week it was written.
 _Avoid_: Sprint, iteration
 
+**Review tier**:
+How much review a PR gets before it merges: low (merges itself once the required checks pass), mid (AI review and automatic fixes, then auto-merge) or high (AI review, then the owner merges by hand). Fixed rules set it from the files the PR changes and its issue's `tier:` label; the label can raise it but never lower it, and only the owner lowers a PR's tier. Shown as one `tier:low`, `tier:mid` or `tier:high` label on the PR. See ADR 0012.
+_Avoid_: Risk level, review level, priority
+
+**Post-merge fix**:
+A PR that fixes a slip another PR let through to `main`, instead of reverting it. Labelled `post-merge-fix`, with a body that says `Post-merge fix for #<that PR>`. The weekly summary counts post-merge fixes and reverts against the tier of the PR they fixed, so the owner can tell whether a review tier lets mistakes through.
+_Avoid_: Hotfix, follow-up, patch
+
 ### Legacy
 
 **Module** / **Chapter**:

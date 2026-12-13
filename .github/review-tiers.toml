@@ -1,0 +1,78 @@
+# The path rules for review tiers (ADR 0012), read by scripts/tier.py.
+#
+# A PR's tier is the highest its rules give:
+#   low:  every file it changes is on the low list below, at most
+#         max_changed_lines changed lines in total, no code cell or front
+#         matter touched, and no tier:mid or tier:high issue label.
+#   high: it changes a file on the always_high list; adds a lesson with no
+#         tier:mid issue label; changes lesson content, beyond a low-tier
+#         edit, with no tier label; or its issue says tier:high.
+#   mid:  anything else.
+# A PR's tier never goes below its current tier label: only the owner lowers it.
+#
+# Patterns: * matches within one folder, ** across folders.
+# This file is on its own always_high list: changing it needs the owner.
+
+[low]
+max_changed_lines = 20
+
+# Added, changed or removed, and their lines don't count toward the cap.
+any_change = [
+  "changelog.d/*.md",
+  "_freeze/**",
+]
+
+# Changes to existing files only. Their changed lines count toward the cap.
+edits = [
+  "paths/**/*.qmd",
+  "notes/**/*.qmd",
+  "slides/**/*.qmd",
+  "resources/**/*.qmd",
+  "**/README.md",
+]
+
+# Never low, even when a pattern above matches.
+never = [
+  "courses/**",
+  "changelog.d/README.md",
+]
+
+[high]
+# Always high: the files that set these rules or the checks behind them, the
+# records of decisions, the style guides the review applies, and course pages
+# (dates and grading).
+always_high = [
+  ".github/**",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "docs/agents/**",
+  "docs/adr/**",
+  "GLOSSARY.md",
+  "STYLE_GUIDE.md",
+  "SLIDE_STYLE_GUIDE.md",
+  "changelog.d/README.md",
+  "scripts/tier.py",
+  "scripts/changelog.py",
+  "scripts/check_freeze.py",
+  "scripts/word_count.py",
+  "tests/test_tier.py",
+  "tests/test_changelog.py",
+  "tests/test_word_count.py",
+  "courses/*/index.qmd",
+  "courses/_*.qmd",
+]
+
+# Lesson files: a new one is high unless its issue says tier:mid. A new
+# path's index page counts: a new path needs the owner too.
+lessons = [
+  "paths/*/*.qmd",
+]
+
+# Lesson content: high when it changes, beyond a low-tier edit, and no issue
+# gives the PR a tier label.
+content = [
+  "paths/**",
+  "courses/**",
+  "resources/**",
+  "slides/**",
+]

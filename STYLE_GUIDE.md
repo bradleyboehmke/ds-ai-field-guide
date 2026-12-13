@@ -347,7 +347,7 @@ Most lessons are already over the 3,000-word target, so voice has to come at no 
 
 ## Length and splitting
 
-- **Target 2,000–3,000 words of prose.** This keeps a lesson at roughly one sitting. Code, quizzes, widgets and Explainers don't count toward it, but they add time, so a lesson with three widgets should sit at the low end. The prose around an Explainer does count: each pilot added about 100 to 200 words.
+- **Target 2,000–3,000 words of prose,** and go up to 4,500 only when the content needs it. This keeps a lesson at roughly one sitting. The PR check fails a lesson the PR changes that ends above 4,500 words and got longer; between 3,000 and 4,500 it reports the count for the review to weigh. Code, quizzes, widgets and Explainers don't count toward it, but they add time, so a lesson with three widgets should sit at the low end. The prose around an Explainer does count: each pilot added about 100 to 200 words.
 - **Above about 4,500 words, consider splitting** into a core lesson and an extension lesson. Candidates in 4080: `25-decision-trees` (5,900 words), `31-clustering` (2,215 lines), `26-random-forests`, `30-feature-engineering`.
 - **Splits happen in Phase 2b, not during migration,** and each split is flagged in its commit because it changes what students read.
 

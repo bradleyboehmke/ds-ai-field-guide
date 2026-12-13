@@ -38,6 +38,14 @@ For each week `prepare` filed, read every change note it lists. Then replace the
 - **Plain words,** per `STYLE_GUIDE.md`'s voice: short sentences, no em dashes.
 - **Don't touch** the heading, the bullets or the change notes themselves.
 
+Then end each new week's summary with its review-tier line, as its own short paragraph after the prose:
+
+```bash
+python3 scripts/changelog.py slips --week 2026-W50
+```
+
+It prints one sentence, such as `Review tiers: 10 PRs merged (low 6, mid 4); 1 reverted (mid 1); 0 fixed after merging.` Paste it as printed. It counts the PRs that merged that week per review tier, and the reverts and post-merge fixes that week against the tier of the PR they undid or fixed ([ADR 0012](../adr/0012-review-tiers.md)). The owner reads these counts to decide when a kind of change moves between tiers; don't comment on them in the prose. A week revised for a late note keeps the line it has.
+
 ## 4. Check
 
 ```bash
