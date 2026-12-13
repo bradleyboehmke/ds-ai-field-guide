@@ -1,0 +1,46 @@
+# The evidence a PR needs before it can merge without a person reading it
+# (ADR 0012, review tiers): render the site from _freeze/ as Publish site does,
+# then run the tests that read the rendered site, the widget tests, and the
+# word-count gate.
+#
+# No path filter: a ruleset requires this check on main, and a required check
+# that doesn't run blocks the PR.
+name: Site checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the word-count gate compares with the PR's base
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.11.9  # as in publish.yml
+
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      # Code doesn't run: lessons render from their committed _freeze/ results.
+      - name: Render site
+        run: quarto render
+
+      # The deck, course-page, notebook-text, path-structure, changelog, tier
+      # and word-count tests (make test-slides runs most of the same).
+      - name: Python tests
+        run: uv run --locked --project paths/wrangling --group test pytest tests
+
+      - name: Widget tests
+        run: node --test tests/widgets/*.test.js
+
+      - name: Word count
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: python3 scripts/word_count.py --check --base "$BASE"

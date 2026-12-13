@@ -15,6 +15,7 @@ Usage:
 
     python scripts/changelog.py check [--base REF] [--labels a,b]
     python scripts/changelog.py prepare [--now 2026-12-14T06:00:00-05:00]
+    python scripts/changelog.py slips --week 2026-W50
 
 `check` checks the tree's invariants. With --base (a PR's target, such as
 origin/main) it also checks the PR: one that changes anything outside the
@@ -23,12 +24,18 @@ changelog must add a change note, unless it has the no-changelog label.
 `prepare` files every pending change note whose week has ended: it moves the
 note into its week folder and adds the week's section to CHANGELOG.md, with a
 placeholder where the summary goes. Run it on main, then write the summaries.
+
+`slips` counts, per review tier (ADR 0012), the PRs that merged in a week and
+the slips that surfaced in it: PRs reverted that week, and PRs fixed forward by
+a PR labelled post-merge-fix whose body says "Post-merge fix for #123". It
+reads main's history with git and the PRs' labels with `gh`.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 import re
 import subprocess
@@ -304,6 +311,89 @@ def check_pr(changes: list[tuple[str, str]], labels: set[str]) -> list[str]:
     ]
 
 
+# Slips per review tier --------------------------------------------------------
+
+PR_NUMBER_RE = re.compile(r"\(#(\d+)\)\s*$")
+REVERT_RE = re.compile(r'^Revert "(.*)"')
+FIX_RE = re.compile(r"\bpost-merge fix (?:for|of) #(\d+)", re.I)
+POST_MERGE_FIX_LABEL = "post-merge-fix"
+TIER_LABELS = {"tier:low": "low", "tier:mid": "mid", "tier:high": "high"}
+
+
+def merged_prs(root: Path, week: str, ref: str) -> list[tuple[int, str]]:
+    """(PR number, commit subject) for each PR that merged to `ref` in `week`,
+    from the "(#123)" a squash merge puts at the end of its subject."""
+    out = git(root, "log", ref, "--first-parent", "--format=%cI%x09%s")
+    found = []
+    for line in out.splitlines():
+        when, subject = line.split("\t", 1)
+        match = PR_NUMBER_RE.search(subject)
+        if match and week_of(dt.datetime.fromisoformat(when)) == week:
+            found.append((int(match[1]), subject))
+    return found
+
+
+def reverted_pr(subject: str) -> int | None:
+    """The PR a revert's subject names: 'Revert "Title (#11)" (#12)' gives 11."""
+    match = REVERT_RE.match(subject)
+    inner = PR_NUMBER_RE.search(match[1]) if match else None
+    return int(inner[1]) if inner else None
+
+
+def fixed_pr(body: str | None) -> int | None:
+    """The PR a post-merge fix names: 'Post-merge fix for #223' gives 223."""
+    match = FIX_RE.search(body or "")
+    return int(match[1]) if match else None
+
+
+def slips(
+    root: Path, week: str, ref: str, tiers: dict[int, str], fixes: dict[int, int]
+) -> dict[str, dict[str, int]]:
+    """Per tier: how many PRs merged in `week`, and how many PRs of that tier
+    were reverted or fixed forward that week. `tiers` maps PR numbers to their
+    tier; `fixes` maps each post-merge fix's number to the PR it fixes."""
+    counts: dict[str, dict[str, int]] = {}
+
+    def add(number: int, kind: str) -> None:
+        tier = tiers.get(number, "untiered")
+        counts.setdefault(tier, {"merged": 0, "reverted": 0, "fixed": 0})[kind] += 1
+
+    for number, subject in merged_prs(root, week, ref):
+        add(number, "merged")
+        reverted = reverted_pr(subject)
+        if reverted is not None:
+            add(reverted, "reverted")
+        if number in fixes:
+            add(fixes[number], "fixed")
+    return counts
+
+
+def _gh_pr(number: int) -> dict:
+    try:
+        return json.loads(subprocess.run(
+            ["gh", "api", f"repos/bradleyboehmke/ds-ai-field-guide/issues/{number}"],
+            check=True, capture_output=True, text=True,
+        ).stdout)
+    except subprocess.CalledProcessError:
+        return {"labels": [], "body": ""}
+
+
+def slips_line(counts: dict[str, dict[str, int]]) -> str:
+    """The weekly summary's line: merges, reverts and post-merge fixes per tier."""
+    order = ["low", "mid", "high", "untiered"]
+    tiers = sorted(counts, key=order.index)
+
+    def part(kind: str, words: str) -> str:
+        total = sum(c[kind] for c in counts.values())
+        by = ", ".join(f"{t} {counts[t][kind]}" for t in tiers if counts[t][kind])
+        return f"{total} {words}" + (f" ({by})" if by else "")
+
+    return (
+        f"Review tiers: {part('merged', 'PRs merged')}; {part('reverted', 'reverted')}; "
+        f"{part('fixed', 'fixed after merging')}."
+    )
+
+
 # Filing a finished week ------------------------------------------------------
 
 
@@ -358,7 +448,34 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--labels", default="", help="the PR's labels, comma-separated")
     prep = sub.add_parser("prepare", help="file the notes of every finished week")
     prep.add_argument("--now", help="ISO time to treat as now (default: the clock)")
+    slip = sub.add_parser("slips", help="count a week's reverts and post-merge fixes per tier")
+    slip.add_argument("--week", required=True, help="the week, such as 2026-W50")
+    slip.add_argument("--ref", default="origin/main", help="main's history (default: origin/main)")
     args = parser.parse_args(argv)
+
+    if args.command == "slips":
+        tiers: dict[int, str] = {}
+        fixes: dict[int, int] = {}
+
+        def tier_of(number: int) -> None:
+            if number not in tiers:
+                labels = {l["name"] for l in _gh_pr(number)["labels"]}
+                found = [TIER_LABELS[l] for l in labels if l in TIER_LABELS]
+                tiers[number] = max(found, key=["low", "mid", "high"].index) if found else "untiered"
+
+        for number, subject in merged_prs(ROOT, args.week, args.ref):
+            tier_of(number)
+            reverted = reverted_pr(subject)
+            if reverted is not None:
+                tier_of(reverted)
+            pr = _gh_pr(number)
+            if POST_MERGE_FIX_LABEL in {l["name"] for l in pr["labels"]}:
+                fixed = fixed_pr(pr["body"])
+                if fixed is not None:
+                    fixes[number] = fixed
+                    tier_of(fixed)
+        print(slips_line(slips(ROOT, args.week, args.ref, tiers, fixes)))
+        return 0
 
     if args.command == "check":
         errors = check_tree(ROOT)

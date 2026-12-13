@@ -204,3 +204,69 @@ def test_a_summary_with_only_links_fails(repo):
     summarized(repo)
     repo.write("CHANGELOG.md", repo.changelog().replace("The week's changes.", ""))
     assert any("no summary" in e for e in changelog.check_tree(repo.root))
+
+
+# Slips: reverts and post-merge fixes per review tier ------------------------------
+
+
+def merge_pr(repo, title, number, date):
+    repo.write(f"work/{number}.txt", title)
+    repo.commit(f"{title} (#{number})", date)
+
+
+def test_a_revert_counts_against_the_reverted_prs_tier(repo):
+    merge_pr(repo, "Fix a typo", 10, "2026-12-07T10:00:00-05:00")
+    merge_pr(repo, "Revise the SHAP lesson", 11, "2026-12-08T10:00:00-05:00")
+    merge_pr(repo, 'Revert "Revise the SHAP lesson (#11)"', 12, "2026-12-09T10:00:00-05:00")
+
+    counts = changelog.slips(repo.root, "2026-W50", "HEAD", {10: "low", 11: "mid", 12: "high"}, {})
+
+    assert counts["low"] == {"merged": 1, "reverted": 0, "fixed": 0}
+    assert counts["mid"] == {"merged": 1, "reverted": 1, "fixed": 0}
+    assert counts["high"] == {"merged": 1, "reverted": 0, "fixed": 0}
+
+
+def test_a_post_merge_fix_counts_against_the_fixed_prs_tier(repo):
+    merge_pr(repo, "Port the SHAP lesson", 20, "2026-12-01T10:00:00-05:00")  # the week before
+    merge_pr(repo, "Fix the SHAP lesson's plot", 21, "2026-12-08T10:00:00-05:00")
+
+    counts = changelog.slips(repo.root, "2026-W50", "HEAD", {20: "mid", 21: "low"}, {21: 20})
+
+    assert counts["mid"] == {"merged": 0, "reverted": 0, "fixed": 1}
+    assert counts["low"] == {"merged": 1, "reverted": 0, "fixed": 0}
+
+
+def test_a_week_with_neither_counts_only_merges(repo):
+    merge_pr(repo, "Fix a typo", 30, "2026-12-08T10:00:00-05:00")
+    merge_pr(repo, "Next week's change", 31, "2026-12-15T10:00:00-05:00")
+
+    counts = changelog.slips(repo.root, "2026-W50", "HEAD", {30: "low"}, {})
+
+    assert counts == {"low": {"merged": 1, "reverted": 0, "fixed": 0}}
+
+
+def test_an_untiered_pr_is_counted_as_untiered(repo):
+    merge_pr(repo, "Older change", 40, "2026-12-08T10:00:00-05:00")
+    assert changelog.slips(repo.root, "2026-W50", "HEAD", {}, {}) == {
+        "untiered": {"merged": 1, "reverted": 0, "fixed": 0}
+    }
+
+
+@pytest.mark.parametrize(
+    "body, fixed",
+    [
+        ("Post-merge fix for #223: the plot's axis.", 223),
+        ("post-merge fix of #12", 12),
+        ("Closes #40", None),
+        (None, None),
+    ],
+)
+def test_a_post_merge_fix_names_the_pr_it_fixes(body, fixed):
+    assert changelog.fixed_pr(body) == fixed
+
+
+def test_the_slips_line_counts_per_tier():
+    counts = {"mid": {"merged": 4, "reverted": 1, "fixed": 0}, "low": {"merged": 6, "reverted": 0, "fixed": 1}}
+    assert changelog.slips_line(counts) == (
+        "Review tiers: 10 PRs merged (low 6, mid 4); 1 reverted (mid 1); 1 fixed after merging (low 1)."
+    )
