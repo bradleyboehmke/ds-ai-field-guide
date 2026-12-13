@@ -93,6 +93,7 @@ WIDGET_NAMES = {
     "sampler-explainer": "sampler Explainer",
     "budget-checker": "budget checker",
     "tier-cost": "cost calculator",
+    "thinking-cost": "thinking-cost calculator",
 }
 
 

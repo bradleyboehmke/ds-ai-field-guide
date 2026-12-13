@@ -12,8 +12,8 @@ from urllib.parse import urlparse
 
 import pytest
 from bana_7075_weeks import WEEKS as WEEKS_7075, Week as Week7075
-from path_stages import (COURSE_INTROS, HOMEWORK_MARKER, PATHS, PROJECT_DECK_WEEKS, PROJECT_LABS,
-                         course_weeks)
+from path_stages import (COURSE_DECKS, COURSE_INTROS, HOMEWORK_MARKER, PATHS, PROJECT_DECK_WEEKS,
+                         PROJECT_LABS, course_weeks)
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -190,6 +190,18 @@ def test_final_project_week_links_the_churn_brief():
     assert 'href="churn-project/index.html"' in body
     assert "Open the project brief" in body
     churn_brief()
+
+
+@pytest.mark.parametrize("course,week", sorted(COURSE_DECKS),
+                         ids=[f"{c}-week-{w}" for c, w in sorted(COURSE_DECKS)])
+def test_week_links_its_course_deck(course, week):
+    # A course deck (BANA 4080's week 14, #192) is the week's slides, with no lecture notebook.
+    links = section(week_body(page(course).read_text(encoding="utf-8"), week), "Tuesday lecture")
+    slides = [resolve(course, href) for href, text in links if text == "Slides"]
+    target = (SITE / f"courses/{course}/slides/{COURSE_DECKS[course, week]}.html").resolve()
+    assert slides == [target]
+    assert target.exists(), f"{target.relative_to(SITE)} is linked but not rendered"
+    assert [text for _, text in links if text == "Lecture notebook"] == []
 
 
 def test_final_project_week_still_lists_its_reading():
