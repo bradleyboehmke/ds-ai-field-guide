@@ -225,7 +225,7 @@ This section answers all three questions with **logistic regression**. "Regressi
 **Transition:** "We already know one model. Why not use it?"
 :::
 
-## [Predict It]{.tag} A Line on 0s and 1s
+## A Line on 0s and 1s
 
 Twelve cardholders, 1 = defaulted. Fit a straight line to the 0s and 1s, and read it as the chance of default. What goes wrong?
 
@@ -258,7 +258,7 @@ fig.show()
 ```
 
 ::: {.notes}
-**Timing: ~2 minutes.** Ask before you advance: "What's the problem with reading a line as a chance?" Take two or three answers.
+**Timing: ~2 minutes.** A question for the room, not a vote: ask before you advance, "What's the problem with reading a line as a chance?" Take two or three answers.
 
 The line we know, fit by least squares to the 0s and 1s. At \$300 it predicts −0.22; at \$2,500, 1.05. A −22% chance of default means nothing. A straight line keeps going both ways, and a probability has to stay between 0 and 1. The shaded bands are where the line leaves that range.
 
@@ -407,7 +407,7 @@ Ask: "Would you call the \$1,800 customer?" Most collections teams would: a one-
 ::: {.notes}
 **Timing: ~3 minutes.** The widget shows the balance model: its **score**, the intercept plus the coefficient times the balance, the **odds**, and the probability. The **logistic function** bends the score into the S. The odds are the chance something happens divided by the chance it doesn't: a 20% chance is odds of 0.25, or 1 to 4.
 
-Ask before you click: "Which \$100 step moves the chance more?" Take a show of hands, then click the presets.
+Ask before you click: "Which \$100 step moves the chance more?" Take a show of hands, then click the **\$1,000** and **\$1,100** presets, then **\$1,900** and **\$2,000**.
 
 From \$1,000 to \$1,100 the chance goes from 0.5% to 0.9%. From \$1,900 to \$2,000 it goes from 45% to 59%. Watch the odds: they rise by the same 1.76 times both times. The score is a straight line on the log-odds, so a coefficient is a fixed multiplier on the odds, not a fixed change in probability.
 
@@ -886,63 +886,51 @@ Replies vary, so neighbors will get different thresholds. The checks still work.
 #| include: false
 # The reply recorded in the lesson picked the F1-best threshold from cross-validated
 # training predictions, 0.3282. A cost-based choice on the training rows picks 0.036.
+# The lesson's costs: $1,000 for each defaulter missed, $50 for each call.
+miss_cost, call_cost = 1000, 50
+def caught_and_cost(actual, chances, threshold):
+    tn, fp, fn, tp = confusion_matrix(actual, (chances >= threshold).astype(int)).ravel()
+    return int(tp), int(fp), int(miss_cost * fn + call_cost * (tp + fp))
 y_train = train['defaulted']
 train_chance = both_model.predict_proba(train[features])[:, 1]
-grid = np.linspace(0.001, 0.999, 999)
-def train_cost(t):
-    tn, fp, fn, tp = confusion_matrix(y_train, (train_chance >= t).astype(int)).ravel()
-    return 1000 * fn + 50 * (tp + fp)
-cheapest = grid[np.argmin([train_cost(t) for t in grid])]
+thresholds = np.linspace(0.001, 0.999, 999)
+cheapest = thresholds[np.argmin([caught_and_cost(y_train, train_chance, t)[2] for t in thresholds])]
 assert round(cheapest, 3) == 0.036
+# The test-set numbers the notes quote, at 0.5, the reply's threshold and the cost-based one.
+assert [caught_and_cost(y_test, chance, t) for t in [0.5, 0.3282, 0.036]] == [
+    (19, 11, 51500), (27, 25, 44600), (59, 235, 24700)]
 ```
 
 ::: {.solution-grid}
 ::: {.solution-code}
 ```{python}
 #| label: try-it-4
-#| output: false
-def cost(threshold):
-    flag = (chance >= threshold)
-    tn, fp, fn, tp = confusion_matrix(
-        y_test, flag).ravel()
-    print(tp, 'caught,', fp, 'false')
-    return 1000 * fn + 50 * (tp + fp)
+threshold = 0.3282  # the reply's choice
+flag = (chance >= threshold).astype(int)
+tn, fp, fn, tp = confusion_matrix(
+    y_test, flag).ravel()
+print('Caught:', tp, ' False alarms:', fp)
+print('Cost: $',
+      1000 * fn + 50 * (tp + fp))
 ```
 :::
 
 ::: {.code-card}
-[Test-set cost at each threshold]{.card-head}
+[The recorded reply]{.card-head}
 
-```{python}
-#| label: try-it-4-results
-#| echo: false
-#| output: asis
-def quiet_cost(t):
-    tn, fp, fn, tp = confusion_matrix(y_test, chance >= t).ravel()
-    return int(1000 * fn + 50 * (tp + fp))
-costs = [(t, quiet_cost(t)) for t in [0.5, 0.3282, 0.036]]
-assert [c for _, c in costs] == [51500, 44600, 24700]
-print(chips([('0.5', f'\\${costs[0][1]:,}'), ('0.33 (F1)', f'\\${costs[1][1]:,}'),
-             ('0.036 (cost)', f'\\${costs[2][1]:,}')]))
-```
+- Threshold 0.33, the best F1
+- Chosen on the training rows
+- Catches 27 of the 69
+- Never asks what a miss costs
 :::
 :::
 
 ::: {.takeaway}
-"Best" by F1 catches 27 of 69. Best by cost catches 59, for half the loss at 0.5.
+F1 costs \$44,600. Choosing by cost costs \$24,700, half the loss at 0.5.
 :::
 
-```{python}
-#| label: ai-check
-#| include: false
-def counts(t):
-    tn, fp, fn, tp = confusion_matrix(y_test, chance >= t).ravel()
-    return int(tp), int(fp)
-assert counts(0.3282) == (27, 25) and counts(0.036) == (59, 235)
-```
-
 ::: {.notes}
-**Timing: ~3 minutes.** The lesson recorded one reply, from Claude Sonnet. It picked the threshold with the best F1 score, using cross-validated predictions on the training set (a stage 5 tool), and explained why: "Choosing the threshold on the test set would make the test result optimistic, because you'd be tuning to the same data you score on." That's the first check, passed.
+**Timing: ~3 minutes.** On the right, the reply the lesson recorded, from Claude Sonnet, cut to four points; on the left, the notebook's check cell run on its threshold. The reply picked the threshold with the best F1 score, using cross-validated predictions on the training set (a stage 5 tool), and explained why: "Choosing the threshold on the test set would make the test result optimistic, because you'd be tuning to the same data you score on." That's the first check, passed.
 
 Its threshold, about 0.33, catches 27 of the 69 defaulters with 25 false alarms. At \$1,000 a miss and \$50 a call, that's \$44,600, against \$51,500 at 0.5. Better, but F1 weighs a miss and a false alarm about the same, and here a miss costs twenty calls.
 
@@ -969,7 +957,7 @@ Choose by cost instead, on the training rows: the cheapest threshold is about 0.
 Call the 100 riskiest of 2,000 cardholders: how many defaulters do we reach?
 :::
 
-![](../../../slides/images/classification-plan.svg){fig-alt="The plan for today's question. Default.csv, 10,000 cardholders, feeds two steps. Lesson 1: fit LogisticRegression on balance and student_yes using 8,000 training customers, and give each of the 2,000 test customers a chance of default. Lesson 2: check the ranking with AUC, a question mark, then call the top 100 and count the defaulters reached, a question mark out of 69. The answer, how many defaulters 100 calls reach, is a question mark too." width="92%" fig-align="center"}
+![](../../../slides/images/classification-plan.svg){fig-alt="The plan for today's question. Default.csv, 10,000 cardholders, feeds two steps. Lesson 1: fit LogisticRegression on balance and student_yes, and give each of the 2,000 test customers a chance of default from 0 to 1. Lesson 2: rank them riskiest first and check the ranking with AUC, a question mark, then call the top 100 and count the defaulters reached with confusion_matrix(), a question mark out of 69. The answer, how many defaulters 100 calls reach, is a question mark too." width="92%" fig-align="center"}
 
 ::: {.notes}
 **Timing: ~2 minutes.** Two steps, one per lesson. The first gives every test customer a chance of default: that's `both_model` from Try It 2. The second checks the ranking with AUC (0.94, from the AUC slide) and cuts the list at 100.
@@ -1089,7 +1077,7 @@ The steep start is the high AUC: the defaulters sit near the top. 50 calls reach
 #| echo: false
 #| output: asis
 def list_cost(k):
-    return int((y_test.sum() - reached[k - 1]) * 1000 + k * 50)
+    return int((y_test.sum() - reached[k - 1]) * miss_cost + k * call_cost)
 assert [list_cost(k) for k in [100, 200, 300, 400]] == [37000, 26000, 25000, 26000]
 # The cheapest list is 253 calls; from 400 calls on, the cost never gets back below $26,000.
 list_costs = [list_cost(k) for k in range(1, len(reached) + 1)]
@@ -1187,11 +1175,11 @@ Each lesson ends with exercises to try
 Read [Logistic Regression](../logistic-regression.qmd) and [Evaluating Classification Models](../classification-evaluation.qmd).
 
 ::: {.rule-card}
-**Looking ahead:** [Cross-validation](../cross-validation.qmd), in stage 5, scores a model on several splits and gives honest training-set predictions, like the AI's reply used.
+**Want more? Read ahead:** [Cross-validation](../cross-validation.qmd), in stage 5, scores a model on several splits and gives honest training-set predictions, like the AI's reply used.
 :::
 
 ::: {.notes}
-**Timing: ~1 minute.** These are the parts of each lesson we skipped today, including the equations behind the S-curve and the odds. Both lessons are required reading, each with a companion notebook. Point the curious to the Cross-validation lesson for the tool the AI used to pick its threshold.
+**Timing: ~1 minute.** These are the parts of each lesson we skipped today, including the equations behind the S-curve and the odds. Both lessons are required reading, each with a companion notebook. Stage 3 has no optional extension lessons, so the callout names a later lesson instead: point the curious to Cross-validation for the tool the AI used to pick its threshold.
 
 Homework and deadlines are on the course page and in Canvas.
 
