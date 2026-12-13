@@ -20,3 +20,4 @@ What doesn't change:
 - A deck section exception is recorded in `tests/path_stages.py`, so the template tests still check its dividers.
 - The no-week-numbers check (`make test-slides`) is unchanged and still covers every deck on the template, speaker notes included.
 - Course intros keep their own job: the first class of a course, which is the one place a deck names the course and its week.
+- **Amended (#192):** a course deck is the other such place. A whole session that only one course has, with no stage or project behind it (BANA 4080's week 14: a course wrap-up, course feedback and the Churn Project's requirements, as #20 specified), lives with that course in `courses/<course>/slides/` and may name its course and week. Due dates and points still stay in Canvas, and `make test-slides` checks it names none. Its sections are declared in `tests/path_stages.py` (`COURSE_DECK_SECTIONS`).
