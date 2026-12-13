@@ -5,8 +5,8 @@
 #         max_changed_lines changed lines in total, no code cell or front
 #         matter touched, and no tier:mid or tier:high issue label.
 #   high: it changes a file on the always_high list; adds a lesson with no
-#         tier:mid issue label; changes lesson content with no tier label;
-#         or its issue says tier:high.
+#         tier:mid issue label; changes lesson content, beyond a low-tier
+#         edit, with no tier label; or its issue says tier:high.
 #   mid:  anything else.
 # A PR's tier never goes below its current tier label: only the owner lowers it.
 #
@@ -62,12 +62,14 @@ always_high = [
   "courses/_*.qmd",
 ]
 
-# Lesson files: a new one is high unless its issue says tier:mid.
+# Lesson files: a new one is high unless its issue says tier:mid. A new
+# path's index page counts: a new path needs the owner too.
 lessons = [
   "paths/*/*.qmd",
 ]
 
-# Lesson content: high when it changes and no issue gives the PR a tier label.
+# Lesson content: high when it changes, beyond a low-tier edit, and no issue
+# gives the PR a tier label.
 content = [
   "paths/**",
   "courses/**",

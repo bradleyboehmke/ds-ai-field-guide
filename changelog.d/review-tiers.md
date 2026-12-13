@@ -4,4 +4,4 @@
 - **New checks on every PR:** the site renders from its frozen results and the deck, course-page, path-structure, widget and script tests run against it. The frozen-results check and the notebook runs now run on every PR, and the word count fails a lesson that ends above 4,500 words and got longer.
 - **The review job:** [docs/agents/pr-review.md](/docs/agents/pr-review.md) is what the hourly review session follows. Agents open PRs as drafts and stop pushing once they mark them ready.
 - **Weekly summary:** each week ends with a line counting PRs merged, reverted and fixed after merging, per tier.
-- **Style guide:** lessons may run to 4,500 words when the content needs it. **Glossary:** refines *review tier* and adds *post-merge fix*.
+- **Style guide:** lessons may run to 4,500 words when the content needs it. **Glossary:** adds *review tier* and *post-merge fix*.

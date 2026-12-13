@@ -1,4 +1,4 @@
-# PRs are sorted into review tiers by risk and how easily they can be checked
+# PRs are sorted into review tiers by risk and how well they can be checked
 
 Agents write nearly every PR here, and the owner used to read each one before it merged, so review time is the bottleneck, not writing time. Following Addy Osmani's "Your Ambition is your Agent's Bottleneck", each PR gets a **review tier**. The tier depends on how much harm a mistake would do and how well checks can prove the change right. Checks carry the routine changes, and the owner's review goes to the few that need judgement.
 
@@ -12,7 +12,7 @@ Agents write nearly every PR here, and the owner used to read each one before it
 
 1. **Fixed rules, not the agent.** `scripts/tier.py` works out the tier from the files the PR changes and the path rules in `.github/review-tiers.toml`, and the **Review tier** workflow sets exactly one `tier:` label on every push. The highest tier any rule gives wins.
 2. **The issue's label can raise the tier, never lower it.** Paths can't tell a port of an existing lesson (mid) from a brand-new lesson (high), so the issue carries `tier:mid` or `tier:high`. The label comes from the issue the PR closes, or failing that the issue it's part of, so the children of a large issue (a path port) inherit its label and one child can still be raised on its own. Agents that write issues propose a tier; the owner confirms it when moving the issue to `ready-for-agent`.
-3. **A missing label means more review.** Lesson content with no tier label is high tier, and so is a new lesson unless its issue says `tier:mid`.
+3. **A missing label means more review.** Lesson content with no tier label is high tier, unless the change is small enough for low tier, and so is a new lesson unless its issue says `tier:mid`.
 4. **Never lowered automatically.** The tier is worked out again on every push and never drops below the PR's current label, so a PR that opens as a typo fix can't add a lesson later and still merge itself. Only the owner lowers a tier, by changing the label by hand.
 5. **The rules guard themselves.** Any change to `.github/` (the workflows and the path rules), `scripts/tier.py`, the check scripts, `CLAUDE.md` or `docs/agents/` is high tier. The workflow runs the rules and script from `main`, not from the PR, so a PR that edits them is judged by the rules it would replace.
 6. **A mid-tier PR moves up to high** when findings remain after two rounds, when there is scope creep or something looks wrong, when a finding is a judgement call about teaching content, when a missing piece is more than a small addition, or when a fix would change what a lesson teaches. The review comment says why.

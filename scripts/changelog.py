@@ -317,7 +317,8 @@ PR_NUMBER_RE = re.compile(r"\(#(\d+)\)\s*$")
 REVERT_RE = re.compile(r'^Revert "(.*)"')
 FIX_RE = re.compile(r"\bpost-merge fix (?:for|of) #(\d+)", re.I)
 POST_MERGE_FIX_LABEL = "post-merge-fix"
-TIER_LABELS = {"tier:low": "low", "tier:mid": "mid", "tier:high": "high"}
+TIERS = ["low", "mid", "high"]  # as in scripts/tier.py
+REPO = "bradleyboehmke/ds-ai-field-guide"
 
 
 def merged_prs(root: Path, week: str, ref: str) -> list[tuple[int, str]]:
@@ -368,20 +369,45 @@ def slips(
     return counts
 
 
-def _gh_pr(number: int) -> dict:
-    try:
-        return json.loads(subprocess.run(
-            ["gh", "api", f"repos/bradleyboehmke/ds-ai-field-guide/issues/{number}"],
-            check=True, capture_output=True, text=True,
-        ).stdout)
-    except subprocess.CalledProcessError:
-        return {"labels": [], "body": ""}
+def _pr_labels_and_body(number: int) -> tuple[set[str], str]:
+    """A PR's labels and body, from GitHub (the issues endpoint covers PRs)."""
+    pr = json.loads(subprocess.run(
+        ["gh", "api", f"repos/{REPO}/issues/{number}"],
+        check=True, capture_output=True, text=True,
+    ).stdout)
+    return {label["name"] for label in pr["labels"]}, pr["body"] or ""
+
+
+def gather_slips(root: Path, week: str, ref: str) -> dict[str, dict[str, int]]:
+    """slips() for a week of main, with each PR's tier and fixes read from GitHub."""
+    cache: dict[int, tuple[set[str], str]] = {}
+
+    def pr(number: int) -> tuple[set[str], str]:
+        if number not in cache:
+            cache[number] = _pr_labels_and_body(number)
+        return cache[number]
+
+    def tier(number: int) -> str:
+        found = [t for t in TIERS if f"tier:{t}" in pr(number)[0]]
+        return found[-1] if found else "untiered"
+
+    tiers: dict[int, str] = {}
+    fixes: dict[int, int] = {}
+    for number, subject in merged_prs(root, week, ref):
+        involved = [number, reverted_pr(subject)]
+        labels, body = pr(number)
+        if POST_MERGE_FIX_LABEL in labels and fixed_pr(body) is not None:
+            fixes[number] = fixed_pr(body)
+            involved.append(fixes[number])
+        for n in involved:
+            if n is not None:
+                tiers[n] = tier(n)
+    return slips(root, week, ref, tiers, fixes)
 
 
 def slips_line(counts: dict[str, dict[str, int]]) -> str:
     """The weekly summary's line: merges, reverts and post-merge fixes per tier."""
-    order = ["low", "mid", "high", "untiered"]
-    tiers = sorted(counts, key=order.index)
+    tiers = sorted(counts, key=(TIERS + ["untiered"]).index)
 
     def part(kind: str, words: str) -> str:
         total = sum(c[kind] for c in counts.values())
@@ -454,27 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "slips":
-        tiers: dict[int, str] = {}
-        fixes: dict[int, int] = {}
-
-        def tier_of(number: int) -> None:
-            if number not in tiers:
-                labels = {l["name"] for l in _gh_pr(number)["labels"]}
-                found = [TIER_LABELS[l] for l in labels if l in TIER_LABELS]
-                tiers[number] = max(found, key=["low", "mid", "high"].index) if found else "untiered"
-
-        for number, subject in merged_prs(ROOT, args.week, args.ref):
-            tier_of(number)
-            reverted = reverted_pr(subject)
-            if reverted is not None:
-                tier_of(reverted)
-            pr = _gh_pr(number)
-            if POST_MERGE_FIX_LABEL in {l["name"] for l in pr["labels"]}:
-                fixed = fixed_pr(pr["body"])
-                if fixed is not None:
-                    fixes[number] = fixed
-                    tier_of(fixed)
-        print(slips_line(slips(ROOT, args.week, args.ref, tiers, fixes)))
+        print(slips_line(gather_slips(ROOT, args.week, args.ref)))
         return 0
 
     if args.command == "check":

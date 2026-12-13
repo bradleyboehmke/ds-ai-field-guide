@@ -15,13 +15,13 @@ gh api "repos/$REPO/pulls?state=open&per_page=100" \
 
 Draft PRs are still being written: leave them alone. Skip PRs whose title starts with `Weekly summary`: that job turns on its own auto-merge (`docs/agents/weekly-summary.md`). Skip PRs from forks (a `head.repo` other than `$REPO`).
 
-Take each remaining PR in turn, oldest first. If it has no `tier:` label yet, set one, then read it again:
+Take each remaining PR in turn, oldest first. Work out its tier again and set its label, then use the tier this prints:
 
 ```bash
 python3 scripts/tier.py pr <number> --apply
 ```
 
-The **Review tier** workflow normally sets it. Never set or change a tier label any other way, except to raise a mid-tier PR to high in step 4.
+The **Review tier** workflow sets the label on every push, but not when the owner labels the issue afterwards; this catches that. It never lowers a tier. Never set or change a tier label any other way, except to raise a mid-tier PR to high in step 4.
 
 ## 2. Low tier: turn on auto-merge
 

@@ -282,7 +282,7 @@ def pr_changes(base: str, head: str) -> list[Change]:
 
 def issue_labels(number: int) -> set[str]:
     try:
-        return {l["name"] for l in _gh(f"repos/{REPO}/issues/{number}")["labels"]}
+        return {label["name"] for label in _gh(f"repos/{REPO}/issues/{number}")["labels"]}
     except subprocess.CalledProcessError:
         return set()
 
@@ -297,7 +297,7 @@ def set_label(number: int, tier: str, labels: set[str]) -> None:
 
 def tier_of_pr(number: int, apply: bool) -> int:
     pr = _gh(f"repos/{REPO}/pulls/{number}")
-    labels = {l["name"] for l in pr["labels"]}
+    labels = {label["name"] for label in pr["labels"]}
     current = next((LABELS[t] for t in reversed(TIERS) if LABELS[t] in labels), None)
     _run("git", "fetch", "-q", "origin", pr["base"]["ref"], f"+refs/pull/{number}/head:refs/tier/pr-{number}")
     changes = pr_changes(f"origin/{pr['base']['ref']}", f"refs/tier/pr-{number}")
