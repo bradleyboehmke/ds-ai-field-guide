@@ -161,6 +161,8 @@ widget-fixtures:
 	python3 -I tests/widgets/tier_reference.py tests/widgets/tier-cost.cases.json > tests/widgets/tier-cost.expected.json
 	python3 scripts/build_widget_data.py tier-cost
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/base_model_reference.py tests/widgets/base-model-figures.cases.json > tests/widgets/base-model-figures.expected.json
+	python3 -I tests/widgets/thinking_reference.py tests/widgets/thinking-cost.cases.json > tests/widgets/thinking-cost.expected.json
+	python3 scripts/build_widget_data.py thinking-cost
 
 preview:
 	quarto preview

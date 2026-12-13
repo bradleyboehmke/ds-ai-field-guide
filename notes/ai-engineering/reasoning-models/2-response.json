@@ -1,0 +1,8 @@
+{
+ "model": "claude-sonnet-5-5",
+ "recorded": "2026-12-11",
+ "session_id": "0988c622-48c4-4456-902d-9d8e736d3451",
+ "stop_reason": "end_turn",
+ "is_error": false,
+ "result": "Using that field, the split is simple arithmetic on `usage`, with no extra API call:\n\n```python\nOUTPUT_PRICE = 0.50 / 1_000_000  # $ per output token\n\ndef thinking_cost(response):\n    \"\"\"Return (thinking_cost, answer_cost) in dollars for a messages.create() response.\"\"\"\n    usage = response.usage\n    thinking_tokens = usage.output_tokens_details.thinking_tokens\n    answer_tokens = usage.output_tokens - thinking_tokens\n    return thinking_tokens * OUTPUT_PRICE, answer_tokens * OUTPUT_PRICE\n```\n\nUsage:\n\n```python\nthink_usd, answer_usd = thinking_cost(response)\nprint(f\"thinking: ${think_usd:.6f}  answer: ${answer_usd:.6f}\")\n```\n\nNotes:\n\n- **I'm going on your reading of the docs.** I can't confirm that field exists in your installed SDK version. If you get an `AttributeError`, upgrade the `anthropic` package, since older versions won't have `output_tokens_details`.\n- **\"Answer\" means everything that isn't thinking.** Any `tool_use` block tokens are counted in `answer_tokens` here, since they're billed output that isn't reasoning.\n- **Still output-side only.** Both numbers use the $0.50/M output price. Your input cost is `usage.input_tokens * 0.10 / 1_000_000`, separate from this split.\n- **The two amounts sum to the full output cost**, so `sum(thinking_cost(response))` equals `usage.output_tokens * OUTPUT_PRICE`."
+}
