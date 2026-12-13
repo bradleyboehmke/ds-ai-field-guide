@@ -46,5 +46,5 @@ test("the ladder: three stages, in order, each with what it gives", () => {
   const order = ["Pre-training", "Post-training", "More post-training"].map((s) => t.indexOf(s));
   order.forEach((i) => assert.ok(i >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
-  ["Base model", "Assistant", "Reasoning model"].forEach((s) => assert.ok(t.includes(s), s));
+  ["Base model", "Assistant model", "Reasoning model"].forEach((s) => assert.ok(t.includes(s), s));
 });

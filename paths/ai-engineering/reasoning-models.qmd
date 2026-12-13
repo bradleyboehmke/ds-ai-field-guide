@@ -20,7 +20,7 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can explain what a model does when it thinks before answering, and where that habit comes from. You can read how much of a reply's bill was thinking from its usage, and price that thinking at scale. You'll also know why a hidden or summarized thinking block still costs the full amount, and why it can eat the cap you set for the answer.
+By the end you can explain what a model does when it thinks before answering and where that habit comes from, and read and price a reply's thinking from its usage. You'll also know why hidden thinking still costs in full, and why it can eat the cap you set for the answer.
 :::
 
 A reasoning model is a language model that was post-trained to write out intermediate steps, such as checking numbers or trying an approach, as **thinking tokens** before it writes the answer you asked for. It runs the same loop as any other model, one [token](tokens.qmd) at a time with each new token built on everything before it, so those steps become context that the answer is built on. You're billed for those thinking tokens as output, even when the API hides them.
@@ -116,7 +116,7 @@ These rules change from one model generation to the next. Anthropic's Models API
 
 ## Measure it
 
-Let's measure it. My script [`thinking_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/thinking_api.py) asks Claude Haiku 5.5 one question with a checkable answer, at four settings: thinking disabled, then effort `low`, `medium` and `high`, with `high` also asking for a summary. The question is Simpson's paradox: store B converts better on mobile and on desktop, yet store A converts better overall, because the two stores get very different mixes of traffic. A fifth call asks a trivial question at the default effort. The cell below is the heart of the script:
+My script [`thinking_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/thinking_api.py) asks Claude Haiku 5.5 one question with a checkable answer, at four settings: thinking disabled, then effort `low`, `medium` and `high`, with `high` also asking for a summary. The question is Simpson's paradox: store B converts better on mobile and on desktop, yet store A converts better overall, because the two stores get very different mixes of traffic. A fifth call asks a trivial question at the default effort. The cell below is the heart of the script:
 
 ::: {.notebook-only}
 **The next two cells need your own Anthropic API key,** saved in Colab Secrets (the key icon on the left) as `ANTHROPIC_API_KEY`. Without one, skip them.
@@ -209,7 +209,7 @@ I'm checking the labels I wrote for the end line, since the store name should go
 place of each X. Filling them in gives mobile: B, desktop: B, overall: A.
 ```
 
-That's a tidy recap of reasoning that cost 191 billed tokens. Reading it, you can't tell how long the raw reasoning ran, or what the model did that the summary leaves out. The usage field tells you the first. Nothing in the response tells you the second.
+That's a tidy recap of reasoning that cost 191 billed tokens. It can't tell you how long the raw reasoning ran, or what the summary leaves out. The usage field tells you the first. Nothing in the response tells you the second.
 
 ::: {.notebook-only}
 **Try it:** in `RUNS`, the two `medium` calls differ by 61 output tokens. Predict whether `thinking_share()` gives them the same share of the bill, then print both.
@@ -230,11 +230,11 @@ The lesson has a thinking-cost calculator loaded with these runs. You pick a rec
 :::
 
 - **Check the math first.** With Haiku 5.5 selected and nothing edited, the cost matches what the script printed for every call.
-- **Then change the model.** Only the prices change. The token counts stay Haiku 5.5's, and a different model will think a different amount, so treat other models as a what-if.
+- **Then change the model.** Only the prices change: the token counts stay Haiku 5.5's, and another model would think a different amount, so treat it as a what-if.
 - **Pick an `off` call on Opus 5.5.** The calculator still prices it, but the note under it says you can't run it there.
 
 ::: {.callout-note title="My take"}
-I'd stop asking whether a model "reasons." My view is that most current flagship models do, so the useful questions are how much reasoning effort I think a request needs, and what that does to the cost. The cost is `output_tokens`, not the text I can read. Across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
+I'd stop asking whether a model "reasons." Most modern ones do, so the useful questions are how much reasoning effort I think this request needs, and what that's likely to do to the cost. The cost is `output_tokens`, not the text I can read. Across my two runs it was a spread, not a single number, so I'll measure it on my own inputs before I trust an estimate.
 :::
 
 ## AI in practice
@@ -352,16 +352,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Omitting the thinking saves latency, not cost. `thinking_tokens` tells you how much you paid for.
 
-4. A call returns `output_tokens` of 513 and `thinking_tokens` of 302. How many output tokens were the answer?
-
-   - [x] 211, because thinking is part of the 513
-   - [ ] 513, because thinking is billed separately
-   - [ ] 815, the two fields added together
-   - [ ] 302, the larger part of the output
-
-   `output_tokens` is the inclusive total. The thinking field is a breakdown inside it.
-
-5. You set effort to `low`. What does that do to thinking?
+4. You set effort to `low`. What does that do to thinking?
 
    - [x] The model may still think, only less
    - [ ] Thinking is switched off for the request
@@ -370,7 +361,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Anthropic's docs call effort a signal, not a budget. Even on the easy question in the recorded runs, `low` still wrote 206 and 174 thinking tokens.
 
-6. An assistant says the response doesn't report thinking tokens. What should you do?
+5. An assistant says the response doesn't report thinking tokens. What should you do?
 
    - [x] Check the provider's docs for a usage field
    - [ ] Count the tokens in the thinking block's text
@@ -378,7 +369,8 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
    - [ ] Estimate thinking as half the output tokens
 
    The field exists: `usage.output_tokens_details.thinking_tokens`. Counting the visible text would undercount, since it may be a summary or empty.
-7. Priced on Opus 5.5 instead of Haiku 5.5, what happens to the share of a call's cost that paid for thinking?
+
+6. Priced on Opus 5.5 instead of Haiku 5.5, what happens to the share of a call's cost that paid for thinking?
 
    - [x] It stays the same, since both price output at 5 times input
    - [ ] It doubles, since Opus thinks at a higher output price
@@ -466,7 +458,8 @@ for setting, (cost, share) in summarize(RUNS, "claude-haiku-5-5").items():
 ## Going deeper
 
 - **[Model tiers](model-tiers.qmd)**: the lesson this one extends, on choosing a model and an effort level by what a correct answer costs.
-- **Base model and post-training**: the first two steps of the ladder, run on a small open model.
+- **[Base model and post-training](base-model.qmd)**: the first two steps of the ladder, run on a small open model.
+- **[Tokens](tokens.qmd)**: the unit that thinking is counted and billed in.
 - **[Next-token prediction](next-token-prediction.qmd)**: the loop that writes thinking tokens and answer tokens alike.
 - **[Context window](context-window.qmd)**: the budget thinking shares with your prompt and your answer, and a request that ends at `max_tokens`.
 
