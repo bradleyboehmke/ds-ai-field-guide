@@ -5,3 +5,4 @@
 - **The review job:** [docs/agents/pr-review.md](/docs/agents/pr-review.md) is what the hourly review session follows. Agents open PRs as drafts and stop pushing once they mark them ready.
 - **Weekly summary:** each week ends with a line counting PRs merged, reverted and fixed after merging, per tier.
 - **Style guide:** lessons may run to 4,500 words when the content needs it. **Glossary:** adds *review tier* and *post-merge fix*.
+- **Fixed on the way:** ML stage 3's classification deck had a solution-code line too wide for its slide, which the new check caught. It now wraps onto two lines.
