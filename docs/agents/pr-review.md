@@ -6,6 +6,15 @@ The owner doesn't read low- or mid-tier PRs before they merge, so do only what t
 
 Throughout, `$REPO` is `bradleyboehmke/ds-ai-field-guide`.
 
+## 0. Start from the latest main, with full history
+
+```bash
+git fetch --unshallow origin 2>/dev/null || git fetch origin
+git checkout -B <your-branch> origin/main
+```
+
+`<your-branch>` is the branch this session was given. The tier script compares each PR with its merge base, which a shallow clone may not have. Don't reset or delete anything else.
+
 ## 1. List the open PRs
 
 ```bash
@@ -30,6 +39,15 @@ gh api -X PUT "repos/$REPO/pulls/<number>/ccr/auto_merge" -f merge_method=squash
 ```
 
 Outside a cloud session, use `gh pr merge <number> --auto --squash` instead. That's all: no review. GitHub merges the PR once its required checks pass. Leave it alone if auto-merge is already on (`auto_merge` isn't null in the PR's JSON).
+
+**If every check has already passed,** GitHub refuses with HTTP 422, "Pull request is in clean status": there's nothing left for auto-merge to wait for. Then merge it yourself, the one merge this job does, and only when GitHub still reports the PR clean at the commit you checked:
+
+```bash
+gh api "repos/$REPO/pulls/<number>" --jq '.mergeable_state, .head.sha'   # must print clean, then <head sha>
+gh api -X PUT "repos/$REPO/pulls/<number>/merge" -f merge_method=squash -f sha=<head sha>
+```
+
+`clean` means every required check passed and there's no conflict, so this merge has the same evidence auto-merge would have waited for. Passing `sha` makes GitHub refuse if a commit landed since you checked. If the state is anything other than `clean`, or the merge is refused, leave the PR and say why in your final message.
 
 ## 3. Mid and high tier: find what needs a review
 
@@ -90,7 +108,7 @@ Sort every finding into one of three kinds:
 
 1. **Clean** means no fix findings and no judgement findings remain. Notes are fine.
 2. If there are fix findings and no judgement findings, make the fixes in one commit, `Review fixes (#<issue>)`, and push it to the PR's branch. Then review again from the new head. Do at most two rounds of fixes.
-3. If the PR is clean, write the comment (step 5) and turn on auto-merge as in step 2.
+3. If the PR is clean, write the comment (step 5) and turn on auto-merge as in step 2, merging it yourself only in step 2's clean-status case.
 4. If any judgement finding remains, or fix findings remain after two rounds, or the push is refused, **raise the PR to high tier**: write the comment, saying why it was raised, then
 
    ```bash
@@ -145,6 +163,6 @@ Notify the owner only when a PR needs them: when this run raised a PR to high ti
 ## Rules for every run
 
 - Only this job pushes to a PR once it's marked ready for review. Authoring agents stop then (`CLAUDE.md`).
-- Never lower a tier, never merge by hand, and never turn on auto-merge for a high-tier PR.
+- Never lower a tier, and never turn on auto-merge for or merge a high-tier PR. The only merge this job does is step 2's, for a low-tier or clean mid-tier PR whose checks have all passed.
 - Never edit a PR's change note into something other than what the PR did, and never edit `CHANGELOG.md`.
 - A slip that reaches `main` is fixed by a new PR labelled `post-merge-fix`, whose body says `Post-merge fix for #<the PR it fixes>`, so the weekly summary can count it. Open one only if the owner asks.

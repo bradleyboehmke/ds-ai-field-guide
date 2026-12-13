@@ -299,6 +299,8 @@ def tier_of_pr(number: int, apply: bool) -> int:
     pr = _gh(f"repos/{REPO}/pulls/{number}")
     labels = {label["name"] for label in pr["labels"]}
     current = next((LABELS[t] for t in reversed(TIERS) if LABELS[t] in labels), None)
+    if _run("git", "rev-parse", "--is-shallow-repository").strip() == "true":
+        _run("git", "fetch", "-q", "--unshallow", "origin")  # the merge base needs history
     _run("git", "fetch", "-q", "origin", pr["base"]["ref"], f"+refs/pull/{number}/head:refs/tier/pr-{number}")
     changes = pr_changes(f"origin/{pr['base']['ref']}", f"refs/tier/pr-{number}")
     closes, part_of = linked_issues(pr["body"])
