@@ -4,6 +4,76 @@ What changed in the Data Science & AI Field Guide, one weekly summary per week, 
 
 Each summary links the week's **change notes**: one per change, with the detail a future maintainer needs. Notes for weeks not yet summarized wait at the top of [`changelog.d/`](changelog.d/). A scheduled job writes each summary the Monday after the week ends ([`docs/agents/weekly-summary.md`](docs/agents/weekly-summary.md)), so PRs never edit this file: they add a change note instead ([`changelog.d/README.md`](changelog.d/README.md)).
 
+## 2026-W50 (2026-12-07 to 2026-12-13)
+
+ML stages 1 to 6 now have shared decks with lecture notebooks, and BANA 4080 weeks 9 to 13 link them. Week 14 gets a course wrap-up deck for the Churn Project. The wrangling stage 4 and 5 decks were rebuilt on the template, and every stage deck has an Ask AI Try It. The Regork project gained a week 5 project deck and project labs for weeks 5 and 6. The stage 2 to 4 labs follow the lab standard, and the week 2 and 4 homework now live in them. Course pages can hold a BANA 7075 week ([ADR 0009](docs/adr/0009-labs-belong-to-courses.md)), and git now ignores grading guides on every branch.
+
+The ML path gained PDP and ICE and SHAP lessons in stage 8, a first math extension on linear regression, and a residuals and assumptions extension. New Explainers draw squared error as squares (least squares, R², tree splits, k-means inertia, AUC, distance) and show bootstrap forests, lucky cuts, the lasso diamond, the student sign flip and the winner's curse. Hyperparameter Tuning's `best_score_` prose was corrected, and Modern ML Algorithms now speaks of the path, not a course.
+
+The AI Engineering path got its layout ([ADR 0010](docs/adr/0010-ai-engineering-stages-stay-themes.md)) and all seven Stage 1 lessons, from Tokens to Reasoning models, ported from ai-engineering-notes, which is now learning-only. Designing ML Systems set its scope ([ADR 0007](docs/adr/0007-ml-systems-core-lessons-stop-at-modify.md)), topic stages ([ADR 0008](docs/adr/0008-ml-systems-stages-are-lifecycle-topics.md)) and the reference system's role ([ADR 0011](docs/adr/0011-reference-system-is-an-anchor.md)), backed by three research surveys. PRs now add change notes ([ADR 0006](docs/adr/0006-change-notes-and-weekly-summaries.md)) and get review tiers with required checks and an AI review ([ADR 0012](docs/adr/0012-review-tiers.md)), now in the README. The VS Code guide lost its em dashes.
+
+Review tiers: 50 PRs merged (low 1, mid 1, high 2, untiered 46); 0 reverted; 0 fixed after merging.
+
+- [boost-explorer renamed to boost-explainer (#157)](changelog.d/2026-W50/boost-explorer-renamed-to-boost-explainer.md)
+- [Explaining Predictions with SHAP, ML stage 8 lesson 3 (#74)](changelog.d/2026-W50/explaining-predictions-with-shap-ml-stage-8-lesson-3.md)
+- [How Features Drive Predictions: PDP and ICE, ML stage 8 lesson 2 (#74)](changelog.d/2026-W50/how-features-drive-predictions-pdp-and-ice-ml-stage-8.md)
+- [Regork project deck and lecture notebook (#141)](changelog.d/2026-W50/regork-project-deck-and-lecture-notebook.md)
+- [Regork project labs for the weeks of project group work (#146)](changelog.d/2026-W50/regork-project-labs-for-the-weeks-of-project-group-work.md)
+- [Squares Explainer: least squares as squares (#158)](changelog.d/2026-W50/squares-explainer-least-squares-as-squares.md)
+- [Squares Explainer: R² as two piles of squares (#159)](changelog.d/2026-W50/squares-explainer-r2-as-two-piles-of-squares.md)
+- [Stage 4 deck rebuilt on the shared-deck template (#140)](changelog.d/2026-W50/stage-4-deck-rebuilt-on-the-shared-deck-template.md)
+- [Stage 5 deck rebuilt on the shared-deck template (#103)](changelog.d/2026-W50/stage-5-deck-rebuilt-on-the-shared-deck-template.md)
+- [The DataFrames and Importing lab rebuilt on the lab standard (#144)](changelog.d/2026-W50/the-dataframes-and-importing-lab-rebuilt-on-the-lab-standard.md)
+- [The Manipulating Data lab becomes the week 4 homework (#145)](changelog.d/2026-W50/the-manipulating-data-lab-becomes-the-week-4-homework.md)
+- [The Python Data Science Ecosystem lab takes the week 2 homework (#143)](changelog.d/2026-W50/the-python-data-science-ecosystem-lab-takes-the-week-2.md)
+- [Threshold explorer roc mode: AUC as squares under the ROC staircase (#160)](changelog.d/2026-W50/threshold-explorer-roc-mode-auc-as-squares-under-the-roc.md)
+- [Change notes and a weekly changelog](changelog.d/2026-W50/weekly-changelog.md)
+- [Default curve student mode: the student sign flip (#161)](changelog.d/2026-W50/default-curve-student-mode-the-student-sign-flip.md)
+- [Tree explorer split mode: a split's squared misses as squares (#162)](changelog.d/2026-W50/tree-explorer-split-mode-a-splits-squared-misses-as-squares.md)
+- [Tree explorer forest mode: a pile of bootstrap trees (#163)](changelog.d/2026-W50/tree-explorer-forest-mode-a-pile-of-bootstrap-trees.md)
+- [Tree explorer split-luck mode: lucky cuts, why many cut points earn split credit (#164)](changelog.d/2026-W50/tree-explorer-split-luck-mode-lucky-cuts.md)
+- [Selection Explainer: the winner's curse across re-splits (#165)](changelog.d/2026-W50/selection-explainer-the-winners-curse-across-re-splits.md)
+- [ai-engineering-notes becomes a learning-only repo](changelog.d/2026-W50/ai-engineering-notes-becomes-a-learning-repo.md)
+- [Hyperparameter Tuning: what to expect from best_score_ (#166)](changelog.d/2026-W50/hyperparameter-tuning-best-score-prose.md)
+- [Distance Explainer: distance with a square on each leg (#167)](changelog.d/2026-W50/distance-explainer-a-square-on-each-leg.md)
+- [Glossary: Build extension (#204)](changelog.d/2026-W50/glossary-build-extension.md)
+- [Designing ML Systems: readers and boundaries (#204)](changelog.d/2026-W50/ml-systems-readers-and-boundaries.md)
+- [Research: how ML systems curricula divide and order the subject (#205)](changelog.d/2026-W50/research-ml-systems-curricula.md)
+- [Research: does the reference system's stack run in free Colab and Codespaces today (#206)](changelog.d/2026-W50/research-reference-system-stack.md)
+- [K-means explorer steps mode: inertia as squares (#168)](changelog.d/2026-W50/kmeans-explorer-steps-mode-inertia-as-squares.md)
+- [Penalty explorer geometry mode: the lasso diamond meets the error contours (#169)](changelog.d/2026-W50/penalty-explorer-geometry-mode-the-lasso-diamond.md)
+- [The Math Behind Linear Regression: the first math extension, with a Descent Explainer (#214)](changelog.d/2026-W50/math-behind-linear-regression.md)
+- [Designing ML Systems: topic stages in place of week placeholders (#216)](changelog.d/2026-W50/ml-systems-topic-stages.md)
+- [Glossary and ADR 0009: what a BANA 7075 week is made of (#207)](changelog.d/2026-W50/bana-7075-week-terms.md)
+- [Course page and deck support for a BANA 7075 week (#218)](changelog.d/2026-W50/course-page-and-deck-support-for-a-bana-7075-week.md)
+- [Every stage deck has an Ask AI Try It, and a test checks it (#136)](changelog.d/2026-W50/ask-ai-try-it-in-every-stage-deck.md)
+- [AI Engineering path layout: stage intents, Alongside the path, and the port plan (#29)](changelog.d/2026-W50/ai-engineering-path-layout.md)
+- [Tokens: the AI Engineering path's first lesson, with a BPE Explainer (#223)](changelog.d/2026-W50/tokens-lesson.md)
+- [Next-token prediction: the AI Engineering path's second lesson, run on GPT-2 (#223)](changelog.d/2026-W50/next-token-prediction-lesson.md)
+- [Sampling: the AI Engineering path's third lesson, with a sampler Explainer (#223)](changelog.d/2026-W50/sampling-lesson.md)
+- [Residuals and Regression Assumptions: ml stage 2 extension (#227)](changelog.d/2026-W50/residuals-and-regression-assumptions.md)
+- [Context window: the AI Engineering path's fourth lesson, with a budget checker (#223)](changelog.d/2026-W50/context-window-lesson.md)
+- [Context window: Brad's review edits, context rot sources, stray screenshots removed (#223)](changelog.d/2026-W50/context-window-review-edits.md)
+- [ADR 0011: the reference system is an anchor (#210)](changelog.d/2026-W50/reference-system-is-an-anchor.md)
+- [Research: an open, growing data source for the reference system (#228)](changelog.d/2026-W50/reference-system-data-source.md)
+- [Regression foundations deck and lecture notebook, the ML pilot (#180)](changelog.d/2026-W50/regression-deck-the-ml-pilot.md)
+- [Model tiers: the AI Engineering path's fifth lesson, with a cost per correct answer calculator (#223)](changelog.d/2026-W50/model-tiers-lesson.md)
+- [Base model and post-training: the AI Engineering path's first extension, run on SmolLM2 (#223)](changelog.d/2026-W50/base-model-lesson.md)
+- [Tree-based models deck and lecture notebook, ML stage 4 (#183)](changelog.d/2026-W50/tree-models-deck.md)
+- [Unsupervised learning deck and lecture notebook, ML stage 6 (#185)](changelog.d/2026-W50/unsupervised-deck.md)
+- [Classification foundations deck and lecture notebook (#182)](changelog.d/2026-W50/classification-deck.md)
+- [A mature modeling workflow deck and lecture notebook, ML stage 5 (#184)](changelog.d/2026-W50/modeling-workflow-deck.md)
+- [Introduction to machine learning deck and lecture notebook, ML stage 1 (#181)](changelog.d/2026-W50/ml-framing-deck.md)
+- [BANA 4080 week 14 deck: course wrap-up and the Churn Project (#192)](changelog.d/2026-W50/final-project-course-deck.md)
+- [Grading guides are ignored on every branch](changelog.d/2026-W50/ignore-grading-guides.md)
+- [Classification foundations deck: review fixes (#182)](changelog.d/2026-W50/classification-deck-review-fixes.md)
+- [Reasoning models: the AI Engineering path's second extension, with a thinking-cost calculator (#223)](changelog.d/2026-W50/reasoning-models-lesson.md)
+- [Review tiers: required checks, tier labels and a scheduled AI review (#248)](changelog.d/2026-W50/review-tiers.md)
+- [Modern ML Algorithms: framed by path, not by course (#252)](changelog.d/2026-W50/modern-ml-path-framing.md)
+- [The PR review job merges a PR whose checks have already passed (#248)](changelog.d/2026-W50/review-job-clean-merge.md)
+- [README: the PR checks and review tiers (#251)](changelog.d/2026-W50/readme-checks-and-tiers.md)
+- [VS Code setup guide: no em dashes (#250)](changelog.d/2026-W50/vscode-em-dashes.md)
+
 ## 2026-W49 (2026-11-30 to 2026-12-06)
 
 The wrangling path was rewritten end to end. Stages 3 to 6 now follow the style guide, every lesson opens with an Objective, every stage 4 topic section has an illustration and a widget, and all six stages were passed through in the author's voice. Stage 6 was restructured and renamed Automating repeated work. Thirteen new extension lessons arrived, among them Reading Error Messages, Working with Dates and Times, Reshaping Data and Testing Your Functions, and the wrangling cheat sheets were brought up to date.
