@@ -1,0 +1,5 @@
+# Correct the reference system's weather archive (#203)
+
+- **What changed:** [`docs/research/reference-system-data-source.md`](/docs/research/reference-system-data-source.md) now says the reference system trains on Open-Meteo's Previous Runs API (the forecast made 48 hours before each hour), not the Historical Forecast API. A check on 2026-12-15 found the Historical Forecast archive stitches the first hours of each model run, so it is close to observed weather. Training on it would build stage 8's flaw into the correct model.
+- **Knock-on:** the Previous Runs archive is patchy before February 2024, so weather and training rows start 2024-02-01. The stage 8 observed-weather variant uses the Historical Weather API.
+- **Where it was decided:** the grilling on [grid-demand-forecasting#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1#issuecomment-7718859574), which also settled the issue time, SRP's role and the review queue. The build slices there carry the details. The research text above **Decision** is left as researched, with one dated correction note.
