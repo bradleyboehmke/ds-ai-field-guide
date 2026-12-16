@@ -17,3 +17,5 @@ This differs from the ml path, where core lessons have readers write the code th
 - A core lesson's hands-on work must be runnable and changeable without writing code, so the reference system has to expose its choices as configuration.
 
 **Amended by [ADR 0011](0011-reference-system-is-an-anchor.md) (#210):** Modify now happens in the lesson's own notebook, not necessarily in the reference system. The reference system should expose its choices as configuration where labs need it, not for every core lesson.
+
+**Amended by [#276](https://github.com/bradleyboehmke/ds-ai-field-guide/issues/276):** a core lesson that teaches a concept before the reader has run anything may stop short of Modify. In stage 1, *What an ML System Is* and *Framing an ML Problem* give the reader light hands-on work with no setup (finding the system's parts in its repository, reading its framing from its README and config), and Modify starts in *Running the Reference System*. Keeping those two lessons setup-free lets a reader start the path without accounts, and lets the running lesson stand alone for a course's first week. Later stages are expected to reach Modify in every core lesson.

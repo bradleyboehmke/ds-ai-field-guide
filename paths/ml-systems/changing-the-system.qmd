@@ -1,0 +1,191 @@
+---
+title: "Changing the System Through a Pull Request"
+description: "Make a change to your own copy of an ML system the way a team does: an issue, a branch, a pull request, automatic checks, a review with real data, and a merge, all in the browser."
+tier: core
+stage: 1
+order: 4
+prerequisites:
+  - text: "Running the Reference System"
+    href: running-the-reference-system.qmd
+courses: [bana-7075]
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can make your own copy of a system's repository and change it the way a team does: describe the change in an issue, make it on a branch, open a pull request, read its automatic checks, and merge it, all in GitHub's web interface. You can also explain why passing checks don't prove a change is right, and catch a wrong change by looking at what it does to the data.
+:::
+
+In [Running the Reference System](running-the-reference-system.qmd) you changed two settings by editing config files in a notebook. That's fine for an experiment. It's a bad way to change a system other people depend on. Nobody reviewed the change, nothing records why you made it, and if it's wrong, nobody can quickly tell what changed or undo it.
+
+Teams change systems through **pull requests** instead. In this lesson you make your own copy of the reference system and change one of its data rules that way. The change you're asked to make sounds reasonable and passes every automatic check. It's also wrong, and the lesson shows how a review catches it.
+
+You need a free GitHub account, and nothing else. Every step happens in your browser.
+
+## The words you'll need
+
+**Git** is a tool that records every change to a set of files, who made it, and why. **GitHub** is a website that hosts those records and adds tools for working on them as a team. A few terms come up in every step:
+
+- **Repository** (or **repo**): a project's files plus their full history. The reference system is the `grid-demand-forecasting` repository.
+- **Commit:** one saved change, with a message saying what and why. The history is a chain of commits.
+- **Branch:** a separate line of commits, so you can work on a change without touching the version everyone uses. The main line is the `main` branch.
+- **Issue:** a note in the repository that describes a problem or a request, before anyone changes anything.
+- **Pull request** (or **PR**): a request to merge a branch's commits into `main`. It shows exactly what changed, runs automatic checks, and gives others a place to review and comment.
+- **Merge:** adding a branch's commits to `main`, once the pull request is approved.
+
+![](images/changing-the-system-flow.svg){fig-alt="The pull request workflow. An issue describes the change. A branch holds the edit, off to the side of main. A pull request shows the difference and runs automatic checks. A review looks at what the change does. Then the branch merges into main and the issue closes."}
+
+The order is the point: describe it, make it off to the side, check it, review it, then merge it. At any step before the merge, the version everyone uses is untouched.
+
+## Make your own copy
+
+You can't change the reference system's own repository, and you shouldn't need to. Make your own copy from it:
+
+1. Sign in to GitHub and open the [grid-demand-forecasting repository](https://github.com/bradleyboehmke/grid-demand-forecasting).
+2. Select the green **Use this template** button, then **Create a new repository**.
+3. Leave yourself as the owner, give it a name such as `my-grid-forecasting`, and choose **Public**. Public repositories get GitHub's automatic checks free, with no monthly limit.
+4. Select **Create repository**.
+
+In a few seconds you have a repository of your own with the same files, at its own address: `github.com/<your-username>/my-grid-forecasting`. Everything from here happens in your copy.
+
+::: {.callout-note}
+A copy made from a template starts a fresh history, separate from the original. A **fork** is the other kind of copy, which stays linked so you can offer changes back. Teams that each run their own version of a system, like BANA 7075's project teams, start from a template.
+:::
+
+## Describe the change in an issue
+
+Suppose a teammate looks at the data rules in `config/validation.yaml` and suggests a change. NEVP, the Las Vegas area's operator, has a plausible-demand range of 1,000 to 12,000 MW. Any hour outside it is dropped before training. Their reasoning: "NEVP rarely goes above 8,000 MW. Anything higher is probably a bad value, so let's tighten the ceiling to 8,000."
+
+Before changing anything, write it down:
+
+1. In your copy, open the **Issues** tab and select **New issue**.
+2. Title it *Tighten NEVP's plausible-demand ceiling to 8,000 MW*.
+3. In the description, give the reason in a sentence or two: what's wrong now, and what the change should do.
+4. Select **Create**. GitHub numbers it: if it's your first issue, it's **#1**.
+
+An issue is cheap, and it pays off later. Six months from now, when someone asks why the ceiling is what it is, the answer is one click away.
+
+## Make the change on a branch
+
+Now make the edit, on a branch of its own:
+
+1. Open the **Code** tab, then the `config` folder, then `validation.yaml`.
+2. Select the pencil icon (**Edit this file**).
+3. Find the line `NEVP: {min: 1000, max: 12000}` under `plausible_demand`, and change `12000` to `8000`. Change nothing else.
+4. Select **Commit changes...**. In the box that opens, write a commit message such as *Tighten NEVP's ceiling to 8,000 MW*.
+5. Choose **Create a new branch for this commit and start a pull request**, and name the branch `tighten-nevp-ceiling`.
+6. Select **Propose changes**.
+
+GitHub saves your commit on the new branch and takes you to a form for the pull request.
+
+## Open the pull request and read its checks
+
+1. In the pull request's description, write `Closes #1` (or your issue's number) on its own line. When the pull request merges, GitHub closes that issue and links the two.
+2. Select **Create pull request**.
+
+The pull request page has three tabs worth knowing: **Conversation** for the discussion, **Commits** for each saved change, and **Files changed**, which shows the exact lines removed in red and added in green. Open **Files changed** and confirm that one number changed.
+
+Near the bottom of the Conversation tab, the reference system's automatic checks start running. They're defined in `.github/workflows/ci.yml`: GitHub Actions installs the system on a fresh machine and runs its tests. After two or three minutes the check turns green: **All checks have passed**.
+
+So the change is safe to merge? Not yet.
+
+## Review what the change does to the data
+
+The automatic checks confirm the code still runs and the tests still pass. They don't know whether 8,000 MW is the right ceiling for NEVP. Only the data can say that, so a good review runs the change and looks.
+
+1. Open the reference system's pipeline notebook, [`notebooks/05_pipeline.ipynb`](https://colab.research.google.com/github/bradleyboehmke/grid-demand-forecasting/blob/main/notebooks/05_pipeline.ipynb), in Colab.
+2. In its setup cell, point it at your branch: set `REPO` to `"<your-username>/my-grid-forecasting"` and `REF` to `"tighten-nevp-ceiling"`.
+3. Run the setup cell, then Step 1 and Step 2.
+
+Look at NEVP's row in the table of dropped hours. Before the change, its `demand_implausible` count was 39: the zeros and the handful of values ten times too large. Now it's about 840. **The change dropped about 800 real hours**, and they're not random. They're June to September afternoons, mostly between 3 and 7 p.m.: Las Vegas summer peaks, when air conditioning drives demand to its highest. NEVP's highest real hour in the snapshot is about 9,800 MW.
+
+So the rule would have thrown out exactly the hours a power buyer cares about most, and the model would have learned that NEVP never peaks. Every check passed.
+
+::: {.callout-ai title="Using AI to review a change"}
+You can paste a pull request's diff into an AI assistant and ask what could go wrong. Give it the context it can't see: what the rule does, what the data looks like, and what the forecasts are for. Otherwise it will review the YAML syntax, which is fine, and miss the meaning. Then check any claim it makes about the data by running the data, as you did above. An assistant can't know NEVP's summer peaks unless you show them.
+:::
+
+## Fix it, and merge
+
+Reviewers record what they find in the pull request, so the next person sees it too.
+
+1. On the pull request's **Conversation** tab, add a comment: what you ran, what it showed (about 800 summer peak hours dropped), and the fix.
+2. Open **Files changed**, select the **...** menu on `config/validation.yaml`, and choose **Edit file**. Change `8000` to `10500`, which sits above every real NEVP hour and still far below the bad values near 68,000.
+3. Select **Commit changes...**, write a message such as *Raise NEVP's ceiling to 10,500 MW to keep summer peaks*, and commit directly to the `tighten-nevp-ceiling` branch.
+4. Wait for the checks to pass again. If you like, rerun the notebook on the branch to confirm NEVP's count is back to 39. Choose **Runtime > Disconnect and delete runtime** first, so Colab downloads the branch again.
+5. Select **Merge pull request**, then **Confirm merge**. GitHub offers to delete the branch: delete it, since its commits are now on `main`.
+
+Open the **Issues** tab: issue #1 closed itself and links to the pull request. The full story (the suggestion, the change, the review that caught the problem, the fix) is now part of the repository's history.
+
+Was 10,500 worth merging, if it drops no more hours than 12,000 did? That's a fair review comment too. A tighter ceiling that matches the real data catches a future bad value sooner. A reviewer might also ask for the 9,800 MW peak to be noted in the file's comment. That discussion is what pull requests are for.
+
+## Leader lens
+
+For anyone who leads or reviews ML work, pull requests are the control that makes a system auditable.
+
+- **Ask for the pull request, not the file.** "Can you send me the new config?" gets you a file with no history. A pull request shows what changed, why, who reviewed it, and what the checks said.
+- **Green checks aren't approval.** Tests show the code runs. They rarely show the change is right for the business. Ask the reviewer what they looked at.
+- **Every change is reversible.** Because each merge is recorded, a bad change can be undone precisely, even months later, without guessing what else changed.
+- **Small changes get better reviews.** A pull request that changes one rule gets a real review. One that changes forty files gets a thumbs-up.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Why make a change on a branch instead of on `main`?
+
+   - [x] The version everyone uses stays untouched until review
+   - [ ] Branches run the code faster
+   - [ ] Only branches can be edited in the browser
+   - [ ] GitHub deletes changes made on `main`
+
+   A branch holds the change off to the side. `main` changes only when the pull request merges.
+
+2. What do the automatic checks on a pull request tell you?
+
+   - [x] The code installs and its tests pass
+   - [ ] The change is right for the business
+   - [ ] A teammate has approved the change
+   - [ ] The model's forecasts got better
+
+   They run the tests on a fresh machine. The NEVP change passed every check and still dropped 800 real hours.
+
+3. How did the review catch the bad NEVP ceiling?
+
+   - [x] By running the change and looking at what data it dropped
+   - [ ] By reading the YAML for syntax errors
+   - [ ] By waiting for the automatic checks to fail
+   - [ ] By comparing it with the original repository
+
+   The dropped-hours table showed about 800 summer afternoon hours, the operator's real peaks.
+
+4. What does writing `Closes #1` in a pull request do?
+
+   - [x] Closes issue 1 and links it when the PR merges
+   - [ ] Closes the pull request after one review
+   - [ ] Deletes the first commit on the branch
+   - [ ] Blocks merging until issue 1 is closed
+
+   It ties the change to the issue that asked for it, so the history explains itself.
+
+5. Why do teams start their own systems from a template rather than a fork?
+
+   - [x] Each team gets a fresh, independent history
+   - [ ] Templates include the automatic checks and forks don't
+   - [ ] Forks can't be edited in the browser
+   - [ ] Templates are private by default
+
+   A template copy is separate from the original. A fork stays linked, for offering changes back.
+:::
+
+## What to avoid
+
+- *"All checks passed, so it's safe to merge."* The checks passed for a rule that dropped 800 real hours. Checks test the code. A review tests the change.
+- *"It's a one-number change. It doesn't need a pull request."* The one-number change above would have taught the model that Las Vegas never peaks.
+- *"I'll explain the change in the commit message only."* The issue and the pull request discussion carry the why, and the review, for the next person.
+- *"I'll edit the config directly on `main` to save time."* Then nobody reviews it, the checks run after the fact, and undoing it means working out what you changed.
+
+## Going deeper
+
+- **[Git on the Command Line](git-command-line.qmd)**: the same workflow from a terminal, for when you start changing code rather than one setting.
+- **Testing and CI/CD** (stage 6): what the automatic checks test, and how to add your own.
+- **Data pipelines and validation** (stage 2): how the data rules you changed here are designed.

@@ -1,0 +1,213 @@
+---
+title: "Running the Reference System"
+description: "Run the same forecasting system by hand and as an automated pipeline, see what each maturity level takes off a person's plate, and change a setting that decides which model is used."
+tier: core
+stage: 1
+order: 3
+courses: [bana-7075]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml-systems/notebooks/running-the-reference-system.ipynb"
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can run the reference system in Colab and in a Codespace, first by hand at maturity level 0 and then as an automated pipeline at level 1. You can say what the pipeline does that a person did before, and change the setting that decides whether a new model replaces the current one, knowing that the change is a business decision as much as a technical one.
+:::
+
+This lesson is the first time you run an ML system yourself. You don't need to write code, and you don't need any earlier lesson: if you're starting the path here, [What an ML System Is](what-an-ml-system-is.qmd) explains the parts you'll see, but you can read it afterwards.
+
+The system is the path's **reference system**. Each day it forecasts every hour of the next day's electricity demand for six U.S. grid operators, and checks its forecasts against what actually happened. You'll run it twice, at two **maturity levels**: once with a person doing every step, and once as an automated pipeline. Then you'll change one setting and watch the system make a different decision.
+
+## Two places to run it
+
+You'll use two free tools. Both run in your browser, so there's nothing to install on your own computer.
+
+- **Google Colab** runs a notebook on a Google machine. You need a Google account. It's the quickest way to run code: open a notebook, run its cells, read the output. Most of this lesson happens there.
+- **GitHub Codespaces** gives you a whole computer in the cloud, set up for one repository, with a code editor and a terminal. You need a GitHub account. It's where you run anything that opens its own web page, such as MLflow's page for browsing runs, which Colab can't show reliably.
+
+| | Colab | Codespace |
+|---|---|---|
+| Account | Google | GitHub |
+| You work in | A notebook | An editor and a terminal |
+| Good for | Running pipeline steps and reading results | Commands, and tools with their own web page |
+| Cost | Free | Free for about 60 hours a month on GitHub's free plan (180 core-hours for verified students) |
+| Starts in | Seconds, then a minute or two to install packages | A minute or two |
+
+::: {.callout-note}
+A Codespace keeps counting hours while it's open, even if you're not using it. It also stops itself after 30 minutes of doing nothing. Stop it when you're done (the Codespace part below says how), and you'll stay well inside the free allowance.
+:::
+
+Open the companion notebook now with the **Open in Colab** button at the top of this page. Its first cell downloads the system's code and data. Run it, and read on while it installs.
+
+## Level 0: a person runs every step
+
+At **level 0**, a person does everything by hand: load the data, build the features, train a model, check how it did, and save the file for someone else to serve. That's how most ML starts, and plenty of useful models live here.
+
+**Run** the notebook's Level 0 cells, one step at a time. The scoring step prints a table like this one, of MAPE (the average error as a percentage of actual demand) over the last six weeks:
+
+| Operator | Model forecast | Naive forecast | Operator forecast |
+|---|---|---|---|
+| ERCOT | 3.3 | 7.0 | 1.1 |
+| PJM | 3.3 | 4.2 | 3.0 |
+| PSCO | 5.7 | 7.2 | 22.0 |
+| NEVP | 3.9 | 4.8 | 17.8 |
+| CAISO | 3.6 | 5.7 | 9.3 |
+| SRP | 30.0 | 32.0 | 32.7 |
+
+**Observe** SRP's row. Every forecast misses by about 30%, the model's included. From spring 2026, SRP's reported demand and its own forecast stopped agreeing, and nobody can tell which number is wrong. At level 0 nothing checked, so those hours went straight into training and into this score.
+
+**Explain** what level 0 leaves to memory. If you trained again next week, how would anyone know whether the new model was better? Which data trained this one? If the data had a column of impossible values, which step would have caught it? At level 0, the honest answer to all three is "only if the person remembers".
+
+## Level 1: one command runs the pipeline
+
+At **level 1**, the same steps run as one **pipeline**: a fixed sequence that runs start to finish without a person, on a schedule. The reference system's pipeline has seven steps:
+
+1. **Ingest** the data.
+2. **Validate the raw data** against written rules, dropping hours that break them.
+3. **Build features.**
+4. **Validate the features.**
+5. **Train** a new model, called the **candidate**.
+6. **Evaluate** it against the **champion**, the model currently making forecasts, and apply the **promotion gate**: the rule for whether a candidate replaces the champion.
+7. **Register** the candidate in a registry that keeps every version, and move the champion label to it if it passed.
+
+**Run** the notebook's Level 1 cells. One call runs all seven steps in a few seconds. The first time there's no champion to beat, so the candidate becomes champion.
+
+**Observe** two tables. The first counts the hours each data rule dropped: missing hours for every operator, NEVP's zeros and values ten times its usual peak, and about 740 SRP hours where its demand and forecast disagree. The second shows the scores. SRP's MAPE is now about 13%, not 30%.
+
+**Explain** that change before reading on. The model didn't get better. Validation removed SRP's untrustworthy hours from training *and* from scoring. A score is only as meaningful as the rows behind it, and at level 1 the rules that decide those rows are written down, in [`config/validation.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/validation.yaml), instead of living in someone's head.
+
+Here's what level 1 took off a person's plate:
+
+| Task | Level 0 | Level 1 |
+|---|---|---|
+| Checking the data | Whoever remembers to look | Written rules, every run, with a record of what they caught |
+| Recording what made a model | Notes, if anyone kept them | Every run's data, settings and scores, logged automatically |
+| Deciding whether a new model is better | A person's judgment | The promotion gate, a written rule |
+| Keeping old models | Overwritten by the next file | Every version kept in a registry, so a bad switch can be undone |
+| Running each day | A person | A schedule |
+
+## Modify: change the gate
+
+The promotion gate in [`config/gate.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/gate.yaml) has two parts. A candidate passes only if:
+
+1. its MAPE, averaged over the operators the gate counts, is lower than the champion's, and
+2. no single operator gets more than `max_worse_relative` worse. At `0.10`, a champion at 3.0% lets the candidate reach 3.3%, no further.
+
+The second rule protects each operator from a model that's better on average but worse for them.
+
+In the notebook's Modify cells you change two settings, the same way a person would edit the config files. First you raise the model's **learning rate**, a setting that controls how big a step the model takes each round of training. That produces a slightly different candidate. Then you tighten the gate from 10% to 5%.
+
+**Predict** before you run each cell. Then run it.
+
+Under the 5% gate, the candidate fails, because NEVP's error rises from 3.49% to 3.67%, a hair over its limit of 3.66%. Loosen the gate back to 10% and the *same* candidate passes: its average of 3.85% beats the champion's 3.90%, and no operator is more than 10% worse. It becomes the new champion.
+
+**Explain** what happened. Nothing about the model changed between the two runs. What changed was the agreement about what counts as good enough. So which gate is right? A strict gate protects every operator, but it also blocks most improvements, because almost any change makes some operator a little worse. A loose gate lets the system improve faster, but a customer who depends on NEVP's forecast might not thank you. That's a question for the people who use the forecasts, not only for whoever runs the system, which is why [Framing an ML Problem](framing-an-ml-problem.qmd) settles it before anything is built.
+
+## In a Codespace: the same pipeline from a terminal
+
+The notebook ran the pipeline from Python. A schedule runs it from a terminal command instead, and MLflow, the tool that records every run, has its own web page for browsing them. Both need a Codespace.
+
+1. Sign in to GitHub, and open the [grid-demand-forecasting repository](https://github.com/bradleyboehmke/grid-demand-forecasting).
+2. Select the green **Code** button, choose the **Codespaces** tab, and select **Create codespace on main**. It takes a minute or two to set up, and opens a code editor in your browser.
+3. If no terminal is open at the bottom of the editor, open one from the menu: **Terminal > New Terminal**.
+4. Run the whole pipeline with one command. Type or paste it into the terminal, and press Enter:
+
+   ```bash
+   uv run python -m grid_forecast.pipeline
+   ```
+
+   It prints what validation dropped, the scores, and the gate's decision: the same results as the notebook's level 1 run.
+5. Start MLflow's web page:
+
+   ```bash
+   uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+   ```
+
+   A message offers to open port 5000 in your browser. Select **Open in Browser**. If you miss it, open the **Ports** tab next to the terminal and select the globe icon beside port 5000.
+6. In MLflow, open the most recent run. Find its parameters (the settings it used), its metrics (every MAPE, and the rows each data rule dropped), and the gate's decision in its tags.
+7. When you're done, stop MLflow with **Ctrl + C** in the terminal. Then stop the Codespace: on [github.com/codespaces](https://github.com/codespaces), open the menu beside it and select **Stop codespace**.
+
+A Codespace is a container: a packaged computer with exactly the software the repository needs, described in its `.devcontainer/` folder. Stage 4 comes back to containers when it packages the model for serving.
+
+## Level 2, ahead
+
+Level 2 automates changes to the system itself. Every change to the code is tested automatically before it's merged, the system is packaged in a container, and a person approves each promotion before a new champion takes over. You'll make your first change that way in [Changing the System Through a Pull Request](changing-the-system.qmd), and later stages build out the rest.
+
+## Leader lens
+
+Each maturity level buys something and costs something. Level 0 is cheap to build and fine for a model that's retrained twice a year and checked by an expert each time. Level 1 costs engineering time up front, and pays it back as soon as the model is retrained often, feeds decisions daily, or would be expensive to get quietly wrong. Level 2 is for systems that change often and that many people depend on.
+
+Questions to ask about any model your team runs:
+
+- **What level is it at, honestly?** "We have a pipeline" sometimes means a notebook someone runs on Mondays.
+- **Who decided the promotion rule, and does the business agree with it?** The gate you changed above is a business rule written in a config file.
+- **If the newest model is worse, how fast can we go back?** At level 0 the old file may be gone. With a registry it's one change.
+- **What does it cost to move up a level, and what does a bad week of forecasts cost?** That comparison, not fashion, should set the level.
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. Why do you need a Codespace for MLflow's web page?
+
+   - [x] Colab can't reliably show a tool's own web page
+   - [ ] MLflow only runs on GitHub's servers
+   - [ ] Colab can't run the pipeline at all
+   - [ ] Codespaces have faster machines
+
+   Colab runs pipeline steps well, but tools that serve their own page need a machine you can open a port on. A Codespace gives you that.
+
+2. SRP's MAPE fell from about 30% at level 0 to about 13% at level 1. Why?
+
+   - [x] Validation dropped SRP's untrustworthy hours
+   - [ ] The level 1 model is more accurate
+   - [ ] Level 1 trains on more data
+   - [ ] The promotion gate improved the model
+
+   Validation removed the hours where SRP's demand and forecast disagree, from training and from scoring. A score is only as meaningful as the rows behind it.
+
+3. What does the promotion gate decide?
+
+   - [x] Whether a candidate replaces the champion
+   - [ ] Which data rows are used for training
+   - [ ] How the model's settings are tuned
+   - [ ] When the pipeline runs each day
+
+   It compares the candidate with the champion on the last six weeks. It doesn't touch the data or the model's settings.
+
+4. A candidate failed the 5% gate and passed the 10% gate. What changed between the runs?
+
+   - [x] Only the rule for good enough
+   - [ ] The candidate model
+   - [ ] The data it was scored on
+   - [ ] The champion it was compared with
+
+   The same candidate was scored against the same champion on the same hours. Only `max_worse_relative` changed.
+
+5. Which of these does level 1 add over level 0?
+
+   - [x] Every model version is kept in a registry
+   - [ ] A person approves every promotion
+   - [ ] Every code change is tested automatically
+   - [ ] The model is packaged in a container
+
+   The registry arrives at level 1. Approval, automatic testing of code changes and the container are level 2.
+:::
+
+## What to avoid
+
+- *"Level 1 made the model more accurate."* The same model scores the same. Level 1 made the scores trustworthy and the decisions repeatable.
+- *"The promotion gate is a technical setting."* It's a business rule about who may be made worse off, and by how much. The people who use the forecasts should agree to it.
+- *"A stricter gate is always safer."* It blocks most improvements too, because almost any change makes some operator slightly worse.
+- *"I'll leave the Codespace running for next time."* It keeps using your free hours while it's open. Stop it, and it'll be there to restart.
+- *"Every model should be at level 2."* Each level costs effort to build and run. Match the level to how often the model changes and what an error costs.
+
+## Going deeper
+
+- **[Changing the System Through a Pull Request](changing-the-system.qmd)**: make a change to your own copy of the system the way a team does, with review and automatic tests.
+- **[What an ML System Is](what-an-ml-system-is.qmd)**: the parts and roles behind each pipeline step, if you started the path here.
+- **The reference system's own notebooks**: the [level 0 and level 1 notebooks](https://github.com/bradleyboehmke/grid-demand-forecasting/tree/main/notebooks) go through each step in more depth, with plots.
+
+## Sources
+
+- GitHub Docs, [GitHub Codespaces billing](https://github.com/github/docs/blob/main/content/billing/concepts/product-billing/github-codespaces.md) and [troubleshooting included usage](https://github.com/github/docs/blob/main/content/codespaces/troubleshooting/troubleshooting-included-usage.md): the free plan's 120 core-hours a month (60 hours on a 2-core machine), and the 30-minute idle timeout, as summarized in the Field Guide's [stack research](https://github.com/bradleyboehmke/ds-ai-field-guide/blob/main/docs/research/reference-system-stack.md), read 2026-12-10.
+- GitHub Docs, [student Codespaces benefit](https://github.com/github/docs/blob/main/data/reusables/education/student-codespaces-benefit.md): 180 core-hours a month for verified students, read 2026-12-10.

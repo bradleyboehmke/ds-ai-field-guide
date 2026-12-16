@@ -1,0 +1,155 @@
+---
+title: "Git on the Command Line"
+description: "Do the pull request workflow from a terminal: branch, commit, push, and keep your copy up to date, the way you'll work once you change code rather than one setting."
+tier: extension
+stage: 1
+order: 5
+extends:
+  text: "Changing the System Through a Pull Request"
+  href: changing-the-system.qmd
+prerequisites:
+  - text: "Changing the System Through a Pull Request"
+    href: changing-the-system.qmd
+courses: [bana-7075]
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can make a change to your copy of the reference system from a terminal: create a branch, commit, push, open the pull request, and bring your copy up to date after it merges. You can read `git status` and `git log` to see where you are, and avoid the most common slip, which is committing on `main` by accident.
+:::
+
+In [Changing the System Through a Pull Request](changing-the-system.qmd) you did every step in GitHub's web pages. That works well for one setting. Once you change code across several files, run tests before you push, or work offline, you'll do the same steps with **Git** in a terminal. The ideas don't change: a branch, commits, a pull request, a merge. Only the buttons become commands.
+
+This lesson uses a Codespace on your own copy, because Git is already installed there and already signed in to GitHub as you. Every command works the same on your own computer once Git is installed.
+
+## Open a terminal on your copy
+
+1. Open your copy of the repository on GitHub (the one you made from the template in the previous lesson).
+2. Select **Code**, then the **Codespaces** tab, then **Create codespace on main**.
+3. When the editor opens, use the terminal at the bottom, or open one with **Terminal > New Terminal**.
+
+The Codespace has already **cloned** your repository: downloaded its files and full history. On your own computer, you'd do that yourself with `git clone https://github.com/<your-username>/my-grid-forecasting.git`.
+
+## See where you are
+
+Two commands tell you where you are before you change anything:
+
+```bash
+git status
+```
+
+```
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+Read it line by line: you're on `main`; your copy matches GitHub's (**origin** is Git's name for the copy on GitHub); and you haven't changed any files.
+
+```bash
+git log --oneline -5
+```
+
+This lists the last five commits, newest first, each with a short ID and its message. You'll see the merge from the previous lesson near the top.
+
+## Make a branch and a change
+
+Never change files on `main`. Make a branch first:
+
+```bash
+git switch -c add-nevp-peak-note
+```
+
+`switch` moves you to a branch, and `-c` creates it. `git status` now says `On branch add-nevp-peak-note`.
+
+Now make a small change. The review in the previous lesson suggested recording NEVP's real peak in the config file, so the next person doesn't repeat the 8,000 MW mistake. Open `config/validation.yaml` in the editor and add a comment line above NEVP's range:
+
+```yaml
+    # NEVP's highest real hour in the snapshot is about 9,800 MW (summer afternoons).
+    NEVP: {min: 1000, max: 10500}
+```
+
+Save the file, then check what Git sees:
+
+```bash
+git status
+git diff
+```
+
+`status` lists `config/validation.yaml` as modified. `diff` shows the exact line you added, marked with a `+`.
+
+## Commit and push
+
+Saving a change in Git takes two steps. First **stage** it, choosing which changed files go into the next commit. Then **commit** it, with a message:
+
+```bash
+git add config/validation.yaml
+git commit -m "Note NEVP's real peak beside its ceiling"
+```
+
+The two steps exist so that you can change five files and commit them as two separate, sensible commits. For one file it feels like ceremony.
+
+The commit exists only in the Codespace so far. **Push** sends the branch to GitHub:
+
+```bash
+git push -u origin add-nevp-peak-note
+```
+
+`-u` links your branch to the one on GitHub, so next time `git push` alone is enough. Git prints a link that starts a pull request. Open it, write the description, and select **Create pull request**, exactly as in the previous lesson. The checks run the same way.
+
+::: {.callout-ai title="Using AI with Git"}
+AI assistants are good at turning "I want to undo my last commit but keep the changes" into the right command. Paste the output of `git status` along with your question, so the assistant knows which branch you're on and what's changed. Before running anything with `--force`, `reset --hard` or `clean`, ask what it will delete. Those commands can throw away work that isn't pushed anywhere.
+:::
+
+## After the merge: bring your copy up to date
+
+Merge the pull request on GitHub. Your Codespace doesn't know yet: its `main` is still behind. Switch back and **pull**:
+
+```bash
+git switch main
+git pull
+```
+
+`pull` downloads the new commits from GitHub and adds them to your `main`. `git log --oneline -3` now shows your commit and the merge. Delete the local branch, since its work is on `main`:
+
+```bash
+git branch -d add-nevp-peak-note
+```
+
+That's the whole loop: switch to a new branch, change, add, commit, push, pull request, merge, switch back, pull.
+
+When you're done, stop the Codespace from [github.com/codespaces](https://github.com/codespaces), so it doesn't use your free hours.
+
+## Commands at a glance
+
+| Command | What it does |
+|---|---|
+| `git status` | Where you are, and what's changed |
+| `git log --oneline` | Recent commits, newest first |
+| `git switch -c <name>` | Create a branch and move to it |
+| `git switch <name>` | Move to an existing branch |
+| `git diff` | Changes you haven't staged yet |
+| `git add <file>` | Stage a file for the next commit |
+| `git commit -m "<message>"` | Save the staged changes as a commit |
+| `git push -u origin <name>` | Send a new branch to GitHub |
+| `git pull` | Bring in new commits from GitHub |
+| `git branch -d <name>` | Delete a branch that's been merged |
+
+## Practice
+
+1. **A second change.** Make a branch, change the `reason` text for one operator in `config/operators.yaml`, and take it all the way to a merged pull request from the terminal.
+2. **Two commits, one pull request.** On a new branch, change two files and commit them separately with `git add` on one file at a time. Check the pull request's **Commits** tab shows two commits.
+3. **Catch the slip.** Run `git status` and confirm you're on `main` before you start. Then make a change, and before committing, move it to a new branch with `git switch -c fix-on-branch`. Your uncommitted change comes with you.
+
+## What to avoid
+
+- *"I'll commit on `main` and push."* On a team repository that skips review. Run `git status` first; if it says `main`, make a branch.
+- *"`git add .` every time."* It stages everything that changed, including files you didn't mean to commit. Name the files.
+- *"The commit is saved, so it's on GitHub."* A commit stays on your machine until you push it.
+- *"A force push fixes it."* It rewrites history on GitHub and can delete other people's work. Ask first, and read what it will change.
+
+## Going deeper
+
+- **[Changing the System Through a Pull Request](changing-the-system.qmd)**: the same workflow in the browser, and why the review step matters.
+- **Testing and CI/CD** (stage 6): what runs when you push, and how to run the tests yourself before you do.
+- **[Pro Git](https://git-scm.com/book/en/v2)**: the free book on Git, if you want the full picture.
