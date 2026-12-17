@@ -8,6 +8,9 @@ prerequisites:
   - text: "What an ML System Is"
     href: what-an-ml-system-is.qmd
 courses: [bana-7075]
+resources:
+  - widgets/forecast-clock.js
+  - widgets/forecast-clock.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -17,6 +20,8 @@ By the end you can turn a request into a problem statement an ML system can serv
 Suppose a team that buys electricity for customers in several U.S. regions comes to you with a request: "Can we use machine learning to forecast demand?"
 
 It sounds like a clear ask. It isn't yet. Forecast demand for whom, for which hours, how far ahead, and by what time of day? What will anyone do differently with the forecast? And the question nobody asked: the grid operators already publish their own demand forecasts for free, so what would yours add?
+
+Answering those questions is called **framing** the problem, and it's the first step of the lifecycle from [What an ML System Is](what-an-ml-system-is.qmd). Every later step builds on it. The data pipeline collects what the framing says you need, the promotion gate checks the definition of good enough the framing set, and monitoring watches the deadline the framing promised. Get the framing wrong and the rest of the system can work perfectly while solving the wrong problem.
 
 This lesson works through those questions using the problem the reference system solves. By the end you'll have its problem statement, its requirements, and a definition of good enough that everyone agreed to before a line of code was written.
 
@@ -33,15 +38,40 @@ That turns the request into a problem statement with four parts:
 - **For when:** the whole of the next day, in each operator's local time.
 - **By when, and for what decision:** delivered by 1 p.m. Eastern each day, in time for the team to commit to tomorrow's purchases.
 
+::: {.callout-note title="Meet the six operators"}
+A **grid operator** (the data calls it a *balancing authority*) keeps electricity supply and demand matched, minute by minute, across one region's power grid. Some coordinate many power companies; others are a single utility. The reference system treats them alike:
+
+- **ERCOT**, the Electric Reliability Council of Texas, runs most of Texas's grid. Its own forecast is excellent.
+- **PJM**, PJM Interconnection, is the largest: all or part of 13 Mid-Atlantic and Midwest states plus Washington, D.C. Its own forecast is also strong.
+- **PSCO**, Public Service Company of Colorado, is a utility serving much of Colorado. Its own forecast drifted badly in 2026, which makes it the path's real example of drift.
+- **NEVP**, Nevada Power, serves southern Nevada, including Las Vegas, with a desert summer peak.
+- **CAISO**, the California Independent System Operator, runs most of California's grid, where solar panels reshape daytime demand.
+- **SRP**, Salt River Project, serves the Phoenix area. Its numbers stopped adding up in 2026.
+
+They were picked to differ in size, climate and how good their own forecasts are.
+:::
+
 The last part is the one technical teams most often skip, and it's the one that shapes the system most. "By 1 p.m." means the forecast can only use what's known by 1 p.m. It means the system has to run every day, including weekends and holidays. And it means a forecast that arrives at 2 p.m. is worth nothing, however accurate it is.
 
+The reference system gives these times names, so nobody has to say "the 1 p.m. thing". The **issue time** is the moment each day when the forecast is made: 1 p.m. US Eastern. The **target day** is the day being forecast: tomorrow, in each operator's own time zone. Each of its 24 hours is a **target hour**. The rule that follows is strict: nothing that wasn't available at the issue time may go into a forecast, in testing or in real use.
+
+To keep that rule safe for every hour, the system uses a fixed gap. Every input, whether past demand or a weather forecast, is from at least 48 hours before the hour it's forecasting. The widget below shows what that means for one target hour. Before you touch it, guess: for California's 5 p.m. hour tomorrow, how many hours ahead of that hour is the forecast made?
+
+```{=html}
+<link rel="stylesheet" href="widgets/forecast-clock.css">
+<div class="forecast-clock"></div>
+<script src="widgets/forecast-clock.js"></script>
+```
+
+Slide through the hours and switch operators. The forecast is made 11 to 37 hours ahead, further for California because its tomorrow starts three hours later. The 48-hour gap always lands before the issue time, so the data has had at least 10 hours to arrive. You'll see the gap again in stage 2, where the features are built.
+
 ::: {.callout-note}
-The ML path's [Before You Build](../ml/before-you-build.qmd) lesson covers the same four parts for a single model, plus data leakage. This lesson adds what a running system needs on top: deadlines, schedules, and the people who depend on it.
+The ML path's [Before You Build](../ml/before-you-build.qmd) lesson covers the same four parts for a single model, plus **data leakage**: a model learning from information it won't have when it's used for real. The issue time rule is how a running system guards against leakage every single day. This lesson adds what a running system needs on top: deadlines, schedules, and the people who depend on it.
 :::
 
 ## Is ML the answer?
 
-Before building anything, ask whether ML is the right tool. Often it isn't. ML earns its cost when there's a pattern in the data too complex to write down as rules, enough good data to learn it from, and a need to predict cases nobody has seen yet.
+Before building anything, ask whether ML is the right tool. Often it isn't, and finding that out now is the cheapest outcome a project can have. ML earns its cost when there's a pattern in the data too complex to write down as rules, enough good data to learn it from, and a need to predict cases nobody has seen yet. It also brings every big box from the small-box picture with it: pipelines, checks, monitoring and people to run them.
 
 Skip ML when:
 
@@ -50,22 +80,86 @@ Skip ML when:
 - **The output must be fully explainable by law.** Some lending and hiring decisions need reasons a person can state and defend.
 - **Something good enough already exists.** If a free forecast is accurate enough for the decision, building your own adds cost and risk for nothing.
 
-The last one matters here. Every grid operator publishes a day-ahead forecast of its own demand, and those forecasts are free. Some are excellent. So the honest framing question is: **will our forecast beat the operator's, and by enough to be worth running a system for?**
+![](images/framing-an-ml-problem-is-ml-worth-it.svg){fig-alt="Four questions to ask before building with ML, in order. Would a rule do the job? If yes, write the rule. Is the answer already in the data? If yes, build a report. Must every output be explained by law? If yes, use a method a person can state and defend. Does something good enough already exist? If yes, use it. If the answer to all four is no, ML is worth trying, measured against what already exists."}
 
-Nobody can answer that before trying. What you can do is decide in advance how you'll judge it, and what you'll do if the answer is "only for some operators".
+The last question matters a lot here, because the power-buying team already has two cheaper options than an ML system:
+
+- **The operator forecast.** Every grid operator publishes a day-ahead forecast of its own demand, free. Some are excellent. Using it costs nothing to build and nothing to run.
+- **A naive forecast.** Predict that tomorrow at 5 p.m. will look like the same hour one week earlier. It's one line of code and needs no training.
+
+Either of these could turn out to be good enough for the team's decision. If one is, the team gets most of the value for almost none of the cost of an ML system, with its pipelines, checks, monitoring and people. So the honest framing question is: **will our forecast beat these options, and by enough to be worth building and running a system for?**
+
+That's why options like these become **yardsticks** (you'll also hear *baselines* or *benchmarks*): the first thing a team measures, before and alongside any model. They turn "is the model good?" into "is it better than what we'd do anyway, and by how much?" If a model can't clearly beat a free yardstick, you've learned early and cheaply that the investment isn't worth it. The reference system reports both beside every score.
+
+Nobody can say whether a model will win before trying. What you can do is decide in advance how you'll judge it, and what you'll do if the answer is "only for some operators". That's the rest of this lesson.
+
+::: {.callout-note title="Read the original"}
+Google's [Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml) collects advice from engineers who ran ML in production for years. Its very first rule is about being willing to launch without ML at all, and its opening sections are about what to measure before you build. The opening sections take about 15 minutes, and much of the rest will make more sense after this path's stage 3.
+:::
 
 ## Measure success three ways
 
-"Accurate" isn't a measure. A system needs three kinds, and they don't always agree:
+"Accurate" isn't a measure. Before you can agree on good enough, you have to agree on what you'll count. The reference system scores its forecasts with **MAPE** (mean absolute percentage error): on average, how far off each hourly forecast is, as a percentage of actual demand. A MAPE of 3% means forecasts are off by about 3% on a typical hour. If you'd like the details of MAPE and the other ways to score a numeric prediction, the ML path's [Evaluating Regression Models](../ml/regression-evaluation.qmd) covers them.
 
-- **Model metrics** say how close the predictions are. The reference system uses **MAPE** (mean absolute percentage error): on average, how far off each hourly forecast is, as a percentage of actual demand. A MAPE of 3% means forecasts are off by about 3% on a typical hour.
-- **System metrics** say whether it works as a service: did the forecast arrive by 1 p.m.? Did every hour get a forecast? How often did a run fail?
-- **Business metrics** say whether anyone is better off: how much less the team paid for power, or how many costly last-minute purchases it avoided.
+MAPE is one kind of measure, though, and a system needs three. They don't always agree, and each one belongs to a different part of the system. Open each to see what it answers and how the reference system handles it.
 
-Model metrics need a scale to mean anything. A 5% MAPE sounds fine until you learn that copying last week's demand gets 4%. So the reference system always reports two **yardsticks** beside its own forecast:
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-pink">
+<summary><span class="expand-name">Model metrics</span><span class="expand-desc">How close are the predictions? MAPE is one.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it answers</p>
+<ul><li>how far off the forecasts are, on average and for each operator</li><li>whether a new model is better than the one in use</li><li>who watches it: the data scientist, and the promotion gate in stage 3</li></ul>
+</div>
+<div>
+<p class="expand-h">In the reference system</p>
+<ul><li>MAPE over the most recent six weeks, for each operator</li><li>always reported beside the two yardsticks below</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">System metrics</span><span class="expand-desc">Does it work as a service? Did the forecast arrive on time, for every hour?</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it answers</p>
+<ul><li>did the forecast arrive by the issue time, every day?</li><li>did every target hour get a forecast?</li><li>how often did a run fail, and how long did it take to fix?</li><li>who watches it: the ML or platform engineer, in stages 4 and 5</li></ul>
+</div>
+<div>
+<p class="expand-h">In the reference system</p>
+<ul><li>a scheduled daily run, and a log of every forecast it made</li><li>each target day is forecast once, so a missing day shows up as a gap in the log</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Business metrics</span><span class="expand-desc">Is anyone better off? Did the team pay less for power?</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it answers</p>
+<ul><li>how much less the team paid for power</li><li>how many costly last-minute purchases it avoided</li><li>who watches it: the product owner and whoever funds the system</li></ul>
+</div>
+<div>
+<p class="expand-h">In the reference system</p>
+<ul><li>not measured: the reference system can't see anyone's power bills</li><li>a real deployment would track it, and it's the number a leader cares about most</li></ul>
+</div>
+</div>
+</details>
+</div>
 
-- The **naive forecast:** demand at the same hour one week earlier. It costs nothing to make, so any model has to beat it to be worth running.
-- The **operator forecast:** the operator's own published day-ahead forecast. Beating it is the bar for adding real value.
+An accurate forecast that arrives late fails on the system metric, and one that's on time but saves nobody money fails on the business metric. You need all three.
+
+Here's what a weekly scorecard for the reference system could look like. The model target uses the system's real rules; the other two are examples the power-buying team might agree to.
+
+| Kind | What's measured | Example target |
+|---|---|---|
+| Model | MAPE for each operator over the last six weeks, beside the naive and operator forecasts | Beat the naive forecast for every operator; report where it beats the operator forecast |
+| System | Forecasts in the log by 1 p.m. Eastern, with every target hour filled | 7 of 7 days on time, every hour for all six operators, and a failed run fixed before the next issue time |
+| Business | Share of power bought at last-minute prices, and the average cost per megawatt-hour | Fewer last-minute purchases than the same season last year |
+
+::: {.callout-tip title="Where system and business metrics come from"}
+Model metrics come from the data science playbook. System and business metrics usually come through **discovery**: sitting down with the people who'll use the predictions and learning how they make the decision today. When do they need the number? What does a late forecast cost them? What would make them stop trusting it? Which number does their manager watch? The power-buying team, not the data scientist, knows that a forecast after 1 p.m. is worthless. Plan for these conversations at the start and come back to them, because the answers are often a surprise.
+:::
+
+Model metrics also need a scale to mean anything. A 5% MAPE sounds fine until you learn that copying last week's demand gets 4%. That's what the two yardsticks are for: the naive forecast is the floor any model must beat, and the operator forecast is the bar for adding real value.
 
 ::: {.callout-ai title="Using AI to draft success measures"}
 An AI assistant is good at listing candidate metrics for a problem. Give it the decision, the deadline and the yardsticks, not only "a demand forecast", or you'll get a generic list of accuracy measures. Then check every metric it suggests against one question: would the person making the decision care if this number changed? Drop the ones they wouldn't.
@@ -73,43 +167,145 @@ An AI assistant is good at listing candidate metrics for a problem. Give it the 
 
 ## Write down the requirements
 
-A **requirement** is something the system must do or must be. Writing requirements down turns vague hopes into things you can check. They come in two kinds:
+A **requirement** is something the system must do or must be. Writing requirements down turns vague hopes into things you can check, and it gives everyone something concrete to disagree about early, while disagreeing is still cheap. They come in two kinds:
 
-- **Functional requirements** say what the system does: forecast every hour of tomorrow for six operators, and score each forecast once actuals arrive.
+- **Functional requirements** say what the system does: forecast every hour of tomorrow for six operators, and score each forecast once the actual demand arrives.
 - **Non-functional requirements** say how well, how fast, or under what limits: by 1 p.m. Eastern, every day, using only data available at that time, on free infrastructure.
 
-Non-functional requirements are the ones that make systems hard. A model trained in a notebook has no deadline and no budget. A running system has both.
+Non-functional requirements are the ones that make systems hard. A model trained in a notebook has no deadline and no budget. A running system has both, and they shape the design more than the choice of algorithm does. Here are the reference system's main requirements. Open each to see the design choice it forced.
 
-Here are the reference system's main requirements, and the design choices each one forced:
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-green">
+<summary><span class="expand-name">Every hour, six operators</span><span class="expand-desc">Functional. Forecast every hour of the next day for six operators.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it forced</p>
+<ul><li>one model across all six operators, instead of six models to maintain</li><li>careful handling of each operator's local time, since "tomorrow" starts at different moments</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll see it</p>
+<ul><li>the operator list in the Try it below</li><li>stage 2, where the features are built</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">By 1 p.m. Eastern, daily</span><span class="expand-desc">Non-functional. Deliver the forecast at the issue time, every day.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it forced</p>
+<ul><li>a scheduled run, with no person needed to start it</li><li>features that only use data at least 48 hours old</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll see it</p>
+<ul><li>the schedule in <a href="running-the-reference-system.qmd">Running the Reference System</a></li><li>stage 4, Deployment and serving</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Only what's known at 1 p.m.</span><span class="expand-desc">Non-functional. No input from after the issue time, in testing or in real use.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it forced</p>
+<ul><li>the model trains on archived weather <em>forecasts</em>, never on the weather that actually happened</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll see it</p>
+<ul><li>the paragraph after these cards</li><li>stage 2, where the features are built</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">Score every forecast</span><span class="expand-desc">Functional. Score each forecast against actual demand and both yardsticks.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it forced</p>
+<ul><li>a log of every forecast the system makes</li><li>monitoring that waits for the actual demand to be reported</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll see it</p>
+<ul><li>stage 5, Monitoring and retraining</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Free, with no keys</span><span class="expand-desc">Non-functional. Run on free accounts, with no passwords or paid services.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What it forced</p>
+<ul><li>public data sources only</li><li>GitHub and Colab instead of a paid cloud</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll see it</p>
+<ul><li>every hands-on part of this path, which you can run without paying anything</li></ul>
+</div>
+</div>
+</details>
+</div>
 
-| Requirement | Kind | What it forced |
-|---|---|---|
-| Forecast every hour of the next day for six operators | Functional | One model across all operators, with each operator's local time handled carefully |
-| Deliver by 1 p.m. Eastern daily | Non-functional | A scheduled run, and features that only use data at least 48 hours old |
-| Use only what's known at 1 p.m. | Non-functional | The model trains on archived weather *forecasts*, never on observed weather |
-| Score every forecast against actuals and both yardsticks | Functional | A log of every forecast, and monitoring that waits for actuals to arrive |
-| Run on free accounts, with no keys | Non-functional | Public data sources, and GitHub and Colab rather than a paid cloud |
+The third requirement is worth a second look. Training on the weather that actually happened would make the model look better in testing, but at 1 p.m. today tomorrow's actual weather doesn't exist yet, so the model would do worse in real use. Writing the requirement down is what catches it.
 
-The third row is worth a second look. Training on the weather that actually happened would make the model look better in testing, because actual weather is more accurate than a forecast. But at 1 p.m. today, tomorrow's actual weather doesn't exist yet. A model trained on it would score well in testing and worse in real use. Writing the requirement down is what catches it.
+On a real project these would be written up together, with the data the system needs and, as important, what it won't do. Here's what that could look like for the reference system.
+
+::: {.callout-note title="Example: the reference system's requirements, on one page" collapse="true"}
+**Problem statement.** Each day at 1 p.m. Eastern, forecast electricity demand in megawatts for every hour of the next day, in each operator's local time, for six U.S. grid operators, so the power-buying team can commit to tomorrow's purchases.
+
+**Functional requirements (what it does).**
+
+1. Forecast every target hour of tomorrow for each operator: 24 hours, or 23 and 25 on the days the clocks change.
+2. Score each forecast once actual demand is reported, against the naive and operator forecasts.
+3. Log every forecast with the version of the model that made it.
+4. Train a new candidate each week, and replace the model in use only if it passes the promotion gate.
+
+**Non-functional requirements (how well, how fast, under what limits).**
+
+1. Deliver by 1 p.m. Eastern every day, weekends and holidays included, without a person starting the run.
+2. Use only data available at the issue time: every input from at least 48 hours before the hour it forecasts.
+3. Run on free accounts and public data, with no passwords or paid services.
+4. Reproduce: anyone running the repository's fixed snapshot gets the same numbers.
+
+**Data requirements.** Hourly demand and each operator's own forecast from the U.S. Energy Information Administration; archived weather forecasts from Open-Meteo. Demand outside each operator's plausible range is dropped before it can train a model.
+
+**Success criteria.** The floor, the bar and the rule for replacing a model, in the next section.
+
+**Out of scope.** Forecasts within the same day, electricity prices, operators beyond these six, and a person approving each new model (that arrives at maturity level 2).
+:::
+
+The "out of scope" list is the part teams skip most often, and the one that protects a project later, when someone asks for prices "while you're at it".
+
+This lesson is an overview, and you'll go further later on the path. Stage 8 has you turn requirements like these into a full **design document**, the write-up a team uses to make the case for a system and agree on how it's built, and the stages in between show how each requirement shaped a part of the reference system.
 
 ## Agree on good enough before you build
 
-Most ML projects that fail don't fail on the model. They fail because the people involved wanted different things and found out too late. The product owner expected a forecast for every region; the data scientist built one for the regions with clean data. The business wanted a number they could trust daily; the team delivered a model that's great on average and terrible on holidays.
+Most ML projects that fail don't fail on the model. They fail because the people involved wanted different things and found out too late: the business wanted a number it could trust every day, and the team delivered a model that's great on average and terrible on holidays.
 
-[your story: a project where the team and the business found out late that they meant different things by success]
-
-The fix is unglamorous: write down what good enough means, and get the people who'll use the system to agree before anyone builds it. For the reference system, the agreement looked like this:
+The fix is unglamorous: write down what good enough means, and get the people who'll use the system to agree before anyone builds it. An agreement made before the results are in is a fair test; one made afterwards bends toward whatever the model happened to do. For the reference system, the agreement looked like this:
 
 - **The floor:** a model must beat the naive forecast for every operator, or it doesn't ship.
 - **The bar for adding value:** beating the operator forecast. If it does that for some operators and not others, report it honestly per operator rather than as one average.
 - **The rule for replacing a model:** a new model only replaces the current one if it's better on average over the last six weeks, and makes no operator more than 10% worse. That rule became the system's **promotion gate**, which you'll see in action in [Running the Reference System](running-the-reference-system.qmd).
 - **What to do with bad data:** one operator's demand and its own forecast stopped agreeing in 2026, and nobody can tell which number is wrong. It's still forecast and monitored, but it doesn't count toward replacing a model.
 
-Notice that every item is a decision a person made, not something the model figured out.
+Here's how the first model did against the floor and the bar. Each row is one operator. The pink dot is the model, the grey square is the naive forecast, and the orange diamond is the operator's own forecast. Further left is better.
+
+![](images/framing-an-ml-problem-floor-and-bar.svg){fig-alt="Holdout MAPE for the five gated operators, lower is better. ERCOT: operator forecast 1.1, model 3.3, naive 7.0, so the model clears the floor but not the bar. PJM: operator 3.0, model 3.3, naive 4.2, floor but not bar. PSCO: model 5.7, naive 7.2, operator 22.0, beats both. NEVP: model 3.9, naive 4.8, operator 17.8, beats both. CAISO: model 3.6, naive 5.7, operator 9.3, beats both."}
+
+The model clears the floor everywhere, so it's worth running. It clears the bar for three operators and not for ERCOT or PJM, whose own forecasts are very good. Because the agreement said to report per operator, that's a useful finding instead of an awkward surprise. An average would have hidden it.
+
+Every item in that agreement is a decision a person made. The model didn't figure out any of it.
+
+::: {.callout-important title="From experience"}
+Every project I've worked on where the requirements and the definition of good enough weren't written down ran into **scope creep**: new asks piling up after the work had started, each one reasonable on its own, until the project was chasing a moving target. Often, it failed. Nobody could say when it was done, so it never was. The written agreement is what lets a team say "that's a good idea for the next version" and mean it.
+:::
 
 ## In the reference system
 
-The reference system's framing is written down in its repository, where anyone can read it:
+On many teams, the framing lives in a kickoff slide deck or in people's heads, and six months later nobody can find it. The reference system does it differently: its framing is written in plain text files inside the same repository as its code. That has three benefits worth copying:
+
+- **It's where people look.** A new team member opens the repository and the problem statement is on the first page they see, the README.
+- **It stays next to what it describes.** The promotion gate's rule sits in a settings file the code reads, so the written rule and the running rule can't disagree.
+- **Changes leave a record.** Changing what good enough means goes through the same review as a code change (you'll do one in [Changing the System Through a Pull Request](changing-the-system.qmd)), so there's always a note of who changed it, when, and why.
+
+Here's where each part of the framing lives:
 
 - The [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme) opens with the problem statement and shows how the first model scored against both yardsticks.
 - The [glossary](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/GLOSSARY.md) pins down terms like *issue time*, *target day* and *yardstick*, so everyone means the same thing.
@@ -125,6 +321,10 @@ Open the README and the two config files above in your browser, and answer these
 3. `operators.yaml` says why SRP isn't in the promotion gate. In one sentence, what's the reason?
 4. `gate.yaml` explains why the limit on how much worse an operator may get is a percentage rather than a fixed number of points. What's the reason?
 
+::: {.callout-note title="Never opened a config file?"}
+The two `.yaml` files are settings files written in YAML, a plain-text format built to be read by people as well as programs. Each line is a name, a colon and a value, and any line starting with `#` is a comment written for a human reader. You don't need to understand every line. Read the comments, look for the words in the questions, and skip what doesn't make sense yet. If the README's tables and links feel like a lot, that's normal on a first visit. Later lessons walk through the parts you need, one at a time.
+:::
+
 <details><summary>Show answer</summary>
 
 1. **PSCO, NEVP and CAISO.** PSCO's operator forecast is especially poor (about 22% MAPE against the model's 5.7%), because it started running far too low in 2026.
@@ -136,19 +336,23 @@ Open the README and the two config files above in your browser, and answer these
 
 ## Leader lens
 
-Framing is where a leader has the most influence and spends the least time. A few hours here saves months later.
+If you're heading toward a role where you approve, fund or lead ML work, possibly as an MBA student who never plans to train a model, this may be the most useful lesson in the stage. Framing is where a leader has the most influence and usually spends the least time. Knowing what a problem statement needs, what a yardstick is and how an average can mislead lets you stop a weak project early or point a good one in the right direction.
 
-- **Own the problem statement.** If you can't say who uses the prediction, for what decision, and by when, the team can't either.
-- **Be willing to say no to ML.** A rule, a report, or someone else's free forecast is often enough. Ask "compared with what?" before approving a build.
-- **Agree on good enough before building.** Get the floor, the bar and the rule for replacing a model in writing, signed off by the people who'll depend on the system. It turns later arguments into a check.
-- **Ask for results per segment.** An average can hide that the model is worse than the free option for your biggest customers.
+This lesson's angle has two parts. First, **be willing to say no to ML.** A rule, a report or someone else's free forecast is often enough, and saying so before anything is built saves the whole cost of the system. Second, **agree on good enough before building.** Before the results are in, the conversation is honest.
+
+Questions to ask before approving a project:
+
+- **Who uses the prediction, for what decision, and by when?** If the team can't answer in a sentence, the problem isn't framed yet.
+- **Compared with what?** What happens today without the model, and what would it have to beat? A plan with no yardstick has no way to show it worked.
+- **What counts as good enough, and who signed off?** Get the floor, the bar and the rule for replacing a model in writing, agreed by the people who'll depend on the system. It turns later arguments into a check.
+- **Can I see results per segment?** An average can hide that the model is worse than the free option for your biggest customers.
 
 ## Check yourself
 
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. What should framing start from?
+1. When you frame an ML problem, what should you start from?
 
    - [x] The decision the prediction feeds
    - [ ] The data that's available
@@ -157,7 +361,16 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    A forecast is only worth making if someone acts on it. The decision sets what's predicted, for when, and by when.
 
-2. Why does the reference system report the naive forecast?
+2. In the reference system, what is the issue time?
+
+   - [x] 1 p.m. Eastern, when each day's forecast is made
+   - [ ] The hour of tomorrow being forecast
+   - [ ] The time the actual demand is reported
+   - [ ] The time a new model is trained
+
+   Nothing that wasn't available at the issue time may go into a forecast. The hours being forecast are target hours, on the target day.
+
+3. Why does the reference system report the naive forecast beside its own?
 
    - [x] It's the free floor any model must beat
    - [ ] It's the forecast the business will use
@@ -166,25 +379,25 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    Copying last week's demand costs nothing. A model that can't beat it isn't worth running. Yardsticks give scale; they never decide a promotion.
 
-3. Which of these is a non-functional requirement?
+4. Which of these is a non-functional requirement of the reference system?
 
    - [x] Deliver the forecast by 1 p.m. Eastern
    - [ ] Forecast every hour of the next day
-   - [ ] Score each forecast against actuals
+   - [ ] Score each forecast against actual demand
    - [ ] Forecast demand for six operators
 
    It says how fast, not what the system does. Non-functional requirements like deadlines and budgets are what make systems hard.
 
-4. Why does the reference system train on weather forecasts, not observed weather?
+5. Why does the reference system train on weather forecasts, not observed weather?
 
-   - [x] Observed weather isn't known at forecast time
+   - [x] Observed weather isn't known at the issue time
    - [ ] Weather forecasts are more accurate
    - [ ] Observed weather is too expensive
    - [ ] The model doesn't use weather at all
 
    At 1 p.m. today, tomorrow's actual weather doesn't exist. Training on it would score well in testing and worse in real use.
 
-5. When should "good enough" be agreed?
+6. When should the team and the people who'll use the system agree on what "good enough" means?
 
    - [x] Before anyone builds the system
    - [ ] After the first model is trained
@@ -199,11 +412,16 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 - *"We'll figure out the use case once the model works."* Without the decision and its deadline, you can't tell what to predict, or when a forecast is too late to matter.
 - *"Our model beats the baseline, so it's ready."* Which baseline? Beating the naive forecast is the floor. If a free forecast already exists, that's the bar.
 - *"One average metric is enough."* The reference system beats the operator forecast for three operators and loses for two. An average would hide both.
-- *"Using the actual weather makes the model more accurate."* It makes testing look better. At forecast time that data doesn't exist yet.
 - *"Requirements are a project manager's job."* Deadlines and data limits shape the model and the pipeline. Whoever builds them needs to help write them.
 
 ## Going deeper
 
 - **[Running the Reference System](running-the-reference-system.qmd)**: watch the promotion gate apply the agreement above to a real model.
 - **[Before You Build](../ml/before-you-build.qmd)**: framing a single model, with data leakage in depth.
+- **[Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml)**: Google's advice on when to launch without ML and what to measure first.
 - **Keeping people in the loop** (stage 7): what happens when a forecast disagrees sharply with the operator's own.
+
+## Sources
+
+- The reference system's [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme), [glossary](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/GLOSSARY.md), [`config/operators.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/operators.yaml) and [`config/gate.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/gate.yaml), read 2026-12-17: the problem statement, the terms, the holdout MAPE table, the operators and the promotion gate.
+- Google, [Rules of Machine Learning: Best Practices for ML Engineering](https://developers.google.com/machine-learning/guides/rules-of-ml), read 2026-12-17: launching without ML, and measuring before building.

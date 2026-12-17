@@ -5,6 +5,9 @@ tier: core
 stage: 1
 order: 1
 courses: [bana-7075]
+resources:
+  - widgets/system-map.js
+  - widgets/system-map.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -15,56 +18,123 @@ Picture a data scientist who builds a forecasting model in a notebook. It beats 
 
 Nothing was wrong with the model. What was missing was everything around it. That surrounding machinery is what this path calls an **ML system**: the data pipelines, checks, training runs, decisions, serving code, monitoring and people that turn a model into predictions someone can rely on, day after day.
 
-[your story: a model you saw succeed in a notebook and struggle in production, and what was missing around it]
-
 ## The model is a small box
 
-In 2015 a team at Google published a paper with a now-famous picture: a big diagram of a production ML system, with the ML code as a tiny black box in the middle. Everything else (collecting data, checking it, building features, serving, monitoring, configuration, the machines it runs on) took up most of the drawing and most of the effort. The paper's title says why that matters: *Hidden Technical Debt in Machine Learning Systems*. The model is quick to build. The system is where the cost hides.
+In 2015 a team of engineers at Google published a paper called *Hidden Technical Debt in Machine Learning Systems*. Its most famous contribution is a picture. The authors drew a real production ML system as a set of boxes sized by how much code and effort each part took, and the box for the ML code was tiny. Collecting data, checking it, building features, configuration, serving, monitoring, and the machines and tools it all runs on filled the rest. The point landed so well that "the model is the small box" is now a cliché in the field. It's worth reading the paper's first two pages and looking at its Figure 1 (linked under Sources).
 
-Here is the same idea for the system this path follows.
+Here is the same idea drawn with the parts this path covers. The sizes are a sketch, not a measurement, but the proportions match what most teams report.
 
-![](images/what-an-ml-system-is-system.svg){fig-alt="The model is one small box inside an ML system. Data flows from sources through ingestion, validation and features into training. Evaluation and a registry decide which model serves, serving delivers forecasts to the people who use them, and monitoring feeds back into retraining. Configuration, version control, tests, compute and people sit underneath."}
+![](images/what-an-ml-system-is-small-box.svg){fig-alt="A block of boxes whose sizes stand for the effort in a production ML system. Data collection and ingestion, validation, features, configuration, evaluation and the registry, training, serving, monitoring, tests and automation, compute, and the people who run it fill almost all of it. The model code is a tiny pink box near the middle."}
 
-Read it left to right, the way data moves:
+The paper's title is the warning. **Technical debt** is the future cost of a shortcut you take today, like a loan: skip writing the data checks now and you pay interest every time bad data slips through later. The authors argued that ML systems pile up this debt faster than ordinary software, because a model depends on data that can change underneath it without any code changing at all. Building the model is quick. Keeping everything around it working is where the cost hides.
 
-- **Data sources and ingestion** bring raw data in, on a schedule, from wherever it lives.
-- **Validation** checks that data before anything trusts it. Missing hours, impossible values and a column that changed name all get caught here or nowhere.
-- **Features** turn raw data into the inputs a model uses, with the same code at training time and when making real predictions.
-- **Training** produces a model. **Evaluation** scores it against the current model and against basic yardsticks, and a **registry** keeps every version and records which one is in use.
-- **Serving** delivers predictions to the **people who use them**, in a batch each day or on request.
-- **Monitoring** watches the incoming data and the predictions, and feeds a decision back: retrain, investigate, or roll back.
+That's also how this path is organized. Its first five stages follow the life of a model, and each one takes a region of the picture and makes it solid: framing (stage 1), the data side (stage 2), training, evaluation and the registry (stage 3), serving (stage 4) and monitoring (stage 5). The last three stages (6 to 8) don't own a region. They cover topics that reach across all five, such as testing, keeping people in the loop and designing the whole system, and you'll see why in the next section.
 
-Under all of it sit the parts nobody draws first and everybody needs: settings kept in configuration files, code kept in version control, tests, the compute it runs on, and the people who run it.
+Below is the same system drawn as it runs, left to right the way data moves. Hover over any part, or tap it on a phone, to see what it does, how the reference system (the real system this path follows, introduced at the end of this lesson) does it, and which stage covers it.
 
-The model is the pink box in the middle. It's important, and on the [Machine Learning with Python](../ml/index.qmd) path it's the whole story. On this path it's one part among a dozen.
+```{=html}
+<link rel="stylesheet" href="widgets/system-map.css">
+<div class="system-map"></div>
+<script src="widgets/system-map.js"></script>
+```
+
+Start with the pink box. The model matters, and on the [Machine Learning with Python](../ml/index.qmd) path it's the whole story. On this path it's one part among sixteen, and you'll spend much more time on the parts around it.
 
 ## A system has a lifecycle
 
-The parts above also come in an order of work, which most books and courses call the **ML lifecycle**. This path's stages follow it:
+The diagram shows the parts of a system at one moment. The **ML lifecycle** is the order you build and work on them over time. Most books and courses describe roughly the same steps, and this path's first five stages follow them:
 
-1. **Frame the problem.** Decide what's predicted, for whom, by when, and how you'll know it's good enough. That's [the next lesson](framing-an-ml-problem.qmd).
-2. **Build the data pipeline.** Ingest, validate and prepare data so a model can trust it (stage 2).
-3. **Develop the model as a process.** Track experiments, compare candidates fairly, and promote one through a gate rather than by gut feel (stage 3).
-4. **Deploy and serve.** Package the model and deliver its predictions, after someone approves it (stage 4).
-5. **Monitor and retrain.** Notice when the world has changed, then decide what to do about it (stage 5).
+1. **Frame the problem.** Decide what's predicted, for whom, by when, and how you'll know it's good enough. This is the cheapest step to get right and the most expensive to get wrong, because every later step builds on it. That's [the next lesson](framing-an-ml-problem.qmd).
+2. **Build the data pipeline.** Ingest, validate and prepare data so a model can trust it. In most projects this takes more time than any other step, and it's where the reference system catches impossible values before they reach a forecast (stage 2).
+3. **Develop the model as a process.** Track experiments so you can say which data and settings made which model, compare candidates fairly, and promote one through a gate instead of by gut feel (stage 3).
+4. **Deploy and serve.** Package the model so it runs the same way everywhere, deliver its predictions to the people who use them, and get someone's approval before it goes live (stage 4).
+5. **Monitor and retrain.** Notice when the world has changed, then decide what to do about it: retrain on newer data, dig into what went wrong, or go back to the last model that worked (stage 5).
 
-It's drawn as a list, but it behaves like a loop. Monitoring sends you back to the data, and a failed promotion sends you back to model development. A system is never finished. It's kept running.
+![](images/what-an-ml-system-is-lifecycle.svg){fig-alt="The ML lifecycle as a loop of five steps: frame the problem (stage 1), build the data pipeline (stage 2), develop the model (stage 3), deploy and serve (stage 4), and monitor and retrain (stage 5), which leads back to framing. A dashed arrow from monitoring back to the data pipeline is labelled retrain, investigate, or roll back. A dashed arrow from model development back to the data pipeline is labelled a failed promotion. Underneath, testing and CI/CD (stage 6), responsible ML and human oversight (stage 7), and designing the whole system (stage 8) apply to every step."}
 
-Three topics cut across every step, so the path gives them their own stages later: testing and automation (stage 6), keeping people in the loop and judging fairness (stage 7), and designing the whole system (stage 8).
+A numbered list makes it look like a line with a finish, and that's the trap. A model is trained on the past and used in the future, and the future keeps changing: customers change habits, a supplier changes a file format, a heat wave pushes demand past anything in the training data. So the steps loop. Monitoring sends you back to the data pipeline to retrain. A candidate that fails the promotion gate sends you back to the data or the features to find out why. Sometimes monitoring shows the problem itself has moved, and you're back at framing. The work after launch never stops, which is why so much of the small-box picture is about keeping things running.
+
+Three topics apply to every step instead of sitting at one point in the loop, so the path gives them their own stages once the loop is in place: testing and CI/CD, which check each change automatically (stage 6); keeping people in the loop and judging whether the system is fair (stage 7); and designing the whole system, including how much of the loop to automate (stage 8).
 
 ## Who owns which part
 
-No one person runs all of this. Job titles vary a lot between companies, but most ML teams have people in these roles:
+No one person runs all of this. Job titles vary a lot between companies (one firm's "ML engineer" is another's "data scientist, platform"), but the work splits into roughly five roles. Open each one to see what the job looks like day to day, and where this path has you do a piece of it.
 
-| Role | Usually owns | Asks questions like |
-|---|---|---|
-| **Product owner** | The problem, the users and the success measure | "Will a planner use a forecast that arrives at 1 p.m.?" |
-| **Data engineer** | Sources, ingestion, validation and data storage | "What happens when the source skips an hour?" |
-| **Data scientist** | Framing the model, features, experiments and evaluation | "Does this beat the naive forecast, and for whom?" |
-| **ML engineer** | Turning experiments into a pipeline, the registry and serving | "Can this run every day without a person?" |
-| **Platform or MLOps engineer** | Compute, containers, automation and monitoring infrastructure | "Where does it run, and who gets paged when it fails?" |
+<div class="expand-cards" data-more="details">
+<details class="expand-card expand-pink">
+<summary><span class="expand-name">Product owner</span><span class="expand-desc">Owns the problem, the users and the measure of success. Asks: "Will a planner use a forecast that arrives at 1 p.m.?"</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What the work looks like</p>
+<ul><li>talking to the people who'll use the predictions, and finding out what decision each one feeds</li><li>writing down what "good enough" means before anyone builds anything</li><li>deciding what gets built next, and what doesn't get built at all</li><li>explaining to the business what the system can and can't do</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll try it</p>
+<ul><li>framing the reference system's problem in <a href="framing-an-ml-problem.qmd">Framing an ML Problem</a></li><li>every lesson's Leader lens section</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Data engineer</span><span class="expand-desc">Owns the data sources, ingestion, validation and storage. Asks: "What happens when the source skips an hour?"</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What the work looks like</p>
+<ul><li>building the jobs that pull data in on a schedule and land it in one tidy shape</li><li>writing the rules that catch bad data, and deciding what happens when one fails</li><li>tracking down why a source changed, often by emailing the team that owns it</li><li>keeping the data fast enough and cheap enough to store and query</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll try it</p>
+<ul><li>changing a validation rule in <a href="changing-the-system.qmd">Changing the System Through a Pull Request</a></li><li>stage 2, Data pipelines and validation</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Data scientist</span><span class="expand-desc">Owns the modeling: features, experiments and evaluation. Asks: "Does this beat the naive forecast, and for whom?"</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What the work looks like</p>
+<ul><li>exploring the data and building features from it</li><li>training and comparing models, and keeping a record of what was tried</li><li>picking the yardsticks a model has to beat, and checking it beats them for every group that matters</li><li>explaining what the model learned, and where it struggles</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll try it</p>
+<ul><li>reading the scores and the promotion gate in <a href="running-the-reference-system.qmd">Running the Reference System</a></li><li>stage 3, Model development as a process</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">ML engineer</span><span class="expand-desc">Turns experiments into a pipeline, and owns the registry and serving. Asks: "Can this run every day without a person?"</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What the work looks like</p>
+<ul><li>turning a notebook that worked once into code that runs the same way every time</li><li>setting up the registry, the promotion gate and the job that serves predictions</li><li>writing tests so a change can't quietly break a forecast</li><li>getting woken up (figuratively, mostly) when the daily run fails</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll try it</p>
+<ul><li>running the pipeline at level 1 in <a href="running-the-reference-system.qmd">Running the Reference System</a></li><li>stages 4 and 6, Deployment and serving, and Testing and CI/CD</li></ul>
+</div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">Platform or MLOps engineer</span><span class="expand-desc">Owns compute, containers, automation and the monitoring setup. Asks: "Where does it run, and who gets paged when it fails?"</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">What the work looks like</p>
+<ul><li>providing the machines, containers and schedulers that every team's pipelines run on</li><li>building shared tools, such as one registry or one monitoring setup for the whole company</li><li>keeping costs, security and access under control</li><li>making the right way to deploy also the quickest way</li></ul>
+</div>
+<div>
+<p class="expand-h">Where you'll try it</p>
+<ul><li>working in a Codespace in <a href="running-the-reference-system.qmd">Running the Reference System</a></li><li>stages 4, 5 and 8, Deployment and serving, Monitoring and retraining, and Designing the whole system</li></ul>
+</div>
+</div>
+</details>
+</div>
 
-In a small team one person wears three of these hats. In a large company each is a team of its own. Either way, every part of the system needs an owner. A part with no owner is the one that quietly breaks.
+In a small team one person wears three of these hats. In a large company each is a team of its own. Either way, every part of the system needs an owner, and the part nobody owns is usually the one that breaks without anyone noticing.
+
+### Why learn a little of every role
+
+This path doesn't train you for one of these jobs. It has you do a small, real piece of each: you frame a problem like a product owner, change a validation rule like a data engineer, read a promotion gate like a data scientist, run a pipeline like an ML engineer, and work in a cloud machine like a platform engineer. None of it goes deep enough to make you an expert in that role. All of it goes deep enough that you'll know what the work involves and what to ask the person who does it.
+
+That matters most for the ML engineer's side, even if you never want the title. Plenty of good data scientists hand a model over and find out months later that it can't run without them, or that nobody can tell which data trained it. Knowing what it takes to put a model into production changes how you build one. You keep the code that builds features in one place, record what you tried, and agree on "good enough" up front. If you end up leading or funding ML work instead, the same knowledge is how you can tell when a timeline leaves out the parts in the big boxes. Analysts, product managers and managers who understand the whole system make better calls about every part of it.
 
 You'll also meet three older words for these areas: **DataOps** (the data side), **ModelOps** (the model side) and **DevOps** (the software engineering practices of testing, automating and deploying). **MLOps** is the umbrella term for all three applied to ML. This path uses the parts and roles above instead, but you'll see those words in job postings and vendor pages.
 
@@ -74,21 +144,31 @@ If you take BANA 7075, your project team has its own roles (product lead, data l
 
 ## Systems grow up in levels
 
-The same system can be run by hand or almost entirely by machine, and most real systems sit somewhere in between. Google describes three **maturity levels** for ML systems:
+The same system can be run by hand or almost entirely by machine, and most real systems sit somewhere in between. A useful way to describe where a system sits comes from Google's cloud architecture team, which names three **maturity levels**. The question at each level is what a person still has to do by hand.
 
-- **Level 0, manual.** A person runs notebooks, trains a model, and hands the file to whoever serves it. Nothing is scheduled or checked automatically.
-- **Level 1, an automated pipeline.** The steps run as one pipeline on a schedule, with data validation, a registry, and monitoring.
-- **Level 2, automated delivery.** Changes to the pipeline itself are tested and deployed automatically, so the team can improve the system safely and often.
+- **Level 0, manual.** A person runs notebooks, trains a model, and hands the file to whoever serves it. Nothing is scheduled or checked automatically, and retraining happens when someone remembers to do it, maybe a few times a year. This is where nearly every ML project starts, and there's nothing shameful about it. The risk is that the system only works while the person who built it is around to run it, and only they know which data made the model in use.
+- **Level 1, an automated pipeline.** The steps from data to a trained model run as one pipeline, on a schedule or when new data arrives. Data validation catches bad inputs, a registry records every model and the data behind it, a gate decides whether a new model replaces the old one, and monitoring watches the predictions. The model now retrains itself. What a person still does by hand is change the pipeline itself: a new feature or a new rule means editing code and redeploying it carefully.
+- **Level 2, automated delivery.** Changes to the pipeline get the same treatment the model got at level 1. Every change runs through automated tests, and a change that passes is built and deployed automatically, so a team can improve the system often without fear of breaking it. This is how teams that run dozens of models keep up.
 
-Higher isn't always better. Each level costs effort to build and run, and the right level depends on how often the model needs updating and what a bad prediction costs. In [Running the Reference System](running-the-reference-system.qmd) you'll run the same system at level 0 and at level 1 and see what the pipeline takes off a person's plate.
+Higher isn't automatically better. Each level costs real effort to build and then to keep running, and the right level depends on how often the model needs updating and what a bad prediction costs. A quarterly churn report can live at level 0 for years. A forecast that a power grid plans around every day can't.
+
+::: {.callout-note title="Read the original"}
+Google's article, [MLOps: Continuous delivery and automation pipelines in machine learning](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning), describes each level with a diagram of what's automated and what isn't. It's about a 20-minute read and worth it before [Running the Reference System](running-the-reference-system.qmd). Skim past the product names. The ideas apply whatever tools you use.
+:::
+
+You'll also see the levels for yourself. In [Running the Reference System](running-the-reference-system.qmd) you'll run the same system at level 0 and then at level 1 and see exactly what the pipeline takes off a person's plate.
 
 ## In the reference system
 
-This path follows one real system, the **reference system**, from framing to monitoring. Each day at 1 p.m. Eastern, it forecasts every hour of the next day's electricity demand for six U.S. grid operators: the organizations that keep supply and demand balanced on a region's power grid. Once the actual demand arrives, it scores its own forecasts against it, and against the forecasts the operators publish themselves.
+Diagrams and definitions only go so far. You learn a system by running it, breaking it and fixing it, so this path follows one real system from framing to monitoring. It's called the **reference system**, and every stage comes back to it.
 
-It's a good system to learn from because its data is public, keeps growing every day, and is messy in realistic ways: missing hours, impossible values, and one operator whose numbers stopped making sense in 2026.
+Here's the short version. Electricity is awkward to store, so the people who run a power grid have to line up enough power plants for tomorrow's demand before tomorrow arrives. Each day at 1 p.m. Eastern, the reference system forecasts every hour of the next day's electricity demand for six U.S. grid operators: the organizations that keep supply and demand balanced on a region's grid. Once the actual demand comes in, it scores its own forecasts against it, against a naive forecast (the same hour a week earlier), and against the forecasts the operators publish themselves. So it always knows whether it's earning its keep.
 
-The code lives in the [grid-demand-forecasting](https://github.com/bradleyboehmke/grid-demand-forecasting) repository on GitHub. Every part of the diagram above is a folder or a file there.
+It's a good system to learn from for three reasons. Its data is public, so anyone can rerun it. The data keeps growing every day, so monitoring and retraining are real problems, not hypothetical ones. And the data is messy in realistic ways: missing hours, impossible values, and one operator whose numbers stopped making sense in 2026. It's also small enough to run in Colab for free, but built the way a real team would build it, at maturity level 1 with level 2 on the way.
+
+You don't need the details yet. [Framing an ML Problem](framing-an-ml-problem.qmd) works through who uses the forecast, what "good enough" means and why it's worth building at all. [Running the Reference System](running-the-reference-system.qmd) has you run it end to end, and each later stage opens up one part of it. For now, the goal is to see that every box in the map above is something real.
+
+The code lives in the [grid-demand-forecasting](https://github.com/bradleyboehmke/grid-demand-forecasting) repository on GitHub. Every part of the map is a folder or a file there.
 
 ### Try it: find the parts
 
@@ -102,6 +182,10 @@ Open the [repository](https://github.com/bradleyboehmke/grid-demand-forecasting)
 6. Tests
 
 Then answer one question: which of these could a person who doesn't write Python change, and how?
+
+::: {.callout-note title="New to GitHub or to code?"}
+If you've never looked around a code repository, or never written code, this can feel overwhelming: lots of folders, unfamiliar file types, and names that mean nothing yet. That's OK. Find what you can and use the answer for the rest. Throughout this path you'll learn what the different parts of this repo do, and you'll run some of the code yourself to see what goes into each part and what comes out. By the end of the path you'll understand how this repo behaves as a complete ML system.
+:::
 
 <details><summary>Show answer</summary>
 
@@ -118,9 +202,11 @@ The files in `config/` are plain text with a comment above every setting, so any
 
 ## Leader lens
 
-If you lead or fund ML work, the diagram is a staffing and budget plan. The model is the cheap part. Most of the cost is in the data pipeline, the checks, the serving and the monitoring, and in the people who keep them running after launch.
+You might be reading this path with no plan to build an ML system yourself. Maybe you lead a team, sign off on budgets, or are an MBA student heading for a role where you'll approve projects like this one. The details in this lesson are still for you, because they're what let you lead and fund ML work well instead of taking a pitch on faith.
 
-Questions to ask before approving an ML project:
+Here's the practical reason. A proposal for an ML project usually describes the model: what it predicts and how accurate it was in testing. The small-box picture says that's the cheap part. Most of the cost, the people and the risk sit in the bigger boxes: the data pipeline, the checks, the serving, the monitoring, and the people who keep all of it running after launch. If a plan's budget and staffing only cover the model, they leave out most of the work. A leader who knows the parts of the system can spot that gap before money is spent, ask for the missing pieces, and judge whether the team's answers are any good.
+
+You don't need to know how to build any of these parts to ask about them. These four questions come straight from this lesson, and a good team will have answers before you approve the project:
 
 - **Who owns each part after launch?** A part with no named owner will break without anyone noticing.
 - **What happens when the data is wrong?** If the answer is "the model will handle it", nobody has thought about it yet.
@@ -141,7 +227,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    The *Hidden Technical Debt* paper's picture puts ML code in a small box. Data, validation, serving, monitoring and configuration make up most of the system.
 
-2. What does the validation part of a system do?
+2. What does data validation do in an ML system?
 
    - [x] Checks incoming data before anything trusts it
    - [ ] Checks the model's accuracy on a test set
@@ -193,5 +279,5 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Sources
 
-- Sculley et al., [Hidden Technical Debt in Machine Learning Systems](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html), NeurIPS 2015: the "small box" picture of ML code inside a system.
-- Google Cloud, [MLOps: Continuous delivery and automation pipelines in machine learning](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning): the three maturity levels.
+- Sculley et al., [Hidden Technical Debt in Machine Learning Systems](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html), NeurIPS 2015: the "small box" picture of ML code inside a system. The small-box illustration in this lesson is an original drawing of the idea in its Figure 1, not a copy.
+- Google Cloud, [MLOps: Continuous delivery and automation pipelines in machine learning](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning), read 2026-12-16: the three maturity levels.
