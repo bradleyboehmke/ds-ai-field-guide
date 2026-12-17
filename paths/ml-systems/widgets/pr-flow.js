@@ -28,14 +28,14 @@
       what: "A note in the repository that describes a problem or a request, written before anyone changes anything.",
       why: "In an ML system a one-line settings change can change what the model learns. The issue records why the change was asked for, so a future teammate who wonders why a rule looks the way it does can find out in one click.",
       who: "Anyone: a product owner with a request, a data engineer who spotted bad data, a user who reported a strange forecast.",
-      lesson: "You open issue #1, asking to tighten NEVP's demand ceiling to 8,000 MW.",
+      lesson: "You open issue #1, asking to tighten CAISO's demand ceiling to 55,000 MW.",
     },
     {
       id: "branch", name: "2. Branch", color: "work", x: 150, y: 160, w: 130, h: 44,
       what: "A separate line of commits (saved changes) off to the side of main, the version everyone uses.",
       why: "The daily forecast runs from main. Working on a branch means a half-finished or wrong change can't reach a forecast while it's being worked on.",
       who: "Whoever makes the change, usually the data engineer, data scientist or ML engineer who owns that part of the system.",
-      lesson: "You edit config/validation.yaml in the browser and commit it to a branch called tighten-nevp-ceiling.",
+      lesson: "You edit config/validation.yaml in the browser and commit it to a branch called tighten-caiso-ceiling.",
     },
     {
       id: "pr", name: "3. Pull request", color: "work", x: 290, y: 160, w: 150, h: 44,
@@ -49,21 +49,21 @@
       what: "Automatic tests that run on a fresh machine every time the pull request changes. This is continuous integration, or CI.",
       why: "They catch broken code and broken rules within minutes, with no one having to remember to run them. They can only catch what someone thought to test for, though.",
       who: "Nobody runs them by hand. GitHub Actions runs them, and an ML engineer usually writes and maintains them (stage 6).",
-      lesson: "The reference system's tests pass on your change, even though the change is wrong.",
+      lesson: "The reference system's tests pass on your change. They would also pass on a ceiling set too low, which is why the review comes next.",
     },
     {
       id: "review", name: "5. Review", color: "check", x: 580, y: 160, w: 160, h: 44,
       what: "A person looks at what the change does, not only whether the code runs, and records what they found in the pull request.",
       why: "In ML the question is often whether the data still makes sense after the change, and no test knows that. A review that runs the data is the only thing that catches it.",
       who: "A teammate who didn't make the change: often a data scientist for a modeling change, or the owner of the data for a data rule.",
-      lesson: "You run the pipeline notebook on your branch and find about 800 real summer hours dropped, then fix the ceiling to 10,500.",
+      lesson: "You run the pipeline notebook on your branch and confirm the new ceiling drops no real hours.",
     },
     {
       id: "merge", name: "6. Merge", color: "done", x: 620, y: 60, w: 120, h: 44,
       what: "Adding the branch's commits to main, once the review is done and the checks pass.",
       why: "Only now does the change reach the version the system runs from. Because every merge is recorded, a bad one can be undone precisely, even months later.",
       who: "Usually the person who made the change, after a reviewer approves it. Some teams let only owners merge.",
-      lesson: "You merge, the issue closes itself, and you rerun the notebook on main to confirm NEVP's summer peaks are back.",
+      lesson: "You merge, the issue closes itself, and you rerun the notebook on main to confirm the new ceiling is live and every real hour is kept.",
     },
   ];
 

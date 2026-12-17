@@ -17,7 +17,11 @@ courses: [bana-7075]
 By the end you can make a change to your copy of the reference system from a terminal: create a branch, commit, push, open the pull request, and bring your copy up to date after it merges. You can say where a change lives at each step, read `git status` and `git log` to see where you are, and avoid the most common slip, which is committing on `main` by accident.
 :::
 
-In [Changing the System Through a Pull Request](changing-the-system.qmd) you did every step in GitHub's web pages: a branch, an edit, a pull request, a review and a merge. That works well for changing one setting. It gets clumsy once you change code across several files, want to run the tests before anyone sees your change, or need to work somewhere the browser can't reach. That's when people switch to **Git** in a terminal. Git is the program underneath GitHub that keeps a project's history; GitHub is a website that hosts copies of it and adds pull requests on top.
+::: {.callout-note title="Optional: you don't need this lesson to finish the path"}
+You can complete the whole path without this lesson, without typing Git commands, and without installing anything on your own computer. Every required step happens in your browser: GitHub's web pages for changes, Colab for notebooks, and a Codespace when a step needs a terminal. This lesson is for when you're ready to work the way many engineers do day to day, or when your project team wants to. Skip it now and come back any time.
+:::
+
+In [Changing the System Through a Pull Request](changing-the-system.qmd) you did every step in GitHub's web pages: a branch, an edit, a pull request, a review and a merge. That works well for changing one setting. It gets clumsy once you change code across several files, want to run the tests before anyone sees your change, or need to work somewhere the browser can't reach. That's when people switch to **Git** in a terminal. In the previous lesson's terms, Git is the version history and GitHub is the shared online home for it, like Google Drive for Git projects. Here you talk to Git directly.
 
 The ideas don't change between the two. A branch is still a branch, and a pull request is still a pull request. The difference is that each button becomes a typed command, and you can see a few steps the website hid from you. Knowing those steps is what lets you fix things when they go sideways, which they will, usually at 4:55 on a Friday.
 
@@ -29,11 +33,13 @@ A **terminal** is a window where you type a command, press Enter, and read what 
 
 ## Open a terminal on your copy
 
-1. Open your copy of the repository on GitHub (the one you made from the template in the previous lesson).
-2. Select **Code**, then the **Codespaces** tab, then **Create codespace on main**.
-3. When the editor opens, use the terminal at the bottom, or open one with **Terminal > New Terminal**.
+1. Open your repo on GitHub, `my-grid-forecasting`, the one you made from the template in the previous lesson. Check the name at the top left: it should read `<your-username> / my-grid-forecasting`. A Codespace on the reference system's original can't push changes back to it.
+2. Select the blue **Code** button above the file list, then the **Codespaces** tab, then **Create codespace on main**.
+3. When the editor opens, use the terminal at the bottom, or open one with **Terminal > New Terminal**. It's the same window you used in [Running the Reference System](running-the-reference-system.qmd#in-a-codespace-the-same-pipeline-from-a-terminal), on your own repo this time.
 
-The Codespace has already **cloned** your repository: downloaded its files and its full history onto the Codespace's machine. That clone is a complete copy of its own. You can commit to it without the internet, and nothing you do there reaches GitHub until you say so. On your own computer, you'd make the clone yourself with `git clone https://github.com/<your-username>/my-grid-forecasting.git`.
+<!-- AUTHOR NOTE (Brad): screenshot of your repo's Code button menu with the Codespaces tab open and "Create codespace on main" marked. -->
+
+The Codespace has already **cloned** your repository: downloaded its files and its full history onto the Codespace's machine. That clone is a complete copy of its own. You can commit to it without the internet, and nothing you do there reaches GitHub until you say so. Think of it as downloading a shared folder to your laptop along with its entire version history. On your own computer, you'd make the clone yourself with `git clone https://github.com/<your-username>/my-grid-forecasting.git`.
 
 ## Where a change lives
 
@@ -46,7 +52,13 @@ The website made every change feel like one step: edit, select **Commit changes*
 - **Local history:** the commits in your clone. `git commit` turns everything staged into one commit with a message.
 - **GitHub:** the copy everyone else sees. Git calls it **origin**, the place your clone came from. `git push` sends your commits there, and `git pull` brings other people's commits back.
 
+If that's a lot of places, think of mailing a package. The working folder is your desk, where you make things. The staging area is the open box: you choose what goes in. A commit seals the box and labels it with what's inside and why. Your local history is the shelf of sealed boxes, and pushing ships them to GitHub, where everyone can see them. Pulling is a delivery coming the other way.
+
 The rest of the lesson walks one change through all four.
+
+Prefer video? *Basic Git Workflow* walks a change through these steps.
+
+{{< video https://www.youtube.com/watch?v=Sd3qRW_EzGc >}}
 
 ## See where you are
 
@@ -75,20 +87,24 @@ This lists the last five commits, newest first, each with a short ID and its mes
 
 ## Make a branch and a change
 
-Never change files on `main`. On a team, `main` is the version everyone trusts and the daily run uses, and changes reach it through a reviewed pull request. So make a branch first:
+Never change files on `main`. On a team, `main` is the version everyone trusts and the daily run uses, and changes reach it through a reviewed pull request. In the previous lesson every change started with an issue. For a one-line comment like this one, a clear pull request description is enough. For anything bigger, open the issue first and put `Closes #` and its number in the pull request.
+
+So make a branch first:
 
 ```bash
-git switch -c add-nevp-peak-note
+git switch -c add-caiso-peak-note
 ```
 
-`switch` moves you to a branch, and `-c` creates it first. The new branch starts as a copy of wherever you were, here `main`. `git status` now says `On branch add-nevp-peak-note`.
+`switch` moves you to a branch, and `-c` creates it first. The new branch starts as a copy of wherever you were, here `main`. `git status` now says `On branch add-caiso-peak-note`.
 
-Now make a small change. The review in the previous lesson suggested recording NEVP's real peak in the config file, so the next person doesn't repeat the 8,000 MW mistake. Open `config/validation.yaml` in the editor and add a comment line above NEVP's range:
+Now make a small change. The review in the previous lesson suggested recording CAISO's real peak in the config file, so the next person knows where the 55,000 MW ceiling came from. Open `config/validation.yaml` in the editor and add a comment line above CAISO's range:
 
 ```yaml
-    # NEVP's highest real hour in the snapshot is about 9,800 MW (summer afternoons).
-    NEVP: {min: 1000, max: 10500}
+    # CAISO's highest real hour in the snapshot is about 50,000 MW.
+    CAISO: {min: 10000, max: 55000}
 ```
+
+If you skipped the previous lesson's merge, your line still says `max: 60000`. Add the comment anyway.
 
 Save the file, then check what Git sees:
 
@@ -105,7 +121,7 @@ Saving a change into the history takes two steps. First **stage** it, choosing w
 
 ```bash
 git add config/validation.yaml
-git commit -m "Note NEVP's real peak beside its ceiling"
+git commit -m "Note CAISO's real peak beside its ceiling"
 ```
 
 Why two steps? Because real work is messy. You might fix a bug, rename a setting and update a comment in one sitting. Staging lets you commit those as three separate, sensible commits, so a reviewer can read each one, and so one can be undone without the others. For one file it feels like ceremony. For five files, it's the reason the history makes sense.
@@ -113,10 +129,10 @@ Why two steps? Because real work is messy. You might fix a bug, rename a setting
 Run `git log --oneline -3` and your commit is at the top. It's in the local history, and GitHub doesn't know it exists. **Push** sends the branch to GitHub:
 
 ```bash
-git push -u origin add-nevp-peak-note
+git push -u origin add-caiso-peak-note
 ```
 
-`origin` says where to send it, and the branch name says what. `-u` links your local branch to the one it creates on GitHub, so next time `git push` with nothing after it is enough. GitHub replies with a link that starts a pull request. Open it, write the description, and select **Create pull request**, as in the previous lesson. The same automated checks run, because the pull request triggers them, however you made it. Those checks, and how to run them yourself before you push, are the subject of stage 6, Testing and CI/CD.
+`origin` says where to send it, and the branch name says what. `-u` links your local branch to the one it creates on GitHub, so next time `git push` with nothing after it is enough. GitHub replies with a link that starts a pull request. Open it, write the description, and select **Create pull request**, as in the previous lesson. The same automatic checks run, because the pull request triggers them, however you made it, and when they pass the **Overview** tab says **Ready to merge**. Their job is the same too: confirm everything still works as expected before the change reaches `main`. What they test, and how to run them yourself before you push, is stage 6, Testing and CI/CD.
 
 ::: {.callout-ai title="Using AI with Git"}
 AI assistants are good at turning "I want to undo my last commit but keep the changes" into the right command. Paste the output of `git status` along with your question, so the assistant knows which branch you're on and what's changed. Before running anything with `--force`, `reset --hard` or `clean`, ask what it will delete. Those commands can throw away work that isn't pushed anywhere.
@@ -134,7 +150,7 @@ git pull
 `pull` downloads the new commits from GitHub and adds them to your `main`, then updates the files in your working folder to match. `git log --oneline -3` now shows your commit and the merge commit GitHub made. The branch has done its job, since its work is on `main`, so delete your local copy of it:
 
 ```bash
-git branch -d add-nevp-peak-note
+git branch -d add-caiso-peak-note
 ```
 
 `-d` deletes a branch only if its work is already merged, so it refuses rather than lose anything. If the pull request was merged with **Squash and merge**, GitHub rewrote your commit into a new one, and Git may refuse even though the work is safe. Check the pull request says **Merged**, then use `-D` to delete the branch anyway.
@@ -172,7 +188,7 @@ git log --oneline -5</code></pre>
 </div>
 <div>
 <p class="expand-h">How it's written</p>
-<pre><code>git switch -c add-nevp-peak-note
+<pre><code>git switch -c add-caiso-peak-note
 git switch main</code></pre>
 </div>
 </div>
@@ -187,7 +203,7 @@ git switch main</code></pre>
 <div>
 <p class="expand-h">How it's written</p>
 <pre><code>git add config/validation.yaml
-git commit -m "Note NEVP's real peak"</code></pre>
+git commit -m "Note CAISO's real peak"</code></pre>
 </div>
 </div>
 </details>
@@ -200,9 +216,9 @@ git commit -m "Note NEVP's real peak"</code></pre>
 </div>
 <div>
 <p class="expand-h">How it's written</p>
-<pre><code>git push -u origin add-nevp-peak-note
+<pre><code>git push -u origin add-caiso-peak-note
 git pull
-git branch -d add-nevp-peak-note</code></pre>
+git branch -d add-caiso-peak-note</code></pre>
 </div>
 </div>
 </details>
@@ -292,7 +308,7 @@ Watch for `--hard`. `git reset --hard HEAD~1` also undoes the commit, but it thr
 
 ## Going deeper
 
-- **[Changing the System Through a Pull Request](changing-the-system.qmd)**: the same workflow in the browser, and why the review step matters.
+- **[Changing the System Through a Pull Request](changing-the-system.qmd)**: the same workflow in the browser, with a picture of each GitHub page, and why the review step matters.
 - **Testing and CI/CD** (stage 6): what runs when you push, and how to run the tests yourself before you do.
 - **[Pro Git](https://git-scm.com/book/en/v2)**: the free book on Git, for the full picture.
 
