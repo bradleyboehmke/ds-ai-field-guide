@@ -54,6 +54,10 @@ _Avoid_: Side example, toy system
 Content written for someone who leads or reviews the work rather than doing it. It appears in the ml-systems and ai-engineering paths, never in wrangling or ml.
 _Avoid_: Leadership track, manager content
 
+**Team role**:
+A kind of work on an ML system and the part of the system it owns, named by its industry job title: product owner, data engineer, data scientist, ML engineer, platform or MLOps engineer. Taught on the ml-systems path. A course's project roles (BANA 7075's product, data, ML, platform and reliability leads) are separate, and their project brief maps them onto team roles.
+_Avoid_: DataOps, ModelOps, DevOps (as names for people), lead (for the path's roles)
+
 **Illustration**:
 A static picture in a lesson (an SVG in the path's `images/`) that shows one idea. It also carries the idea in the notebook, where widgets don't run.
 _Avoid_: Diagram, figure (for a chart that code draws)

@@ -1,0 +1,40 @@
+/* Forecast clock (widgets/forecast-clock.js). Uses the theme's Bootstrap variables, so it follows
+   the site's light and dark modes. The target hour is pink, as the model is in the lesson's
+   illustrations; the newest usable data is orange, the naive forecast grey, and the issue time
+   a line in the theme's text colour. */
+.forecast-clock {
+  --fc-pink: #d6336c;
+  --fc-orange: #e8590c;
+  --fc-grey: #868e96;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: .8rem 1rem 1rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.forecast-clock .fc-controls { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; }
+.forecast-clock .fc-ops { display: flex; flex-wrap: wrap; gap: .35rem; }
+.forecast-clock .fc-op {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .12rem .6rem; white-space: nowrap;
+}
+.forecast-clock .fc-op:hover, .forecast-clock .fc-op:focus-visible { border-color: var(--bs-primary); outline: none; }
+.forecast-clock .fc-op[aria-pressed="true"] { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); font-weight: 600; }
+.forecast-clock .fc-hour { display: flex; flex-direction: column; font-size: .85rem; font-weight: 600; flex: 1 1 16rem; margin: 0; }
+.forecast-clock .fc-hour input { width: 100%; }
+.forecast-clock .fc-svg { width: 100%; height: auto; display: block; margin-top: .5rem; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.forecast-clock .fc-day { fill: rgba(134, 142, 150, .18); stroke: var(--fc-grey); stroke-dasharray: 4 3; }
+.forecast-clock .fc-axis, .forecast-clock .fc-tick { stroke: var(--fc-grey); stroke-width: 1.5; }
+.forecast-clock .fc-issue { stroke: var(--bs-body-color); stroke-width: 2; }
+.forecast-clock .fc-lead { stroke: var(--fc-pink); stroke-width: 2; fill: none; stroke-dasharray: 3 3; }
+.forecast-clock .fc-cap { fill: var(--fc-grey); font-size: 11px; }
+.forecast-clock .fc-lab { font-size: 12px; font-weight: 600; }
+.forecast-clock .fc-mid { text-anchor: middle; }
+.forecast-clock .fc-issue-t { fill: var(--bs-body-color); }
+.forecast-clock .fc-target { fill: var(--fc-pink); }
+.forecast-clock .fc-target-t { fill: var(--fc-pink); }
+.forecast-clock .fc-input { fill: var(--fc-orange); }
+.forecast-clock .fc-input-t { fill: var(--fc-orange); }
+.forecast-clock .fc-naive { fill: var(--fc-grey); }
+.forecast-clock .fc-naive-t { fill: var(--fc-grey); }
+.forecast-clock .fc-out { margin: .4rem 0 0; line-height: 1.45; }

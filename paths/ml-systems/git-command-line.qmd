@@ -1,0 +1,318 @@
+---
+title: "Git on the Command Line"
+description: "Do the pull request workflow from a terminal: branch, commit, push, and keep your copy up to date, the way you'll work once you change code rather than one setting."
+tier: extension
+stage: 1
+order: 5
+extends:
+  text: "Changing the System Through a Pull Request"
+  href: changing-the-system.qmd
+prerequisites:
+  - text: "Changing the System Through a Pull Request"
+    href: changing-the-system.qmd
+courses: [bana-7075]
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can make a change to your copy of the reference system from a terminal: create a branch, commit, push, open the pull request, and bring your copy up to date after it merges. You can say where a change lives at each step, read `git status` and `git log` to see where you are, and avoid the most common slip, which is committing on `main` by accident.
+:::
+
+::: {.callout-note title="Optional: you don't need this lesson to finish the path"}
+You can complete the whole path without this lesson, without typing Git commands, and without installing anything on your own computer. Every required step happens in your browser: GitHub's web pages for changes, Colab for notebooks, and a Codespace when a step needs a terminal. This lesson is for when you're ready to work the way many engineers do day to day, or when your project team wants to. Skip it now and come back any time.
+:::
+
+In [Changing the System Through a Pull Request](changing-the-system.qmd) you did every step in GitHub's web pages: a branch, an edit, a pull request, a review and a merge. That works well for changing one setting. It gets clumsy once you change code across several files, want to run the tests before anyone sees your change, or need to work somewhere the browser can't reach. That's when people switch to **Git** in a terminal. In the previous lesson's terms, Git is the version history and GitHub is the shared online home for it, like Google Drive for Git projects. Here you talk to Git directly.
+
+The ideas don't change between the two. A branch is still a branch, and a pull request is still a pull request. The difference is that each button becomes a typed command, and you can see a few steps the website hid from you. Knowing those steps is what lets you fix things when they go sideways, which they will, usually at 4:55 on a Friday.
+
+This lesson uses a Codespace on your own copy, because Git is already installed there and already signed in to GitHub as you. Every command works the same on your own computer once Git is installed.
+
+::: {.callout-note title="Never used a terminal?"}
+A **terminal** is a window where you type a command, press Enter, and read what the computer prints back. If you've only ever clicked, a blinking cursor with no buttons can be unnerving. That's normal. You'll type about a dozen commands in this lesson, each one shown in full and explained before you run it. Nothing here can break the original reference system: you're working on your own copy, and anything on GitHub can be undone. If a command prints something you don't expect, `git status` is always safe to run, and it tells you where you are.
+:::
+
+## Open a terminal on your copy
+
+1. Open your repo on GitHub, `my-grid-forecasting`, the one you made from the template in the previous lesson. Check the name at the top left: it should read `<your-username> / my-grid-forecasting`. A Codespace on the reference system's original can't push changes back to it.
+2. Select the blue **Code** button above the file list, then the **Codespaces** tab, then **Create codespace on main**.
+3. When the editor opens, use the terminal at the bottom, or open one with **Terminal > New Terminal**. It's the same window you used in [Running the Reference System](running-the-reference-system.qmd#in-a-codespace-the-same-pipeline-from-a-terminal), on your own repo this time.
+
+**[author note: screenshot of your repo's Code button menu with the Codespaces tab open and "Create codespace on main" marked]**
+
+The Codespace has already **cloned** your repository: downloaded its files and its full history onto the Codespace's machine. That clone is a complete copy of its own. You can commit to it without the internet, and nothing you do there reaches GitHub until you say so. Think of it as downloading a shared folder to your laptop along with its entire version history. On your own computer, you'd make the clone yourself with `git clone https://github.com/<your-username>/my-grid-forecasting.git`.
+
+## Where a change lives
+
+The website made every change feel like one step: edit, select **Commit changes**, done. On the command line a change passes through four places, and most Git confusion comes from not knowing which one a change is in.
+
+![](images/git-command-line-where-changes-live.svg){fig-alt="Four places a change lives in Git, left to right: the working folder of edited files, the staging area that holds the next commit, the local history of commits in the Codespace, and GitHub, called origin, where others can see the commits. git add moves a change from the working folder to the staging area, git commit moves it into the local history, and git push sends it to GitHub. git pull brings new commits from GitHub back into the working folder and local history. git status and git diff show the first two places, and git log shows the history."}
+
+- **Working folder:** the files you see in the editor. Saving a file changes them here, and nowhere else.
+- **Staging area:** the next commit, being packed. `git add` puts a file's current changes in it.
+- **Local history:** the commits in your clone. `git commit` turns everything staged into one commit with a message.
+- **GitHub:** the copy everyone else sees. Git calls it **origin**, the place your clone came from. `git push` sends your commits there, and `git pull` brings other people's commits back.
+
+If that's a lot of places, think of mailing a package. The working folder is your desk, where you make things. The staging area is the open box: you choose what goes in. A commit seals the box and labels it with what's inside and why. Your local history is the shelf of sealed boxes, and pushing ships them to GitHub, where everyone can see them. Pulling is a delivery coming the other way.
+
+The rest of the lesson walks one change through all four.
+
+Prefer video? *Basic Git Workflow* walks a change through these steps.
+
+{{< video https://www.youtube.com/watch?v=Sd3qRW_EzGc >}}
+
+## See where you are
+
+Before you change anything, ask Git where you are:
+
+```bash
+git status
+```
+
+```
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+Read it line by line. You're on the `main` branch. Your local history matches GitHub's copy of `main` (`origin/main`), as of the last time your clone checked with GitHub. And the working folder has no changes ("working tree" is Git's name for it). `git status` is the command you'll run most, because it answers "what's going on?" before you do something you regret.
+
+The second question is what's happened so far:
+
+```bash
+git log --oneline -5
+```
+
+This lists the last five commits, newest first, each with a short ID and its message. You'll see the merge from the previous lesson near the top. The short ID, such as `3f9c2a1`, is how Git names a commit, and GitHub shows the same IDs.
+
+## Make a branch and a change
+
+Never change files on `main`. On a team, `main` is the version everyone trusts and the daily run uses, and changes reach it through a reviewed pull request. In the previous lesson every change started with an issue. For a one-line comment like this one, a clear pull request description is enough. For anything bigger, open the issue first and put `Closes #` and its number in the pull request.
+
+So make a branch first:
+
+```bash
+git switch -c add-caiso-peak-note
+```
+
+`switch` moves you to a branch, and `-c` creates it first. The new branch starts as a copy of wherever you were, here `main`. `git status` now says `On branch add-caiso-peak-note`.
+
+Now make a small change. The review in the previous lesson suggested recording CAISO's real peak in the config file, so the next person knows where the 55,000 MW ceiling came from. Open `config/validation.yaml` in the editor and add a comment line above CAISO's range:
+
+```yaml
+    # CAISO's highest real hour in the snapshot is about 50,000 MW.
+    CAISO: {min: 10000, max: 55000}
+```
+
+If you skipped the previous lesson's merge, your line still says `max: 60000`. Add the comment anyway.
+
+Save the file, then check what Git sees:
+
+```bash
+git status
+git diff
+```
+
+`status` lists `config/validation.yaml` as modified but not staged: the change is in the working folder and nowhere else. `diff` shows the exact line you added, marked with a `+`. Reading the diff before you commit is the habit that catches a stray edit, such as a setting you changed while poking around and forgot about.
+
+## Commit and push
+
+Saving a change into the history takes two steps. First **stage** it, choosing which changes go into the next commit. Then **commit** it, with a message that says what changed and why:
+
+```bash
+git add config/validation.yaml
+git commit -m "Note CAISO's real peak beside its ceiling"
+```
+
+Why two steps? Because real work is messy. You might fix a bug, rename a setting and update a comment in one sitting. Staging lets you commit those as three separate, sensible commits, so a reviewer can read each one, and so one can be undone without the others. For one file it feels like ceremony. For five files, it's the reason the history makes sense.
+
+Run `git log --oneline -3` and your commit is at the top. It's in the local history, and GitHub doesn't know it exists. **Push** sends the branch to GitHub:
+
+```bash
+git push -u origin add-caiso-peak-note
+```
+
+`origin` says where to send it, and the branch name says what. `-u` links your local branch to the one it creates on GitHub, so next time `git push` with nothing after it is enough. GitHub replies with a link that starts a pull request. Open it, write the description, and select **Create pull request**, as in the previous lesson. The same automatic checks run, because the pull request triggers them, however you made it, and when they pass the **Overview** tab says **Ready to merge**. Their job is the same too: confirm everything still works as expected before the change reaches `main`. What they test, and how to run them yourself before you push, is stage 6, Testing and CI/CD.
+
+::: {.callout-ai title="Using AI with Git"}
+AI assistants are good at turning "I want to undo my last commit but keep the changes" into the right command. Paste the output of `git status` along with your question, so the assistant knows which branch you're on and what's changed. Before running anything with `--force`, `reset --hard` or `clean`, ask what it will delete. Those commands can throw away work that isn't pushed anywhere.
+:::
+
+## After the merge: bring your copy up to date
+
+Merge the pull request on GitHub. Your Codespace doesn't know yet: its `main` is still where it was before your branch existed. Git never updates your clone behind your back, which is annoying for a minute and a relief the rest of the time. Switch back and **pull**:
+
+```bash
+git switch main
+git pull
+```
+
+`pull` downloads the new commits from GitHub and adds them to your `main`, then updates the files in your working folder to match. `git log --oneline -3` now shows your commit and the merge commit GitHub made. The branch has done its job, since its work is on `main`, so delete your local copy of it:
+
+```bash
+git branch -d add-caiso-peak-note
+```
+
+`-d` deletes a branch only if its work is already merged, so it refuses rather than lose anything. If the pull request was merged with **Squash and merge**, GitHub rewrote your commit into a new one, and Git may refuse even though the work is safe. Check the pull request says **Merged**, then use `-D` to delete the branch anyway.
+
+That's the whole loop: switch to a new branch, change, add, commit, push, pull request, merge, switch back, pull. It's the same loop you did in the browser, with the middle steps visible.
+
+When you're done, stop the Codespace from [github.com/codespaces](https://github.com/codespaces), so it doesn't use your free hours.
+
+## Commands at a glance
+
+Grouped by what you're trying to do. Open one to see when you'd use it.
+
+<div class="expand-cards" data-more="details">
+<details class="expand-card">
+<summary><span class="expand-name">Look around</span><span class="expand-desc"><code>git status</code>, <code>git diff</code> and <code>git log --oneline</code>. Safe any time: they change nothing.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">When you'd use it</p>
+<ul><li>before any other command, to check which branch you're on</li><li>before committing, to read exactly what changed</li><li>to see what's happened recently, newest first</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>git status
+git diff
+git log --oneline -5</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-pink">
+<summary><span class="expand-name">Start work</span><span class="expand-desc"><code>git switch -c</code> makes a branch; <code>git switch</code> moves between branches.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">When you'd use it</p>
+<ul><li>before changing anything, so the change isn't on <code>main</code></li><li>to go back to <code>main</code> after a merge</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>git switch -c add-caiso-peak-note
+git switch main</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card expand-green">
+<summary><span class="expand-name">Save work</span><span class="expand-desc"><code>git add</code> stages a file; <code>git commit</code> saves what's staged into the history.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">When you'd use it</p>
+<ul><li>when one piece of work is done and the diff looks right</li><li>once per sensible piece, so each commit can be read and undone on its own</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>git add config/validation.yaml
+git commit -m "Note CAISO's real peak"</code></pre>
+</div>
+</div>
+</details>
+<details class="expand-card">
+<summary><span class="expand-name">Share and sync</span><span class="expand-desc"><code>git push</code> sends commits to GitHub; <code>git pull</code> brings new ones back; <code>git branch -d</code> tidies up.</span><span class="expand-more"></span></summary>
+<div class="expand-body">
+<div>
+<p class="expand-h">When you'd use it</p>
+<ul><li>to put a branch on GitHub so you can open a pull request</li><li>after a merge, to bring <code>main</code> up to date</li><li>to delete a branch whose work is merged</li></ul>
+</div>
+<div>
+<p class="expand-h">How it's written</p>
+<pre><code>git push -u origin add-caiso-peak-note
+git pull
+git branch -d add-caiso-peak-note</code></pre>
+</div>
+</div>
+</details>
+</div>
+
+::: {.callout-note title="Read the original"}
+[Pro Git](https://git-scm.com/book/en/v2), by Scott Chacon and Ben Straub, is a free book on Git from the project's own website. Its first three chapters cover everything in this lesson in more depth, including why Git keeps history the way it does. Chapter 2, *Git Basics*, is the one to read first.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. You've edited a file and run `git add` on it, but not `git commit`. Where is the change?
+
+   - [x] In the staging area, waiting for the next commit
+   - [ ] On GitHub, waiting for a pull request
+   - [ ] In the local history, as a new commit
+   - [ ] Only in the working folder, unseen by Git
+
+   `git add` stages a change. It joins the history only when you commit, and reaches GitHub only when you push.
+
+2. You committed a change, and a teammate says they can't see it on GitHub. What's the likely reason?
+
+   - [x] The commit hasn't been pushed yet
+   - [ ] The commit message was too short
+   - [ ] GitHub takes an hour to show commits
+   - [ ] The file wasn't saved before staging
+
+   A commit lives in your clone's history until `git push` sends it to GitHub.
+
+3. Why make a branch before changing any files?
+
+   - [x] So the change reaches `main` only through review
+   - [ ] Because Git can't commit on `main`
+   - [ ] So the change runs faster in the pipeline
+   - [ ] Because pushing `main` deletes other branches
+
+   Git will happily commit on `main`. The branch keeps `main` as the reviewed version everyone trusts, and the change arrives through a pull request.
+
+4. Your pull request was merged on GitHub. What does your Codespace's `main` look like until you pull?
+
+   - [x] As it was before the merge
+   - [ ] Updated automatically to match GitHub
+   - [ ] Deleted, along with your branch
+   - [ ] Locked until you push again
+
+   Git never updates your clone on its own. `git switch main` and then `git pull` bring the merge in.
+
+5. Why does Git have a staging step between editing and committing?
+
+   - [x] To choose which changes go into each commit
+   - [ ] To check the code for errors first
+   - [ ] To send a backup of the files to GitHub
+   - [ ] To lock the file so no one else edits it
+
+   Staging lets several edits become separate commits that each make sense, and can be undone, on their own.
+:::
+
+## Practice
+
+Do these in a Codespace on your copy. Each one ends with something you can check.
+
+1. **A second change.** Make a branch, change the `reason` text for one operator in `config/operators.yaml`, and take it all the way to a merged pull request from the terminal. Check: after `git pull` on `main`, `git log --oneline -3` shows your commit, and the file on GitHub has your new text.
+2. **Two commits, one pull request.** On a new branch, change two files and commit them separately, running `git add` on one file at a time. Check: the pull request's **Commits** tab shows two commits, and opening each one shows a single changed file.
+3. **Catch the slip.** On `main`, make a change but don't commit it. Then move it to a new branch with `git switch -c fix-on-branch`. Check: `git status` says `On branch fix-on-branch` and still lists your file as modified, because an uncommitted change belongs to the working folder, not to a branch. Commit it there, and `git switch main` followed by `git status` shows a clean `main`.
+
+::: {.callout-ai-challenge title="AI challenge: undo a commit, keep the change"}
+Make a branch, change a comment in `config/gate.yaml`, and commit it, but don't push. Now pretend the commit message was wrong. Ask your AI assistant how to undo that last commit while keeping the change in your files, and paste the output of `git status` and `git log --oneline -3` with your question. Run the command it gives you, then check:
+
+- [ ] `git log --oneline -3` no longer shows the commit, and the commit before it is now at the top.
+- [ ] `git status` lists `config/gate.yaml` as changed, staged or not, and `git diff HEAD` shows your edit.
+- [ ] Your edit is still in the file when you open it in the editor.
+- [ ] Committing again with a better message puts one new commit at the top of `git log --oneline -3`.
+
+Watch for `--hard`. `git reset --hard HEAD~1` also undoes the commit, but it throws away the edit too, which is the opposite of what you asked for. A command that keeps the change uses `--soft` or `--mixed`, or leaves the option out, since `--mixed` is the default. And if the commit had already been pushed, undoing it locally isn't enough: that's a different, longer conversation with your assistant.
+:::
+
+## What to avoid
+
+- *"I'll commit on `main` and push."* On a team repository that skips review. Run `git status` first; if it says `main`, make a branch.
+- *"`git add .` every time."* It stages everything that changed, including files you didn't mean to commit, such as a scratch notebook. Name the files.
+- *"The commit is saved, so it's on GitHub."* A commit stays in your clone until you push it.
+- *"My copy updates itself after a merge."* It doesn't. Switch to `main` and pull.
+- *"A force push fixes it."* It rewrites history on GitHub and can delete other people's work. Ask first, and read what it will change.
+
+## Going deeper
+
+- **[Changing the System Through a Pull Request](changing-the-system.qmd)**: the same workflow in the browser, with a picture of each GitHub page, and why the review step matters.
+- **Testing and CI/CD** (stage 6): what runs when you push, and how to run the tests yourself before you do.
+- **[Pro Git](https://git-scm.com/book/en/v2)**: the free book on Git, for the full picture.
+
+## Sources
+
+- Chacon and Straub, [Pro Git](https://git-scm.com/book/en/v2), 2nd edition: the working folder, staging area and history, and the commands in this lesson, read 2026-12-17.
+- GitHub, [Codespaces documentation](https://docs.github.com/en/codespaces): creating and stopping a Codespace, and its free monthly usage, read 2026-12-17.
