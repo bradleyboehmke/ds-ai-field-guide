@@ -13,6 +13,14 @@ Notebooks opened in Colab read them from the repository's raw GitHub URL.
   `load_data('Default')`), saved with balance and income rounded to cents so lessons can read it
   without installing ISLP. The data is simulated for *An Introduction to Statistical Learning*.
 
+- `Credit.csv`, `Hitters.csv` and `College.csv`: ISLP's `Credit` (400 card customers), `Hitters` (322
+  baseball players, 59 with no `Salary`) and `College` (777 US colleges) data, saved with
+  `load_data(name).to_csv(..., index=False)` (ISLP 0.6.0; the same values as the 0.4.0 the ml
+  environment locks), so the ML stage 2 lab (`paths/ml/labs/regression.ipynb`) can read them without
+  installing ISLP. The old BANA 4080 week 9 lab loaded them with `load_data()`, and its homework
+  questions keep the same answers from these files. Credit is simulated; Hitters and College are real.
+  Don't change these files: Canvas quiz answers depend on them.
+
 - `california_housing.csv`: the 20,640 California census block groups (1990) in scikit-learn's
   California housing data, saved with `fetch_california_housing(as_frame=True).frame.to_csv(...,
   index=False)` (scikit-learn 1.7.1), so lessons, notebooks and widget reference scripts don't depend
