@@ -88,7 +88,7 @@ You can't change the reference system's own repository, and you shouldn't need t
 3. Leave yourself as the owner, give it a name such as `my-grid-forecasting`, and choose **Public**. Public repositories get GitHub's automatic checks free, with no monthly limit.
 4. Select **Create repository**.
 
-<!-- AUTHOR NOTE (Brad): screenshot of the "Create a new repository" form here (owner, name my-grid-forecasting, Public selected, Create repository button). -->
+**[author note: screenshot of the "Create a new repository" form here (owner, name my-grid-forecasting, Public selected, Create repository button)]**
 
 In a few seconds you have a repository of your own with the same files, at its own address: `github.com/<your-username>/my-grid-forecasting`. It's like using a document template in Google Docs: you get your own document with the same starting content, and nothing you type changes the template. Everything from here happens in your copy, so nothing you do can break a system anyone else depends on. Experiment freely.
 
@@ -132,7 +132,7 @@ The pull request's automatic checks pass. Then rerun the pipeline notebook
 
 That's what a good issue looks like, whatever the change: **what's wrong now**, **what to change** (and what to leave alone), and **how you'll know it worked**. The last part is the one people skip. It turns "looks fine to me" into a check anyone can run, and you'll run it later in this lesson.
 
-<!-- AUTHOR NOTE (Brad): screenshot of the New issue form, filled in with the title and the pasted description, Create button marked. -->
+**[author note: screenshot of the New issue form, filled in with the title and the pasted description, Create button marked]**
 
 An issue takes a minute to write and pays off for years. Six months from now, when someone asks why CAISO's ceiling is what it is, the answer is one click away instead of in someone's memory. On a real team, issues are also how work gets assigned and prioritized. A product owner looks at the open ones and decides what matters most this week. They also write many of the issues themselves: after talking with the business team, they turn what they learn into new issues for enhancements and requirements to consider, such as "Planners want a forecast for the next 48 hours, not 24." The list of issues becomes the team's shared to-do list, fed by both the people building the system and the people who use it.
 
@@ -157,7 +157,7 @@ Make the edit in **your repo**, the `my-grid-forecasting` copy you made above, n
 
 The editor's heading says you're editing the file **in `main`**. That's expected: nothing touches `main` until you commit, and step 5 is where you send the commit to a new branch instead. In the picture the repo is called `test-grid-template`; yours will show `my-grid-forecasting`.
 
-<!-- AUTHOR NOTE (Brad): screenshot of the Commit changes dialog with the message filled in, "Create a new branch..." selected, branch name tighten-caiso-ceiling, Propose changes marked. -->
+**[author note: screenshot of the Commit changes dialog with the message filled in, "Create a new branch..." selected, branch name tighten-caiso-ceiling, Propose changes marked]**
 
 GitHub saves your commit on the new branch and takes you to a form for the pull request.
 
@@ -172,7 +172,7 @@ A **pull request** (or **PR**) asks to merge a branch's commits into `main`. It 
 
 The pull request page has four tabs: **Overview** for the discussion and the merge button, **Commits** for each saved change, **Checks** for the automatic tests, and **Files changed**, which shows the exact lines removed in red and added in green. Open **Files changed** and confirm that one number changed. (If your page has a **Conversation** tab instead of **Overview**, you're seeing GitHub's older layout. The steps are the same.)
 
-<!-- AUTHOR NOTE (Brad): screenshot of the Files changed tab showing the one-line diff, 60000 in red and 55000 in green. -->
+**[author note: screenshot of the Files changed tab showing the one-line diff, 60000 in red and 55000 in green]**
 
 As soon as the pull request opens, the reference system's automatic checks start running. This is **continuous integration**, or **CI**: every time a pull request changes, a fresh machine installs the system and runs its tests, so nobody has to remember to. The reference system defines its checks in `.github/workflows/ci.yml`, and GitHub Actions, GitHub's service for running jobs like this, runs them. After a few minutes the **Checks** bar on the **Overview** tab fills in, and the box above it says **Ready to merge**. The **Merge pull request** button sits beside it. Hold off on that button until you've done the review in the next section.
 
@@ -192,7 +192,7 @@ The automatic checks confirm the code runs and the tests pass. They don't know w
 2. In its setup cell, point it at your branch: set `REPO` to `"<your-username>/my-grid-forecasting"` and `REF` to `"tighten-caiso-ceiling"`.
 3. Run the setup cell, then Step 1 and Step 2.
 
-<!-- AUTHOR NOTE (Brad): two screenshots here: (a) the setup cell with REPO and REF set to the branch; (b) the dropped-hours table with CAISO's demand_implausible count (0) marked. -->
+**[author note: two screenshots here: (a) the setup cell with REPO and REF set to the branch; (b) the dropped-hours table with CAISO's demand_implausible count (0) marked]**
 
 Look at CAISO's row in the table of dropped hours. Its `demand_implausible` count is still 0: the new ceiling drops no real hours. CAISO's highest real hour in the snapshot is about 50,000 MW, so 55,000 sits above every real hour and 5,000 MW below the old ceiling. That's what the issue promised.
 
@@ -213,7 +213,7 @@ Reviewers record what they find in the pull request, so the next person sees it 
 1. On the pull request's **Overview** tab, add a comment in the **Comments** box at the bottom: what you ran and what it showed (CAISO's count stayed at 0, and its highest real hour is about 50,000 MW).
 2. Select **Merge pull request**, then **Confirm merge**. GitHub offers to delete the branch: delete it, since its commits are now on `main`. That's the Accept all moment: the suggested edits are now the real document, so the draft copy has done its job.
 
-<!-- AUTHOR NOTE (Brad): screenshot of the merged pull request, with the purple Merged label and the Delete branch button marked. -->
+**[author note: screenshot of the merged pull request, with the purple Merged label and the Delete branch button marked]**
 
 Open the **Issues** tab: issue #1 closed itself and links to the pull request. The full story (the suggestion, the change, the checks, the review) is now part of the repository's history.
 
