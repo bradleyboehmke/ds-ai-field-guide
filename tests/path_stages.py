@@ -72,8 +72,8 @@ PATHS = {
         deck_sections={1: ["Introduction to ML and AI", "Before You Build", "Responsible ML",
                            "The Churn Project"],
                        4: ["Decision Trees", "Random Forests", "Feature Importance"]},
-        labs={2},
-        standard_labs={2},
+        labs={1, 2},
+        standard_labs={1, 2},
     ),
 }
 
