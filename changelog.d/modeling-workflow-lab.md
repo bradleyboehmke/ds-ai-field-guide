@@ -9,3 +9,4 @@ BANA 4080 week 12's lab, rebuilt from the old BANA 4080 `lab-12-model-tuning` on
 - **Course page:** BANA 4080 week 12 links the lab, marked `homework: true`.
 - **Tests:** ML stage 5 joins `labs` and `standard_labs` in `tests/path_stages.py`, so the lab rule, the notebook run and the course page checks cover it.
 - **Answer key:** still to make, in `instructor/labs/modeling-workflow-answer-key.ipynb` (gitignored).
+- **Course page intro:** every ML week now has its lab, so the BANA 4080 intro drops "the other labs move over next" (#20).
