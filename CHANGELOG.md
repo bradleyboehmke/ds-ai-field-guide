@@ -4,6 +4,23 @@ What changed in the Data Science & AI Field Guide, one weekly summary per week, 
 
 Each summary links the week's **change notes**: one per change, with the detail a future maintainer needs. Notes for weeks not yet summarized wait at the top of [`changelog.d/`](changelog.d/). A scheduled job writes each summary the Monday after the week ends ([`docs/agents/weekly-summary.md`](docs/agents/weekly-summary.md)), so PRs never edit this file: they add a change note instead ([`changelog.d/README.md`](changelog.d/README.md)).
 
+## 2026-W51 (2026-12-14 to 2026-12-20)
+
+Every BANA 4080 ML week, 8 to 13, now has its lab on the lab standard, and each course page links it. Week 8's lab is a workshop where everyone frames the Churn Project from one Regork Telecom memo and spots leaky columns themselves. It has no homework. Checkpoint 1 drops its framing and leakage steps, which move into the lab, and becomes "Meet the data". Weeks 9 to 13 (regression, classification, tree models, modeling workflow, unsupervised learning) each run Part A on the lessons' data with new Your turns, and keep all of the old challenges as homework questions with the same answers. Nothing installs ISLP any more: the labs read their data from GitHub, and the regression lab adds the Credit, Hitters and College files to the datasets page. Their answer keys are still to make.
+
+Designing ML Systems has draft stage 1 lessons, from *What an ML System Is* to *Git on the Command Line*. They prototype a lesson anatomy for review and add interactive widgets, a lesson notebook that runs the reference system, and a sidebar section. An amendment to [ADR 0007](docs/adr/0007-ml-systems-core-lessons-stop-at-modify.md) lets the two concept lessons stop short of Modify. A few videos and screenshots are left for the author. The reference system's research note now says it trains on Open-Meteo's Previous Runs archive, so its training rows start 2024-02-01.
+
+Review tiers: 9 PRs merged (mid 2, high 7); 0 reverted; 0 fixed after merging.
+
+- [Correct the reference system's weather archive (#203)](changelog.d/2026-W51/reference-system-weather-archive.md)
+- [Designing ML Systems: draft stage 1 lessons, the lesson-anatomy prototype (#276)](changelog.d/2026-W51/ml-systems-stage-1-lessons.md)
+- [The regression lab, the first ML lab on the lab standard (#187)](changelog.d/2026-W51/regression-lab.md)
+- [The classification lab on the lab standard (#188)](changelog.d/2026-W51/classification-lab.md)
+- [The tree models lab on the lab standard (#189)](changelog.d/2026-W51/tree-models-lab.md)
+- [The unsupervised learning lab on the lab standard (#191)](changelog.d/2026-W51/unsupervised-lab.md)
+- [The ML framing lab, a workshop on the Churn Project (#186)](changelog.d/2026-W51/ml-framing-lab.md)
+- [The modeling workflow lab on the lab standard (#190)](changelog.d/2026-W51/modeling-workflow-lab.md)
+
 ## 2026-W50 (2026-12-07 to 2026-12-13)
 
 ML stages 1 to 6 now have shared decks with lecture notebooks, and BANA 4080 weeks 9 to 13 link them. Week 14 gets a course wrap-up deck for the Churn Project. The wrangling stage 4 and 5 decks were rebuilt on the template, and every stage deck has an Ask AI Try It. The Regork project gained a week 5 project deck and project labs for weeks 5 and 6. The stage 2 to 4 labs follow the lab standard, and the week 2 and 4 homework now live in them. Course pages can hold a BANA 7075 week ([ADR 0009](docs/adr/0009-labs-belong-to-courses.md)), and git now ignores grading guides on every branch.
