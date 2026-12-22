@@ -333,7 +333,7 @@ Each epoch is slower, because every filter visits every position. Plot both accu
 
 ```{python}
 #| label: cnn-history
-#| fig-alt: "Training and validation accuracy over five epochs. Training accuracy rises from about 0.93 to 0.98. Validation accuracy starts at 0.98 and levels off near 0.99."
+#| fig-alt: "Training and validation accuracy over five epochs. Training accuracy rises from about 0.92 to 0.98. Validation accuracy starts at 0.98 and levels off near 0.99."
 history = pd.DataFrame(cnn_history.history)
 history.index = history.index + 1
 history[['accuracy', 'val_accuracy']].plot(marker='o', figsize=(5, 3))
@@ -361,7 +361,7 @@ shuffled_cnn.fit(shuffled_train[..., None], train_labels, epochs=5, validation_s
 print('CNN test accuracy on shuffled pixels:', round(shuffled_cnn.evaluate(shuffled_test[..., None], test_labels, verbose=0)[1], 4))
 ```
 
-It drops to about 95.8%, below even the dense network. The CNN's edge is the layout of the image, and scrambling the layout takes it away.
+It drops to about 94.7%, below even the dense network. The CNN's edge is the layout of the image, and scrambling the layout takes it away.
 
 ::: {.notebook-only}
 **Try it:** change `Conv2D(32, ...)` to `Conv2D(8, ...)` in `build_cnn()`, then rebuild and refit. How much accuracy do you lose, and how many weights do you save?
@@ -427,7 +427,7 @@ fashion_cnn.fit(fashion_train, fashion_train_labels, epochs=5, validation_split=
 print('Test accuracy:', round(fashion_cnn.evaluate(fashion_test, fashion_test_labels, verbose=0)[1], 4))
 ```
 
-Clothes are harder than digits: about 89%. One number hides which categories are hard, the team's real question, so score each category:
+Clothes are harder than digits: about 86%. One number hides which categories are hard, the team's real question, so score each category:
 
 ```{python}
 #| label: fashion-by-category
@@ -446,9 +446,9 @@ missed = fashion_predicted[shirts & (fashion_predicted != fashion_test_labels)]
 pd.Series(np.array(categories)[missed]).value_counts()
 ```
 
-Mostly to T-shirts, pullovers and coats, the categories a shirt looks like at 28 by 28 in gray. Check before you answer: each share is out of 1,000 photos, so Shirt's 0.734 means 266 shirts tagged wrong, and the counts above add up to 266.
+Mostly to T-shirts, pullovers and coats, the categories a shirt looks like at 28 by 28 in gray. Check before you answer: each share is out of 1,000 photos, so Shirt's 0.642 means 358 shirts tagged wrong, and the counts above add up to 358.
 
-**The answer for the catalog team:** a model like this tags trousers, sneakers, bags, sandals and ankle boots right 96 to 98 times in 100. Tops should stay with people: it gets shirts, coats, T-shirts and pullovers right only 73 to 83 times in 100, mostly mixing them up with each other. The caveat: these numbers are for photos made the way Fashion-MNIST's were. Their own photos need their own test, which is where the next section goes.
+**The answer for the catalog team:** a model like this tags bags, sneakers, ankle boots and trousers right 95 to 97 times in 100, and sandals and dresses about 90. Tops should stay with people: it gets shirts, coats, T-shirts and pullovers right only 64 to 78 times in 100, mostly mixing them up with each other. The caveat: these numbers are for photos made the way Fashion-MNIST's were. Their own photos need their own test, which is where the next section goes.
 
 ## AI in practice
 
@@ -534,7 +534,7 @@ print(f"Approx. 95% interval for new photos: "
 `f"Test accuracy: {test_acc:.4f}"` puts the value of `test_acc` into the text, rounded to 4 decimal places. The [Python docs on f-strings](https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals) have more.
 :::
 
-**The check.** The code ran cleanly, inside the 91–93% it promised. The question is "new photos". The test photos are light clothing on black, like the training photos. The store's are dark clothing on white, like most product photos. Flipping every test photo (`1 - x_test`) makes that version of the same photos. Predict first: will it still get nine in ten right?
+**The check.** The code ran cleanly, but scored 88.1%, below the 91–93% it promised: the assistant's estimate was a guess about a model it never ran. The bigger question is "new photos". The test photos are light clothing on black, like the training photos. The store's are dark clothing on white, like most product photos. Flipping every test photo (`1 - x_test`) makes that version of the same photos. Predict first: will it still get close to 88% right?
 
 ```{python}
 #| label: ai-check
@@ -550,9 +550,9 @@ flipped_accuracy = model.evaluate(1 - x_test, y_test, verbose=0)[1]
 print('Accuracy on the flipped photos:', round(flipped_accuracy, 4))
 ```
 
-About 23%, where guessing would get 10%. Only the colors changed. The model learned light shapes on black, and its "accuracy on new photos" holds only for photos like that. The interval doesn't cover this either: it measures the luck of which test photos were drawn, not a change in how photos are made.
+About 13%, barely above the 10% guessing would get. Only the colors changed. The model learned light shapes on black, and its "accuracy on new photos" holds only for photos like that. The interval doesn't cover this either: it measures the luck of which test photos were drawn, not a change in how photos are made.
 
-**The fix.** The follow-up prompt:
+**The fix.** When this exchange was recorded, the same code ran on a different machine: it stopped after 37 epochs, scored 91.8%, and fell to 23% on the flipped photos. Training results shift a little from machine to machine, even with the same seed, so your Colab run will differ from this page too. The follow-up prompt quotes that recording run's numbers:
 
 > I ran your code. It stopped after 37 epochs (best epoch 32) and got 0.9176 test accuracy. But the photos I need to classify come from our online store: dark clothing on a white background. Fashion-MNIST is light clothing on a black background. As a test, I flipped the test images with 1 - x_test and accuracy fell to 0.2299. How should I change the code so it handles our photos, and so the accuracy number I report means something for them?
 
@@ -633,7 +633,7 @@ import shutil
 shutil.rmtree('store_photos')
 ```
 
-Back to about nine in ten, shirts weakest again. That shows `prep()` undoes a flip and a resize, all these photos differ by. It doesn't show the model works on the store's real photos, with their shadows and angles. As the reply said, only a labeled sample of those can.
+Back to 86%, close to the model's 88% on the unflipped test photos, and shirts weakest again. That shows `prep()` undoes a flip and a resize, all these photos differ by. It doesn't show the model works on the store's real photos, with their shadows and angles. As the reply said, only a labeled sample of those can.
 
 ::: {.callout-note title="My take"}
 I'd trust an image model only after testing it on images collected the way the real ones will arrive. A test set split from the training data shows the model learned, not that it'll work where you send it.
@@ -680,14 +680,14 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
    A dense unit needs one weight per pixel. A filter has nine, reused everywhere, which is also why it can spot an edge wherever it is.
 
-5. The assistant's model scored 91.8% on the Fashion-MNIST test set. What does that tell the store?
+5. The assistant's model scored 88.1% on the Fashion-MNIST test set. What does that tell the store?
 
    - [x] How it does on photos made the way the training photos were
    - [ ] How it will do on any clothing photo the store takes
-   - [ ] How it does on 91.8% of the store's product categories
+   - [ ] How it does on 88.1% of the store's product categories
    - [ ] How often its early stopping picked the best epoch
 
-   On the same photos flipped to dark on white, it scored 23%. A test score describes photos like the test set; the store needs a test on its own photos.
+   On the same photos flipped to dark on white, it scored 13%. A test score describes photos like the test set; the store needs a test on its own photos.
 :::
 
 ## Practice
@@ -758,7 +758,7 @@ Once your models run, ask your assistant to make the catalog model sturdier.
 Ask your AI assistant to train the lesson's `build_cnn()` on Fashion-MNIST with **data augmentation**: Keras layers such as `RandomTranslation` and `RandomFlip` that change each training photo a little every epoch, so the model sees more variety. Keep `keras.utils.set_random_seed(42)` and train for 10 epochs. Run it, then check:
 
 - [ ] The augmentation layers come before the first `Conv2D`, so they change the photos, not the feature maps.
-- [ ] The model's test accuracy on the normal test photos is printed, and is within a few points of the lesson's 89%.
+- [ ] The model's test accuracy on the normal test photos is printed, and is within a few points of the lesson's 86%.
 - [ ] It's also scored on the test photos shifted 4 pixels right (`np.roll(fashion_test, 4, axis=2)`), and does better there than the lesson's `fashion_cnn`.
 - [ ] Augmentation is off when the model is scored. Keras turns these layers off in `evaluate()` and `predict()`, so the code shouldn't add its own random changes to the test photos.
 
@@ -790,7 +790,7 @@ print('Shifted, lesson model:', round(fashion_cnn.evaluate(shifted, fashion_test
 - *"A dense network sees the picture."* It sees 784 separate columns. Shuffling the pixels into static didn't change its accuracy at all.
 - *"More weights means a better image model."* The CNN beat the dense network with a third of the weights, because each filter reuses its nine weights everywhere.
 - *"Training accuracy below validation accuracy means something's broken."* Dropout switches off half the values during training only, so training is scored on a handicapped network.
-- *"The test score is how it'll do on new photos."* Only on new photos made the same way. The same test photos, flipped to dark on white, dropped the assistant's model from 91.8% to 23%.
+- *"The test score is how it'll do on new photos."* Only on new photos made the same way. The same test photos, flipped to dark on white, dropped the assistant's model from 88.1% to 13%.
 
 ## Going deeper
 
