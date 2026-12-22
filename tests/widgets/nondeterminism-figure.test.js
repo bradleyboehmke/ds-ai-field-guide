@@ -49,3 +49,17 @@ test("each branch's continuation is what that run went on to say", () => {
   assert.ok(r.alone.pieces.slice(i + 1).join("").startsWith(" measure the financial impact"));
   assert.ok(r.batched.pieces.slice(i + 1).join("").startsWith(". The dashboard should"));
 });
+
+// The four-steps figure (nondeterminism-four-steps.svg): its step 3 bars are the same token 23.
+test("the four-steps figure's tie bars are the recorded top two at the split", () => {
+  const steps = fs.readFileSync(
+    path.join(__dirname, "..", "..", "paths", "ai-engineering", "images", "nondeterminism-four-steps.svg"), "utf8");
+  const toks = [...steps.matchAll(/<text class="tok"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  const scores = [...steps.matchAll(/<text class="score"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  const top2 = [...r.split.alone_top3.slice(0, 2), ...r.split.batched_top3.slice(0, 2)];
+  assert.deepEqual(toks, top2.map(([t]) => shown(t)));
+  assert.deepEqual(scores, top2.map(([, v]) => num(v)));
+  // Bars start at 20.5 and run 800 px per logit, so each width encodes its score.
+  const widths = [...steps.matchAll(/<text class="tok"[^>]*>[^<]*<\/text><rect [^>]*width="(\d+)"/g)].map((m) => +m[1]);
+  assert.deepEqual(widths, top2.map(([, v]) => (v - 20.5) * 800));
+});
