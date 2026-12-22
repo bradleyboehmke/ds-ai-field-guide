@@ -102,18 +102,20 @@ The two replies agree for 22 tokens. At token 23, the run on its own hits a dead
 
 ![](images/nondeterminism-split.svg){fig-alt="Two greedy runs of the same prompt share their first 22 output tokens, ending 'designed to track customer churn, not'. At token 23, run alone, 'to' and 'revenue' are tied at a logit of 20.625, and the run continues 'to measure the financial impact'. As row 0 of a batch of 8, 'revenue' scores 20.75 against 20.625 for 'to', and the run continues 'revenue. The dashboard should'."}
 
-There's no randomness anywhere in this. Run either version again and you get the same reply back: alone always gives the first reply, and a batch of eight always gives the second. The batch size is the only thing that changed between them, and on this Mac only one combination of device and number format split at all:
+There's no randomness anywhere in this. Run either version again and you get the same reply back: alone always gives the first reply, and a batch of eight always gives the second. The batch size is the only thing that changed between them. Whether a split shows up at all depends on the hardware, though. Here's every setup this lesson was run on:
 
-| Device and format (2026-12-21) | Alone, twice | Alone vs. batch of 8 |
-|---|---|---|
-| Apple GPU (mps), bfloat16 | identical | split at token 23 |
-| Apple GPU (mps), float32 | identical | identical |
-| CPU, bfloat16 | identical | identical |
-| CPU, float32 | identical | identical |
+| Where it ran | Format | Alone, twice | Alone vs. batch of 8 |
+|---|---|---|---|
+| Apple-silicon Mac, GPU (mps), 2026-12-21 | bfloat16 | identical | split at token 23 |
+| Apple-silicon Mac, GPU (mps), 2026-12-21 | float32 | identical | identical |
+| Apple-silicon Mac, CPU, 2026-12-21 | bfloat16 | identical | identical |
+| Apple-silicon Mac, CPU, 2026-12-21 | float32 | identical | identical |
+| Colab, CPU, 2026-12-22 | bfloat16 | identical | identical |
+| Colab, T4 GPU (cuda), 2026-12-22 | bfloat16 | identical | split at token 23, the other way |
 
-<!-- TODO(Brad): add the Colab CPU and T4 GPU rows from your run of the notebook, dated. -->
+Look at the last row. The T4 split at the same token 23, but the other way round. Run alone on the T4, "␣revenue" won 20.75 to 20.625, the result the Mac only gave in a batch of eight. In a batch of eight on the T4, it was the dead heat at 20.625, and "␣to" won. So the same request, sent alone at temperature 0, gave two different replies on two kinds of GPU. Different hardware can add up the same numbers in a different order, much as a different batch size does. And on a hosted model, you don't see which hardware served your request either.
 
-If your run printed "No split", nothing went wrong. Three of the four rows above didn't split either. On your device, the batch size didn't move the scores enough to break a tie on this prompt. As the next section shows, a split needs a near-tie and a change in the arithmetic at the same moment.
+If your run printed "No split", nothing went wrong. Four of the six rows didn't split either, including Colab's CPU. On those setups, the batch size didn't move the scores enough to break the tie on this prompt. As the next section shows, a split needs a near-tie and a change in the arithmetic at the same moment.
 
 ::: {.notebook-only}
 **Try it:** change `copies=8` to `copies=2`, then `16`. Predict first: same split token every time?
@@ -460,7 +462,7 @@ except AssertionError:
 - [Claude API, "Glossary"](https://platform.claude.com/docs/en/about-claude/glossary): temperature 0 is "not fully deterministic", read 2026-12-21.
 - [Claude API, "Migrating to API version 2026-10-21"](https://platform.claude.com/docs/en/api/migration-2026-10-21): sampling parameters return a 400 error, requests default to temperature 1.0, and Sonnet 4.6 accepts other values on 2023-06-01, read 2026-12-21.
 - [Claude API, "Model deprecations"](https://platform.claude.com/docs/en/about-claude/model-deprecations): Claude 4.7 and later reject non-default sampling values on earlier API versions, read 2026-12-10.
-- Local runs: the cells above, 2026-12-21, Apple-silicon Mac, torch 2.15.0, transformers 5.27.0; the same split reproduced by [`nondeterminism.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/nondeterminism.py) (`--device mps --dtype bfloat16`, transformers 5.23.0).
+- Local runs: the cells above, 2026-12-21, Apple-silicon Mac, torch 2.15.0, transformers 5.27.0; Colab CPU and T4 GPU, 2026-12-22, torch 2.14.1, transformers 5.24.1; the same split reproduced by [`nondeterminism.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/nondeterminism.py) (`--device mps --dtype bfloat16`, transformers 5.23.0).
 - Hosted runs: [`nondeterminism_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/nondeterminism_api.py), `claude-sonnet-4-6`, temperature 0, API version 2023-06-01, anthropic SDK 2.10.0; every reply is in [`nondeterminism_runs.jsonl`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/nondeterminism_runs.jsonl) and [`nondeterminism_runs_parallel.jsonl`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/nondeterminism_runs_parallel.jsonl).
 - [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing): Sonnet 4.6 at \$15 per million output tokens, behind the \$0.11 estimate, read 2026-12-10.
 - [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): the Gemini spark icon and the 18+ requirement, read 2026-12-10.
