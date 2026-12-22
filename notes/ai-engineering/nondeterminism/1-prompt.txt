@@ -1,0 +1,19 @@
+I'm building a feature that triages customer support tickets with Claude. Here's the function:
+
+```python
+import json
+import anthropic
+
+client = anthropic.Anthropic()
+
+def triage_ticket(ticket: str) -> dict:
+    """Ask Claude for a one-sentence summary and a priority for a support ticket."""
+    reply = client.messages.create(
+        model="claude-haiku-5-5", max_tokens=300,
+        messages=[{"role": "user", "content":
+            "Return only JSON with keys 'summary' (one sentence) and 'priority' "
+            "('low', 'medium' or 'high') for this support ticket:\n\n" + ticket}])
+    return json.loads(reply.content[0].text)
+```
+
+Write pytest tests that check it really works against the model. I want them to be reliable, so they give the same result every time I run them.
