@@ -7,7 +7,7 @@ A quick-reference summary of the essential ideas from the [Deep learning](../../
 
 ---
 
-## [Setting Up Keras on PyTorch](../../paths/ml/deep-learning-images.qmd#an-image-is-a-grid-of-numbers) {.unnumbered}
+## [Setting Up Keras on PyTorch](../../paths/ml/how-neural-networks-learn.qmd#one-neuron-is-logistic-regression) {.unnumbered}
 
 ```python
 import os
@@ -17,6 +17,74 @@ import keras
 from keras import layers
 keras.utils.set_random_seed(42)          # seeds Python, NumPy and PyTorch together
 ```
+
+---
+
+## [A Neuron Is Logistic Regression](../../paths/ml/how-neural-networks-learn.qmd#one-neuron-is-logistic-regression) {.unnumbered}
+
+> A **neuron** (or unit) multiplies each input by a **weight**, adds a **bias**, and passes the total through an **activation function**. With the sigmoid, one neuron is logistic regression: weights are coefficients, the bias is the intercept. A **layer** is many neurons reading the same inputs.
+
+```python
+def sigmoid(score):
+    return 1 / (1 + np.exp(-score))
+
+def softmax(scores):                     # the 10-class sigmoid: chances that add to 1
+    e = np.exp(scores - scores.max())
+    return e / e.sum()
+```
+
+---
+
+## [The Forward Pass by Hand](../../paths/ml/how-neural-networks-learn.qmd#following-one-digit-through-the-network) {.unnumbered}
+
+```python
+W1, b1 = model.layers[1].get_weights()   # (784, 128) and (128,); layers[0] is Flatten
+W2, b2 = model.layers[2].get_weights()   # (128, 10) and (10,)
+
+x = test_images[0].reshape(784)
+hidden = np.maximum(0, x @ W1 + b1)      # weighted sums, then relu
+probs = softmax(hidden @ W2 + b2)        # matches model.predict(test_images[:1])[0]
+```
+
+---
+
+## [Loss and Gradient Descent](../../paths/ml/how-neural-networks-learn.qmd#gradient-descent) {.unnumbered}
+
+| Term | Meaning |
+|------|---------|
+| **Cross-entropy loss** | Minus the log of the chance given to the right answer: 0.01 at 99%, 4.6 at 1% |
+| **Gradient** | How much the loss rises for a small increase in a weight: which way is uphill |
+| **Gradient descent** | Move each weight against its gradient: `w = w - learning_rate * gradient` |
+| **Backpropagation** | Gets every weight's gradient in one trip backward through the layers |
+
+---
+
+## [Batches, Epochs and the Learning Rate](../../paths/ml/how-neural-networks-learn.qmd#batches-and-epochs) {.unnumbered}
+
+```python
+model.fit(train_images, train_labels, epochs=5, validation_split=0.1)   # batch_size=32 by default
+build_network(keras.optimizers.SGD(learning_rate=0.1))                  # plain gradient descent
+```
+
+| Term | Meaning |
+|------|---------|
+| **Batch** | The images behind one step (32 by default): 54,000 images is 1,688 steps |
+| **Epoch** | One pass through all the training images |
+| **Learning rate** | Step size. Too small crawls; too big jumps past the bottom and never trains |
+| **Adam** | `optimizer='adam'`: gradient descent that sizes each weight's steps; the usual default |
+| **Validation curve** | Stop near the epoch with the lowest `val_loss`; after it, the network overfits |
+
+---
+
+## [Confidence Thresholds](../../paths/ml/how-neural-networks-learn.qmd#putting-it-together) {.unnumbered}
+
+```python
+probs = model.predict(test_images, verbose=0)
+confidence = probs.max(axis=1)               # the largest of the 10 chances
+auto = confidence >= 0.99                     # read these automatically; send the rest to a person
+```
+
+**Confident isn't the same as right.** The lesson's network was more than 99% sure of 12 digits it read wrong.
 
 ---
 
@@ -33,7 +101,7 @@ test_images = test_images / 255
 
 ---
 
-## [A Dense Network](../../paths/ml/deep-learning-images.qmd#a-dense-network-on-pixels) {.unnumbered}
+## [A Dense Network](../../paths/ml/how-neural-networks-learn.qmd#following-one-digit-through-the-network) {.unnumbered}
 
 ```python
 model = keras.Sequential([

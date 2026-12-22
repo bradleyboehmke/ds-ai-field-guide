@@ -1,0 +1,12 @@
+I'm learning neural networks with Keras 3 on the PyTorch backend, in Colab. I trained this network on the MNIST handwritten digits (pixels scaled to 0 to 1), and it gets 97.4% on the test set:
+
+model = keras.Sequential([
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(10, activation='softmax'),
+])
+model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+model.fit(train_images, train_labels, epochs=5, validation_split=0.1)
+
+What does each of the 128 hidden units learn to look for? I want to explain to my team what the hidden layer is doing.

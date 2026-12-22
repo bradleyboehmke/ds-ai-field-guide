@@ -15,7 +15,8 @@
 --                           `analysis:` names what students write about, with an
 --                           optional `reading:` (a .qmd page or a URL), and says
 --                           Canvas takes it; a week with a `project:` block shows
---                           the project first, then its readings if it has any
+--                           the project first, then its objectives, readings and
+--                           lecture if it has any
 --
 -- `field-guide.views` picks the look, "panels" or "timeline": either one string
 -- for every view, or a map {landing, paths, courses}.
@@ -202,8 +203,9 @@ local function course_weeks()
       '<span class="fg-quick">' .. (empty and '<span class="fg-count">Coming soon</span>' or table.concat(quick, "")) .. '</span>' .. CHEV .. '</summary>')
     table.insert(out, '<div class="fg-week-body">')
 
-    -- A project week shows the project first. One with readings (the final project week)
-    -- then goes on like a normal week; one without (the midterm week) stops there.
+    -- A project week shows the project first. One with readings, objectives or a lecture
+    -- (the final project week) then goes on like a normal week; one with none of them
+    -- (the midterm week) stops there.
     if w.project then
       table.insert(out, '<p>' .. esc(str(w.project.text)) .. '</p>')
       if project_href then
@@ -213,7 +215,7 @@ local function course_weeks()
 
     if empty then
       table.insert(out, '<p class="fg-soon">Materials for this week are on their way.</p>')
-    elseif w.project and not w.lessons then
+    elseif w.project and not (w.lessons or w.objectives or w.lecture) then
       if analysis then table.insert(out, analysis_section(num, analysis, reading)) end
       if checkpoint then table.insert(out, checkpoint_section(checkpoint, checkpoint_href)) end
     else

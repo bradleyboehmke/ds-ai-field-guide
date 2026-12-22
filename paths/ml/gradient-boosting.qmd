@@ -4,6 +4,8 @@ description: "Build a model from many small trees, each fit to the misses of the
 tier: core
 stage: 7
 order: 2
+aliases:
+  - modern-ml-algorithms.html
 prerequisites:
   - text: "Random Forests"
     href: random-forests.qmd
@@ -498,7 +500,7 @@ for name, m in [("forest", forest), ("boost", boost)]:
     print(name, "test RMSE:", round(root_mean_squared_error(y_test, m.fit(X_train, y_train).predict(X_test))))
 ```
 
-`KFold(5, shuffle=True, random_state=42)` shuffles the training rows and cuts them into 5 folds; passing it as `cv=` gives both models the same folds. The reply said the forest "should reproduce \$49,418 and the boosted model \$44,521". The forest does; the boosted model doesn't, at \$43,683. The 370 trees were chosen while training on 90% of the rows, so 370 trees on all of them is a different model. A prediction about output is a claim like any other, so check it. The number for the manager is the CV gap: boosting misses by about \$4,200 less per district, better on all 5 folds, and the gap moves by about \$950 from fold to fold. It's bigger than the \$3,000 in Putting it together because it's a different comparison: other folds, and a fixed 370 trees instead of early stopping inside each fold. Both say the same thing: boosting wins on every fold, by a few thousand dollars.
+`KFold(5, shuffle=True, random_state=42)` shuffles the training rows and cuts them into 5 folds; passing it as `cv=` gives both models the same folds. The reply said the forest "should reproduce \$49,418 and the boosted model \$44,521". The forest does; the boosted model doesn't, at \$43,683. The 370 trees were chosen while training on 90% of the rows, so 370 trees on all of them is a different model. The number for the manager is the CV gap: boosting misses by about \$4,200 less per district, better on all 5 folds, and the gap moves by about \$950 from fold to fold. It's bigger than the \$3,000 in Putting it together because it's a different comparison: other folds, and a fixed 370 trees instead of early stopping inside each fold.
 
 ::: {.callout-note title="My take"}
 The assistant was more careful than the code it was handed, which is worth noticing: it's not always the AI that peeks. But its first answer still quoted one split, and its fix ran for half an hour. I'd rather ask for the comparison I can read, on folds I can see, than for the most sophisticated one.
@@ -670,17 +672,22 @@ Boosting misses by about \$22,900 against the forest's \$26,300, and wins every 
 
 ## Going deeper
 
-- **The Math Behind Gradient Boosting**: why residuals are the gradient of squared error, and what each tree fits for other losses.
-- **XGBoost**: a widely used boosting library, with its own early stopping and regularization settings. It works with scikit-learn's tools.
-- **LightGBM**: Microsoft's histogram-based boosting library, the design `HistGradientBoostingRegressor` borrows.
-- **CatBoost**: Yandex's boosting library, built to handle categorical columns well.
-- **Choosing a Model**: the next lesson in this stage, an Ames head-to-head under cross-validation, from a baseline through ridge and lasso to boosted trees.
-- **[Random Forests](random-forests.qmd)**: the other way to combine trees, averaging deep ones grown independently.
-- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: grid and random search, which tuned the boosted model here.
-- **[Regularized Regression](regularized-regression.qmd)**: the linear model the Ames challenge compares against, and the penalty `l2_regularization` borrows.
-- **[scikit-learn's gradient boosting example](https://scikit-learn.org/stable/auto_examples/ensemble/plot_hgbt_regression.html)**: more on `HistGradientBoostingRegressor`'s settings, early stopping included.
-- **[The California housing dataset in scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset)**: where the data comes from, and what each column means.
-- **[Advanced models for tabular data cheat sheet](../../resources/cheatsheets/advanced-tabular.qmd)**: ridge, lasso and boosting, their settings and their traps, on one page.
+- **The Math Behind Gradient Boosting**: why residuals are the gradient of squared error.
+- **XGBoost**: a widely used boosting library that works with scikit-learn's tools.
+- **LightGBM**: the histogram-based library `HistGradientBoostingRegressor` borrows from.
+- **CatBoost**: a boosting library built for categorical columns.
+- **Choosing a Model**: the next lesson, an Ames head-to-head of this stage's models under cross-validation.
+- **Stacking and Ensembles**: a final model trained on several models' predictions, learning how much to trust each.
+- **[Support vector machines](https://scikit-learn.org/stable/modules/svm.html)**: the boundary with the widest gap between classes, strong with many columns and few rows.
+- **[k-nearest neighbors](https://scikit-learn.org/stable/modules/neighbors.html)**: predict from the most similar training rows, with no model fit at all.
+- **[Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)**: a fast probability model that treats columns as independent, a common baseline for text.
+- **[How Neural Networks Learn](how-neural-networks-learn.qmd)**: the deep learning stage, for images and text.
+- **[Random Forests](random-forests.qmd)**: the other way to combine trees, averaging independent ones.
+- **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: the searches that tuned the boosted model here.
+- **[Regularized Regression](regularized-regression.qmd)**: the penalty `l2_regularization` borrows.
+- **[scikit-learn's gradient boosting example](https://scikit-learn.org/stable/auto_examples/ensemble/plot_hgbt_regression.html)**: more on `HistGradientBoostingRegressor`'s settings.
+- **[The California housing dataset in scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset)**: what each column means.
+- **[Advanced models for tabular data cheat sheet](../../resources/cheatsheets/advanced-tabular.qmd)**: ridge, lasso and boosting on one page.
 
 ## Sources
 
