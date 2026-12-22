@@ -12,6 +12,8 @@ notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-g
 resources:
   - widgets/segment-explorer.js
   - widgets/segment-explorer.css
+  - widgets/resampling-explainer.js
+  - widgets/resampling-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -292,6 +294,22 @@ Try other columns below. Before you click "top income groups", predict: will the
 
 The 250K+ group does spend the most per household, at about $6,143, but on 11 households. The 200–249K group, with 5, spends less than the 50–74K group. One household that moved away, or one that shops for a restaurant, could reverse either result. A common rule of thumb is to flag any group under about 30 and say so wherever its number appears.
 
+You've seen why in [Advanced Data Visualization](advanced-data-viz.qmd#seaborn-statistical-charts-in-one-call): draw a group's households again at random 1,000 times, and the middle 95% of the averages shows how far its number could move. Here are the same two groups, drawn from this lesson's `profiles`.
+
+The rule flags 200–249K, with 5 households, and not 50–74K, with 192. Before you fill both piles, predict: how many times wider will the small group's middle 95% be?
+
+```{=html}
+<link rel="stylesheet" href="widgets/resampling-explainer.css">
+<div class="resampling-explainer" data-mode="bootstrap" data-table="profiles"></div>
+<script src="widgets/resampling-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that resamples the 200–249K and 50–74K groups 1,000 times each. Open it in the lesson to try it.
+:::
+
+The 5 households' middle 95% runs from about $1,734 to $4,444, nearly five times as wide as the 192 households' $3,048 to $3,622. It covers the whole of the bigger group's range, so "200–249K spends less than 50–74K" is a result five households can't support either way.
+
 ::: {.callout-ai title="Ask for the counts with the comparison"}
 When you ask an AI assistant to compare groups, ask for the number of rows in each group in the same table, as `.agg(['size', 'mean'])` does. Assistants usually give the averages alone, and a clean table of averages hides which ones rest on five households.
 :::
@@ -331,6 +349,20 @@ households['has_demographics'] = household_has_demographics
 `.isin()` gives `True` for each household whose ID appears in `demographics`. The `sum` counts the `True`s, and the `mean` is the share. Not one of the 345 households that shop less than monthly has demographics. Of those that shop twice a week or more, 64% do:
 
 ![](images/exploratory-data-analysis-coverage.svg){fig-alt="Share of households with demographics, by how often they shop. Less than monthly: 0 of 345. Monthly: 171 of 1,065, or 16%. Weekly: 359 of 637, or 56%. Twice a week or more: 271 of 422, or 64%. The households with demographics are mostly frequent shoppers."}
+
+What would a coin have given? Below, all 2,469 households are dots along a spend axis (log scale, so $10, $100 and $1,000 sit evenly apart), one strip per shopper type, with the median of all of them marked. "801 at random" lights 801 households that `households.sample(801, random_state=k)` picks; each Re-roll is the next `k`. "The actual 801" lights the ones the merge with `demographics` kept.
+
+Before you switch: will the 801 at random give the same median as the actual 801?
+
+```{=html}
+<div class="resampling-explainer" data-mode="subset"></div>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that lights 801 households at random, and then the actual 801, among all 2,469. Open it in the lesson to try it.
+:::
+
+Every random draw lands within about $100 of the overall median of $1,210, and lights about a third of the light shoppers. The actual 801, the same count drawn by the same kind of code, have a median of $2,635 and light none of them.
 
 So the 801 aren't a sample of all customers. They're mostly the frequent ones. Any finding from `profiles` describes frequent shoppers, and it can't say what light shoppers look like, because the data has no light shoppers in it. The data doesn't say how the 801 were chosen, so the honest move is to state the gap, not to guess at a cause.
 

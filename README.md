@@ -80,10 +80,14 @@ make test-slides      # check every rendered deck and the course pages' week lin
 uv run --project paths/wrangling quarto render paths/wrangling/<lesson>.qmd --execute-daemon-restart
 ```
 
-**Two GitHub Actions workflows keep it running:**
+**GitHub Actions workflows keep it running.** Four checks run on every PR, and a PR can't merge until they pass:
 
-- **Publish site** ([`publish.yml`](.github/workflows/publish.yml)) renders the site and deploys it to GitHub Pages on every push to `main`. It runs no code: it renders from `_freeze/`. Render an edited lesson locally and commit its `_freeze/` changes, or the build fails.
-- **Test notebooks** ([`notebooks.yml`](.github/workflows/notebooks.yml)) runs every companion notebook, lecture notebook and lab each Monday, and whenever one of them, an environment or a data file changes. It catches what breaks with no change here, like a moved data link or a package that stopped installing.
+- **Site checks** ([`checks.yml`](.github/workflows/checks.yml)) renders the site from `_freeze/`, then runs the deck, course-page and widget tests and the word-count check.
+- **Check frozen results** ([`freeze.yml`](.github/workflows/freeze.yml)) fails when a lesson changed but its `_freeze/` results didn't. Render an edited lesson locally and commit its `_freeze/` changes.
+- **Test notebooks** ([`notebooks.yml`](.github/workflows/notebooks.yml)) runs every companion notebook, lecture notebook and lab when a PR changes one of them, an environment or a data file. It also runs each Monday, to catch what breaks with no change here, like a moved data link or a package that stopped installing.
+- **Changelog** ([`changelog.yml`](.github/workflows/changelog.yml)) checks that the PR adds a change note.
+
+Two more run around them. **Review tier** ([`tier.yml`](.github/workflows/tier.yml)) labels each PR `tier:low`, `tier:mid` or `tier:high`: low merges once the checks pass, mid after an AI review, and high after the owner reads it ([ADR 0012](docs/adr/0012-review-tiers.md)). **Publish site** ([`publish.yml`](.github/workflows/publish.yml)) renders the site from `_freeze/` and deploys it to GitHub Pages on every push to `main`.
 
 **To add a lesson,** copy [`_templates/lesson.qmd`](_templates/lesson.qmd) into its path folder, add it to that path's sidebar in `_quarto.yml`, and follow [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
 
@@ -104,21 +108,24 @@ resources/              cheat sheets, setup guides, datasets
 about/                  About page
 data/                   datasets shared by every path
 filters/                Lua filters: lesson header, Colab banner, callouts, quizzes, tiles
-scripts/                build_notebook.py
+scripts/                build_notebook.py, and the changelog, tier, word-count and frozen-results checks
 tests/widgets/          widget logic tests, checked against real Python (make test-widgets)
 tests/                  deck and course-page checks on the rendered site (make test-slides)
 notes/<path>/<lesson>/  recorded AI prompts and responses for AI in practice (not published)
 styles/                 site CSS
 _templates/             starting point for new lessons (not rendered)
 _freeze/                stored code results (committed)
-.github/workflows/      publish and notebook-test workflows
+.github/workflows/      site-check, frozen-results, notebook-test, changelog, review-tier and publish workflows
+.github/review-tiers.toml  the path rules for review tiers
+docs/                   ADRs (docs/adr/), agent job docs (docs/agents/), research notes
+changelog.d/            change notes, one per change; filed by week once summarized
 ```
 
 ## Documentation
 
 - **Writing:** [`STYLE_GUIDE.md`](STYLE_GUIDE.md) for lessons, [`SLIDE_STYLE_GUIDE.md`](SLIDE_STYLE_GUIDE.md) for slides
 - **Vocabulary:** [`GLOSSARY.md`](GLOSSARY.md)
-- **Decisions:** [`CHANGELOG.md`](CHANGELOG.md), [`docs/adr/`](docs/adr/) and [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md)
+- **Decisions:** [`CHANGELOG.md`](CHANGELOG.md) (weekly summaries) and the change notes in [`changelog.d/`](changelog.d/), [`docs/adr/`](docs/adr/) and [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md)
 - **Agent workflow:** [`docs/agents/`](docs/agents/)
 
 ## Contributing

@@ -1,0 +1,77 @@
+/* Penalty explorer (widgets/penalty-explorer.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. */
+.penalty-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .92rem;
+}
+.penalty-explorer .pe-homes summary { cursor: pointer; color: var(--bs-secondary-color); font-size: .88rem; }
+.penalty-explorer .pe-table { margin: .5rem 0 .2rem; font-size: .8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; width: 100%; }
+.penalty-explorer .pe-table th { color: var(--bs-secondary-color); font-weight: 500; text-align: right; padding: .1rem .4rem; }
+.penalty-explorer .pe-table td { text-align: right; padding: .1rem .4rem; border-top: 1px solid var(--bs-border-color); }
+.penalty-explorer .pe-presets { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 .4rem; }
+.penalty-explorer .pe-chip {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.penalty-explorer .pe-chip.on { border-color: #e8590c; background: rgba(232, 89, 12, .14); }
+.penalty-explorer .pe-chip:hover, .penalty-explorer .pe-chip:focus-visible { border-color: var(--bs-primary); outline: none; }
+.penalty-explorer .pe-slider { display: grid; grid-template-columns: 3.5rem 1fr 4.5rem; gap: .6rem; align-items: center; margin: .3rem 0 .6rem; }
+.penalty-explorer .pe-slider input { width: 100%; }
+.penalty-explorer .pe-slabel { font-family: var(--bs-font-monospace); }
+.penalty-explorer .pe-val { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--bs-font-monospace); }
+.penalty-explorer .pe-coefs { display: flex; flex-direction: column; gap: 4px; }
+.penalty-explorer .pe-row { display: grid; grid-template-columns: 8.5rem 1fr 11rem; gap: .6rem; align-items: center; }
+.penalty-explorer .pe-name { font-family: var(--bs-font-monospace); font-size: .84rem; }
+.penalty-explorer .pe-track { position: relative; height: 1.1rem; }
+.penalty-explorer .pe-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #868e96; }
+.penalty-explorer .pe-bar { position: absolute; top: .15rem; height: .8rem; border-radius: 3px; min-width: 0; transition: width .2s, left .2s; }
+.penalty-explorer .pe-pos { background: #198754; }
+.penalty-explorer .pe-neg { background: #e03131; }
+.penalty-explorer .pe-label { font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.penalty-explorer .pe-dropped { color: var(--bs-secondary-color); font-style: italic; }
+.penalty-explorer .pe-code {
+  margin: .7rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap; overflow-x: auto;
+  background: rgba(134, 142, 150, .14); color: inherit; font-size: .8rem;
+}
+.penalty-explorer .pe-out { color: var(--bs-secondary-color); }
+.penalty-explorer .pe-note { margin: .6rem 0 0; color: var(--bs-secondary-color); font-size: .88rem; min-height: 1.3rem; }
+@media (max-width: 560px) {
+  .penalty-explorer .pe-row { grid-template-columns: 6.5rem 1fr; }
+  .penalty-explorer .pe-label { grid-column: 1 / -1; padding-left: 6.5rem; }
+  .penalty-explorer .pe-table { font-size: .72rem; }
+}
+
+/* Geometry mode: the plane of the two garage coefficients. */
+.penalty-explorer .pe-toggle { margin-bottom: .1rem; }
+.penalty-explorer .pe-chip[aria-pressed="true"] { border-color: var(--bs-primary); background: color-mix(in srgb, var(--bs-primary) 14%, transparent); }
+.penalty-explorer .pe-plane-wrap { max-width: 460px; margin: .4rem auto 0; }
+.penalty-explorer .pe-plane { display: block; width: 100%; height: auto; overflow: visible; }
+.penalty-explorer .pe-frame { fill: none; stroke: var(--bs-border-color); }
+.penalty-explorer .pe-grid { stroke: var(--bs-border-color); stroke-width: .5; }
+.penalty-explorer .pe-tick { fill: var(--bs-secondary-color); font-size: 10px; font-variant-numeric: tabular-nums; }
+.penalty-explorer .pe-axis-title { fill: var(--bs-secondary-color); font-size: 11px; }
+.penalty-explorer .pe-axis0 { stroke: #868e96; stroke-width: 1.2; }
+.penalty-explorer .pe-axis0-label { fill: #868e96; font-size: 10px; }
+.penalty-explorer .pe-contour { fill: none; stroke: #868e96; stroke-width: 1; opacity: .6; }
+.penalty-explorer .pe-touch { stroke: var(--bs-primary); stroke-width: 2; opacity: 1; }
+.penalty-explorer .pe-contour-label { fill: var(--bs-secondary-color); font-size: 10px; }
+.penalty-explorer .pe-shape { fill: rgba(232, 89, 12, .12); stroke: #e8590c; stroke-width: 2; stroke-linejoin: round; }
+.penalty-explorer .pe-trail { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .7; }
+.penalty-explorer .pe-centre { fill: none; stroke: var(--bs-body-color); stroke-width: 1.6; }
+.penalty-explorer .pe-centre-label { fill: var(--bs-secondary-color); font-size: 10px; }
+.penalty-explorer .pe-point { fill: var(--bs-primary); stroke: var(--bs-body-bg); stroke-width: 1.5; }
+.penalty-explorer .pe-legend { margin: .4rem 0 0; color: var(--bs-secondary-color); font-size: .82rem; }
+.penalty-explorer .pe-live { margin: .4rem 0 0; font-size: .88rem; }
+.penalty-explorer.pe-fade .pe-shape, .penalty-explorer.pe-fade .pe-trail { animation: pe-fade-in .45s ease-in-out; }
+@keyframes pe-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .penalty-explorer .pe-bar { transition: none; }
+  .penalty-explorer.pe-fade .pe-shape, .penalty-explorer.pe-fade .pe-trail { animation: none; }
+}
+@media (max-width: 560px) {
+  .penalty-explorer .pe-tick, .penalty-explorer .pe-axis0-label, .penalty-explorer .pe-contour-label, .penalty-explorer .pe-centre-label { font-size: 12px; }
+  .penalty-explorer .pe-axis-title { font-size: 12.5px; }
+}

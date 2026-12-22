@@ -1,0 +1,29 @@
+# Checks the changelog on every PR: a PR that changes the guide adds a change
+# note in changelog.d/, and CHANGELOG.md's weekly summaries link exactly the
+# notes filed in their week folders. See changelog.d/README.md.
+#
+# No path filter: a ruleset requires this check on main, and a required check
+# that doesn't run blocks the PR. The weekly summary PR merges by auto-merge
+# once this passes (docs/agents/weekly-summary.md).
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # merge dates come from main's history
+
+      - name: Check change notes and weekly summaries
+        env:
+          BASE: origin/${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 scripts/changelog.py check --base "$BASE" --labels "$LABELS"

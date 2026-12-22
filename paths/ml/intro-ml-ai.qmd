@@ -1,6 +1,6 @@
 ---
 title: "Introduction to ML and AI"
-description: "Tell AI, machine learning and data mining apart, and sort ML problems into supervised, unsupervised, regression and classification."
+description: "See what machine learning adds to data wrangling, how both feed AI, and why ML is worth it; then sort ML problems into supervised, unsupervised, regression and classification."
 tier: core
 stage: 1
 order: 1
@@ -14,76 +14,62 @@ resources:
 ---
 
 ::: {.callout-tip title="Objective"}
-By the end you can sort a business request with two questions: is the answer already in the data, and was the right answer recorded for past examples? From there you can name the problem as regression, classification or clustering, and catch the request whose label was never recorded.
+By the end you can say what machine learning adds to data wrangling, and when it's worth the effort. You can sort a business request with two questions: is the answer already in the data, and was the right answer recorded for past examples? From there you can name the problem as regression, classification or clustering, and catch the request whose label was never recorded.
 :::
 
 Prefer video? This soft introduction to machine learning covers the same ground as this lesson.
 
 {{< video https://www.youtube.com/watch?v=f_uwKZIAeM0 >}}
 
-## Describe, predict or discover
+## Machine learning finds patterns
 
-On the wrangling path you used data to describe what happened: which homes sold, for how much, and where prices bunch up. That work is called **exploratory data analysis** (EDA). It comes first on most projects, because you can't sensibly predict or group anything until you've seen what the data already says. Machine learning adds two more things you can do with data. It can *predict* an answer nobody knows yet, such as which customers will cancel next month. And it can *discover* groups nobody has named, such as the kinds of shopper hiding in a year of receipts.
+On the wrangling path you used data to describe what happened: which homes sold, for how much, and where prices bunch up. That work is called **exploratory data analysis** (EDA). It comes first on most projects, because you can't sensibly predict or group anything until you've seen what the data already says.
 
-People often use three terms as if they meant the same thing. Each means something different:
+**Machine learning** (ML) looks for patterns in that same data: relationships that hold across thousands of rows, too many and too tangled to spot by eye. Instead of following rules someone wrote down, the computer works the rules out from examples. A spam filter written as rules says "flag emails with more than 10 links". One built with ML studies thousands of emails already marked as spam and works out its own rules, including some no person would think to write.
 
-- **Artificial intelligence (AI)** is the broad goal of building computer systems that act intelligently: reasoning, solving problems, adapting to new information.
-- **Machine learning (ML)** is the part of AI where a computer learns patterns from examples, instead of following rules someone wrote down. A spam filter written as rules says "flag emails with more than 10 links". One built with ML studies thousands of emails already marked as spam and works out its own rules.
-- **Data mining** is the work of finding useful patterns in data. ML is one of its tools, alongside the summaries and charts you already know.
+The patterns it finds are useful in two ways:
 
-![](images/intro-ml-ai-fields.svg){fig-alt="Machine learning sits inside AI. Data mining is a process that uses machine learning as one of its tools, alongside summaries and charts."}
+- **Patterns that predict.** Gym members who stop showing up tend to cancel. A pattern learned from past members lets you make a good guess where the answer isn't known yet: which current members will cancel next month.
+- **Patterns that group.** Some shoppers come in weekly and buy a little each time; others come twice a year and fill the cart. Nobody labeled them that way, but the pattern is sitting in their receipts. With thousands of customers and dozens of columns, the groups get too complex to see, and ML can find them.
 
-The chat assistant you use is ML too. It learned patterns from an enormous amount of text, and the kind of ML that writes new text, images or code is called **generative AI**. But ask it which of your company's 40,000 customers will cancel next month, and it can only guess: it has never seen your customers. That answer takes your company's records and a model trained on them, which is the kind of ML this path teaches you to build.
+### Where ML fits
 
-You'll hear a few more names in the news and at work. None of them is needed on this path, but each card says what it means and how it connects to the ideas in this lesson.
+You'll hear ML in the same breath as two other terms, often as if all three meant the same thing. This guide has a path for each:
 
-```{=html}
-<div class="expand-cards" data-more="details">
-<details class="expand-card expand-orange">
-<summary><span class="expand-name">Generative AI</span><span class="expand-desc">Models that create new text, images, audio or code.</span><span class="expand-more"></span></summary>
-<div class="expand-body">
-<div><p class="expand-h">How it works</p><p>A model trained on vast amounts of data produces new content that follows the patterns it learned. A <strong>large language model</strong> (LLM) writes text one small piece at a time, each time predicting what's likely to come next.</p></div>
-<div><p class="expand-h">Where you've seen it</p><ul><li>chat assistants such as Claude, ChatGPT and Gemini</li><li>code assistants, including the one in Colab</li><li>image generators</li></ul><p><a href="https://www.youtube.com/watch?v=SVcsDDABEkM">Watch an introduction</a></p></div>
-</div>
-</details>
-<details class="expand-card expand-green">
-<summary><span class="expand-name">Self-supervised learning</span><span class="expand-desc">Supervised learning where the data supplies its own labels.</span><span class="expand-more"></span></summary>
-<div class="expand-body">
-<div><p class="expand-h">How it works</p><p>Hide part of the data and train the model to predict it. For a language model, the input is the text so far and the label is the next word. Nobody labels anything by hand, so it can learn from billions of pages.</p></div>
-<div><p class="expand-h">How it connects</p><p>It's supervised learning in its mechanics: inputs, a known answer, and a model that adjusts toward it. What's new is that the answers come free with the data. This is how LLMs learn language before they're tuned to be assistants.</p></div>
-</div>
-</details>
-<details class="expand-card expand-pink">
-<summary><span class="expand-name">Transfer learning and fine-tuning</span><span class="expand-desc">Start from a model that already learned something general, then adapt it.</span><span class="expand-more"></span></summary>
-<div class="expand-body">
-<div><p class="expand-h">How it works</p><p>Training a large model from scratch takes huge amounts of data and computing. Instead, you start from a <strong>foundation model</strong> trained on general data and train it a little more on your task. That last step is called <strong>fine-tuning</strong>, and it needs far less data.</p></div>
-<div><p class="expand-h">Where you've seen it</p><ul><li>a general image model adapted to spot a skin condition</li><li>a language model adapted to legal or medical documents</li></ul><p><a href="https://www.youtube.com/watch?v=3gyeDlZqWko">Watch an introduction</a></p></div>
-</div>
-</details>
-<details class="expand-card expand-orange">
-<summary><span class="expand-name">Reinforcement learning</span><span class="expand-desc">Learns by trying actions and getting rewards or penalties.</span><span class="expand-more"></span></summary>
-<div class="expand-body">
-<div><p class="expand-h">How it works</p><p>An agent acts, sees the result, and gets a score. Over many tries it learns which actions lead to higher scores. No one hands it the right answers; it finds them by trial and error.</p></div>
-<div><p class="expand-h">Where you've seen it</p><ul><li>AlphaGo, which beat human champions at Go</li><li>robots learning to walk</li><li>tuning chat assistants: people rate the model's answers, and it learns to give the kind they rate higher</li></ul><p><a href="https://www.youtube.com/watch?v=2pWv7GOvuf0">Watch an introduction</a></p></div>
-</div>
-</details>
-</div>
-```
+- **Data wrangling** gets data into shape and describes it: importing, cleaning, joining, reshaping, summarizing and plotting. It answers questions about what already happened.
+- **Machine learning** learns patterns from examples, to predict an answer nobody knows yet or to discover groups nobody named.
+- **Artificial intelligence (AI)** is the broad goal of computer systems that do work we'd call intelligent, such as reading, writing and acting on a request. Most AI today is built with ML. The chat assistants people mean when they say "AI" at work run on **large language models** (LLMs), ML models trained on enormous amounts of text.
 
-Most requests at work ask you to do one of those three things: describe, predict or discover. The rest of this lesson gives you two questions to ask of any request. Together they tell you which of the three it is, and what to build.
+![](images/intro-ml-ai-fields.svg){fig-alt="Three overlapping circles. Data wrangling gets data into shape and describes it, such as sales by region. Machine learning learns patterns to predict or group, such as who will cancel. AI is systems that do work we'd call intelligent, such as a chat assistant. Wrangling and ML share preparing data for a model; ML and AI share LLMs, which are ML models; wrangling and AI share pulling tables out of text; data sits in the middle of all three. Arrows around the outside: wrangling gives ML clean data to learn from, ML gives AI trained models, and AI drafts wrangling code that you check."}
+
+Each has work of its own: a sales summary by region needs no model, and nobody at work calls a churn model "AI", even though strictly speaking it is. Where the circles overlap, the work is shared. Preparing data for a model is wrangling and ML at once, and pulling a clean table out of a pile of customer emails is wrangling done with AI.
+
+They also feed each other. Wrangling hands ML clean data to learn from, and the old saying "garbage in, garbage out" covers what happens when it doesn't: a model trained on messy data learns the mess, and learns it confidently. ML hands AI its models, since every chat assistant started as an ML model trained on text. And AI hands help back to wrangling: an assistant can draft your pandas code in seconds, but you still check it, because it has never seen your data.
+
+For the same reason, a chat assistant can't stand in for the models on this path. Ask it which of your company's 40,000 customers will cancel next month, and it can only guess. That answer takes your company's records, wrangled into shape, and a model trained on them. Building with LLMs is the [AI Engineering path](../ai-engineering/index.qmd); building those models is this one.
+
+### Why ML is worth it
+
+A summary tells you what happened after it happened. A report that 600 members canceled last quarter arrives too late to keep any of them. ML adds things a summary can't do:
+
+- **It lets you act before the outcome.** A model that flags members likely to cancel next month gives you a month to try to keep them.
+- **It handles more than a person can hold in their head.** A year of receipts at even a mid-size retailer runs to millions of rows and dozens of columns. Nobody can eyeball that, and nobody can write rules for every pattern in it. A spam filter built from hand-written rules breaks as soon as spammers change their wording; one built with ML learns the new wording from fresh examples.
+- **It decides the same way every time, at scale.** A grocery chain choosing which coupons to mail each of its millions of households can't have a person review every one. A model scores them all overnight by the same rules, which leaves people time for the decisions that need judgment.
+
+ML has costs too: a model takes time to build, can be wrong in ways a summary can't, and is only as good as the data it learned from. So before building one, ask two questions of the request. The rest of this lesson covers them. Together they tell you whether the request needs describing (wrangling) or predicting or discovering (ML), and what to build.
 
 ## Is the answer already in your data?
 
-Say a manager asks for a model to find which regions sold the most last quarter. It doesn't need one. Every sale is already recorded, so a group-by and a sort give the answer. A model would take weeks to build, give the same answer, and add a chance of getting it wrong.
+Say a manager asks for a model to find which regions sold the most last quarter. An ML model is unnecessary in this case, since the group-by summarization skills you learned on the data wrangling path can answer this question.
 
-So this is the first question to ask of any request. If the answer is already in the data, summarize it or chart it: that's the describing you learned on the wrangling path. Only when the answer isn't there yet do you need ML, and the second question decides which kind.
+So this is the first question to ask of any request. If the answer is already in the data, summarize it or plot it: that's the describing you learned on the wrangling path. Only when the answer isn't there yet do you need ML, and the second question decides which kind.
 
-![](images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or chart it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups."}
+![](images/intro-ml-ai-decision.svg){fig-alt="Sorting a request with two questions. Is the answer already in the data? If yes, summarize or plot it, with no model. If no, were the right answers recorded for past examples? If yes, it's supervised: a number means regression and a category means classification. If no, it's unsupervised: clustering finds groups."}
 
 The next three sections follow this picture's branches, one at a time.
 
 ::: {.callout-note title="My take"}
-The most useful question at the start of an ML project is "do we need ML for this?" A clear chart that answers the question today beats a model that answers it in three months. Save ML for questions about the future, or about patterns too big to see.
+The most useful question at the start of an ML project is "do we need ML for this?" A clear plot that answers the question today beats a model that answers it in three months. Save ML for questions about the future, or about patterns too big to see.
 :::
 
 ## Was the answer recorded?
@@ -123,7 +109,7 @@ The word "regression" trips people up, because it sounds like the linear regress
 
 Classification often hides inside a yes-or-no question. "Will this customer cancel?" "Is this transaction fraud?" "Should we approve this loan?" Each has two possible answers, and the model picks one.
 
-The [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path holds both kinds. Its 2,930 sales record each home's `SalePrice`, a number, so predicting the price of a home that hasn't sold is regression. Living area alone goes a long way: across those sales, each extra square foot of `Gr Liv Area` goes with about \$112 more, and the two have a correlation of 0.71. Ask instead "will this home sell for more than \$200,000?", which 29% of them did, and the same data becomes a classification problem. So the data alone doesn't make a problem regression or classification. The question you ask picks the label, and the label's type, a number or a category, sets the kind of problem.
+The [Ames Housing data](../../resources/datasets.qmd#ames-housing) you cleaned on the wrangling path holds both kinds. Its 2,930 sales record each home's `SalePrice`, a number, so predicting the price of a home that hasn't sold is regression. Living area alone goes a long way: across those sales, each additional square foot of `Gr Liv Area` suggests about \$112 more, and the two have a correlation of 0.71. Ask instead "will this home sell for more than \$200,000?", which 29% of them did, and the same data becomes a classification problem. So the data alone doesn't make a problem regression or classification. The question you ask picks the label, and the label's type, a number or a category, sets the kind of problem.
 
 Try sorting a few. Each card is a request a business might make. Before you pick, find the words that say what's being predicted, and ask whether that answer is a number or a category.
 
@@ -176,7 +162,7 @@ Now put the two questions together. Each request below goes through them one at 
 
 **No recorded answer: groups.** Members with no labels at all, described by when they visit and what they use, can be clustered. Groups like early-morning lifters and evening class-goers could each get a different offer.
 
-**The answer:** yes, but start with the summary this week, because it costs nothing and may point straight at the problem. Then build a classification model to flag members likely to cancel, since past cancellations are recorded to learn from. Clustering can shape the offers later. The caveat for the head of the chain: a model can say who's likely to leave, not why, and not whether an offer will change their mind. Testing the offers is a separate step.
+**The answer:** yes, but start with the summary this week, because it costs nothing and may point straight at the problem. Then build a classification model to flag members likely to cancel, since past cancellations are recorded to learn from. Clustering can shape the offers later. The caveat for the head of the chain: a model says who's likely to leave, but it can't always say exactly why. Model interpretation, which you'll learn in [Feature Importance](feature-importance.qmd) later on this path, shows which patterns led the model to flag each member. That's why the model thinks they'll leave, which isn't always the member's real reason. And no model can say whether an offer will change their mind: testing the offers is a separate step.
 
 ## AI in practice
 
@@ -223,14 +209,14 @@ The reply also mentions logistic regression, calibration and AUC, which [Logisti
 Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
 
 ::: {.check-yourself}
-1. How do machine learning and AI relate?
+1. How do data wrangling, machine learning and AI feed each other?
 
-   - [x] ML is one way of building AI
-   - [ ] AI is one way of doing ML
-   - [ ] They're two names for one thing
-   - [ ] ML is a part of data mining only
+   - [x] Wrangling feeds ML data; ML builds the LLMs behind AI
+   - [ ] AI feeds ML data; ML builds the tools for wrangling
+   - [ ] They don't: each is a separate kind of work
+   - [ ] ML replaces wrangling, and AI replaces ML
 
-   AI is the broad goal of systems that act intelligently. ML is the part of it that learns patterns from examples. Data mining is a process that uses ML as one of its tools.
+   Wrangling hands ML clean data to learn from, and the LLMs behind chat assistants are ML models trained on text. AI hands some help back, drafting wrangling code you check. Each still has work of its own: a summary needs no model.
 
 2. Nurses have graded thousands of past patients as low, medium or high risk. A model should grade new patients the same way. What kind of problem is it?
 
@@ -282,7 +268,7 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 These don't need code. Each one asks you to sort a request, then to say why, which is the part that takes practice.
 
-1. **Sort the requests.** For each request below, say whether it's regression, classification, clustering, or answered with a summary or chart. Name the words that gave it away, and describe what the result would look like: a number per customer, a label per email, a set of groups, or a table.
+1. **Sort the requests.** For each request below, say whether it's regression, classification, clustering, or answered with a summary or plot. Name the words that gave it away, and describe what the result would look like: a number per customer, a label per email, a set of groups, or a table.
    - **Regional sales.** A retail chain's executives want to know which regions are performing best this quarter, and whether any trends need attention now.
    - **Customer lifetime value.** A software company wants to predict how much revenue each new customer will bring in over their whole relationship with the company.
    - **Email targeting.** An online store wants to decide whether to send each customer a promotion, based on how likely they are to engage with it.
@@ -298,7 +284,7 @@ Once you've written your own answers to the first exercise, compare them with an
 ::: {.callout-ai-challenge title="AI challenge: sort the five requests"}
 Give your AI assistant the five requests from the first exercise. Ask it to sort each into regression, classification, clustering or "no model needed", and for each supervised one, to name the label it would learn from. Then check its answer:
 
-- [ ] Regional sales and the executive dashboard come back as no model: a summary or a chart.
+- [ ] Regional sales and the executive dashboard come back as no model: a summary or a plot.
 - [ ] Customer lifetime value comes back as regression, with past customers' total revenue as the label.
 - [ ] Email targeting comes back as classification, with whether past customers engaged with past promotions as the label.
 - [ ] Store types comes back as clustering, with no label.
@@ -319,5 +305,5 @@ The lifetime value label is the one most likely to slip past you. Customers who 
 - **[Correlation and Linear Regression](linear-regression.qmd)**: your first regression model, in stage 2.
 - **[Logistic Regression](logistic-regression.qmd)**: your first classification model, in stage 3, despite its name.
 - **[Clustering with k-means](k-means-clustering.qmd)**: clustering in practice, in stage 6.
-- **[Exploratory Data Analysis](../wrangling/exploratory-data-analysis.qmd)**: the summaries and charts that answer the questions no model needs to.
+- **[Exploratory Data Analysis](../wrangling/exploratory-data-analysis.qmd)**: the summaries and plots that answer the questions no model needs to.
 - **[ML framing cheat sheet](../../resources/cheatsheets/ml-framing.qmd)**: the vocabulary from this lesson and the next on one page.

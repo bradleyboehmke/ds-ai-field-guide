@@ -9,6 +9,9 @@ extends:
   href: exploratory-data-analysis.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/many-variables.ipynb"
+resources:
+  - widgets/correlation-explainer.js
+  - widgets/correlation-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -60,6 +63,20 @@ Only 13 of 2,930 homes have a `Pool QC` value, so any summary of pool quality re
 The **correlation**, written **r**, is one number from -1 to 1 that says how closely two columns follow a straight line. Near 1, they rise together; near -1, one falls as the other rises; near 0, there's no straight-line pattern.
 
 ![](images/many-variables-correlation.svg){fig-alt="Four scatter plots of 60 dots each. The first has no pattern, r = 0. The second drifts loosely upward, r = 0.5. The third is a tight upward line, r = 0.9. The fourth is a clear U-shaped curve, yet r = 0, because r measures how close the dots sit to a straight line."}
+
+Here's where the number comes from. Measure each column in **standard units**, the number of standard deviations a value sits from its column's average, and draw a rectangle from the two averages out to each point. Points up and to the right, or down and to the left, give positive rectangles; the other two corners give negative ones. r is the total signed area divided by one less than the number of points.
+
+Try it below. Before you load the U-curve: what will r be?
+
+```{=html}
+<link rel="stylesheet" href="widgets/correlation-explainer.css">
+<div class="correlation-explainer" data-preset="none"></div>
+<script src="widgets/correlation-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a correlation Explainer that draws each point's rectangle and adds them up to r, for the four shapes above and for Ames homes. Open it in the lesson to try it.
+:::
 
 Look at the last panel: a perfect curve, and r is still about 0, because no straight line fits it. A correlation near 0 means "no straight-line pattern", not "no relationship".
 
@@ -154,7 +171,17 @@ print('With them:   ', round(ames['Gr Liv Area'].corr(ames['SalePrice']), 3))
 print('Without them:', round(rest['Gr Liv Area'].corr(rest['SalePrice']), 3))
 ```
 
-With 2,927 other homes, three rows only move r from 0.707 to 0.727; in a smaller table they could move it a lot. Don't delete rows for a nicer number. Find out what they are, decide, and say what you did.
+With 2,927 other homes, three rows only move r from 0.707 to 0.727; in a smaller table they could move it a lot. Below, the Explainer opens on 60 homes with the three partial sales in. They sold near the average price, so their own rectangles are thin, but they nearly double living area's standard deviation, so every other home's rectangle shrinks. Turn them off, then switch to all 2,930 homes.
+
+```{=html}
+<div class="correlation-explainer" data-preset="ames-60-odd"></div>
+```
+
+::: {.notebook-only}
+The lesson's correlation Explainer shows the three partial sales in a sample of 60 homes and among all 2,930. Open it in the lesson to try it.
+:::
+
+Don't delete rows for a nicer number. Find out what they are, decide, and say what you did.
 
 **A curve.** In the year built panel, price is flat for old homes, then climbs. One r averages two different stories:
 

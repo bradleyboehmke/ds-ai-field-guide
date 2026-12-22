@@ -9,6 +9,9 @@ extends:
   href: data-structures.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/sets.ipynb"
+resources:
+  - widgets/venn-explainer.js
+  - widgets/venn-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -149,6 +152,20 @@ print("On file, didn't shop this week:", on_file - shoppers)
 ![](images/sets-compare.svg){fig-alt="Comparing two sets of household IDs. Two overlapping circles: shoppers on the left and on_file on the right. Households 212, 1382 and 1604 are in both, in the green overlap. 533, 1507 and 1758 are only in shoppers (orange). 614 and 2221 are only in on_file (pink). shoppers & on_file gives the green three: the households an inner join keeps. shoppers - on_file gives the orange three, the join's left_only rows. on_file - shoppers gives 614 and 2221, its right_only rows. shoppers | on_file gives all eight households."}
 
 The colors are the ones [Relational Data](joining-data.qmd#left-right-and-outer-joins) uses for joins: green for keys in both tables, orange for the left table only, pink for the right only. Putting it together explains why.
+
+The diagram shows who is in each group, but not how much they bought. Below, each household is a stack of blocks, one for each item it has in `week_9`, so 1758's stack is five tall and 614's is empty. The buttons light the group each expression gives. Under the circles, one bar counts that group's households and the other counts their items, which `week_9.count()` adds up one household at a time. The `set(week_9)` button squashes every stack to a single chip, which is all a set keeps. You can also drag 1758 into the overlap, as if it had filled in the demographics survey.
+
+Three of the six shoppers have demographics. What share of the 12 items did those households buy?
+
+```{=html}
+<link rel="stylesheet" href="widgets/venn-explainer.css">
+<div class="venn-explainer" data-op="shoppers &amp; on_file" data-view="list"></div>
+<script src="widgets/venn-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a Venn Explainer that draws each household as a stack of the items it bought, and counts each group both ways. Open it in the lesson to try it.
+:::
 
 Other people's code may use the named methods instead: `shoppers.intersection(on_file)` for `&`, `.union()` for `|` and `.difference()` for `-`.
 
@@ -379,7 +396,7 @@ It gave the answers first, worked out by hand, and they match the output. It war
 
 **The check.** Count by hand, without sets. The different IDs in `week_9` are 1758, 212, 533, 1382, 1604 and 1507. Three of them (212, 1382, 1604) are in `on_file`, and three of six is 50%. The answer is right.
 
-It's right for the question asked, which was about households. But "half our shoppers have demographics" sounds like the demographics describe half the week's shopping. Household 1758 bought five of the 12 items on its own, with no demographics, and the set kept it once.
+It's right for the question asked, which was about households. But "half our shoppers have demographics" sounds like the demographics describe half the week's shopping. Household 1758 bought five of the 12 items on its own, with no demographics, and the set kept it once. The [Venn Explainer](sets.qmd#comparing-two-sets) in Comparing two sets draws this: with `shoppers & on_file` lit, the households bar is half full and the items bar a third.
 
 **The fix.** The follow-up asks about items instead:
 

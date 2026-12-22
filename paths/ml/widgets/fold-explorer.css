@@ -1,0 +1,61 @@
+/* Fold explorer (widgets/fold-explorer.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. */
+.fold-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .92rem;
+}
+.fold-explorer .fe-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: 0 0 .45rem; }
+.fold-explorer .fe-label { color: var(--bs-secondary-color); min-width: 4.2rem; }
+.fold-explorer .fe-chip {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.fold-explorer .fe-chip.on { border-color: #e8590c; background: rgba(232, 89, 12, .14); }
+.fold-explorer .fe-chip:hover, .fold-explorer .fe-chip:focus-visible { border-color: var(--bs-primary); outline: none; }
+.fold-explorer .fe-grid { margin: .7rem 0 0; overflow-x: auto; }
+.fold-explorer .fe-row { display: grid; grid-template-columns: 4.6rem auto minmax(9rem, 1fr); gap: .6rem; align-items: center; margin: .2rem 0; }
+.fold-explorer .fe-head, .fold-explorer .fe-foot { color: var(--bs-secondary-color); font-size: .82rem; }
+.fold-explorer .fe-foot { margin-top: .45rem; align-items: start; }
+.fold-explorer .fe-round { white-space: nowrap; }
+.fold-explorer .fe-tiles { display: flex; gap: 3px; align-items: center; }
+.fold-explorer .fe-idx { width: 1.45rem; text-align: center; }
+.fold-explorer .fe-tile {
+  width: 1.45rem; height: 1.45rem; border-radius: 4px; color: #fff; font-size: .75rem; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fold-explorer .fe-val { background: #e8590c; }
+.fold-explorer .fe-train { background: #198754; opacity: .55; }
+.fold-explorer .fe-legend { gap: .3rem; flex-wrap: wrap; }
+.fold-explorer .fe-key { width: .8rem; height: .8rem; border-radius: 2px; display: inline-block; margin-left: .3rem; }
+.fold-explorer .fe-bars { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fold-explorer .fe-barline { display: grid; grid-template-columns: minmax(3rem, 1fr) 4.6rem; align-items: center; gap: .4rem; }
+.fold-explorer .fe-track { display: block; }
+.fold-explorer .fe-bar { display: block; height: .7rem; border-radius: 3px; min-width: 2px; }
+.fold-explorer .fe-bar-area { background: #d6336c; }
+.fold-explorer.fe-compare .fe-bar-area { background: #868e96; }
+.fold-explorer .fe-bar-both { background: #d6336c; }
+.fold-explorer .fe-num { font-variant-numeric: tabular-nums; font-size: .82rem; white-space: nowrap; text-align: right; }
+.fold-explorer .fe-mean { font-variant-numeric: tabular-nums; }
+.fold-explorer .fe-mean-area::before, .fold-explorer .fe-mean-both::before {
+  content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px;
+}
+.fold-explorer .fe-mean-area::before { background: #d6336c; }
+.fold-explorer.fe-compare .fe-mean-area::before { background: #868e96; }
+.fold-explorer .fe-mean-both::before { background: #d6336c; }
+.fold-explorer .fe-code {
+  margin: .7rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap; word-break: break-word;
+  background: var(--bs-tertiary-bg, rgba(127, 127, 127, .08)); font-size: .82rem;
+}
+.fold-explorer .fe-out { color: var(--bs-secondary-color); }
+.fold-explorer .fe-note { margin: .6rem 0 0; color: var(--bs-secondary-color); font-size: .88rem; min-height: 1.3rem; }
+@media (max-width: 560px) {
+  .fold-explorer { padding: .8rem; }
+  .fold-explorer .fe-row { grid-template-columns: 3.8rem auto; gap: .3rem .5rem; }
+  .fold-explorer .fe-bars { grid-column: 1 / -1; }
+  .fold-explorer .fe-head .fe-bars { display: block; }
+  .fold-explorer .fe-tile, .fold-explorer .fe-idx { width: 1.2rem; }
+  .fold-explorer .fe-tile { height: 1.2rem; }
+}

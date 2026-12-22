@@ -9,8 +9,8 @@ aliases:
 prerequisites:
   - text: "Evaluating Regression Models"
     href: regression-evaluation.qmd
-  - text: "Feature Engineering"
-    href: feature-engineering.qmd
+  - text: "Preprocessing with Pipelines"
+    href: preprocessing-pipelines.qmd
 courses: [bana-4080]
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/k-means-clustering.ipynb"
 resources:
@@ -65,7 +65,7 @@ print('A to E:', round(np.linalg.norm(X_raw[0] - X_raw[4]), 1))
 
 By these numbers A is more like E than B, though A shops 14 times a month, B 12 and E only 3. The trouble is units: B's basket is \$25 bigger, and 25 dollars counts as much as 25 visits. Basket dollars run from 20 to 135 while visits only run from 1 to 15, so the dollars drown the visits out.
 
-The fix is to put every column on the same scale first. [Feature Engineering](feature-engineering.qmd) introduced `StandardScaler`, which turns each column into **standard deviations from its mean**, so a typical gap in visits and a typical gap in basket size count the same:
+The fix is to put every column on the same scale first. [Preprocessing with Pipelines](preprocessing-pipelines.qmd) introduced `StandardScaler`, which turns each column into **standard deviations from its mean**, so a typical gap in visits and a typical gap in basket size count the same:
 
 ```{python}
 #| label: scaled-distance
@@ -126,13 +126,21 @@ shoppers
 print('Inertia:', round(kmeans.inertia_, 2))
 ```
 
-The other two settings are about where k-means starts. It always finishes, but where it finishes depends on the start. Step through it below from three different starts, and predict where each X moves before you click.
+The other two settings are about where k-means starts. It always finishes, but where it finishes depends on the start.
+
+Inertia has a picture. Draw each household's squared distance to its centroid as a square, with the line from the household to the centroid as one side, and inertia is the total area of the nine squares. The explorer below draws them on the scaled columns, where 1 is one standard deviation, and adds them up in the square beside the plot. Neither step can make the total bigger: assign gives each household its nearest centroid, so no square grows, and update moves each centroid to the average of its households, the spot that makes their squares smallest. Step through it from three different starts and watch the total shrink.
+
+Before you step through **Start at A, B, C**: will its total area shrink all the way to 0.62?
 
 ```{=html}
 <div class="kmeans-explorer" data-mode="steps"></div>
 ```
 
-Start with all three centroids among the quick-trip households and k-means splits the quick trips, then lumps the other six together. Every household is nearer its own centroid than any other, so nothing moves, but the inertia is 7.56 instead of 0.62. K-means only ever improves on where it starts, so a bad start can leave it stuck. That's why `n_init=10` runs it from ten different starts and keeps the one with the lowest inertia, and `random_state=42` makes those starts the same every time you run the cell. (Leave `n_init` out and scikit-learn's default runs it once, from one well-spread start.)
+::: {.notebook-only}
+The lesson has a k-means explorer that draws each household's squared distance to its centroid as a square and adds them up to the inertia, one step at a time, from three starts. Open it in the lesson to try it.
+:::
+
+Start with all three centroids among the quick-trip households and k-means splits the quick trips, then lumps the other six together. The total area falls from 28.45 to 7.56 and stops. Every household is nearer its own centroid than any other, so nothing moves, though the six households sharing one centroid keep big squares. The inertia is 7.56 instead of 0.62. K-means only ever improves on where it starts, so a bad start can leave it stuck. That's why `n_init=10` runs it from ten different starts and keeps the one with the lowest inertia, and `random_state=42` makes those starts the same every time you run the cell. (Leave `n_init` out and scikit-learn's default runs it once, from one well-spread start.)
 
 ::: {.notebook-only}
 **Your turn:** fit `KMeans(n_clusters=3, n_init=1, random_state=seed)` on `X` for `seed` from 0 to 9, and print each run's inertia. Do any land on a worse answer than 0.62?
@@ -504,7 +512,7 @@ profile4
 
 - **[Dimension Reduction with PCA](dimension-reduction.qmd)**: the next lesson compresses many columns into a few, which can help when clustering wide data.
 - **Hierarchical Clustering and DBSCAN**: two methods that don't need *k* up front, and find groups that aren't round.
-- **[Feature Engineering](feature-engineering.qmd)**: scaling inside a `Pipeline`, so the scaler and k-means travel together.
+- **[Preprocessing with Pipelines](preprocessing-pipelines.qmd)**: scaling inside a `Pipeline`, so the scaler and k-means travel together.
 - **[Introduction to ML and AI](intro-ml-ai.qmd)**: where clustering first appeared, as the problem with no recorded answer.
 - **[Unsupervised learning cheat sheet](../../resources/cheatsheets/unsupervised.qmd)**: the k-means and PCA code from this stage on one page.
 

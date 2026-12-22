@@ -1,0 +1,140 @@
+[
+ {
+  "fit": "train",
+  "homes": {
+   "living_area": [
+    1656,
+    896,
+    1187,
+    894,
+    864,
+    1155
+   ],
+   "lot_frontage": [
+    141,
+    80,
+    null,
+    65,
+    70,
+    88
+   ],
+   "garage_type": [
+    "Attchd",
+    "Attchd",
+    "Attchd",
+    "Detchd",
+    null,
+    "Detchd"
+   ]
+  },
+  "new_homes": {
+   "living_area": [
+    3279,
+    1502
+   ],
+   "lot_frontage": [
+    47,
+    null
+   ],
+   "garage_type": [
+    "BuiltIn",
+    "Attchd"
+   ]
+  },
+  "steps": [
+   {
+    "step": "impute",
+    "code": [
+     "num_imputer = SimpleImputer(strategy='median').fit(homes[['living_area', 'lot_frontage']])",
+     "cat_imputer = SimpleImputer(strategy='constant', fill_value='None').fit(homes[['garage_type']])",
+     "print('Medians:', num_imputer.statistics_.tolist())"
+    ]
+   },
+   {
+    "step": "onehot",
+    "code": [
+     "encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+     "encoder.fit(cat_imputer.transform(homes[['garage_type']]))",
+     "print('Categories:', encoder.categories_[0].tolist())"
+    ]
+   },
+   {
+    "step": "scale",
+    "code": [
+     "scaler = StandardScaler().fit(num_imputer.transform(homes[['living_area', 'lot_frontage']]))",
+     "print('Means:', scaler.mean_.round(1).tolist())",
+     "print('Standard deviations:', scaler.scale_.round(1).tolist())"
+    ]
+   }
+  ]
+ },
+ {
+  "fit": "all",
+  "homes": {
+   "living_area": [
+    1656,
+    896,
+    1187,
+    894,
+    864,
+    1155
+   ],
+   "lot_frontage": [
+    141,
+    80,
+    null,
+    65,
+    70,
+    88
+   ],
+   "garage_type": [
+    "Attchd",
+    "Attchd",
+    "Attchd",
+    "Detchd",
+    null,
+    "Detchd"
+   ]
+  },
+  "new_homes": {
+   "living_area": [
+    3279,
+    1502
+   ],
+   "lot_frontage": [
+    47,
+    null
+   ],
+   "garage_type": [
+    "BuiltIn",
+    "Attchd"
+   ]
+  },
+  "steps": [
+   {
+    "step": "impute",
+    "code": [
+     "num_imputer = SimpleImputer(strategy='median').fit(all_homes[['living_area', 'lot_frontage']])",
+     "cat_imputer = SimpleImputer(strategy='constant', fill_value='None').fit(all_homes[['garage_type']])",
+     "print('Medians:', num_imputer.statistics_.tolist())"
+    ]
+   },
+   {
+    "step": "onehot",
+    "code": [
+     "encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+     "encoder.fit(cat_imputer.transform(all_homes[['garage_type']]))",
+     "print('Categories:', encoder.categories_[0].tolist())"
+    ]
+   },
+   {
+    "step": "scale",
+    "code": [
+     "scaler = StandardScaler().fit(num_imputer.transform(all_homes[['living_area', 'lot_frontage']]))",
+     "print('Means:', scaler.mean_.round(1).tolist())",
+     "print('Standard deviations:', scaler.scale_.round(1).tolist())"
+    ]
+   }
+  ]
+ }
+]

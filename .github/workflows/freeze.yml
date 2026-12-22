@@ -3,6 +3,9 @@
 # Publish site runs no code, so a lesson edited without re-rendering fails the
 # publish build after it's merged. This runs the same comparison on the PR, before
 # the merge. See scripts/check_freeze.py; `make check-freeze` runs it locally.
+#
+# Every PR, with no path filter: a ruleset requires this check on main, and a
+# required check that doesn't run blocks the PR. It takes seconds.
 name: Check frozen results
 
 on:
@@ -14,11 +17,6 @@ on:
       - "scripts/check_freeze.py"
       - ".github/workflows/freeze.yml"
   pull_request:
-    paths:
-      - "**.qmd"
-      - "_freeze/**"
-      - "scripts/check_freeze.py"
-      - ".github/workflows/freeze.yml"
 
 permissions:
   contents: read

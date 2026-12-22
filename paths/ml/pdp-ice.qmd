@@ -1,0 +1,626 @@
+---
+title: "How Features Drive Predictions: PDP and ICE"
+description: "See how a model's prediction moves as one feature changes, on average with a partial dependence plot and home by home with ICE curves, and know where those curves stop being trustworthy."
+tier: core
+stage: 8
+order: 2
+prerequisites:
+  - text: "Feature Importance"
+    href: feature-importance.qmd
+  - text: "Random Forests"
+    href: random-forests.qmd
+courses: [bana-4080]
+notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/ml/notebooks/pdp-ice.ipynb"
+resources:
+  - widgets/ice-explainer.js
+  - widgets/ice-explainer.css
+---
+
+::: {.callout-tip title="Objective"}
+By the end you can show how a trained model's prediction changes as one feature changes: on average, with a partial dependence plot, and home by home, with ICE curves that reveal when the average hides homes that respond differently. You'll also know where those curves stop being trustworthy: past the edge of the data, on combinations of features no real home has, and whenever someone reads them as what a change would cause.
+:::
+
+The appraisal office from [Feature Importance](feature-importance.qmd) now knows which features its random forest leans on most: the quality rating and the living area. That answers *which*, but an appraiser's next question is *how*. If a home has 500 more square feet, how much higher does the forest price it? Is that the same for every home? A linear regression would answer with one coefficient. A forest of 500 trees has no coefficient to read, so the office has three questions:
+
+- **How does the estimate move as living area grows,** on average across the homes it prices?
+- **Does every home move the same way,** or does the average hide homes that respond differently?
+- **Where can the answer be trusted?** Some questions, such as "what's a 4,000 square foot version of this home worth?", ask the model about homes it has never seen anything like.
+
+A **partial dependence plot** (PDP) answers the first, by setting one feature to each value in turn for every home and averaging the predictions. **ICE curves** answer the second, by drawing that same calculation one home at a time. Knowing how both are built answers the third.
+
+```{python}
+#| label: site-only
+#| echo: false
+import warnings
+warnings.filterwarnings('ignore')
+```
+
+## Partial dependence: one feature, every home
+
+Start with the first question: how does the forest's estimate move with living area? You can't read it off the trees, but you can ask the forest. Take a home, change only its living area, and predict again. Do that for many homes and average, and you have the forest's answer for a typical home.
+
+Here's the setup from Feature Importance: five features, the same train/test split and the same 500-tree forest. One line is new. scikit-learn's partial dependence tools warn about whole-number columns (a future version will refuse them), so the five features are converted to decimals with `.astype(float)`. The forest's splits and predictions don't change.
+
+::: {.callout-note title="Following along in the companion notebook"}
+This lesson's code reads files from a `data` folder, such as `'data/ames_raw.csv'`. You don't need that folder to follow along. The companion notebook runs the same code with each path swapped for the file's address on GitHub, so every example works in Colab.
+:::
+
+```{python}
+#| label: ames-forest
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestRegressor
+
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+ames[features] = ames[features].astype(float)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+forest.fit(X_train, y_train)
+print('Test R²:', round(forest.score(X_test, y_test), 3))
+```
+
+Let's do it by hand for the first five test homes. Set every home's living area to 1,000 square feet, keep everything else about it, and predict:
+
+```{python}
+#| label: five-homes
+homes = X_test.head(5)
+at = homes.copy()
+at['Gr Liv Area'] = 1000
+forest.predict(at).round()
+```
+
+The five predictions differ because the homes still differ in quality, age, basement and garage. Their average is the forest's estimate for a typical home of 1,000 square feet. Now repeat that for a few sizes:
+
+```{python}
+#| label: by-hand
+for area in [1000, 1500, 2000, 2500, 3000]:
+    at = homes.copy()
+    at['Gr Liv Area'] = area
+    print(area, 'sq ft: average prediction', round(forest.predict(at).mean()))
+```
+
+![](images/pdp-ice-by-hand.svg){fig-alt="A grid of predictions: five test homes as rows, living area set to 1,000, 1,500, 2,000, 2,500 and 3,000 square feet as columns. The bottom row averages each column: 173 thousand, 204 thousand, 237 thousand, 264 thousand and 277 thousand dollars. Those five averages, plotted against living area, make a rising line: the partial dependence."}
+
+Each column of that grid is one point on the curve. The averages climb from about \$173,000 at 1,000 square feet to about \$277,000 at 3,000, but not evenly: the step from 2,500 to 3,000 adds about \$14,000, less than half of the step from 1,500 to 2,000.
+
+::: {.callout-math title="Reading the equation: partial dependence"}
+$$\text{PD}_j(v) = \frac{1}{n} \sum_{i=1}^{n} \hat{f}\big(v,\; x_{i,\text{other}}\big)$$
+
+**Take it a piece at a time.** $j$ is the feature you're asking about, here living area, and $v$ is one value you set it to, such as 2,000 square feet. $x_{i,\text{other}}$ is home $i$'s own values for every other feature: its quality, age, basement and garage. $\hat{f}$ is the trained model, so $\hat{f}(v, x_{i,\text{other}})$ is its prediction for home $i$ with its living area replaced by $v$. The sum and the $\frac{1}{n}$ average those predictions over all $n$ homes. Computing $\text{PD}_j(v)$ for many values of $v$ and joining the points gives the plot.
+
+The homes you average over matter: they're what "everything else" looks like. Averaging over the test homes asks how the estimate moves for homes like the ones the office prices.
+
+**Go deeper:** the ICE Explainer in the next section draws every term of this sum as a line and their average as the curve.
+:::
+
+In words: the partial dependence at a value = set every home's feature to that value, predict, and average. scikit-learn's `partial_dependence()` runs that loop for a grid of values. `method='brute'` tells it to do exactly the loop above; for tree models it otherwise takes a shortcut through the trees that gives somewhat different numbers.
+
+```{python}
+#| label: pd-function
+from sklearn.inspection import partial_dependence
+
+result = partial_dependence(forest, X_test, ['Gr Liv Area'], method='brute', grid_resolution=5)
+print('Grid:', result['grid_values'][0].round())
+print('Average:', result['average'][0].round())
+```
+
+The grid runs from 864 to 2,509 square feet, not 0 to the largest home. By default scikit-learn spans the middle 90% of the feature's values (the 5th to 95th percentiles), for a reason the last section explains. The average now comes from all 586 test homes, not five, so it's a little lower: about \$154,000 at the small end and \$229,000 at the large end.
+
+`PartialDependenceDisplay.from_estimator()` computes the same thing and plots it. It takes a list of features and draws one plot for each:
+
+```{python}
+#| label: pd-plot
+#| fig-alt: "Two partial dependence plots. Left, overall quality: the average prediction is nearly flat from 1 to 5, near 150 thousand dollars, then climbs steeply from 6 to 9 before leveling off at 10, near 260 thousand. Right, living area: the average prediction climbs fairly steadily from about 154 thousand dollars at 864 square feet to about 229 thousand at 2,509 square feet. Tick marks along each x-axis show where the test homes' values fall."
+import matplotlib.pyplot as plt
+from sklearn.inspection import PartialDependenceDisplay
+
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Overall Qual', 'Gr Liv Area'], method='brute')
+plt.show()
+```
+
+Read each plot as "for a typical test home, here's how the estimate moves as this one feature changes". Quality barely matters below 5, then each point from 5 to 9 adds more than the last, before the curve levels off at 10. Living area climbs steadily across its middle 90%. The short tick marks along the bottom are the **deciles**: each marks where another tenth of the test homes' values falls. Where they bunch, the curve stands on many homes; where they spread out, on few.
+
+::: {.notebook-only}
+**Try it:** change `[1000, 1500, 2000, 2500, 3000]` to `range(1000, 3001, 250)` in the by-hand loop. Predict whether the average will climb at every step.
+
+**Your turn:** compute the partial dependence for `'Total Bsmt SF'` by hand on the same five homes, at 500, 1,000, 1,500 and 2,000 square feet.
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+for area in [500, 1000, 1500, 2000]:
+    at = homes.copy()
+    at['Total Bsmt SF'] = area
+    print(area, 'sq ft basement: average prediction', round(forest.predict(at).mean()))
+```
+:::
+:::
+
+## ICE: one line per home
+
+The partial dependence is an average, and averages hide things. Before adding them up, each home had its own predictions across the grid. Joined into a line, those are the home's **ICE curve** (individual conditional expectation): how the forest's price for *that* home moves as only its living area changes. The partial dependence curve is the average of the ICE curves.
+
+![](images/pdp-ice-lines.svg){fig-alt="Five orange lines, one per test home, each showing its predicted price as living area is set from 1,000 to 3,000 square feet. The lines start at different heights and climb by different amounts: one rises about 86 thousand dollars, another about 127 thousand. A thick green line through the middle is their average, the partial dependence."}
+
+The Explainer below draws each test home's ICE line. A dot marks each home's prediction at the cursor's value, and the blue dot is their average: the partial dependence at that value. Step the cursor, or sweep the grid, and the blue line traces itself out as an average of the dots above and below it. A hollow circle marks each home's real living area. Switch to 100 test homes to see the whole fan.
+
+Before you switch to **centered**: centering starts every line at 0, so the plot shows only how much each home's price rises. Will the 100 lines rise by about the same amount, or fan out?
+
+```{=html}
+<link rel="stylesheet" href="widgets/ice-explainer.css">
+<div class="ice-explainer"></div>
+<script src="widgets/ice-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has an ICE Explainer that draws each home's line, a cursor that sets every home to one value, and the average of their predictions as the partial dependence line. Open it in the lesson to try it.
+:::
+
+`PartialDependenceDisplay` draws ICE lines with `kind='individual'`, or the lines and their average together with `kind='both'`. With `centered=True`, each line is shifted to start at 0, so lines that start at different prices can be compared by how much they rise:
+
+```{python}
+#| label: ice-plot
+#| fig-alt: "Centered ICE curves for living area, one thin line for each of the 586 test homes, each starting at 0 at 864 square feet. By 2,509 square feet the lines have spread from a rise of about 22 thousand dollars to about 156 thousand, with the thick average line rising about 75 thousand."
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Gr Liv Area'], kind='both', centered=True)
+plt.show()
+```
+
+The lines don't rise together. To put numbers on it, `partial_dependence()` with `kind='both'` returns each home's line in `'individual'`. Take each home's rise from the first grid value to the last:
+
+```{python}
+#| label: ice-rise
+both = partial_dependence(forest, X_test, ['Gr Liv Area'], kind='both')
+ice = both['individual'][0]          # one row per test home, one column per grid value
+rise = pd.Series(ice[:, -1] - ice[:, 0], index=X_test.index)
+rise.describe().round()
+```
+
+On average, going from 864 to 2,509 square feet raises the forest's estimate by about \$75,000. But for one home it adds about \$22,500, and for another about \$156,000. Is there a pattern to who gains the most? Group the rises by quality:
+
+```{python}
+#| label: ice-by-quality
+rise.groupby(X_test['Overall Qual']).mean().round()
+```
+
+Homes rated 5 or lower gain about \$56,000 to \$67,000 from the extra space; homes rated 7 or higher gain about \$87,000 to \$117,000. In the forest, space is worth more in a better-built home. Statisticians call this an **interaction**: the effect of one feature depends on the value of another. The partial dependence curve, as an average, reports one number for everyone and hides it.
+
+::: {.callout-tip title="Check the ICE lines before you quote the average"}
+Plot the ICE lines, centered, before you report a partial dependence. If they rise together, the average describes every home. If they fan out, say whose homes rise more, and look for the feature that explains the difference.
+:::
+
+::: {.notebook-only}
+**Try it:** draw the centered ICE plot for `'Overall Qual'` instead. Predict whether the lines fan out more or less than living area's.
+
+**Your turn:** group `rise` by `X_test['Garage Cars']` instead of quality. Do homes with bigger garages gain more from extra living area?
+
+```python
+# Your code here
+```
+
+::: {.answer}
+```python
+rise.groupby(X_test['Garage Cars']).agg(['count', 'mean']).round()
+```
+
+Yes: homes with three-car garages gain much more than one-car homes. Garage size goes with quality and age, so this may be the same interaction showing up through a related feature.
+:::
+:::
+
+## When the curve misleads
+
+Both plots are built by setting a feature to a value and asking the model to predict. The model always answers, even when the question describes homes it has never seen. That's where the curves go wrong.
+
+![](images/pdp-ice-impossible.svg){fig-alt="Left: the range of living area for homes with one, two and three-car garages. One-car homes run up to 2,526 square feet at the most. A partial dependence grid sets a typical one-car home to 2,509 and then 4,000 square feet, far above any real one-car home. Right: the partial dependence of living area extended to 5,000 square feet, which climbs to about 271 thousand dollars at 4,000 and then runs flat, where only 18 training homes are over 3,000 square feet."}
+
+**Past the edge of the data, a forest goes flat.** Extend the grid well past the default, to 5,000 square feet, with `custom_values`:
+
+```{python}
+#| label: extend-grid
+wide = partial_dependence(forest, X_test, ['Gr Liv Area'], method='brute',
+                          custom_values={'Gr Liv Area': np.arange(500, 5001, 500)})
+pd.Series(wide['average'][0].round(), index=wide['grid_values'][0])
+```
+
+The curve climbs to about \$271,500 at 4,000 square feet, then stops, and even drifts down: the next 1,000 square feet lower the estimate by about \$3,800. That isn't the Ames market saying space stops mattering. As in [Random Forests](random-forests.qmd), a tree can't predict past the homes it learned from, and few training homes are this large:
+
+```{python}
+#| label: big-homes
+print('Training homes over 3,000 sq ft:', (X_train['Gr Liv Area'] > 3000).sum(), 'of', len(X_train))
+```
+
+18 of 2,342. Past about 3,000 square feet, the curve rests on a handful of homes, and the forest's last splits on living area are somewhere among them. This is why scikit-learn's default grid stops at the 95th percentile, and why the decile marks are worth reading: the curve is only as good as the homes under it.
+
+**Related features build homes that don't exist.** Setting a home's living area to 2,509 square feet leaves its garage as it is. For a home with a one-car garage, that makes a big house with a small garage. How common is that in Ames?
+
+```{python}
+#| label: impossible-homes
+one_car = ames[ames['Garage Cars'] == 1]
+print('Homes with a one-car garage:', len(one_car))
+print('Largest of them:', one_car['Gr Liv Area'].max(), 'sq ft')
+print('Of them, at 2,509 sq ft or more:', (one_car['Gr Liv Area'] >= 2509).sum())
+print('Test homes with a one-car garage:', (X_test['Garage Cars'] == 1).sum())
+print('Correlation, garage size and living area:', round(ames['Garage Cars'].corr(ames['Gr Liv Area']), 2))
+```
+
+Of 777 one-car homes in Ames, one is as large as 2,509 square feet. Yet at the top of the default grid, the partial dependence sets all 148 one-car test homes, a quarter of the 586, to that size. Living area and garage size move together (their [correlation](../wrangling/many-variables.qmd) is 0.49), so the more two features are related, the more of the curve is built from homes like these. The forest's answer for them is a guess, and the curve averages those guesses in with the rest.
+
+**A curve describes the model, not the world.** Even where the data is thick, the partial dependence says how the *forest's estimate* moves when one input changes and the others don't. A real addition also adds a bathroom, often a bigger basement, and a better quality rating. The curve can't say what building one would do to a sale price.
+
+::: {.notebook-only}
+**Try it:** extend the grid for `'Total Bsmt SF'` to 6,000 square feet with `custom_values`. Predict where it goes flat, then count the training homes with basements over 3,000 square feet.
+:::
+
+## Putting it together
+
+**The appraisal office asks: how much does one point of quality move our estimate, and is it the same for every home?** Quality is a rating an appraiser assigns by eye, so a one-point disagreement between two appraisers is common. The office wants to know what that disagreement costs.
+
+Start from the raw file, with the ten features from Feature Importance's Putting it together:
+
+```{python}
+#| label: pit-load
+ames = pd.read_csv('data/ames_raw.csv')
+pit_features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Year Remod/Add', 'Total Bsmt SF',
+                'Garage Cars', 'Garage Area', 'Lot Area', 'Full Bath', 'Fireplaces']
+ames = ames.dropna(subset=pit_features)
+ames[pit_features] = ames[pit_features].astype(float)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[pit_features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+model = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+model.fit(X_train, y_train)
+print('Test R²:', round(model.score(X_test, y_test), 3))
+```
+
+The model is worth explaining: 0.91 on unseen homes. Now the partial dependence and every test home's ICE line for quality:
+
+```{python}
+#| label: pit-pd
+qual = partial_dependence(model, X_test, ['Overall Qual'], kind='both')
+pd.Series(qual['average'][0].round(), index=qual['grid_values'][0])
+```
+
+The largest step is from 7 to 8, about \$25,800 on average. How much does that step vary from home to home?
+
+```{python}
+#| label: pit-step
+grid = list(qual['grid_values'][0])
+lines = qual['individual'][0]
+step = pd.Series(lines[:, grid.index(8)] - lines[:, grid.index(7)], index=X_test.index)
+step.describe().round()
+```
+
+Check one home by hand, the first test home, rated 7 then 8 with everything else unchanged. The difference should match its entry in `step`:
+
+```{python}
+#| label: pit-check
+home = X_test.head(1)
+as_7, as_8 = home.copy(), home.copy()
+as_7['Overall Qual'] = 7
+as_8['Overall Qual'] = 8
+print('By hand:', round(model.predict(as_8)[0] - model.predict(as_7)[0]))
+print('ICE line:', round(step.iloc[0]))
+```
+
+They agree. Now the question of who moves most. The ICE section found space worth more in better homes, so check the other direction: is quality worth more in bigger homes? Split the test homes into thirds by living area:
+
+```{python}
+#| label: pit-thirds
+step.groupby(pd.qcut(X_test['Gr Liv Area'], 3)).mean().round()
+```
+
+**The answer:** in the office's model, rating a home 8 instead of 7 raises the estimate by about \$26,000 on average, but by about \$20,000 for the smallest third of homes and about \$34,000 for the largest third. For a few homes, it moves the estimate by more than \$100,000. So the office should treat the quality rating on large homes as the one most worth a second appraiser's look. The caveat: this is how the model's estimate responds to the rating, not what a better kitchen would add to a sale price, and for homes rated far from 7 or 8 the step sets them to a rating few similar homes have.
+
+## AI in practice
+
+Let's ask an AI assistant to use a partial dependence plot for a client's question, then check what the curve can support. The Ames data is public, so it's fine to paste details of it into an AI tool. Don't paste customer or company data into a public tool.
+
+Follow along in Colab's AI chat (the Gemini spark icon in the notebook footer, for ages 18 and up) or any chat assistant, such as [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com) or [Copilot](https://copilot.microsoft.com). Replies vary from run to run, so yours won't match word for word. Check it the same way.
+
+**The task.** Here's the prompt, written the way a student might write it:
+
+> I'm learning partial dependence plots in Python. So far I know pandas, train_test_split, scikit-learn's RandomForestRegressor and permutation_importance. I've trained a random forest called `forest` on the Ames housing data to predict SalePrice (dollars) from five features: 'Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF' and 'Garage Cars'. I have X_train, X_test, y_train and y_test from train_test_split. A client owns a 2,000 sq ft home and is thinking about adding on to make it 4,000 sq ft. My manager wants to know how much more it would sell for. Write code that makes a partial dependence plot for 'Gr Liv Area' covering 2,000 to 4,000 sq ft, and prints how much the predicted price goes up.
+
+**What came back.** Putting it together replaced `X_train` and `X_test`, so first rebuild the five-feature forest the prompt describes, as the student had it (whole-number columns and all):
+
+```{python}
+#| label: ai-setup
+ames = pd.read_csv('data/ames_raw.csv')
+ames = ames.dropna(subset=features)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+forest.fit(X_train, y_train)
+```
+
+This is the code from the response, recorded from Claude Sonnet on 2026-12-07:
+
+```{python}
+#| label: ai-code
+#| fig-alt: "The assistant's partial dependence plot for living area from 2,000 to 4,000 square feet: the average prediction climbs from about 205 thousand dollars to about 270 thousand at 3,600 square feet, then runs flat to 4,000."
+import numpy as np
+import matplotlib.pyplot as plt
+
+feature = 'Gr Liv Area'
+grid = np.linspace(2000, 4000, 41)   # 2,000 to 4,000 sq ft in 50 sq ft steps
+
+# For each grid value: set every home's Gr Liv Area to that value,
+# predict, and average. That average is the partial dependence.
+pdp = []
+for value in grid:
+    X_mod = X_train.copy()
+    X_mod[feature] = value
+    pdp.append(forest.predict(X_mod).mean())
+pdp = np.array(pdp)
+
+# Plot
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(grid, pdp, lw=2)
+ax.set_xlabel('Gr Liv Area (sq ft)')
+ax.set_ylabel('Average predicted SalePrice ($)')
+ax.set_title('Partial dependence of SalePrice on Gr Liv Area')
+ax.grid(alpha=0.3)
+plt.show()
+
+# Predicted increase from 2,000 to 4,000 sq ft
+increase = pdp[-1] - pdp[0]
+print(f"Predicted price at 2,000 sq ft: ${pdp[0]:,.0f}")
+print(f"Predicted price at 4,000 sq ft: ${pdp[-1]:,.0f}")
+print(f"Predicted increase:             ${increase:,.0f} ({increase / pdp[0]:.1%})")
+```
+
+It's the by-hand loop from this lesson, averaged over the training homes. The `f"..."` strings, covered in [Working with Text](../wrangling/working-with-text.qmd), format the numbers. The reply came with good caveats: the curve is "an average, not this client's home"; Ames has "very few homes above about 3,500 sq ft", where a forest "flattens out"; and an addition would change other features too. The code runs and reports an increase of about \$63,900.
+
+**The check.** The caveat about large homes is checkable, so check it. How many training homes is the top of that curve standing on, and what does the curve do there?
+
+```{python}
+#| label: ai-check
+print('Training homes over 3,500 sq ft:', (X_train[feature] > 3500).sum())
+print('Rise from 3,600 to 4,000 sq ft:', round(pdp[-1] - pdp[list(grid).index(3600)]))
+```
+
+Six homes. The last 400 square feet add nothing (a little less than nothing, in fact), so the \$63,900 is really a 2,000 to 3,600 square foot number with a flat stretch attached. A manager who reads "4,000 square feet: \$63,900 more" hears a market estimate. It's what the forest says when it runs out of homes.
+
+::: {.callout-note title="Try it: find the biggest homes"}
+Download [`ames_raw.csv`](../../data/ames_raw.csv), open it in Excel or Google Sheets, and sort by `Gr Liv Area`, largest first. Look at the sale prices of the homes over 4,000 square feet, and their `Sale Condition`.
+:::
+
+**The fix.** The follow-up:
+
+> I ran it on X_train. It prints an increase of \$63,885, but the curve barely moves after about 3,600 sq ft. I checked like you said: only 6 homes in X_train are over 3,500 sq ft, and of the 3 over 4,000, two sold for \$160,000 and \$184,750. The client's home has Overall Qual 6, was built in 1975, and has a 1,000 sq ft basement and a 2-car garage. What should I actually tell my manager? Show me code for this one home.
+
+From the same conversation: the model "can support an estimate up to roughly 3,000-3,500 sq ft, but not at 4,000." Its code is the client's own ICE line, one home with only its living area changing, and it reports the gain at a few sizes:
+
+```{python}
+#| label: ai-fix
+# The client's home: only Gr Liv Area varies
+client = pd.DataFrame([{
+    'Overall Qual': 6,
+    'Gr Liv Area': 2000,
+    'Year Built': 1975,
+    'Total Bsmt SF': 1000,
+    'Garage Cars': 2,
+}])[X_train.columns]          # match training column order
+
+rows = pd.concat([client] * len(grid), ignore_index=True)
+rows[feature] = grid
+pred = forest.predict(rows)
+
+# Predicted gain at several target sizes
+base = pred[0]
+print(f"Predicted price at 2,000 sq ft: ${base:,.0f}")
+for target in (2500, 3000, 3500, 4000):
+    p = pred[np.argmin(np.abs(grid - target))]
+    print(f"  {target:>5} sq ft: ${p:,.0f}  (+${p - base:,.0f})")
+```
+
+A shaded plot is left out here. The reply told the manager to quote the gain only up to about 3,000 square feet, and to get a 4,000 square foot figure from comparable sales or an appraiser. That's the right answer: for this home, about \$50,500 more at 3,000 square feet, and nothing the forest can say about 4,000. Notice, too, how uneven the client's line is: the first 500 square feet add about \$6,900, and the next 500 add about \$43,600. A forest's ICE line is a staircase, with most of its rise in a few jumps, so quote it at sizes, not per square foot.
+
+The reply also explained the flat stretch: the two big homes that sold cheaply (partial sales, which Random Forests met too) taught the forest "huge house = cheap". Check that by refitting without them:
+
+```{python}
+#| label: ai-fix-check
+partial = X_train.index[(X_train[feature] > 4000) & (y_train < 200000)]
+refit = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+refit.fit(X_train.drop(partial), y_train.drop(partial))
+refit_pred = refit.predict(rows)
+print('Rise from 3,750 to 4,000 sq ft without them:', round(refit_pred[-1] - refit_pred[list(grid).index(3750)]))
+```
+
+Still flat. The two sales pull prices down a little, but the flat stretch is the forest running out of homes to split on, as in the extended curve earlier. The advice stands; one of its reasons doesn't.
+
+::: {.callout-note title="My take"}
+Plenty of the models I build don't legally need to explain individual predictions. There's no auditor asking why one customer got one score. But there's almost always a stakeholder who is cautious, curious, or both, and who wants to know why the model does what it does before they trust it with real decisions. Working through PDP and ICE curves for my own model shows me how it's actually using the data, and that makes me much better at explaining it to the people who have to live with its predictions.
+:::
+
+## Check yourself
+
+Answer from memory, without scrolling up. Pulling an answer out of memory is what makes it stick.
+
+::: {.check-yourself}
+1. How is one point of a partial dependence plot computed?
+
+   - [x] Set every home's feature to one value, predict, and average
+   - [ ] Average the prices of the homes that have that value
+   - [ ] Fit a line to the feature and read its slope there
+   - [ ] Shuffle the feature and measure the drop in score
+
+   Each home keeps its other features and gets the grid value for this one. The average of those predictions is the point. Averaging real prices at a value would mix in everything else those homes have in common.
+
+2. What's the relationship between ICE curves and the partial dependence curve?
+
+   - [x] The partial dependence is the average of the ICE curves
+   - [ ] The ICE curves are the partial dependence on test data
+   - [ ] The ICE curves are confidence bands around the average
+   - [ ] They're two names for the same single curve
+
+   Each ICE curve is one home's predictions across the grid. Averaging them at every grid value gives the partial dependence, which is what the Explainer's blue line traces.
+
+3. Centered ICE lines for living area fan out: some homes rise \$22,500, others \$156,000. What's the best reading?
+
+   - [x] The effect of size depends on another feature
+   - [ ] The model is unstable and should be retrained
+   - [ ] The average curve is wrong and should be ignored
+   - [ ] Living area matters less than its importance says
+
+   Space was worth more in higher-quality homes: an interaction. The average is still right as an average; it doesn't describe every home.
+
+4. A forest's partial dependence for living area runs flat from 4,000 to 5,000 square feet. What does that tell you?
+
+   - [x] The forest has almost no homes that large to learn from
+   - [ ] Buyers in Ames stop paying for space past 4,000
+   - [ ] Living area has stopped being an important feature
+   - [ ] The grid was too coarse to show the rise there
+
+   Only 18 of 2,342 training homes are over 3,000 square feet, and a tree can't predict past what it learned. The flat stretch is the model's limit, not the market's.
+
+5. An assistant reports that adding 2,000 square feet raises a home's predicted price by \$63,900, from a partial dependence curve. What should you check first?
+
+   - [x] How many training homes the top of the curve rests on
+   - [ ] Whether the plot's axis labels name the right units
+   - [ ] Whether the forest has more than 100 trees
+   - [ ] Whether it used the test homes instead of training
+
+   Only six training homes were over 3,500 square feet, and the last 400 square feet of the curve added nothing. The number was mostly the forest running out of data.
+:::
+
+## Practice
+
+Work these in the companion notebook. Each one says what to load, so you can start from an empty cell.
+
+1. **By hand, then with scikit-learn.** Load `data/ames_raw.csv`, keep the five features from the lesson, drop missing rows, convert them with `.astype(float)`, and split with `test_size=0.2, random_state=42`. Fit `RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42)`. Compute the partial dependence of `'Year Built'` by hand over all of `X_test` at 1920, 1960 and 2000, then check your three numbers with `partial_dependence(..., method='brute', custom_values={'Year Built': [1920, 1960, 2000]})`.
+2. **Read two plots.** With the same forest, draw `PartialDependenceDisplay.from_estimator()` for `'Year Built'` and `'Garage Cars'`. Over which span of years does the estimate climb the most? How many test homes have four or more garage spaces, and what does that say about the right end of the garage plot?
+3. **ICE for basements.** Draw centered ICE lines for `'Total Bsmt SF'` with `kind='both'`. Then use `partial_dependence(..., kind='both')` to compute each test home's rise from the first grid value to the last, and print the smallest, the average and the largest.
+4. **Find the flat end.** Compute the partial dependence of `'Total Bsmt SF'` with `method='brute'` over `custom_values={'Total Bsmt SF': np.arange(0, 6001, 500)}`. Where does the curve stop rising? Count the training homes with basements over 2,500 square feet.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+from sklearn.inspection import partial_dependence
+
+ames = pd.read_csv('data/ames_raw.csv')
+features = ['Overall Qual', 'Gr Liv Area', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames = ames.dropna(subset=features)
+ames[features] = ames[features].astype(float)
+X_train, X_test, y_train, y_test = train_test_split(
+    ames[features], ames['SalePrice'], test_size=0.2, random_state=42
+)
+forest = RandomForestRegressor(n_estimators=500, max_features='sqrt', random_state=42, n_jobs=-1)
+forest.fit(X_train, y_train)
+
+for year in [1920, 1960, 2000]:
+    at = X_test.copy()
+    at['Year Built'] = year
+    print(year, round(forest.predict(at).mean()))
+
+check = partial_dependence(forest, X_test, ['Year Built'], method='brute',
+                           custom_values={'Year Built': [1920, 1960, 2000]})
+print(check['average'][0].round())
+```
+
+The three numbers match: `method='brute'` is the same loop.
+:::
+
+::: {.answer}
+```python
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Year Built', 'Garage Cars'], method='brute')
+plt.show()
+print('Test homes with 4+ garage spaces:', (X_test['Garage Cars'] >= 4).sum())
+```
+
+The estimate climbs most steeply for homes built from the mid-1970s to the mid-1990s. Only 4 test homes have four or more garage spaces, so the garage curve's last step, from 3 to 4, rests on very few homes, and the estimate barely changes there.
+:::
+
+::: {.answer}
+```python
+PartialDependenceDisplay.from_estimator(forest, X_test, ['Total Bsmt SF'], kind='both', centered=True)
+plt.show()
+
+both = partial_dependence(forest, X_test, ['Total Bsmt SF'], kind='both')
+ice = both['individual'][0]
+rise = pd.Series(ice[:, -1] - ice[:, 0])
+print('Smallest:', round(rise.min()), 'Average:', round(rise.mean()), 'Largest:', round(rise.max()))
+```
+:::
+
+::: {.answer}
+```python
+wide = partial_dependence(forest, X_test, ['Total Bsmt SF'], method='brute',
+                          custom_values={'Total Bsmt SF': np.arange(0, 6001, 500)})
+print(pd.Series(wide['average'][0].round(), index=wide['grid_values'][0]))
+print('Training homes with basements over 2,500 sq ft:', (X_train['Total Bsmt SF'] > 2500).sum())
+```
+
+The curve stops rising at 2,500 square feet and drifts down after it. Only 8 training homes have basements over 2,500 square feet.
+:::
+:::
+
+The ICE section found space worth more in better-built homes by grouping rises by quality. Ask your assistant to show that on one plot.
+
+::: {.callout-ai-challenge title="AI challenge: color the ICE lines by quality"}
+Ask your AI assistant for code that takes the lesson's five-feature `forest` and `X_test`, computes each test home's ICE line for `'Gr Liv Area'` with `partial_dependence(..., kind='both')`, centers each line so it starts at 0, and plots the lines colored by `'Overall Qual'`, with the average line on top. Then have it print each quality level's average rise from the first grid value to the last. Run it, then check:
+
+- [ ] There are 586 lines, one per test home, and every line starts at exactly 0.
+- [ ] The average line ends at about \$75,000, the average rise in the lesson.
+- [ ] The printed rises match the lesson's: about \$56,000 for quality 4 and about \$95,000 for quality 7.
+- [ ] Quality 1 has a single home. The code shouldn't hide that: print the count beside each average.
+
+Watch which homes the code averages over and which method it uses. Code that passes `X_train`, or calls `partial_dependence()` with the default `kind='average'` on a forest, gets a different average from the lesson's, though it runs and looks right.
+
+::: {.notebook-only}
+::: {.answer}
+```python
+both = partial_dependence(forest, X_test, ['Gr Liv Area'], kind='both')
+grid = both['grid_values'][0]
+ice = both['individual'][0]
+centered = ice - ice[:, [0]]
+
+colors = plt.cm.viridis((X_test['Overall Qual'].to_numpy() - 1) / 9)
+fig, ax = plt.subplots(figsize=(8, 5))
+for line, color in zip(centered, colors):
+    ax.plot(grid, line, color=color, alpha=0.3, lw=0.8)
+ax.plot(grid, centered.mean(axis=0), color='black', lw=3, label='average')
+ax.set_xlabel('Gr Liv Area (sq ft)')
+ax.set_ylabel('Change in predicted price ($)')
+ax.legend()
+plt.show()
+
+rise = pd.Series(centered[:, -1], index=X_test.index)
+print(len(centered), 'lines')
+rise.groupby(X_test['Overall Qual']).agg(['count', 'mean']).round()
+```
+:::
+:::
+:::
+
+## What to avoid
+
+- *"The partial dependence shows what happens to a home's price if you change the feature."* It shows how the model's estimate moves when that one input changes and the others don't. A real addition changes other features too, and the model can't say what causes a price.
+- *"One curve describes every home."* It's an average. Living area's ICE lines rose anywhere from about \$22,500 to \$156,000; draw them before you quote one number.
+- *"The curve is good across its whole range."* Past the data it goes flat. The forest's living area curve stopped rising around 4,000 square feet, where it had only a few homes to learn from.
+- *"Partial dependence is fine with related features."* It sets one feature and leaves the related ones, building homes like a 2,509 square foot house with a one-car garage, which only one real Ames home is.
+- *"A flat stretch means the feature stops mattering there."* For a forest, it more often means the data stopped. Count the training homes under that part of the curve.
+
+## Going deeper
+
+- **[Explaining Predictions with SHAP](shap.qmd)**: ICE shows how one home's prediction moves with one feature. SHAP splits one prediction into each feature's share, so you can say why the model priced *this* home the way it did.
+- **LIME and Counterfactual Explanations**: explain one prediction with a small local model, or with the smallest change that would flip it.
+- **Interpretable Models**: GAMs and EBMs build the model out of curves like these, one per feature, so the curves *are* the model rather than an average over it.
+- **[Feature Importance](feature-importance.qmd)**: says *which* features a model leans on; this lesson shows *how* the prediction moves with each.
+- **[Model interpretation cheat sheet](../../resources/cheatsheets/model-interpretation.qmd)**: importance, partial dependence and ICE, on one page.
+
+## Sources
+
+- [scikit-learn user guide: partial dependence and individual conditional expectation plots](https://scikit-learn.org/stable/modules/partial_dependence.html): the definitions of partial dependence and ICE, centered ICE, the `'brute'` and `'recursion'` methods, and the warning about correlated features, read 2026-12-07.
+- [scikit-learn `partial_dependence`](https://scikit-learn.org/stable/modules/generated/sklearn.inspection.partial_dependence.html): `kind`, `method`, `grid_resolution`, `percentiles` (default 5th to 95th) and `custom_values`, and the warning about integer columns, read 2026-12-07.
+- [scikit-learn `PartialDependenceDisplay.from_estimator`](https://scikit-learn.org/stable/modules/generated/sklearn.inspection.PartialDependenceDisplay.html): `kind='individual'` and `'both'`, `centered`, and the decile marks on the x-axis, read 2026-12-07.
+- Goldstein, Kapelner, Bleich and Pitkin, [Peeking Inside the Black Box: Visualizing Statistical Learning with Plots of Individual Conditional Expectation](https://arxiv.org/abs/1309.6392) (2015): where ICE curves come from, and why an average can hide interactions.
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html): opening Colab's AI from the Gemini spark icon, and the 18+ age requirement, read 2026-12-07.

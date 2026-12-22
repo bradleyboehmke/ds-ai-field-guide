@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-10",
+  "session_id": "c30d0253-a9f5-4701-85a4-e93df8998739",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "You're right, and my note had the factor backwards. 8/7 is correct.\n\nWith both defaults, `np.cov` uses ddof=1 (divides by n−1) and `np.var` uses ddof=0 (divides by n). So the ratio is\n\n$$\\frac{\\frac{1}{n-1}\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\frac{1}{n}\\sum (x_i-\\bar x)^2} = \\frac{n}{n-1}\\, b_1$$\n\nThe numerator is divided by a smaller number (n−1) than the denominator (n), so the numerator is inflated relative to the correct ratio, and the slope comes out too large by n/(n−1). The inflation is on the covariance side, which is why it's larger, not smaller.\n\nCheck with your numbers: 1.6539 × 8/7 = 1.8902. That matches.\n\nI wrote \"(n−1)/n\" in the note, which is the inverse of the actual factor. That would be the error if the mismatch went the other way (ddof=0 for the covariance, ddof=1 for the variance). The fix is the same either way: use the same ddof for both, for example `np.cov(x, y, ddof=1)[0, 1] / np.var(x, ddof=1)`, or `ddof=0` in both places."
+}

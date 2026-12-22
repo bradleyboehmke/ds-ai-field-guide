@@ -1,0 +1,5 @@
+# Research: does the reference system's stack run in free Colab and Codespaces today (#206)
+
+- **Added** `docs/research/reference-system-stack.md`: the latest versions, release cadence, Colab compatibility and code-breaking changes for Great Expectations 1.x, MLflow 3.x, Evidently, FastAPI, Streamlit and LightGBM, plus Codespaces quotas for GitHub Free as of 2026-12-10.
+- **Why:** it feeds the decision on the reference system's role in the Designing ML Systems path (#203). Findings: the stack installs together on Colab's Python 3.13 (smoke-tested in a scratch venv). Colab can't reliably show server UIs: the new-tab helper is deprecated, and MLflow's host check and frame headers block the proxy. Codespaces on GitHub Free gives 60 hours a month on 2-core. The course's own `great_expectations==1.3.1` pin does not install on Colab today. The file includes candidate pins.
+- **Caveat:** Google, GitHub Docs, MLflow and GX sites could not be fetched. Facts come from PyPI, release pages and the docs' source repositories. Nothing was run in a real Colab runtime or Codespace.

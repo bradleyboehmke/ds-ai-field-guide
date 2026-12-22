@@ -1,19 +1,36 @@
 path: ml-systems
 path-title: "Designing ML Systems"
-# Placeholder stages: one per week of the BANA 7075 redesign (uc-bana-7075 revamp_spec.md § 7).
-# Chapters migrate into these stages one at a time. See MIGRATION_PLAN.md § BANA 7075.
+# Stages are lifecycle topics with cross-cutting branches (docs/adr/0008-ml-systems-stages-are-lifecycle-topics.md; spec in issue #216).
+# Stages 1-5 are the spine; 6-8 are branches, each naming what it depends on; 9 points to other paths.
+# No title or intent names a particular reference system, so a different one can take its place.
 stages:
-  - title: "ML system architecture and foundations"
-    intent: "What are we building, and what business outcome does it support?"
-  - title: "DataOps"
-    intent: "How do we ensure trustworthy data flows into our system?"
-  - title: "ModelOps and explainability"
-    intent: "How do we develop, compare, reproduce, and explain models?"
-  - title: "Model serving and deployment"
-    intent: "How should predictions be delivered to users and downstream systems?"
-  - title: "DevOps and system reliability"
-    intent: "How do we safely introduce changes without breaking the system?"
-  - title: "Monitoring and operations"
-    intent: "How do we know when a deployed ML system stops performing effectively?"
-  - title: "System integration and defense"
-    intent: "Can we demonstrate and defend the complete system?"
+  - title: "ML systems and their framing"
+    intent: "See what surrounds a model in production, frame the business problem it serves, and run and change the reference system yourself."
+  - title: "Data pipelines and validation"
+    intent: "Move data from its source to the model, and catch bad data before it reaches a prediction."
+  - title: "Model development as a process"
+    intent: "Track experiments, register models, and decide which one is good enough to promote."
+  - title: "Deployment and serving"
+    intent: "Package a model in a container, deliver its predictions in batches or on request, and approve it for release."
+  - title: "Monitoring and retraining"
+    intent: "Tell when a deployed model stops serving the business, and decide whether to retrain, investigate, or roll back."
+  # Branch: depends on stages 1-4.
+  - title: "Testing and CI/CD"
+    intent: "Check data, models, and serving code automatically, so a change can't quietly break the system."
+  # Branch: depends on stages 1-4.
+  - title: "Responsible ML and human oversight"
+    intent: "Keep people in the loop where they're needed, and judge whether the system's decisions are fair and can be trusted."
+  # Branch: depends on stages 1-5.
+  - title: "Designing the whole system"
+    intent: "Put the pieces together into an architecture, write the design document that makes the case for it, and decide how far to automate."
+  # Not a topic stage: it lists the Field Guide paths that build on this one (filters/views.lua
+  # renders a stage's `paths` like lessons). It has no lessons, so it isn't in the sidebar.
+  - title: "What's next"
+    intent: "Go deeper into the models themselves, or build applications on foundation models."
+    paths:
+      - title: "Machine Learning with Python"
+        href: ../ml/index.qmd
+        description: "Modeling depth: the regression, classification and tree-based models a system serves, and how to evaluate and interpret them."
+      - title: "AI Engineering"
+        href: ../ai-engineering/index.qmd
+        description: "Applications built on foundation models through APIs, and the LLMOps that keeps them running."

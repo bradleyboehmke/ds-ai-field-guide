@@ -1,0 +1,30 @@
+/* Gate explorer (widgets/gate-explorer.js). Uses the theme's Bootstrap variables, so it follows
+   the site's light and dark modes. An operator over its limit is marked red, and the verdict is
+   green for a pass and red for a fail, as True and False are in the illustrations. */
+.gate-explorer {
+  --ge-green: #198754;
+  --ge-red: #e03131;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.gate-explorer .ge-control { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 0 0 .6rem; }
+.gate-explorer .ge-label { font-family: var(--bs-font-monospace); font-weight: 600; }
+.gate-explorer input[type="range"] { flex: 1 1 12rem; }
+.gate-explorer .ge-value { font-variant-numeric: tabular-nums; min-width: 6.5em; }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.gate-explorer .ge-code { margin: 0 0 .6rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; background: rgba(134, 142, 150, .15); white-space: pre; }
+.gate-explorer .ge-wrap { overflow-x: auto; }
+.gate-explorer .ge-table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.gate-explorer .ge-table th { font-weight: 600; font-size: .78rem; color: var(--bs-secondary-color); border-bottom: 1px solid var(--bs-border-color); padding: .3rem .4rem; text-align: left; }
+.gate-explorer .ge-table td { padding: .3rem .4rem; border-bottom: 1px solid var(--bs-border-color); }
+.gate-explorer .ge-num { text-align: right !important; }
+.gate-explorer tr.ge-bad td { background: rgba(224, 49, 49, .12); }
+.gate-explorer tr.ge-bad td:first-child { box-shadow: inset 4px 0 0 var(--ge-red); }
+.gate-explorer .ge-rule { margin: .5rem 0 0; font-size: .88rem; }
+.gate-explorer .ge-verdict { margin: .7rem 0 0; font-weight: 700; }
+.gate-explorer .ge-pass { color: var(--ge-green); }
+.gate-explorer .ge-fail { color: var(--ge-red); }
+body.quarto-dark .gate-explorer { --ge-green: #51cf66; --ge-red: #ff8787; }

@@ -42,6 +42,8 @@ def sections(path_id):
 
 
 PATHS = sorted(p for p in sidebars() if (ROOT / "paths" / p / "_metadata.yml").exists())
+# Paths with stage metadata, sidebar or not: a path gets its sidebar only once it has lessons.
+STAGED_PATHS = sorted(p.parent.name for p in (ROOT / "paths").glob("*/_metadata.yml"))
 
 
 @pytest.mark.parametrize("path_id", PATHS)
@@ -108,7 +110,7 @@ def test_freeze_check_skips_drafts():
     assert not check_freeze.is_draft('---\ntitle: "A"\n---\n\ndraft: true\n')
 
 
-@pytest.mark.parametrize("path_id", PATHS)
+@pytest.mark.parametrize("path_id", STAGED_PATHS)
 def test_stage_path_links_exist(path_id):
     # A stage can list other paths in place of lessons (the ML path's "What's next").
     meta = yaml.safe_load((ROOT / "paths" / path_id / "_metadata.yml").read_text(encoding="utf-8"))
@@ -130,3 +132,34 @@ def test_prefer_video_is_followed_by_an_embed(lesson):
         if line.startswith("Prefer video?"):
             after = next((l.strip() for l in lines[i + 1:] if l.strip()), "")
             assert VIDEO.match(after), f"line {i + 1}: 'Prefer video?' isn't followed by a {{{{< video >}}}} embed"
+
+
+# The title of every published lesson on every path.
+PUBLISHED_TITLES = {meta["title"] for meta in map(front_matter, LESSONS)
+                    if meta.get("tier") and not meta.get("draft")}
+
+
+def going_deeper_section(lesson):
+    """The text of a lesson's Going deeper section, or "" if it has none."""
+    text = lesson.read_text(encoding="utf-8")
+    m = re.search(r"^## Going deeper\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m[1] if m else ""
+
+
+@pytest.mark.parametrize("lesson", LESSONS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_going_deeper_links_lessons_that_exist(lesson):
+    """A Going deeper item may name a lesson not written yet in plain bold. Once it's
+    published, the bold name has to become a link."""
+    unlinked = re.findall(r"^- \*\*([^\[*][^*]*)\*\*", going_deeper_section(lesson), re.M)
+    stale = [t for t in unlinked if t in PUBLISHED_TITLES]
+    assert stale == [], f"Going deeper names published lessons without linking them: {stale}"
+
+
+@pytest.mark.parametrize("lesson", LESSONS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_extends_and_prerequisites_exist(lesson):
+    meta = front_matter(lesson)
+    refs = [p["href"] for p in meta.get("prerequisites") or []]
+    if meta.get("extends"):
+        refs.append(meta["extends"]["href"])
+    missing = [r for r in refs if not (lesson.parent / r).exists()]
+    assert missing == [], f"{lesson.name} points at lessons that don't exist: {missing}"

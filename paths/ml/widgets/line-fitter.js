@@ -2,7 +2,6 @@
 //
 // Markup:
 //   <div class="line-fitter" data-mode="correlation"></div>   guess r for a dataset, then reveal it
-//   <div class="line-fitter" data-mode="line"></div>          fit a line to the eight ad weeks by hand
 //
 // Correlation mode draws one small dataset at a time as a scatter plot, with the
 // line of pandas that measures it. The learner guesses, then reveals r (as
@@ -10,13 +9,11 @@
 // example teaches. Two presets are there to surprise: a U-shaped curve with r near
 // 0, and a tight line spoiled by one outlier.
 //
-// Line mode has sliders for the intercept and slope. Each week's miss is drawn as a
-// dashed line from its dot to the line, and the code that adds up the squared
-// misses is shown with what Python prints. "Best fit" moves to the least-squares
-// line that LinearRegression finds, which no slider setting beats.
+// Fitting a line by hand, its old line mode, is now the squares Explainer's "Your
+// line" (widgets/squares-explainer.js), which draws each miss as a square.
 //
-// pearson(), leastSquares(), sse() and the formatting helpers are exported and
-// tested against pandas and scikit-learn in tests/widgets/line-fitter.test.js.
+// pearson(), leastSquares() and pyRound2() are exported and tested against pandas
+// and scikit-learn in tests/widgets/line-fitter.test.js.
 (function () {
   const PRESETS = {
     weeks: {
@@ -87,16 +84,6 @@
     return { intercept: my - slope * mx, slope: slope };
   }
 
-  // Sum of squared misses, computed in the same order as the Python the widget shows.
-  function sse(x, y, intercept, slope) {
-    let total = 0;
-    for (let i = 0; i < x.length; i++) {
-      const predicted = intercept + slope * x[i];
-      total += (y[i] - predicted) ** 2;
-    }
-    return total;
-  }
-
   // How print(round(v, 2)) shows a float: always a decimal point, and -0.0 for a tiny negative.
   function pyRound2(v) {
     const r = Math.round(v * 100) / 100;
@@ -104,14 +91,6 @@
     const s = String(r);
     return s.includes(".") ? s : s + ".0";
   }
-
-  // How Python prints f'{v:,.0f}' for a whole-number-ish total.
-  function commas0(v) {
-    return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
-
-  // How Python prints a float the user set with a slider (e.g. 1.0, 1.65, 4000).
-  function pyFloat(v) { const s = String(v); return s.includes(".") ? s : s + ".0"; }
 
   // ---------- drawing ----------
   const W = 520, H = 300, PAD = { l: 52, r: 14, t: 14, b: 38 };
@@ -146,11 +125,6 @@
     el("text", { x: (W + PAD.l) / 2, y: H - 4, "text-anchor": "middle", class: "lf-label" }, axis).textContent = opt.xLabel;
     if (opt.line) {
       const { intercept, slope } = opt.line;
-      if (opt.resid) {
-        opt.x.forEach((xv, i) => {
-          el("line", { x1: sx(xv), x2: sx(xv), y1: sy(opt.y[i]), y2: sy(intercept + slope * xv), class: "lf-resid" }, svg);
-        });
-      }
       el("line", { x1: sx(x0), y1: sy(intercept + slope * x0), x2: sx(x1), y2: sy(intercept + slope * x1), class: "lf-line" }, svg);
     }
     opt.x.forEach((xv, i) => el("circle", { cx: sx(xv), cy: sy(opt.y[i]), r: 4.5, class: "lf-dot" }, svg));
@@ -206,77 +180,16 @@
     render();
   }
 
-  // ---------- line mode ----------
-  function initLine(root) {
-    const p = PRESETS.weeks;
-    const best = leastSquares(p.x, p.y);
-    const state = { intercept: 4000, slope: 1.0, fitted: false };
-    const controls = h("div", "lf-sliders"); root.appendChild(controls);
-    function slider(label, min, max, step, key) {
-      const wrap = h("label", "lf-slider");
-      wrap.appendChild(h("span", "lf-slabel", label));
-      const input = document.createElement("input");
-      Object.assign(input, { type: "range", min: min, max: max, step: step, value: state[key] });
-      const val = h("span", "lf-val");
-      wrap.appendChild(input); wrap.appendChild(val);
-      input.addEventListener("input", () => { state[key] = Number(input.value); state.fitted = false; render(); });
-      controls.appendChild(wrap);
-      return { input: input, val: val };
-    }
-    const si = slider("Intercept", 0, 7000, 5, "intercept");
-    const ss = slider("Slope", 0, 3, 0.01, "slope");
-    const svg = svgBox(root);
-    const code = h("pre", "lf-code"); root.appendChild(code);
-    const actions = h("div", "lf-actions"); root.appendChild(actions);
-    const fit = h("button", "lf-btn", "Best fit"); fit.type = "button"; actions.appendChild(fit);
-    const reset = h("button", "lf-btn", "Reset"); reset.type = "button"; actions.appendChild(reset);
-    const note = h("p", "lf-note"); root.appendChild(note);
-    const bestTotal = sse(p.x, p.y, best.intercept, best.slope);
-
-    function render() {
-      const a = state.fitted ? best.intercept : state.intercept;
-      const b = state.fitted ? best.slope : state.slope;
-      si.val.textContent = a.toLocaleString("en-US", { maximumFractionDigits: 2 });
-      ss.val.textContent = b.toFixed(2);
-      plot(svg, { x: p.x, y: p.y, xr: [0, 2500], yr: [3000, 9000], xLabel: "ad_spend", line: { intercept: a, slope: b }, resid: true });
-      const total = sse(p.x, p.y, a, b);
-      svg.setAttribute("aria-label", "The eight weeks with a line, intercept " + Math.round(a) + " and slope " + b.toFixed(2) + ". Total squared miss " + commas0(total) + ".");
-      code.innerHTML = "";
-      const lines = state.fitted
-        ? ["intercept = model.intercept_", "slope = model.coef_[0]"]
-        : ["intercept = " + pyFloat(a), "slope = " + pyFloat(b)];
-      lines.push("predicted = intercept + slope * weeks['ad_spend']",
-                 "sse = ((weeks['weekly_sales'] - predicted) ** 2).sum()",
-                 "print(f'{sse:,.0f}')");
-      code.appendChild(h("span", "lf-in", lines.join("\n")));
-      code.appendChild(document.createTextNode("\n"));
-      code.appendChild(h("span", "lf-out", commas0(total)));
-      if (state.fitted) {
-        note.textContent = "The least-squares line: intercept " + best.intercept.toFixed(2) + ", slope " + best.slope.toFixed(2) + ". No other line has a smaller total.";
-      } else {
-        const gap = total - bestTotal;
-        note.textContent = gap < 1 ? "You found it: that's the least-squares line." :
-          "Your line's total is " + commas0(gap) + " more than the best line's. Move a slider to shrink the dashed misses.";
-      }
-    }
-    fit.addEventListener("click", () => { state.fitted = true; render(); });
-    reset.addEventListener("click", () => {
-      state.intercept = 4000; state.slope = 1.0; state.fitted = false;
-      si.input.value = 4000; ss.input.value = 1.0; render();
-    });
-    render();
-  }
-
   function initAll() {
     document.querySelectorAll(".line-fitter").forEach((root) => {
       if (root.dataset.ready) return;
       root.dataset.ready = "1";
-      if (root.dataset.mode === "line") initLine(root); else initCorrelation(root);
+      initCorrelation(root);
     });
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { PRESETS: PRESETS, ORDER: ORDER, pearson: pearson, leastSquares: leastSquares, sse: sse, pyRound2: pyRound2, commas0: commas0, pyFloat: pyFloat };
+    module.exports = { PRESETS: PRESETS, ORDER: ORDER, pearson: pearson, leastSquares: leastSquares, pyRound2: pyRound2 };
   } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAll);
   } else {

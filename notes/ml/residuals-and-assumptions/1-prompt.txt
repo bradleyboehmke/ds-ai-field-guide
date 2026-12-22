@@ -1,0 +1,14 @@
+I'm learning machine learning in Python. I fit a linear regression on the Ames housing data (about 2,900 home sales) to predict SalePrice in dollars. Here's my code:
+
+```python
+features = ['Gr Liv Area', 'Overall Qual', 'Year Built', 'Total Bsmt SF', 'Garage Cars']
+ames_complete = ames.dropna(subset=features)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    ames_complete[features], ames_complete['SalePrice'], test_size=0.2, random_state=42)
+
+price_model = LinearRegression().fit(X_train, y_train)
+pred = price_model.predict(X_test)
+```
+
+My instructor says to check the regression assumptions before I trust the model. Can you write code that checks them and tell me whether my model is OK to use for predicting prices?

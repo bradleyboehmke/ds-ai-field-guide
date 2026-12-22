@@ -1,0 +1,40 @@
+# Sets each PR's review tier label, tier:low, tier:mid or tier:high (ADR 0012),
+# from the files it changes and its issue's tier label. See scripts/tier.py and
+# the path rules in .github/review-tiers.toml.
+#
+# pull_request_target, so the script and the rules come from main, not from the
+# PR: a PR that edits the rules is judged by the rules it would replace. The
+# PR's commits are fetched as data and never checked out or run.
+#
+# It only sets the label. The scheduled review job (docs/agents/pr-review.md)
+# turns on auto-merge. Labels set with this workflow's token start no other
+# workflows.
+name: Review tier
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: tier-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0  # the PR's merge base with main
+
+      - name: Set the tier label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 scripts/tier.py pr "$NUMBER" --apply

@@ -24,6 +24,15 @@ as `%xmode Minimal`, or for lesson code the notebook can't run, such as a
 recorded AI reply whose file paths can't be pointed at GitHub (pair that one
 with `#| echo: false` when the page already shows the code as a listing).
 
+A ```{.python .needs-api-key} block is code that calls a model API with the reader's
+own key. The website shows it as code, without running it (the lesson prints Brad's
+recorded results after it). In the notebook it becomes a code cell tagged
+`skip-execution`, so the weekly notebook test, which has no key, skips it; Colab
+ignores the tag and runs it.
+
+A lesson marked `slow: true` in its front matter gets a notebook marked slow
+(metadata "field_guide": {"slow": true}), which the regular notebook job skips.
+
 Widgets are pointed to with a link, since they only run on the site. The
 website drops notebook-only blocks (filters/notebook-only.lua).
 
@@ -53,9 +62,11 @@ WIDGET_NAMES = {
     "groupby-explorer": "groupby explorer",
     "summary-explorer": "summary explorer",
     "chain-stepper": "chain stepper",
+    "array-explorer": "array explorer",
     "missing-explorer": "missing-values explorer",
     "column-explorer": "column explorer",
     "join-explorer": "join explorer",
+    "pivot-explorer": "pivot explorer",
     "plot-explorer": "plot explorer",
     "image-explorer": "image explorer",
     "figure-explorer": "figure explorer",
@@ -64,9 +75,26 @@ WIDGET_NAMES = {
     "call-binder": "call binder",
     "branch-tracer": "branch tracer",
     "if-runner": "if runner",
+    "shuffle-explorer": "shuffle explorer",
+    "fold-explorer": "fold explorer",
+    "pipeline-explorer": "pipeline explorer",
+    "tuning-explorer": "tuning explorer",
     "kmeans-explorer": "k-means explorer",
     "pca-explorer": "PCA explorer",
     "tree-explorer": "tree explorer",
+    "boost-explainer": "boost Explainer",
+    "bin-explorer": "bin explorer",
+    "ice-explainer": "ICE Explainer",
+    "shap-explainer": "SHAP Explainer",
+    "squares-explainer": "squares Explainer",
+    "selection-explainer": "selection Explainer",
+    "distance-explainer": "distance Explainer",
+    "descent-explainer": "descent Explainer",
+    "bpe-explainer": "BPE Explainer",
+    "sampler-explainer": "sampler Explainer",
+    "budget-checker": "budget checker",
+    "tier-cost": "cost calculator",
+    "thinking-cost": "thinking-cost calculator",
 }
 
 
@@ -123,6 +151,8 @@ def parse(lines):
             i += 1
             if line.startswith("```{=html}"):
                 blocks.append(("raw", "\n".join(body)))
+            elif re.match(r"^```\{\.python\b[^}]*\.needs-api-key\b", line):
+                blocks.append(("keyfence", "\n".join(body)))
             elif line.startswith("```{python}"):
                 opts = [b for b in body if b.startswith("#|")]
                 code = [b for b in body if not b.startswith("#|")]
@@ -213,10 +243,12 @@ class Builder:
     def md(self, text):
         self.cells.append({"cell_type": "markdown", "metadata": {}, "source": text.strip("\n")})
 
-    def code(self, text, raises=False):
+    def code(self, text, raises=False, needs_key=False):
         text = repo_data(text)
-        # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose.
-        meta = {"tags": ["raises-exception"]} if raises else {}
+        # raises-exception tells nbclient (and the weekly notebook test) the error is on purpose;
+        # skip-execution tells it to skip a cell that needs an API key the test doesn't have.
+        tags = ["raises-exception"] * raises + ["skip-execution"] * needs_key
+        meta = {"tags": tags} if tags else {}
         self.cells.append({"cell_type": "code", "execution_count": None, "metadata": meta,
                            "outputs": [], "source": text.strip("\n")})
 
@@ -298,6 +330,11 @@ class Builder:
                 self.md(f"```{b[1] or 'python'}\n" + b[2] + "\n```")
             elif kind == "para":
                 prev_para = b[1]
+            elif kind == "keyfence":
+                if prev_para:
+                    self.md(self.md_text(prev_para))
+                self.code(b[1], needs_key=True)
+                prev_para = None
             elif kind == "chunk" and site_only(b[2]):
                 continue
             elif kind == "chunk":
@@ -377,9 +414,9 @@ def main(path):
         "nbformat": 4,
         "nbformat_minor": 5,
     }
-    # A lesson marked slow: true trains for minutes; the weekly notebook test skips it
-    # (paths/ml/notebooks/conftest.py) and `make test-slow-notebooks` runs it.
-    if meta.get("slow"):
+    if meta["slow"]:
+        # A lesson marked slow: true loads a large library or model. The regular notebook
+        # job skips notebooks marked slow, and `make test-slow-notebooks` runs them.
         nb["metadata"]["field_guide"] = {"slow": True}
     out.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {out.relative_to(ROOT)} ({len(builder.cells)} cells)")

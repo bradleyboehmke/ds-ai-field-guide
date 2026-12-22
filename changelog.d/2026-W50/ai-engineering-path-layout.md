@@ -1,0 +1,6 @@
+# AI Engineering path layout: stage intents, Alongside the path, and the port plan (#29)
+
+- **Stages:** `paths/ai-engineering/_metadata.yml` gives all six theme stages an intent and adds a seventh, **Alongside the path**, for the themes with no stage (AI-assisted engineering, leading teams). Stages 1–3 are the spine; 4–6 are branches. The path index says so and that API lessons replay recorded replies.
+- **Why one stage per theme:** each ai-engineering-notes term page is already lesson-sized, so a theme's stage holds many lessons; it stays one stage and uses core and extension tiers rather than splitting into more stages than any other path has. [ADR 0010](/docs/adr/0010-ai-engineering-stages-stay-themes.md) records this and supersedes the part of [ADR 0001](/docs/adr/0001-ai-engineering-themes-become-stages.md) that made unstaged themes extension lessons. GLOSSARY.md's Theme entry follows.
+- **Who drafts:** MIGRATION_PLAN.md decision 11 is changed. An agent now drafts ai-engineering lessons from Brad's direction and Brad reviews; "Brad drafts first" stays in ai-engineering-notes only.
+- **Port plan:** MIGRATION_PLAN.md's ai-engineering-notes section lists the Stage 1 lessons, their tiers and order, the visual restyle, and how notebooks use the record-and-replay wrapper. No lessons move in this change; each comes in its own PR, Tokens first.

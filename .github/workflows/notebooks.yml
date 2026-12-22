@@ -1,9 +1,16 @@
 # Runs every companion notebook, lecture notebook and lab top to bottom in its
-# path's environment, and the course project checkpoints in the wrangling one.
+# path's environment, the course project checkpoints, project labs and project lecture
+# notebooks in the wrangling one, and the
+# BANA 4080 Churn Project's checkpoints in the ml one.
 #
 # Weekly, to catch what breaks without any change here: a data link that moved,
-# a package that stopped installing. Also on any change to a notebook or an
-# environment. GitHub emails the repo owner when a scheduled run fails.
+# a package that stopped installing. Also on a push to main that changes a notebook
+# or an environment. GitHub emails the repo owner when a scheduled run fails.
+#
+# On every PR, with no path filter: a ruleset requires the "notebooks" job on main,
+# and a required check that doesn't run blocks the PR. The find job decides instead:
+# a PR that changes nothing the notebooks depend on skips the runs, and "notebooks"
+# passes.
 #
 # Cells that raise an error on purpose carry the raises-exception tag and
 # Colab-only cells (file uploads) carry skip-execution; scripts/build_notebook.py
@@ -17,11 +24,15 @@ on:
   push:
     branches: [main]
     # One folder line per entry in NOTEBOOK_DIRS below (path filters can't read env).
-    paths: &trigger-paths
+    # The find job's NOTEBOOK_PATHS pattern matches the same files: change both.
+    paths:
       - "paths/*/notebooks/**"
       - "paths/*/lectures/**"
       - "paths/*/labs/**"
       - "courses/*/checkpoints/**"
+      - "courses/*/*/checkpoints/**"
+      - "courses/*/labs/**"
+      - "courses/*/lectures/**"
       - "paths/*/pyproject.toml"
       - "paths/*/uv.lock"
       - "data/**"
@@ -29,7 +40,6 @@ on:
       - "paths/ai-engineering/tests/**"
       - ".github/workflows/notebooks.yml"
   pull_request:
-    paths: *trigger-paths
 
 permissions:
   contents: read
@@ -43,13 +53,30 @@ env:
 
 jobs:
   # Every path that has a notebooks/, lectures/ or labs/ folder, so a new path is tested
-  # without editing this file.
+  # without editing this file. On a PR, also whether it changes anything the notebooks
+  # depend on: the push trigger's paths, as one pattern.
   find:
     runs-on: ubuntu-latest
     outputs:
       paths: ${{ steps.list.outputs.paths }}
+      run: ${{ steps.changed.outputs.run }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: origin/${{ github.base_ref }}
+          NOTEBOOK_PATHS: '^(paths/[^/]+/(notebooks|lectures|labs)/|courses/[^/]+/(checkpoints|labs|lectures)/|courses/[^/]+/[^/]+/checkpoints/|paths/[^/]+/(pyproject\.toml|uv\.lock)$|data/|paths/ai-engineering/(src|tests)/|\.github/workflows/notebooks\.yml$)'
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE...HEAD" | grep -Eq "$NOTEBOOK_PATHS"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No notebook, data or environment changed: skipping the notebook runs."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: list
         run: |
           paths=$(for d in $NOTEBOOK_DIRS; do ls -d paths/*/$d 2>/dev/null; done | cut -d/ -f2 | sort -u | jq -R . | jq -sc .)
@@ -57,6 +84,7 @@ jobs:
 
   test:
     needs: find
+    if: needs.find.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -83,13 +111,21 @@ jobs:
       - name: Run notebooks
         run: uv run --locked --project paths/${{ matrix.path }} --group test pytest --nbmake --nbmake-timeout=600 $(for d in $NOTEBOOK_DIRS; do ls -d paths/${{ matrix.path }}/$d 2>/dev/null; done)
 
-      # Course project checkpoints use the wrangling data, so they run in its environment.
-      - name: Run course project checkpoints
+      # Course project checkpoints, project labs and project lecture notebooks use the wrangling
+      # data, so they run in its environment.
+      - name: Run course project checkpoints, project labs and project lecture notebooks
         if: matrix.path == 'wrangling'
-        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints
+        run: uv run --locked --project paths/wrangling --group test pytest --nbmake --nbmake-timeout=600 courses/*/checkpoints courses/*/labs courses/*/lectures
+
+      # The Churn Project's checkpoints need scikit-learn, so they run in the ml environment.
+      - name: Run Churn Project checkpoints
+        if: matrix.path == 'ml'
+        run: uv run --locked --project paths/ml --group test pytest --nbmake --nbmake-timeout=600 courses/bana-4080/churn-project/checkpoints
 
   # The record-and-replay wrapper the AI Engineering experiments call Claude through.
   llm-replay:
+    needs: find
+    if: needs.find.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -98,3 +134,19 @@ jobs:
 
       - name: Test record and replay
         run: uv run --locked --project paths/ai-engineering --group test pytest paths/ai-engineering/tests
+
+  # The one check the ruleset requires: it passes when every run above passed or
+  # was skipped, so the matrix can grow without changing the ruleset.
+  notebooks:
+    needs: [find, test, llm-replay]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every notebook run passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done

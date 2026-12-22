@@ -9,6 +9,9 @@ extends:
   href: manipulating-data.qmd
 courses: []
 notebook: "https://colab.research.google.com/github/bradleyboehmke/ds-ai-field-guide/blob/main/paths/wrangling/notebooks/dates-and-times.ipynb"
+resources:
+  - widgets/date-explainer.js
+  - widgets/date-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -247,6 +250,20 @@ len(january[when.between('2009-01-01', '2009-01-07')])
 That's 2,139 fewer rows, every transaction on January 7. A date with no time means midnight, the start of that day. So `'2009-01-07'` is 00:00:00 on January 7, and `.between()` stops there:
 
 ![](images/dates-and-times-range.svg){fig-alt="A time line from January 5 to January 9, with a tick at midnight at the start of each day. A date string with no time, such as '2009-01-07', means midnight at the start of January 7. So .between('2009-01-01', '2009-01-07') stops at that tick and leaves out all of January 7, 2,139 transactions. The bar for < '2009-01-08' runs to midnight at the start of January 8, so it keeps every transaction on January 7."}
+
+Below is the same time line with the real transactions, one bar for each hour from January 5 to January 9. Each button ends the range a different way: the shaded part is what it keeps, and the line marks where it stops. Zoom in on the end to see the two hours around it, one dot per transaction.
+
+Before you zoom in: does `.between('2009-01-05', '2009-01-07')` keep a sale at noon on January 7?
+
+```{=html}
+<link rel="stylesheet" href="widgets/date-explainer.css">
+<div class="date-explainer" data-filter="between"></div>
+<script src="widgets/date-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a date Explainer that zooms in on where each way of ending a range stops. Open it in the lesson to try it.
+:::
 
 No error, and the answer is off by a whole day. On timestamps with times, end a range with `<` and the day after the last one you want. Then check the dates you kept:
 

@@ -14,6 +14,8 @@ resources:
   - widgets/groupby-explorer.css
   - widgets/summary-explorer.js
   - widgets/summary-explorer.css
+  - widgets/resampling-explainer.js
+  - widgets/resampling-explainer.css
 ---
 
 ::: {.callout-tip title="Objective"}
@@ -60,6 +62,22 @@ print('Median:', homes['price'].median())
 ```
 
 Each line gives back a single number. The **median** is the middle value once the prices are sorted (with eight, it's halfway between the 4th and 5th). It's a little above the average here, because one cheap house, at $105,000, pulls the average down. Every price pulls on the average; the median only cares which value lands in the middle, so that cheap house barely registers.
+
+Below, each price is a house sitting on a beam at its price. The average is the triangle underneath, the one spot where the beam balances. There, the distances down to the cheaper houses add up to the distances up to the pricier ones, and the bars under the beam draw each distance. The median is the dashed line, halfway between the two outlined houses.
+
+Before you click "$244,000 → $1,050,000", predict: if the priciest house had sold for $1,050,000, how far would the average move? And the median?
+
+```{=html}
+<link rel="stylesheet" href="widgets/resampling-explainer.css">
+<div class="resampling-explainer" data-mode="balance"></div>
+<script src="widgets/resampling-explainer.js"></script>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that puts the eight prices on a balance beam, so you can drag a house and watch the average and the median. Open it in the lesson to try it.
+:::
+
+The average jumps $100,750, to $291,550: that house moved $806,000 further away, and the beam only balances if the triangle follows it. The median doesn't move a dollar, because the house was above the middle and still is. How far a price sits counts for the average; for the median, only its place in line does. Try the cheapest house next. It crosses the middle, so the median moves too, but only $11,000.
 
 Text columns have their own summaries. `.nunique()` counts the different values, and `.value_counts()` counts how often each one appears, most common first:
 
@@ -301,7 +319,23 @@ The first ranking most people reach for is by price. `.sort_values()` takes the 
 by_neighborhood.sort_values('median_price', ascending=False).head(6)
 ```
 
-StoneBr has the highest median, but only 51 sales, about $16.5 million in all. And look at GrnHill, in fourth place: its median comes from 2 sales. That's a fact about two houses, not about a neighborhood, and without the `sales` column you'd have no way to tell. The priciest neighborhoods aren't where the most money changes hands, so rank by the total instead:
+StoneBr has the highest median, but only 51 sales, about $16.5 million in all. And look at GrnHill, in fourth place: its median comes from 2 sales. That's a fact about two houses, not about a neighborhood, and without the `sales` column you'd have no way to tell.
+
+How far can a median of 2 sales wander by luck alone? Below, each dot is the median of a group of sales picked at random, `ames.sample(n, random_state=k)`, so neighborhood has nothing to do with it: only the group size is left. GrnHill and NAmes are drawn hollow beside the columns for their sizes.
+
+Before you draw 100 groups of 2, then 100 of 443, predict: which neighborhood's median could a random group of its size have given?
+
+```{=html}
+<div class="resampling-explainer" data-mode="funnel"></div>
+```
+
+::: {.notebook-only}
+The lesson has a resampling Explainer that draws the medians of random groups of 2 to 443 Ames sales. Open it in the lesson to try it.
+:::
+
+Random groups of 2 have medians anywhere from $111,000 to $380,963, so GrnHill's $280,000 is something two random sales do all the time. Groups of 443 stay between $152,000 and $172,500, and NAmes' $140,000 is below every one of them: with that many sales, the difference is real. Two other sales could have put GrnHill in the bottom half of the ranking.
+
+The priciest neighborhoods aren't where the most money changes hands, so rank by the total instead:
 
 ```{python}
 #| label: ames-by-total

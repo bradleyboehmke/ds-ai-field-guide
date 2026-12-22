@@ -1,5 +1,7 @@
 /* Threshold explorer (widgets/threshold-explorer.js). Uses the theme's Bootstrap
-   variables, so it follows the site's light and dark modes. */
+   variables, so it follows the site's light and dark modes. The roc mode is an
+   Explainer: the area under the ROC staircase, what the reader follows, is
+   --bs-primary; the squares above it are grey; defaulters are the lesson's red. */
 .threshold-explorer {
   border: 1px solid var(--bs-border-color);
   border-radius: 10px;
@@ -12,7 +14,7 @@
   font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
   border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
 }
-.threshold-explorer .te-chip.on { border-color: #e8590c; background: rgba(232, 89, 12, .14); }
+.threshold-explorer .te-chip.on, .threshold-explorer .te-chip[aria-pressed="true"] { border-color: #e8590c; background: rgba(232, 89, 12, .14); }
 .threshold-explorer .te-chip:hover, .threshold-explorer .te-chip:focus-visible { border-color: var(--bs-primary); outline: none; }
 .threshold-explorer .te-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; }
 .threshold-explorer .te-cust {
@@ -44,11 +46,45 @@
 .threshold-explorer .te-cell-n { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .threshold-explorer .te-cell-label { font-size: .75rem; }
 .threshold-explorer .te-code {
-  margin: .7rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap;
+  margin: .7rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap; overflow-x: auto;
   background: var(--bs-tertiary-bg, rgba(127, 127, 127, .08)); font-size: .84rem;
 }
 .threshold-explorer .te-out { color: var(--bs-secondary-color); }
 .threshold-explorer .te-note { margin: .6rem 0 0; color: var(--bs-secondary-color); font-size: .88rem; min-height: 1.3rem; }
+/* roc mode */
+.threshold-explorer .te-roc { display: block; width: 100%; max-width: 600px; height: auto; margin-top: .2rem; user-select: none; -webkit-user-select: none; }
+.threshold-explorer .te-roc text { font-size: 11px; fill: var(--bs-secondary-color); }
+.threshold-explorer .te-roc .te-roc-label { font-size: 12px; font-family: var(--bs-font-monospace, monospace); }
+.threshold-explorer .te-roc .te-roc-lane { font-size: 12px; font-weight: 600; }
+.threshold-explorer .te-roc .te-roc-lane-d { fill: #e03131; }
+.threshold-explorer .te-roc .te-roc-cuttext { fill: #e8590c; font-weight: 600; }
+.threshold-explorer .te-roc .te-roc-side text { font-size: 12px; fill: var(--bs-body-color); }
+.threshold-explorer .te-roc .te-roc-side .te-roc-info { font-family: var(--bs-font-monospace, monospace); fill: var(--bs-secondary-color); }
+.threshold-explorer .te-roc-tick { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.threshold-explorer .te-roc-above { fill: #868e96; fill-opacity: .12; }
+.threshold-explorer .te-roc-area { fill: var(--bs-primary); fill-opacity: .32; stroke: none; }
+.threshold-explorer .te-roc-cell { fill: transparent; stroke: var(--bs-border-color); stroke-width: 1; }
+.threshold-explorer .te-roc-cell.te-roc-tiecell { stroke: var(--bs-primary); stroke-dasharray: 3 2; }
+.threshold-explorer .te-roc-cell.te-roc-hl { fill: #e8590c; fill-opacity: .22; }
+.threshold-explorer .te-roc-cell.te-roc-hover { stroke: var(--bs-body-color); stroke-width: 2.5; stroke-dasharray: none; }
+.threshold-explorer .te-roc-diag { stroke: #868e96; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.threshold-explorer .te-roc-curve { fill: none; stroke: var(--bs-primary); stroke-width: 3; stroke-linejoin: round; }
+.threshold-explorer .te-roc-cutpt { fill: #e8590c; stroke: var(--bs-body-bg); stroke-width: 1.5; }
+.threshold-explorer .te-roc-cutline { stroke: #e8590c; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.threshold-explorer .te-roc-key-in { fill: var(--bs-primary); fill-opacity: .32; stroke: var(--bs-border-color); }
+.threshold-explorer .te-roc-key-tie { fill: #868e96; fill-opacity: .12; stroke: var(--bs-primary); stroke-dasharray: 3 2; }
+.threshold-explorer .te-roc-key-out { fill: #868e96; fill-opacity: .12; stroke: var(--bs-border-color); }
+.threshold-explorer .te-roc-dot { cursor: grab; touch-action: none; outline: none; }
+.threshold-explorer .te-roc-hit { fill: transparent; }
+.threshold-explorer .te-roc-d .te-roc-mark { fill: #e03131; }
+.threshold-explorer .te-roc-p .te-roc-mark { fill: #868e96; }
+.threshold-explorer .te-roc-dot:focus-visible .te-roc-mark,
+.threshold-explorer .te-roc-ring .te-roc-mark,
+.threshold-explorer .te-roc-now .te-roc-mark { stroke: var(--bs-body-color); stroke-width: 2.5; }
+.threshold-explorer .te-roc-dot:focus-visible .te-roc-mark { stroke: var(--bs-primary); stroke-width: 5; stroke-opacity: .5; }
+.threshold-explorer .te-gauge { margin: .3rem 0 .2rem; font-family: var(--bs-font-monospace, monospace); font-size: .95rem; font-weight: 600; }
+.threshold-explorer .te-hint { margin: .4rem 0 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.threshold-explorer .te-live { margin: .3rem 0 0; font-size: .86rem; font-family: var(--bs-font-monospace, monospace); }
 @media (max-width: 560px) {
   .threshold-explorer .te-cust { width: 2.9rem; }
   .threshold-explorer .te-grid { grid-template-columns: 5.5rem 1fr 1fr; }

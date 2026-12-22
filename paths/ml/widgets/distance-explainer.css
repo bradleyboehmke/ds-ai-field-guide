@@ -1,0 +1,55 @@
+/* Distance Explainer (widgets/distance-explainer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. The two candidate homes
+   keep the colours preprocessing-pipelines-scaling.svg gives them, orange and pink,
+   for their squares, legs and hypotenuse; the nearest one's hypotenuse is thicker.
+   The target home is the body colour. */
+.distance-explainer {
+  --de-c0: #e8590c;
+  --de-c1: #d6336c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.distance-explainer .de-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.distance-explainer .de-label { margin: 0 .2rem 0 0; min-width: 3.4rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.distance-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.distance-explainer button:hover,
+.distance-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.distance-explainer button.de-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); }
+.distance-explainer .de-figure { margin: .3rem 0 0; }
+.distance-explainer .de-chart { display: block; width: 100%; max-width: 600px; height: auto; user-select: none; -webkit-user-select: none; }
+.distance-explainer .de-axis-label { font-size: 12px; fill: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.distance-explainer .de-c0 { --de-c: var(--de-c0); }
+.distance-explainer .de-c1 { --de-c: var(--de-c1); }
+.distance-explainer .de-sq { fill: var(--de-c); fill-opacity: .2; stroke: var(--de-c); stroke-opacity: .8; stroke-width: 1; }
+.distance-explainer .de-leg { fill: none; stroke: var(--de-c); stroke-width: 1.5; stroke-opacity: .9; }
+.distance-explainer .de-hyp { stroke: var(--de-c); stroke-width: 2; stroke-dasharray: 6 4; }
+.distance-explainer .de-hyp.de-near { stroke-width: 3.5; stroke-dasharray: none; }
+.distance-explainer .de-area { font-size: 12px; fill: var(--bs-body-color); font-family: var(--bs-font-monospace, monospace); paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; stroke-opacity: .7; }
+.distance-explainer .de-dist { font-size: 13px; font-weight: 600; fill: var(--de-c); font-family: var(--bs-font-monospace, monospace); paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; }
+.distance-explainer .de-name { font-size: 12px; fill: var(--de-c, var(--bs-body-color)); font-weight: 600; paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; }
+.distance-explainer .de-tname { fill: var(--bs-body-color); }
+.distance-explainer .de-pt { cursor: grab; touch-action: none; outline: none; }
+.distance-explainer .de-hit { fill: transparent; }
+.distance-explainer .de-pt .de-dot { fill: var(--de-c); stroke: var(--bs-body-bg); stroke-width: 1.5; }
+.distance-explainer .de-target .de-dot { fill: var(--bs-body-color); }
+.distance-explainer .de-pt:focus-visible .de-dot { stroke: var(--bs-primary); stroke-width: 6; stroke-opacity: .45; }
+.distance-explainer .de-readout { margin: .3rem 0; font-family: var(--bs-font-monospace, monospace); font-size: .82rem; }
+.distance-explainer .de-rrow { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; padding: .1rem 0 .1rem .5rem; border-left: 4px solid var(--de-c); margin: .15rem 0; }
+.distance-explainer .de-rname { font-weight: 600; color: var(--de-c); min-width: 5.5rem; }
+.distance-explainer .de-rdist { font-weight: 600; }
+.distance-explainer .de-rnear { font-size: .72rem; border: 1px solid var(--de-c); border-radius: 999px; padding: 0 .45rem; }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.distance-explainer .de-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.distance-explainer .de-note { margin: .3rem 0; font-size: .88rem; }
+.distance-explainer .de-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.distance-explainer .de-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .distance-explainer * { transition: none !important; }
+}

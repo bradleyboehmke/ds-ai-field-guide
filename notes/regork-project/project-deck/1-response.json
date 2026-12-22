@@ -1,0 +1,10 @@
+{
+  "model": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "recorded": "2026-12-08",
+  "stop_reason": "end_turn",
+  "is_error": false,
+  "result": "```python\nimport matplotlib.pyplot as plt\n\n# Total sales_value per week (groupby sorts by week, so the line runs in order)\nweekly_sales = dept.groupby(\"week\")[\"sales_value\"].sum()\n\nfig, ax = plt.subplots(figsize=(10, 4))\nax.plot(weekly_sales.index, weekly_sales.values, color=\"#2a6fdb\", linewidth=2)\n\nax.set_title(\"PRODUCE: total sales by week\", loc=\"left\")\nax.set_xlabel(\"Week\")\nax.set_ylabel(\"Total sales ($)\")\nax.set_ylim(bottom=0)  # start at zero so the heights are comparable\nax.yaxis.set_major_formatter(\"${x:,.0f}\")\n\n# Keep the grid and frame quiet\nax.grid(axis=\"y\", alpha=0.3)\nax.spines[[\"top\", \"right\"]].set_visible(False)\n\nplt.tight_layout()\nplt.show()\n```\n\n`groupby(\"week\")[\"sales_value\"].sum()` collapses the rows into one total per week. The result is a Series indexed by week, so `.index` supplies the x values and `.values` the y values.\n\nPandas can draw the same plot in one line: `weekly_sales.plot()`. Matplotlib gives you more control over the labels and styling, so I used it here.\n\nIn Complete Journey, `week` counts weeks across the whole data period (about 1 to 102). It isn't a calendar week of the year, so the x-axis shows the week number across both years. If you'd rather see real dates, you could group by `dept[\"transaction_timestamp\"].dt.to_period(\"W\")` instead."
+}

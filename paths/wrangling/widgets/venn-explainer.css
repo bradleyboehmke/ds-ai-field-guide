@@ -1,0 +1,82 @@
+/* Venn Explainer (widgets/venn-explainer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. The three places
+   use the lesson's Venn illustration's colours, which are Relational Data's
+   join colours: orange for shoppers only, green for both, pink for on file
+   only. What the lit expression leaves out is grey. */
+.venn-explainer {
+  --vx-left: #e8590c;
+  --vx-both: #198754;
+  --vx-right: #d6336c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.venn-explainer .vx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.venn-explainer .vx-label { margin: 0 .2rem 0 0; min-width: 4.2rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.venn-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.venn-explainer button:hover,
+.venn-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.venn-explainer button.vx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.venn-explainer .vx-figure { margin: .3rem 0 0; }
+.venn-explainer .vx-chart { display: block; width: 100%; max-width: 540px; height: auto; user-select: none; -webkit-user-select: none; }
+
+.venn-explainer .vx-area { fill: var(--bs-secondary-color); fill-opacity: .05; transition: fill .3s, fill-opacity .3s; }
+.venn-explainer .vx-area.vx-lit { fill-opacity: .2; }
+.venn-explainer .vx-area.vx-left.vx-lit { fill: var(--vx-left); }
+.venn-explainer .vx-area.vx-both.vx-lit { fill: var(--vx-both); }
+.venn-explainer .vx-area.vx-right.vx-lit { fill: var(--vx-right); }
+.venn-explainer .vx-ring { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1.5; stroke-opacity: .6; }
+.venn-explainer .vx-setname { font-size: 15px; font-weight: 700; font-family: var(--bs-font-monospace, monospace); }
+.venn-explainer .vx-left-text { fill: var(--vx-left); }
+.venn-explainer .vx-right-text { fill: var(--vx-right); }
+.venn-explainer .vx-place { fill: var(--bs-secondary-color); font-size: 11px; }
+
+/* A household: its blocks, an empty slot when it bought nothing, and its ID. */
+.venn-explainer .vx-token { fill: var(--bs-secondary-color); fill-opacity: .35; transition: fill .3s, fill-opacity .3s; }
+.venn-explainer .vx-empty { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 3 2; transition: fill .3s; }
+.venn-explainer .vx-empty.vx-chip { fill: var(--bs-secondary-color); fill-opacity: .35; stroke: none; }
+.venn-explainer .vx-id { fill: var(--bs-secondary-color); font-size: 11.5px; font-family: var(--bs-font-monospace, monospace); }
+.venn-explainer .vx-lit .vx-id { fill: var(--bs-body-color); font-weight: 700; }
+.venn-explainer .vx-lit .vx-token,
+.venn-explainer .vx-lit .vx-empty.vx-chip { fill-opacity: .95; }
+.venn-explainer .vx-lit .vx-empty:not(.vx-chip) { stroke: var(--bs-body-color); }
+.venn-explainer .vx-house.vx-lit.vx-left .vx-token,
+.venn-explainer .vx-house.vx-lit.vx-left .vx-chip { fill: var(--vx-left); }
+.venn-explainer .vx-house.vx-lit.vx-both .vx-token,
+.venn-explainer .vx-house.vx-lit.vx-both .vx-chip { fill: var(--vx-both); }
+.venn-explainer .vx-house.vx-lit.vx-right .vx-token,
+.venn-explainer .vx-house.vx-lit.vx-right .vx-chip { fill: var(--vx-right); }
+.venn-explainer .vx-mover { cursor: grab; touch-action: none; outline: none; }
+.venn-explainer .vx-mover.vx-dragging { cursor: grabbing; }
+.venn-explainer .vx-hit { fill: transparent; stroke: var(--bs-primary); stroke-width: 1.5; stroke-dasharray: 4 3; stroke-opacity: .5; }
+.venn-explainer .vx-mover:focus-visible .vx-hit,
+.venn-explainer .vx-mover.vx-dragging .vx-hit { stroke-opacity: 1; stroke-width: 2.5; }
+
+/* The two bars, side by side, wrapping on a phone. */
+.venn-explainer .vx-bars { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: .4rem 0; }
+.venn-explainer .vx-bar { flex: 1 1 14rem; min-width: 0; }
+.venn-explainer .vx-bartitle { margin: 0 0 .2rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.venn-explainer .vx-cells { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.venn-explainer .vx-cell { width: 1.05rem; height: 1.05rem; border-radius: 3px; border: 1px solid var(--bs-border-color); background: transparent; transition: background-color .3s, border-color .3s; }
+.venn-explainer .vx-cell.vx-lit.vx-left { background: var(--vx-left); border-color: var(--vx-left); }
+.venn-explainer .vx-cell.vx-lit.vx-both { background: var(--vx-both); border-color: var(--vx-both); }
+.venn-explainer .vx-cell.vx-lit.vx-right { background: var(--vx-right); border-color: var(--vx-right); }
+.venn-explainer .vx-split { width: 1px; height: 1.3rem; margin: 0 .25rem; background: var(--bs-secondary-color); }
+.venn-explainer .vx-caption { margin: .2rem 0 0; font-size: .85rem; font-family: var(--bs-font-monospace, monospace); }
+
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.venn-explainer .vx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.venn-explainer .vx-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.venn-explainer .vx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .venn-explainer .vx-area,
+  .venn-explainer .vx-token,
+  .venn-explainer .vx-empty,
+  .venn-explainer .vx-cell { transition: none; }
+}

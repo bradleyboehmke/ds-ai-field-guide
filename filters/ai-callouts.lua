@@ -1,4 +1,5 @@
--- ai-callouts.lua: lets authors write ::: {.callout-ai} and ::: {.callout-ai-challenge}.
+-- ai-callouts.lua: lets authors write ::: {.callout-ai}, ::: {.callout-ai-challenge}
+-- and ::: {.callout-math} (an equation walked through a piece at a time).
 --
 -- Quarto only builds callouts from its own five class names, and it does that
 -- before user filters run. So this filter builds each one itself with
@@ -8,6 +9,7 @@
 local KINDS = {
   ["callout-ai"] = "tip",
   ["callout-ai-challenge"] = "important",
+  ["callout-math"] = "note",
 }
 
 function Div(el)

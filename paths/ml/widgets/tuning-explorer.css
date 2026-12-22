@@ -1,0 +1,56 @@
+/* Tuning explorer (widgets/tuning-explorer.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. */
+.tuning-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .92rem;
+}
+.tuning-explorer .tx-plot { width: 100%; height: auto; display: block; }
+.tuning-explorer .tx-axes line { stroke: #868e96; stroke-width: 1; }
+.tuning-explorer .tx-axes text { fill: #868e96; font-size: 12px; }
+.tuning-explorer .tx-train { fill: none; stroke: #e8590c; stroke-width: 3; }
+.tuning-explorer .tx-cv { fill: none; stroke: #198754; stroke-width: 3.5; }
+.tuning-explorer .tx-other { fill: none; stroke: #868e96; stroke-width: 2; stroke-dasharray: 5 4; opacity: .6; }
+.tuning-explorer .tx-mark { stroke: #d6336c; stroke-width: 2; stroke-dasharray: 4 4; }
+.tuning-explorer .tx-dot-train { fill: #e8590c; stroke: #fff; stroke-width: 1.5; }
+.tuning-explorer .tx-dot-cv { fill: #198754; stroke: #fff; stroke-width: 1.5; }
+.tuning-explorer .tx-lab-train { fill: #e8590c; font-size: 12px; font-weight: 600; }
+.tuning-explorer .tx-lab-cv { fill: #198754; font-size: 12px; font-weight: 600; }
+.tuning-explorer .tx-lab-other { fill: #868e96; font-size: 11px; }
+.tuning-explorer .tx-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: .6rem 0 0; }
+.tuning-explorer .tx-chip {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.tuning-explorer .tx-chip.on { border-color: #e8590c; background: rgba(232, 89, 12, .14); }
+.tuning-explorer .tx-chip:hover, .tuning-explorer .tx-chip:focus-visible { border-color: var(--bs-primary); outline: none; }
+.tuning-explorer .tx-slider { display: grid; grid-template-columns: 6.5rem minmax(8rem, 1fr) 4.5rem; gap: .6rem; align-items: center; flex: 1 1 18rem; margin: 0; }
+.tuning-explorer .tx-slider input { width: 100%; }
+.tuning-explorer .tx-val { text-align: right; font-variant-numeric: tabular-nums; }
+.tuning-explorer .tx-code {
+  margin: .6rem 0 0; padding: .55rem .75rem; border-radius: 6px; white-space: pre-wrap;
+  background: var(--bs-tertiary-bg, rgba(127, 127, 127, .08)); font-size: .84rem;
+}
+.tuning-explorer .tx-out { color: var(--bs-secondary-color); }
+.tuning-explorer .tx-info { margin: 0 0 .6rem; }
+.tuning-explorer .tx-note { margin: .6rem 0 0; color: var(--bs-secondary-color); font-size: .88rem; min-height: 1.3rem; }
+.tuning-explorer .tx-grid { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; }
+.tuning-explorer .tx-grid th { font-weight: 600; text-align: center; color: var(--bs-secondary-color); font-size: .85rem; }
+.tuning-explorer .tx-grid .tx-corner { font-weight: 400; font-size: .78rem; }
+.tuning-explorer .tx-cell {
+  width: 100%; min-height: 3.2rem; font: inherit; color: inherit; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 6px; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .25rem;
+}
+.tuning-explorer .tx-cell:hover, .tuning-explorer .tx-cell:focus-visible { border-color: var(--bs-primary); outline: none; }
+.tuning-explorer .tx-cv-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tuning-explorer .tx-train-val { font-size: .75rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+.tuning-explorer .tx-cell.tx-drawn { border: 2px solid #d6336c; }
+.tuning-explorer .tx-cell.tx-faded { opacity: .45; }
+.tuning-explorer .tx-cell.tx-best { border: 3px solid #e8590c; }
+@media (max-width: 520px) {
+  .tuning-explorer { padding: .8rem .6rem; }
+  .tuning-explorer .tx-train-val { display: none; }
+}

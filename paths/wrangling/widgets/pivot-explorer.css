@@ -1,0 +1,89 @@
+/* Pivot explorer (widgets/pivot-explorer.js). Uses the theme's Bootstrap
+   variables, so it follows the site's light and dark modes. Tiles are tinted by
+   department, green for PRODUCE and pink for MEAT (categories, not Python
+   types). A cell where .pivot() would stack more than one tile flashes red. */
+.pivot-explorer {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+  --pe-produce: rgba(25, 135, 84, .18);
+  --pe-meat: rgba(214, 51, 108, .18);
+  --pe-produce-edge: #198754;
+  --pe-meat-edge: #d6336c;
+  --pe-ease: cubic-bezier(0.65, 0, 0.35, 1);   /* the Explainers' cubic ease-in-out */
+}
+body.quarto-dark .pivot-explorer { --pe-produce: rgba(25, 135, 84, .36); --pe-meat: rgba(214, 51, 108, .36); }
+.pivot-explorer .pe-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.pivot-explorer .pe-controls { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .8rem; }
+.pivot-explorer .pe-group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.pivot-explorer button.pe-choice {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .76rem; overflow-wrap: anywhere;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .65rem;
+}
+.pivot-explorer button.pe-choice:hover,
+.pivot-explorer button.pe-choice:focus-visible { border-color: var(--bs-primary); outline: none; }
+.pivot-explorer button.pe-choice:focus-visible { box-shadow: 0 0 0 2px var(--bs-primary); }
+.pivot-explorer button.pe-choice[aria-pressed="true"] { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.pivot-explorer .pe-check { display: inline-flex; gap: .35rem; align-items: center; margin-right: .8rem; cursor: pointer; }
+.pivot-explorer .pe-check code,
+.pivot-explorer .pe-in code { background: transparent; padding: 0; color: var(--bs-body-color); }
+.pivot-explorer .pe-check code { font-size: .8rem; }
+.pivot-explorer .pe-scroll { overflow-x: auto; margin: .3rem 0 .6rem; }
+.pivot-explorer .pe-table { border-collapse: collapse; font-size: .8rem; margin: 0; width: auto; }
+.pivot-explorer .pe-table th,
+.pivot-explorer .pe-table td { padding: .2rem .55rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; text-align: left; vertical-align: middle; }
+.pivot-explorer .pe-table thead th { font-weight: 700; }
+.pivot-explorer .pe-table .pe-num { text-align: right; }
+.pivot-explorer .pe-table .pe-idx,
+.pivot-explorer .pe-table .pe-corner { font-weight: 700; color: var(--bs-secondary-color); }
+.pivot-explorer tr.pe-produce > * { background: var(--pe-produce); }
+.pivot-explorer tr.pe-meat > * { background: var(--pe-meat); }
+.pivot-explorer .pe-table td.pe-flag { font-size: .72rem; font-weight: 600; color: var(--bs-danger); border-bottom: 0; background: var(--bs-body-bg); }
+
+/* Tiles: one per value, the thing that flies. */
+.pivot-explorer .pe-tile {
+  display: inline-block; padding: .05rem .4rem; border-radius: 5px; font-variant-numeric: tabular-nums;
+  border: 1px solid transparent; background: var(--bs-body-bg);
+  transition: opacity .4s var(--pe-ease), transform .4s var(--pe-ease), font-size .4s var(--pe-ease);
+}
+.pivot-explorer .pe-tile.pe-produce { border-color: var(--pe-produce-edge); }
+.pivot-explorer .pe-tile.pe-meat { border-color: var(--pe-meat-edge); }
+
+/* The grid: each cell a stack of tiles, then the number pandas prints there. */
+.pivot-explorer .pe-stage td.pe-cell { text-align: right; min-width: 5.5rem; padding: .35rem .55rem; border: 1px solid var(--bs-border-color); }
+.pivot-explorer .pe-stack { display: inline-flex; flex-wrap: wrap; gap: .2rem; justify-content: flex-end; }
+.pivot-explorer .pe-result { display: block; font-weight: 700; font-size: .95rem; opacity: 0; transition: opacity .4s var(--pe-ease); }
+.pivot-explorer .pe-stage.pe-agg.pe-settled .pe-tile { opacity: .45; font-size: .68rem; }
+.pivot-explorer .pe-stage.pe-agg.pe-settled .pe-result { opacity: 1; }
+.pivot-explorer .pe-stage.pe-settled td.pe-clash { border-color: var(--bs-danger); animation: pe-flash .5s ease 2; background: rgba(224, 49, 49, .12); }
+@keyframes pe-flash { 50% { background: rgba(224, 49, 49, .4); } }
+
+/* melt mode: what happens to department. */
+.pivot-explorer .pe-dept-note { margin: 0 0 .4rem; font-size: .78rem; font-weight: 600; }
+.pivot-explorer th.pe-dept-dropped,
+.pivot-explorer th.pe-dept-missing { text-decoration: line-through; opacity: .6; }
+.pivot-explorer th.pe-dept-missing { color: var(--bs-danger); outline: 2px solid var(--bs-danger); outline-offset: -2px; }
+.pivot-explorer p.pe-dept-dropped { color: var(--bs-secondary-color); }
+.pivot-explorer p.pe-dept-missing { color: var(--bs-danger); }
+.pivot-explorer p.pe-dept-kept { color: #198754; }
+.pivot-explorer p.pe-dept-melted { color: #e8590c; }
+.pivot-explorer td.pe-dept-melted .pe-tile { border-style: dashed; border-color: #e8590c; }
+
+.pivot-explorer .pe-out { margin-top: .6rem; border-top: 1px solid var(--bs-border-color); padding-top: .6rem; }
+.pivot-explorer .pe-in { display: flex; gap: .5rem; align-items: baseline; margin-bottom: .3rem; }
+.pivot-explorer .pe-in code { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: .85rem; }
+.pivot-explorer .pe-note { margin: .4rem 0 .1rem; font-size: .82rem; color: var(--bs-secondary-color); }
+.pivot-explorer .pe-check-line:empty { display: none; }
+.pivot-explorer .pe-check-line { margin: .3rem 0 0; font-size: .82rem; font-weight: 600; }
+.pivot-explorer .pe-check-line.pe-pass { color: #198754; }
+.pivot-explorer .pe-check-line.pe-fail { color: var(--bs-danger); }
+.pivot-explorer .pe-error { margin: .25rem 0 0; padding: .45rem .7rem; font-size: .8rem; color: var(--bs-danger); background: rgba(134, 142, 150, .15);  /* --bs-secondary-bg stays light in dark mode */ border: 0; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pivot-explorer .pe-tile,
+  .pivot-explorer .pe-result { transition: none; }
+  .pivot-explorer .pe-stage.pe-settled td.pe-clash { animation: none; }
+}

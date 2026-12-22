@@ -1,0 +1,8 @@
+{
+ "model": "claude-sonnet-5-5",
+ "recorded": "2026-12-10",
+ "session_id": "046b14a6-06c3-4f5e-b2d2-df59cc8c9c27",
+ "stop_reason": "end_turn",
+ "is_error": false,
+ "result": "```python\nimport torch\n\ndef fit_to_window(ids: torch.Tensor, max_new_tokens: int, window: int = 1024) -> torch.Tensor:\n    \"\"\"Trim a 1-D tensor of prompt IDs so len(ids) + max_new_tokens <= window.\n\n    Keeps the most recent tokens and drops the oldest ones.\n    GPT-2's context window is 1024 (model.config.n_positions).\n    \"\"\"\n    budget = window - max_new_tokens\n    if budget < 1:\n        raise ValueError(\n            f\"max_new_tokens={max_new_tokens} leaves no room for a prompt \"\n            f\"in a {window}-token window\"\n        )\n    return ids[-budget:]\n```\n\nUsage:\n\n```python\nids = fit_to_window(ids, max_new_tokens=50, window=model.config.n_positions)\n```\n\n- **Left truncation:** `ids[-budget:]` keeps the end of the prompt, which is usually what matters for continuation. Prompts already short enough are returned unchanged.\n- **Guard on `budget < 1`:** this avoids the `ids[-0:]` pitfall, where `-0` slices the whole tensor and would silently skip trimming.\n- **Window size:** passing `model.config.n_positions` avoids hardcoding 1024, which also lets the function work for other GPT-2 variants.\n- **Preserving a prefix:** if your prompt starts with something you must keep, such as a fixed instruction, trim the middle instead: `torch.cat([ids[:k], ids[-(budget - k):]])`.\n- **Batched input:** for a `(batch, seq)` tensor, use `ids[..., -budget:]`."
+}

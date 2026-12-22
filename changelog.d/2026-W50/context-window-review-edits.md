@@ -1,0 +1,10 @@
+# Context window: Brad's review edits, context rot sources, stray screenshots removed (#223)
+
+Follow-up to the Context window lesson (#231), from Brad's review of the local preview after it merged.
+
+- **Past-window line.** "One token past the window, the model can't run at all" read as AI-written. It's now "Now make the prompt 1,025 tokens, one more than GPT-2 has positions for", which leads into the `IndexError` cell.
+- **"My take" gains Brad's working habit.** He runs `/compact` in Claude Code when a session reaches about 200K tokens. The callout credits Matt Pocock's terms **smart zone** and **dumb zone** (cited from his [AI Hero dictionary entry](https://www.aihero.dev/ai-coding-dictionary/smart-zone)), says the drop doesn't always happen, and says the 200K line is for 2026 models and likely to move up. The 200K is Brad's own number: Pocock's is closer to 100K, so the callout credits him with the terms only.
+- **Context rot is sourced.** The "Bigger isn't the goal" bullet now links Anthropic's Context windows page, where the term comes from, and Chroma's July 2025 report, ["Context Rot: How Increasing Input Tokens Impacts LLM Performance"](https://www.trychroma.com/research/context-rot) (Hong, Troynikov and Huber). The report is in Sources too. The wording was checked against the report: it tested 18 models and found performance slipping as input grew, even on copying a list of repeated words. The bullet doesn't say "all 18", because the report's main finding doesn't. "Simple tasks" became "tasks as plain as copying a list of words", since "simple" is a banned word.
+- **Length.** The lesson is now 3,144 words by `make word-count`, about 5% over the 3,000 target, all from these review edits.
+- **Rendered** again with the `local-models` group, so `make check-freeze` passes. Only prose changed: every code output is the same. The companion notebook was rebuilt from the lesson.
+- **Stray screenshots removed.** #231 committed `cw_desk.png` and `cw_phone.png` at the repo root, from the headless-browser check. Nothing referenced them.

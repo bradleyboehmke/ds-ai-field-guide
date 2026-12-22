@@ -315,6 +315,7 @@
   --bs-border-color: #d0d7de;
   --bs-secondary-color: #6b7280;
   --bs-primary: #2780e3;
+  --bs-primary-rgb: 39, 128, 227;
   --bs-danger: #c0392b;
   --bs-body-bg: #fff;
   --bs-body-color: #222;
@@ -358,7 +359,9 @@
 }
 .reveal .lesson-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* One equal column per lesson, however many the stage has. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   margin-top: 1.2em;
   font-size: 0.58em;
   border-top: 3px solid #2a4a6b;
@@ -462,15 +465,18 @@
 .reveal .slide-widget input,
 .reveal .slide-widget select { font-size: inherit; }
 
-/* Try It: the task on the left, a ring timer on the right */
-.reveal section.try-it .try-grid {
+/* Try It: the task on the left, a ring timer on the right. A timed discussion slide
+   (.timed) uses the same layout. */
+.reveal section.try-it .try-grid,
+.reveal section.timed .try-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 48px;
   align-items: center;
   min-height: 70%;
 }
-.reveal section.try-it .try-task { font-size: 0.85em; }
+.reveal section.try-it .try-task,
+.reveal section.timed .try-task { font-size: 0.85em; }
 .reveal .vals p { display: flex; flex-wrap: wrap; gap: 12px; margin: 0.3em 0; }
 .reveal .vals code { background: #eef4fc; border-radius: 6px; padding: 0.1em 0.5em; color: #1b64b5; }
 .reveal .nb {
@@ -628,3 +634,61 @@
 /* Every Month: One Loop: the summary table beside its code */
 .reveal .pit-table table { margin: 0 0 0 auto; font-size: 0.5em; width: auto; }
 .reveal .pit-table table td, .reveal .pit-table table th { padding: 0.12em 0.6em; }
+
+/* Course intro: a photo with rounded corners, and a centered row of logos. */
+.reveal img.rounded { border-radius: 18px; }
+.reveal .logo-row p { display: flex; justify-content: center; align-items: center; gap: 3.5em; margin-top: 0.6em; }
+.reveal .logo-row img { height: 120px; width: auto; margin: 0; }
+.reveal .flow.compact { gap: 6px; }
+.reveal .flow.compact > .card,
+.reveal .card-grid.compact > .card { font-size: 0.74em; }
+.reveal .flow.compact > .arrow { font-size: 1.2em; }
+.reveal .flow.compact .card-title { font-size: 1.02em; white-space: nowrap; }
+.reveal .card-grid.compact.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reveal .card-grid.compact .card-title { font-size: 0.98em; }
+
+/* A course's week-by-week grid (BANA 7025 week 1): the last week, the project, stands out */
+.reveal .card-grid.weeks > .card.finish { grid-column: span 2; border-color: #e8590c; background: #fff4ec; }
+.reveal .card-grid.weeks > .card.finish .card-title { color: #e8590c; }
+
+/* A Try It's kind is a class on its slide, and its tag says the kind (#218):
+     typed:   ## [Try It 1]{.tag} Title {.try-it}
+     Ask AI:  ## [Ask AI · Try It 2]{.tag .ask-ai} Title {.try-it .ask-ai}
+     Run It:  ## [Run It · Try It 3]{.tag .run-it} Title {.try-it .run-it}
+   Ask AI is purple, as the lessons' AI callouts (styles/field-guide.css .callout-ai);
+   Run It is teal, for a task that runs given code and asks for none. */
+.reveal .tag.ask-ai { background: #7c3aed; }
+.reveal .tag.run-it { background: #0f766e; }
+
+/* A result chip for a value that's the trap, such as temps.sort() giving back None */
+.reveal .res.bad { background: var(--deck-bad-bg); color: var(--deck-bad); }
+
+/* A text cell as it shows after Shift + Enter, beside the Markdown that made it */
+.reveal .md-preview { font-family: var(--r-main-font); font-size: 1em; }
+.reveal .md-preview p { margin: 0.3em 0; }
+.reveal .md-preview .md-h2 { font-size: 1.35em; font-weight: 700; color: var(--deck-navy); }
+.reveal .md-preview ul { margin: 0.2em 0 0.2em 1.1em; }
+
+/* Markdown practice on a slide: Bootstrap's border-box sizing and list indent aren't
+   there, so the textarea (width: 100% plus padding) ran into the preview pane and the
+   preview's bullets hung outside it. */
+.reveal .slide-widget .markdown-practice .mdp-input,
+.reveal .slide-widget .markdown-practice .mdp-output { box-sizing: border-box; }
+.reveal .slide-widget .markdown-practice .mdp-output ul,
+.reveal .slide-widget .markdown-practice .mdp-output ol { margin-left: 1.2em; }
+
+/* Colab's add-cell buttons, drawn for a how-to slide (stage 2's Add a Text Cell) */
+.reveal .colab-bar { display: flex; align-items: center; gap: 0.5em; margin: 0.3em 0 0.6em; font-size: 0.8em; }
+.reveal .colab-bar .cb-label { color: var(--deck-mute); font-weight: 600; margin-right: 0.3em; }
+.reveal .colab-bar .cb-btn { border: 1.5px solid var(--deck-line); border-radius: 6px; padding: 0.1em 0.7em; color: var(--deck-ink); background: #f8f9fa; }
+.reveal .colab-bar .cb-btn.on { border-color: var(--deck-blue); background: var(--deck-blue); color: #fff; font-weight: 700; }
+
+/* A model's ranked customers, riskiest first, with one cutoff line: the bar is the predicted risk, orange for a customer who left. */
+.reveal .risk-list { font-size: 0.62em; max-width: 640px; margin: 0.2em auto 0.4em; }
+.reveal .risk-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 3em 4.2em; align-items: center; gap: 0.6em; height: 1.45em; }
+.reveal .risk-row .bar { height: 0.75em; border-radius: 3px; background: var(--deck-blue); }
+.reveal .risk-row.left .bar { background: #e8590c; }
+.reveal .risk-row .who { font-weight: 700; color: var(--deck-mute); }
+.reveal .risk-row.left .who { color: #e8590c; }
+.reveal .risk-cut { border-top: 2px dashed var(--deck-navy); margin: 0.25em 0; text-align: right; }
+.reveal .risk-cut span { position: relative; top: -0.75em; background: #fff; padding: 0 0.4em; font-size: 0.85em; color: var(--deck-navy); }

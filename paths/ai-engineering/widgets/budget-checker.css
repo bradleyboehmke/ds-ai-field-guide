@@ -1,0 +1,61 @@
+/* Budget checker (widgets/budget-checker.js). Uses the theme's Bootstrap variables, so it follows
+   the site's light and dark modes. Input is green and output room orange, as in the lesson's
+   anatomy figure; anything past the window is hatched pink; the free part of the window is grey. */
+.budget-checker {
+  --bc-in: #198754;
+  --bc-out: #e8590c;
+  --bc-past: #d6336c;
+  --bc-grey: #868e96;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.budget-checker .bc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem 1rem; }
+.budget-checker .bc-field { display: flex; flex-direction: column; font-size: .85rem; margin: 0; }
+.budget-checker .bc-label { font-weight: 600; }
+.budget-checker select, .budget-checker input[type="number"] {
+  font: inherit; font-size: .9rem; color: var(--bs-body-color); background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color); border-radius: 6px; padding: .3rem .5rem; margin-top: .2rem; width: 100%;
+}
+.budget-checker input[type="range"] { width: 100%; margin-top: .35rem; accent-color: var(--bs-primary); }
+.budget-checker .bc-presets { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0 .2rem; }
+.budget-checker .bc-presets span { font-size: .8rem; color: var(--bs-secondary-color); }
+.budget-checker button {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .12rem .6rem;
+}
+.budget-checker button:hover, .budget-checker button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.budget-checker button[aria-pressed="true"] { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .12); }
+.budget-checker .bc-canvas { position: relative; margin: 1.6rem 0 .5rem; }
+.budget-checker .bc-bar { display: flex; height: 22px; border-radius: 4px; overflow: hidden; background: rgba(134, 142, 150, .15); }
+.budget-checker .bc-seg { height: 100%; flex: 0 0 auto; min-width: 3px; border-right: 2px solid var(--bs-body-bg); transition: flex-basis .4s ease; }
+.budget-checker .bc-seg:last-child { border-right: 0; }
+.budget-checker .bc-in { background: var(--bc-in); }
+.budget-checker .bc-out { background: var(--bc-out); }
+.budget-checker .bc-free { background: transparent; }
+.budget-checker .bc-seg.bc-past { background: repeating-linear-gradient(45deg, var(--bc-past) 0 4px, transparent 4px 7px); }
+.budget-checker .bc-end { position: absolute; top: -8px; bottom: -8px; width: 2px; background: currentColor; transform: translateX(-1px); transition: left .4s ease; }
+.budget-checker .bc-end span { position: absolute; top: -17px; left: 6px; white-space: nowrap; font-size: .7rem; color: var(--bs-secondary-color); }
+.budget-checker .bc-end.bc-edge span { left: auto; right: 6px; }
+.budget-checker .bc-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .78rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+.budget-checker .bc-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+.budget-checker .bc-legend i.bc-pastkey { background: repeating-linear-gradient(45deg, var(--bc-past) 0 3px, transparent 3px 6px); }
+.budget-checker .bc-head { margin: .7rem 0 .15rem; font-size: .8rem; color: var(--bs-secondary-color); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.budget-checker .bc-code { margin: 0 0 .3rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(134, 142, 150, .15); }
+.budget-checker .bc-out-line { color: var(--bs-secondary-color); }
+.budget-checker .bc-out-line.bc-err { color: var(--bc-past); }
+.budget-checker .bc-live { margin: .6rem 0 0; padding: .5rem .7rem; border-radius: 6px; border-left: 4px solid var(--bc-grey); line-height: 1.5; font-size: .88rem; }
+.budget-checker .bc-live.bc-spare { border-left-color: var(--bc-in); }
+.budget-checker .bc-live.bc-room { border-left-color: var(--bc-out); }
+.budget-checker .bc-live.bc-over { border-left-color: var(--bc-past); }
+@media (max-width: 640px) {
+  .budget-checker .bc-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Code scrolls sideways on a phone, as the site's code blocks do, instead of wrapping mid-call. */
+  .budget-checker .bc-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .budget-checker * { transition: none !important; }
+}

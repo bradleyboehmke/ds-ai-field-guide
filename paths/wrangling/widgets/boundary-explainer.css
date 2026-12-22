@@ -1,0 +1,68 @@
+/* Boundary Explainer (widgets/boundary-explainer.js). Uses the theme's
+   Bootstrap variables, so it follows the site's light and dark modes. The flag
+   zone and flagged months are the orange of the lesson's boundary
+   illustration; a month flagged wrongly gets a ring in the theme's danger
+   colour. */
+.boundary-explainer {
+  --bx-flag: #e8590c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.boundary-explainer .bx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.boundary-explainer .bx-label { margin: 0 .2rem 0 0; min-width: 4.2rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.boundary-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.boundary-explainer button:hover,
+.boundary-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.boundary-explainer button.bx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.boundary-explainer .bx-figure { margin: .3rem 0 0; }
+.boundary-explainer .bx-chart { display: block; width: 100%; max-width: 640px; height: auto; user-select: none; -webkit-user-select: none; }
+.boundary-explainer .bx-bin { fill: var(--bs-secondary-color); fill-opacity: .04; transition: fill-opacity .3s; }
+.boundary-explainer .bx-bin.bx-alt { fill-opacity: .1; }
+.boundary-explainer.bx-rounding .bx-bin { fill-opacity: .08; }
+.boundary-explainer.bx-rounding .bx-bin.bx-alt { fill-opacity: .2; }
+.boundary-explainer .bx-zone { fill: var(--bx-flag); fill-opacity: .14; }
+.boundary-explainer .bx-axis { stroke: var(--bs-secondary-color); stroke-width: 1.5; }
+.boundary-explainer .bx-tick { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.boundary-explainer .bx-ticktext,
+.boundary-explainer .bx-off { fill: var(--bs-secondary-color); font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.boundary-explainer .bx-line { stroke: var(--bx-flag); stroke-width: 2.5; }
+.boundary-explainer .bx-linetext { fill: var(--bx-flag); font-size: 12px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+/* The threshold's own point: open for >, filled for >=. */
+.boundary-explainer .bx-end { fill: var(--bs-body-bg); stroke: var(--bx-flag); stroke-width: 2; }
+.boundary-explainer .bx-end.bx-closed { fill: var(--bx-flag); }
+.boundary-explainer .bx-dot { fill: var(--bs-body-color); fill-opacity: .65; transition: fill .3s, fill-opacity .3s; }
+.boundary-explainer .bx-flagged .bx-dot { fill: var(--bx-flag); fill-opacity: .95; }
+.boundary-explainer .bx-name { fill: var(--bs-body-color); font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.boundary-explainer .bx-ring { fill: none; stroke: var(--bs-danger); stroke-width: 2; stroke-dasharray: 3 2; opacity: 0; transition: opacity .3s; }
+.boundary-explainer .bx-wrong .bx-ring { opacity: 1; }
+.boundary-explainer .bx-wrong .bx-name { fill: var(--bs-danger); font-weight: 700; }
+.boundary-explainer .bx-ghost { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 2 2; }
+.boundary-explainer .bx-trail { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-opacity: .5; }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.boundary-explainer .bx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.boundary-explainer .bx-tests { margin: .4rem 0; }
+.boundary-explainer .bx-testhead { margin: 0 0 .2rem; font-size: .8rem; font-weight: 600; font-family: var(--bs-font-monospace, monospace); color: var(--bs-secondary-color); }
+.boundary-explainer .bx-testlist { list-style: none; margin: 0; padding: 0; font-size: .8rem; }
+.boundary-explainer .bx-testlist li { display: flex; flex-wrap: wrap; gap: .1rem .45rem; align-items: baseline; padding: .1rem 0; }
+.boundary-explainer .bx-testlist code { overflow-wrap: anywhere; color: inherit; background: none; padding: 0; }
+.boundary-explainer .bx-mark { width: 1rem; font-weight: 700; }
+.boundary-explainer .bx-pass .bx-mark,
+.boundary-explainer .bx-pass .bx-verdict { color: var(--bs-success); }
+.boundary-explainer .bx-fail .bx-mark,
+.boundary-explainer .bx-fail .bx-verdict { color: var(--bs-danger); font-weight: 700; }
+.boundary-explainer .bx-verdict { font-family: var(--bs-font-monospace, monospace); }
+.boundary-explainer .bx-note { color: var(--bs-secondary-color); font-style: italic; }
+.boundary-explainer .bx-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.boundary-explainer .bx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .boundary-explainer .bx-bin,
+  .boundary-explainer .bx-dot,
+  .boundary-explainer .bx-ring { transition: none; }
+}

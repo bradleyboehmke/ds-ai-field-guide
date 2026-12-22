@@ -1,0 +1,31 @@
+{
+ "svg": "paths/wrangling/images/many-variables-correlation.svg",
+ "shapes": ["none", "loose", "tight", "curve"],
+ "seed": 0,
+ "presets": {
+  "none": ["print(round(pts['x'].corr(pts['y']), 3))"],
+  "loose": ["print(round(pts['x'].corr(pts['y']), 3))"],
+  "tight": ["print(round(pts['x'].corr(pts['y']), 3))"],
+  "curve": ["print(round(pts['x'].corr(pts['y']), 3))"],
+  "ames-60": [
+   "homes = rest.sample(60, random_state=0)",
+   "print(round(homes['Gr Liv Area'].corr(homes['SalePrice']), 3))"
+  ],
+  "ames-60-odd": [
+   "homes = pd.concat([rest.sample(60, random_state=0), ames[odd]])",
+   "print(round(homes['Gr Liv Area'].corr(homes['SalePrice']), 3))"
+  ],
+  "ames-all": ["print(round(rest['Gr Liv Area'].corr(rest['SalePrice']), 3))"],
+  "ames-all-odd": ["print(round(ames['Gr Liv Area'].corr(ames['SalePrice']), 3))"]
+ },
+ "edits": [
+  {"preset": "curve", "ops": [["move", 0, 80.0, 120.0]]},
+  {"preset": "none", "ops": [["add", 150.0, 130.0]]},
+  {"preset": "loose", "ops": [["remove", 5]]},
+  {"preset": "tight", "ops": [["move", 10, 20.0, 120.0], ["add", 5.0, 5.0]]},
+  {"preset": "curve", "ops": [["remove", 0], ["remove", 0], ["move", 30, 70.4, 2.1]]},
+  {"preset": "ames-60", "ops": [["move", 0, 4000.0, 200000.0]]},
+  {"preset": "ames-60-odd", "ops": [["remove", 60], ["remove", 60]]},
+  {"preset": "ames-60-odd", "ops": [["add", 5000.0, 700000.0]]}
+ ]
+}

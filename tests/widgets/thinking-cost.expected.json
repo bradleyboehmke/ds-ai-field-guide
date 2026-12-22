@@ -1,0 +1,211 @@
+{
+ "prices": {
+  "claude-fable-5-2": [
+   8.0,
+   40.0
+  ],
+  "claude-opus-5-5": [
+   4.0,
+   20.0
+  ],
+  "claude-sonnet-5-5": [
+   2.0,
+   10.0
+  ],
+  "claude-haiku-5-5": [
+   0.1,
+   0.5
+  ]
+ },
+ "runs": {
+  "A": [
+   [
+    "off",
+    119,
+    284,
+    0
+   ],
+   [
+    "low",
+    121,
+    397,
+    206
+   ],
+   [
+    "medium",
+    121,
+    419,
+    192
+   ],
+   [
+    "high",
+    121,
+    513,
+    302
+   ],
+   [
+    "trivial",
+    19,
+    5,
+    0
+   ]
+  ],
+  "B": [
+   [
+    "off",
+    119,
+    231,
+    0
+   ],
+   [
+    "low",
+    121,
+    432,
+    174
+   ],
+   [
+    "medium",
+    121,
+    480,
+    222
+   ],
+   [
+    "high",
+    121,
+    411,
+    191
+   ],
+   [
+    "trivial",
+    19,
+    5,
+    0
+   ]
+  ]
+ },
+ "costs": {
+  "A": [
+   0.0001539,
+   0.0002106,
+   0.0002216,
+   0.0002686,
+   4.4e-06
+  ],
+  "B": [
+   0.0001274,
+   0.0002281,
+   0.0002521,
+   0.0002176,
+   4.4e-06
+  ]
+ },
+ "table": [
+  "run A",
+  "   off      out  284  think    0  $0.000154  0% thinking",
+  "   low      out  397  think  206  $0.000211  49% thinking",
+  "   medium   out  419  think  192  $0.000222  43% thinking",
+  "   high     out  513  think  302  $0.000269  56% thinking",
+  "   trivial  out    5  think    0  $0.000004  0% thinking",
+  "run B",
+  "   off      out  231  think    0  $0.000127  0% thinking",
+  "   low      out  432  think  174  $0.000228  38% thinking",
+  "   medium   out  480  think  222  $0.000252  44% thinking",
+  "   high     out  411  think  191  $0.000218  44% thinking",
+  "   trivial  out    5  think    0  $0.000004  0% thinking"
+ ],
+ "results": [
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 513, \"thinking_tokens\": 302}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.000269 a request, 56% of it thinking",
+    "$26.86 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 513, \"thinking_tokens\": 302}\ncost, share = thinking_share(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.010744 a request, 56% of it thinking",
+    "$1,074.40 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 513, \"thinking_tokens\": 302}\ncost, share = thinking_share(\"claude-fable-5-2\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.021488 a request, 56% of it thinking",
+    "$2,148.80 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 513, \"thinking_tokens\": 302}\ncost, share = thinking_share(\"claude-sonnet-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.005372 a request, 56% of it thinking",
+    "$537.20 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 119, \"output_tokens\": 284, \"thinking_tokens\": 0}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.000154 a request, 0% of it thinking",
+    "$15.39 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 397, \"thinking_tokens\": 206}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 1:,.2f} for 1 requests\")",
+   "prints": [
+    "$0.000211 a request, 49% of it thinking",
+    "$0.00 for 1 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 19, \"output_tokens\": 5, \"thinking_tokens\": 0}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 1_000_000:,.2f} for 1,000,000 requests\")",
+   "prints": [
+    "$0.000004 a request, 0% of it thinking",
+    "$4.40 for 1,000,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 411, \"thinking_tokens\": 191}\ncost, share = thinking_share(\"claude-opus-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 250_000:,.2f} for 250,000 requests\")",
+   "prints": [
+    "$0.008704 a request, 44% of it thinking",
+    "$2,176.00 for 250,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 0, \"output_tokens\": 0, \"thinking_tokens\": 0}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [],
+   "error": "ZeroDivisionError: float division by zero"
+  },
+  {
+   "code": "usage = {\"input_tokens\": 0, \"output_tokens\": 500, \"thinking_tokens\": 500}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 100_000:,.2f} for 100,000 requests\")",
+   "prints": [
+    "$0.000250 a request, 100% of it thinking",
+    "$25.00 for 100,000 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 150_000, \"output_tokens\": 32_000, \"thinking_tokens\": 30_000}\ncost, share = thinking_share(\"claude-fable-5-2\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 12_345:,.2f} for 12,345 requests\")",
+   "prints": [
+    "$2.480000 a request, 48% of it thinking",
+    "$30,615.60 for 12,345 requests"
+   ],
+   "error": null
+  },
+  {
+   "code": "usage = {\"input_tokens\": 121, \"output_tokens\": 432, \"thinking_tokens\": 174}\ncost, share = thinking_share(\"claude-haiku-5-5\", **usage)\nprint(f\"${cost:.6f} a request, {share:.0%} of it thinking\")\nprint(f\"${cost * 999:,.2f} for 999 requests\")",
+   "prints": [
+    "$0.000228 a request, 38% of it thinking",
+    "$0.23 for 999 requests"
+   ],
+   "error": null
+  }
+ ]
+}

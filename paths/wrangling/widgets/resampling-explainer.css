@@ -1,0 +1,86 @@
+/* Resampling Explainer (widgets/resampling-explainer.js). Uses the theme's
+   Bootstrap variables, so it follows the site's light and dark modes. The bar
+   is Matplotlib's default blue, as sns.barplot draws it in the lesson, and its
+   whisker is drawn the way seaborn draws one; the pile and its whisker use the
+   site's primary colour. */
+.resampling-explainer {
+  --rx-bar: #1f77b4;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+.resampling-explainer .rx-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .45rem; }
+.resampling-explainer .rx-label { margin: 0 .2rem 0 0; min-width: 3.4rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer button {
+  font: inherit; font-family: var(--bs-font-monospace, monospace); font-size: .78rem;
+  color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .1rem .55rem;
+}
+.resampling-explainer button:hover,
+.resampling-explainer button:focus-visible { border-color: var(--bs-primary); outline: none; }
+.resampling-explainer button.rx-on { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); }
+.resampling-explainer button:disabled { opacity: .45; cursor: default; border-color: var(--bs-border-color); }
+.resampling-explainer .rx-figure { margin: .3rem 0 0; }
+.resampling-explainer .rx-chart { display: block; width: 100%; max-width: 640px; height: auto; user-select: none; -webkit-user-select: none; }
+.resampling-explainer .rx-grid { stroke: var(--bs-border-color); stroke-width: 1; }
+.resampling-explainer .rx-base { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.resampling-explainer .rx-tick,
+.resampling-explainer .rx-axis { fill: var(--bs-secondary-color); font-size: 11px; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-head { fill: var(--bs-secondary-color); font-size: 12px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-dot { fill: var(--bs-body-color); fill-opacity: .7; transition: fill-opacity .3s; }
+.resampling-explainer .rx-dot.rx-in,
+.resampling-explainer .rx-copy { fill: var(--bs-primary); fill-opacity: .85; }
+.resampling-explainer .rx-dot.rx-out { fill: var(--bs-secondary-color); fill-opacity: .2; }
+.resampling-explainer .rx-mean { stroke: var(--bs-primary); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.resampling-explainer .rx-meantext { fill: var(--bs-primary); font-size: 11.5px; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-tickmark { stroke: var(--bs-primary); stroke-width: 3; stroke-linecap: round; }
+.resampling-explainer .rx-bin { fill: var(--bs-primary); fill-opacity: .6; }
+.resampling-explainer .rx-bin.rx-tail { fill: var(--bs-secondary-color); fill-opacity: .3; }
+.resampling-explainer .rx-band { fill: var(--bs-primary); fill-opacity: .1; }
+.resampling-explainer .rx-bar { fill: var(--rx-bar); fill-opacity: .75; }
+.resampling-explainer .rx-whisker line { stroke: var(--bs-primary); stroke-width: 2.5; }
+.resampling-explainer .rx-sns line { stroke: var(--bs-body-color); stroke-width: 2.5; }
+.resampling-explainer .rx-wlabel { fill: var(--bs-secondary-color); font-size: 10.5px; font-family: var(--bs-font-monospace, monospace); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.resampling-explainer .rx-code { margin: .3rem 0 .4rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.resampling-explainer .rx-hint { margin: .3rem 0; font-size: .8rem; color: var(--bs-secondary-color); }
+.resampling-explainer .rx-live { margin: .3rem 0 0; font-size: .88rem; font-family: var(--bs-font-monospace, monospace); }
+/* balance: houses as weights on a beam. The mean (the fulcrum and the arms)
+   is what the reader follows, so it's the primary colour; the median is the
+   body colour, and so are the outlines of the two houses it sits between. */
+.resampling-explainer .rx-beam { stroke: var(--bs-body-color); stroke-width: 2.5; stroke-linecap: round; }
+.resampling-explainer .rx-weight { fill: var(--bs-body-color); fill-opacity: .45; stroke: var(--bs-body-color); stroke-opacity: .6; stroke-width: 1; cursor: grab; touch-action: none; }
+.resampling-explainer .rx-weight.rx-middle { fill-opacity: .7; stroke-opacity: 1; stroke-width: 2; }
+.resampling-explainer .rx-weight:focus { outline: none; }
+.resampling-explainer .rx-weight:focus-visible { stroke: var(--bs-primary); stroke-opacity: 1; stroke-width: 2.5; }
+.resampling-explainer .rx-fulcrum { fill: var(--bs-primary); }
+.resampling-explainer .rx-arm { stroke: var(--bs-primary); stroke-opacity: .6; stroke-width: 3; stroke-linecap: round; }
+.resampling-explainer .rx-median { stroke: var(--bs-body-color); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.resampling-explainer .rx-mediantext { fill: var(--bs-body-color); font-size: 11.5px; font-family: var(--bs-font-monospace, monospace); }
+/* funnel: a column of group medians per group size. */
+.resampling-explainer .rx-col { fill: transparent; }
+.resampling-explainer .rx-col.rx-col-on { fill: var(--bs-primary); fill-opacity: .06; }
+.resampling-explainer .rx-fdot { fill: var(--bs-primary); fill-opacity: .6; }
+.resampling-explainer .rx-fdot.rx-latest { fill-opacity: 1; stroke: var(--bs-body-color); stroke-width: 1.5; }
+.resampling-explainer .rx-market { stroke: var(--bs-body-color); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.resampling-explainer .rx-hood line { stroke: var(--bs-body-color); stroke-width: 1; }
+.resampling-explainer .rx-hood circle { fill: var(--bs-body-bg); stroke: var(--bs-body-color); stroke-width: 1.8; }
+.resampling-explainer .rx-hood .rx-hoodsale { stroke-width: 1.2; }
+.resampling-explainer .rx-hoodtext { fill: var(--bs-body-color); font-size: 10.5px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .resampling-explainer .rx-dot { transition: none; }
+}
+/* Subset mode: every household a dot, the 801 on show lit. */
+.resampling-explainer .rx-sdot { fill: var(--bs-secondary-color); fill-opacity: .22; transition: fill .6s, fill-opacity .6s; }
+.resampling-explainer .rx-sdot.rx-lit { fill: var(--bs-primary); fill-opacity: .85; }
+.resampling-explainer .rx-lightband { fill: rgba(134, 142, 150, .1); }
+.resampling-explainer .rx-count { fill: var(--bs-primary); font-size: 11.5px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-allmed { stroke: var(--bs-secondary-color); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.resampling-explainer .rx-alltext { fill: var(--bs-secondary-color); font-size: 11.5px; font-family: var(--bs-font-monospace, monospace); }
+.resampling-explainer .rx-submed { stroke: var(--bs-primary); stroke-width: 2; }
+.resampling-explainer .rx-subtext { fill: var(--bs-primary); font-size: 11.5px; font-weight: 600; font-family: var(--bs-font-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) {
+  .resampling-explainer .rx-sdot { transition: none; }
+}
