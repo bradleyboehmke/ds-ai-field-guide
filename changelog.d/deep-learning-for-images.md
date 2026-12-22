@@ -10,4 +10,3 @@ Wave 1 of #75. Deep Learning Basics, the MIT tutorial migrated from BANA 4080, i
 - **Cut.** The Boston housing regression and the MIT map of network kinds go to `notes/ml/how-neural-networks-learn/` to seed wave 2. The MNIST "dreams" video demo is dropped.
 - **Elsewhere.** A Stage 9 sidebar section; the draft render exclusion is removed from `_quarto.yml`; a new `deep-learning` cheat sheet, listed on the Resources page. Modern ML Algorithms still links the old TensorFlow notebook, which stays until that lesson is re-rendered (#17).
 - **Length.** 3,195 words of prose, over the 3,000 target.
-- **Re-rendered on the author's Mac.** The frozen results first came from a cloud session. They're now rendered on the author's Mac, where the published numbers can be reproduced (two Mac renders matched exactly), and every number the lesson and the `deep-learning` cheat sheet quote was updated to match.
