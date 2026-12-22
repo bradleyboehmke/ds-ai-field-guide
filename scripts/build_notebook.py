@@ -68,6 +68,7 @@ WIDGET_NAMES = {
     "join-explorer": "join explorer",
     "pivot-explorer": "pivot explorer",
     "plot-explorer": "plot explorer",
+    "image-explorer": "image explorer",
     "figure-explorer": "figure explorer",
     "segment-explorer": "segment explorer",
     "loop-stepper": "loop stepper",

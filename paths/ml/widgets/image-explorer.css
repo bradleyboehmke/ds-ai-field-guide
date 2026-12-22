@@ -1,0 +1,69 @@
+/* Image explorer (widgets/image-explorer.js). Uses the theme's Bootstrap variables,
+   so it follows the site's light and dark modes. Pixels are drawn in their own gray,
+   so they look the same in both. The picked pixel is orange and its neighbors (or the
+   filter's window) green; positive filter outputs are orange and negative ones pink,
+   the non-type colors from the style guide. */
+.image-explorer {
+  --ie-self: #e8590c;
+  --ie-near: #198754;
+  --ie-pos: rgba(232, 89, 12, .28);
+  --ie-neg: rgba(214, 51, 108, .28);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+body.quarto-dark .image-explorer { --ie-self: #ff922b; --ie-near: #51cf66; }
+.image-explorer .ie-hint, .image-explorer .ie-note { margin: 0 0 .6rem; font-size: .88rem; color: var(--bs-secondary-color); }
+.image-explorer .ie-note { margin: .6rem 0 0; color: inherit; }
+.image-explorer .ie-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; }
+.image-explorer .ie-pill {
+  font: inherit; font-size: .85rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .2rem .8rem;
+}
+.image-explorer .ie-pill:hover, .image-explorer .ie-pill:focus-visible { border-color: var(--bs-primary); outline: none; }
+.image-explorer .ie-pill.active { border-color: var(--bs-primary); background: rgba(13, 110, 253, .12); font-weight: 600; }
+.image-explorer .ie-grid {
+  display: grid; grid-template-columns: repeat(8, minmax(0, 2.4rem)); gap: 2px; max-width: 20rem;
+}
+.image-explorer .ie-px {
+  aspect-ratio: 1; border: 2px solid rgba(134, 142, 150, .45); border-radius: 3px; padding: 0; cursor: pointer;
+  font: inherit; font-size: .62rem; color: #adb5bd; font-variant-numeric: tabular-nums;
+}
+.image-explorer .ie-px.ie-light { color: #343a40; }
+.image-explorer .ie-px.ie-self, .image-explorer .ie-o.ie-self, .image-explorer .ie-flat.ie-self { border-color: var(--ie-self); box-shadow: 0 0 0 2px var(--ie-self); }
+.image-explorer .ie-px.ie-near, .image-explorer .ie-flat.ie-near, .image-explorer .ie-px.ie-win { border-color: var(--ie-near); box-shadow: 0 0 0 2px var(--ie-near); }
+.image-explorer .ie-strip { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 1rem; }
+.image-explorer .ie-flat { position: relative; width: 1.1rem; height: 1.6rem; border: 1px solid rgba(134, 142, 150, .45); border-radius: 2px; }
+.image-explorer .ie-flat.ie-self, .image-explorer .ie-flat.ie-near { border-width: 2px; }
+.image-explorer .ie-idx {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px;
+  font-size: .62rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums;
+}
+.image-explorer .ie-strip { padding-bottom: 1rem; }
+.image-explorer .ie-row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; }
+.image-explorer .ie-panel { display: flex; flex-direction: column; gap: .3rem; }
+.image-explorer .ie-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace); }
+.image-explorer .ie-row .ie-grid { grid-template-columns: repeat(8, 1.7rem); }
+.image-explorer .ie-row .ie-px { cursor: default; font-size: .55rem; }
+.image-explorer .ie-kernel { display: grid; grid-template-columns: repeat(3, 2rem); gap: 2px; }
+.image-explorer .ie-k {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 3px;
+  background: var(--ie-near); color: #fff; font-weight: 600; font-size: .85rem;
+}
+body.quarto-dark .image-explorer .ie-k { color: #1b1b1b; }
+.image-explorer .ie-out-grid { display: grid; grid-template-columns: repeat(6, 2.4rem); gap: 2px; }
+.image-explorer .ie-o {
+  aspect-ratio: 1; border: 2px solid transparent; border-radius: 3px; padding: 0; cursor: pointer;
+  font: inherit; font-size: .62rem; color: inherit; background: rgba(134, 142, 150, .12);
+  font-variant-numeric: tabular-nums;
+}
+.image-explorer .ie-o.ie-pos { background: var(--ie-pos); }
+.image-explorer .ie-o.ie-neg { background: var(--ie-neg); }
+.image-explorer .ie-code { margin-top: .8rem; }
+.image-explorer .ie-code pre {
+  margin: 0; padding: .5rem .7rem; font-size: .82rem; white-space: pre-wrap;
+  background: var(--bs-tertiary-bg, rgba(134, 142, 150, .08)); color: inherit; border-radius: 6px 6px 0 0;
+}
+.image-explorer .ie-code pre.ie-out { border-radius: 0 0 6px 6px; border-top: 1px solid var(--bs-border-color); color: var(--bs-secondary-color); }
