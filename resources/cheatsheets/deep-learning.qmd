@@ -97,7 +97,7 @@ cnn.fit(train_images[..., None], train_labels, epochs=5, validation_split=0.1)
 |--|--|--|
 | MNIST test accuracy | 97.4% | 98.9% |
 | Weights | 101,770 | 34,826 |
-| On shuffled pixels | No change | Drops to 95.8% |
+| On shuffled pixels | No change | Drops to 94.7% |
 
 A filter reuses its nine weights at every position, so a CNN needs fewer weights and uses the layout of the image. Validation accuracy above training accuracy is normal with dropout.
 
@@ -118,8 +118,8 @@ Early stopping picks the epoch with the validation set, so the test set stays un
 
 ## [Will It Work on Your Photos?](../../paths/ml/deep-learning-images.qmd#ai-in-practice) {.unnumbered}
 
-> A test score describes photos made the way the test photos were. The assistant's Fashion-MNIST model scored 91.8% on the test set and 23% on the same photos flipped to dark on a white background.
+> A test score describes photos made the way the test photos were. The assistant's Fashion-MNIST model scored 88.1% on the test set and 13% on the same photos flipped to dark on a white background.
 
 - **Prepare new photos like the training photos:** same size, same background, same centering, same scaling.
-- **Score per category,** not only overall: shirts scored 0.73 while trousers, sneakers, bags, sandals and ankle boots scored above 0.95.
+- **Score per category,** not only overall: shirts scored 0.64 while bags, sneakers, ankle boots and trousers scored about 0.95 or better.
 - **Test on labeled photos collected the way real ones will arrive,** never used for training or early stopping.
