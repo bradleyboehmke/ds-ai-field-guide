@@ -47,12 +47,12 @@ test-notebooks:
 	uv run --locked --project paths/ml --group test pytest --nbmake courses/bana-4080/churn-project/checkpoints
 
 # Run the notebooks marked slow (notebook metadata "field_guide": {"slow": true}), which
-# test-notebooks skips: the ml Deep Learning for Images notebook, which needs Keras and
-# PyTorch from the deep-learning group (its early-stopping cell trains for about six minutes
+# test-notebooks skips: the ml How Neural Networks Learn and Deep Learning for Images
+# notebooks, which need Keras and PyTorch from the deep-learning group (its early-stopping cell trains for about six minutes
 # on a CPU, past nbmake's default 300-second cell timeout), and the AI Engineering notebooks
 # that run GPT-2 or SmolLM2, which need torch and transformers from the local-models group.
 test-slow-notebooks:
-	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake --nbmake-timeout=1200 paths/ml/notebooks/deep-learning-images.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake --nbmake-timeout=1200 paths/ml/notebooks/how-neural-networks-learn.ipynb paths/ml/notebooks/deep-learning-images.ipynb
 	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb paths/ai-engineering/notebooks/base-model.ipynb paths/ai-engineering/notebooks/nondeterminism.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
@@ -105,6 +105,7 @@ widget-fixtures:
 	python3 scripts/build_widget_data.py tree-explorer
 	uv run --project paths/ml python -I tests/widgets/classification_reference.py tests/widgets/classification.cases.json > tests/widgets/classification.expected.json
 	uv run --project paths/ml python -I tests/widgets/image_reference.py tests/widgets/image-explorer.cases.json > tests/widgets/image-explorer.expected.json
+	uv run --project paths/ml --group deep-learning python -I tests/widgets/network_reference.py tests/widgets/network-explorer.cases.json paths/ml/widgets/network-explorer-weights.json > tests/widgets/network-explorer.expected.json
 	python3 scripts/build_widget_data.py threshold-explorer
 	python3 scripts/build_widget_data.py plot-explorer
 	uv run --project paths/wrangling python -I tests/widgets/figure_reference.py tests/widgets/figure-explorer.cases.json > tests/widgets/figure-explorer.expected.json

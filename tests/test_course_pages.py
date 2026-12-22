@@ -204,12 +204,13 @@ def test_week_links_its_course_deck(course, week):
     assert [text for _, text in links if text == "Lecture notebook"] == []
 
 
-def test_final_project_week_still_lists_its_reading():
+def test_final_project_week_assigns_no_reading():
+    # Week 14's lecture tours advanced algorithms with no expected reading (#286): the week
+    # lists its objectives after the project, and no Read list.
     body = week_body(page("bana-4080").read_text(encoding="utf-8"), CHURN_WEEK)
-    readings = [text for _, text in section(body, "Read")]
-    assert "Modern ML Algorithms" in readings
-    brief, read = body.find("Open the project brief"), body.find('<p class="fg-label">Read</p>')
-    assert -1 < brief < read, "the project should come before the week's reading"
+    assert '<p class="fg-label">Read</p>' not in body
+    brief, objectives = body.find("Open the project brief"), body.find("By the end of the week")
+    assert -1 < brief < objectives, "the project should come before the week's objectives"
 
 
 def test_churn_brief_links_every_checkpoint():
@@ -347,9 +348,9 @@ PROJECT_WITH_LESSONS_PAGE = ("---\nweeks:\n  - week: 14\n    title: Final projec
                              "    project:\n      text: Finish the project.\n"
                              "      href: bana-4080/churn-project/index.qmd\n"
                              "    objectives:\n      - Explain gradient boosting\n"
-                             "    lessons:\n      - ../../paths/ml/modern-ml-algorithms.qmd\n"
+                             "    lessons:\n      - ../../paths/ml/gradient-boosting.qmd\n"
                              "    cheatsheet:\n      title: The cheat sheet\n"
-                             "      href: ../../resources/cheatsheets/modern-ml.qmd\n"
+                             "      href: ../../resources/cheatsheets/advanced-tabular.qmd\n"
                              "---\n\n::: {.course-weeks}\n:::\n")
 
 
@@ -362,6 +363,26 @@ def test_views_filter_shows_a_project_weeks_lessons_after_the_brief():
                                     '<p class="fg-label">Read</p>', "The cheat sheet")]
     assert -1 not in order, order
     assert order == sorted(order)
+
+
+PROJECT_WITHOUT_LESSONS_PAGE = ("---\nweeks:\n  - week: 14\n    title: Final project\n"
+                                "    project:\n      text: Finish the project.\n"
+                                "      href: bana-4080/churn-project/index.qmd\n"
+                                "    objectives:\n      - Name an algorithm to learn next\n"
+                                "    lecture:\n      slides: slides/final-project.qmd\n"
+                                "---\n\n::: {.course-weeks}\n:::\n")
+
+
+def test_views_filter_shows_a_project_weeks_objectives_and_lecture_without_lessons():
+    # BANA 4080's week 14 (#286) assigns no lessons, but its lecture still has objectives
+    # and slides: the week shows them after the brief, with no Read list.
+    body = week_body(run_views_filter(PROJECT_WITHOUT_LESSONS_PAGE), 14)
+    order = [body.find(s) for s in ("Finish the project.", "Open the project brief",
+                                    "By the end of the week", "Name an algorithm to learn next",
+                                    '<p class="fg-label">Tuesday lecture</p>')]
+    assert -1 not in order, order
+    assert order == sorted(order)
+    assert '<p class="fg-label">Read</p>' not in body
 
 
 def test_views_filter_keeps_a_project_week_without_lessons_as_it_was():

@@ -1,0 +1,54 @@
+/* Network explorer (widgets/network-explorer.js). Uses the theme's Bootstrap variables, so it
+   follows the site's light and dark modes. The drawing area is black with a white stroke,
+   like an MNIST digit, in both modes. Hidden units and the predicted digit's bar use orange,
+   the style guide's color for what isn't a Python type. */
+.network-explorer {
+  --ne-on: #e8590c;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+body.quarto-dark .network-explorer { --ne-on: #ff922b; }
+.network-explorer .ne-hint { margin: 0 0 .6rem; font-size: .88rem; color: var(--bs-secondary-color); }
+.network-explorer .ne-controls { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .9rem; }
+.network-explorer .ne-pill {
+  font: inherit; font-size: .82rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .7rem;
+}
+.network-explorer .ne-pill:hover, .network-explorer .ne-pill:focus-visible { border-color: var(--bs-primary); outline: none; }
+.network-explorer .ne-pill.active { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), .12); font-weight: 600; }
+.network-explorer .ne-clear { margin-left: auto; }
+.network-explorer .ne-row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; }
+.network-explorer .ne-panel { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.network-explorer .ne-out { flex: 1 1 11rem; }
+.network-explorer .ne-label { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.network-explorer .ne-small { font-size: .78rem; color: var(--bs-secondary-color); }
+.network-explorer .ne-canvas {
+  width: 11.2rem; height: 11.2rem; image-rendering: pixelated; touch-action: none; cursor: crosshair;
+  background: #000; border: 2px solid rgba(134, 142, 150, .45); border-radius: 4px;
+}
+.network-explorer .ne-hidden {
+  display: grid; grid-template-columns: repeat(16, .62rem); gap: 2px;
+  padding: 3px; border: 1px solid var(--bs-border-color); border-radius: 4px;
+  background-image: radial-gradient(rgba(134, 142, 150, .35) 1px, transparent 1px); background-size: calc(.62rem + 2px) calc(.62rem + 2px); background-position: 3px 3px;
+}
+.network-explorer .ne-unit { width: .62rem; height: .62rem; border-radius: 2px; background: var(--ne-on); opacity: 0; transition: opacity .15s; }
+.network-explorer .ne-bar-row { display: grid; grid-template-columns: 1rem 1fr 3.3rem; gap: .4rem; align-items: center; font-variant-numeric: tabular-nums; }
+.network-explorer .ne-digit { font-weight: 600; text-align: center; }
+.network-explorer .ne-track { height: .8rem; background: rgba(134, 142, 150, .15); border-radius: 3px; overflow: hidden; }
+.network-explorer .ne-fill { height: 100%; width: 0; background: var(--bs-secondary-color); transition: width .15s; }
+.network-explorer .ne-pct { font-size: .78rem; text-align: right; color: var(--bs-secondary-color); }
+.network-explorer .ne-bar-row.ne-top .ne-fill { background: var(--ne-on); }
+.network-explorer .ne-bar-row.ne-top .ne-pct, .network-explorer .ne-bar-row.ne-top .ne-digit { color: inherit; font-weight: 600; }
+.network-explorer .ne-live { margin: .7rem 0 0; font-size: .88rem; }
+.network-explorer .ne-code { margin-top: .6rem; }
+.network-explorer .ne-code pre {
+  margin: 0; padding: .5rem .7rem; font-size: .82rem; white-space: pre-wrap;
+  background: var(--bs-tertiary-bg, rgba(134, 142, 150, .08)); color: inherit; border-radius: 6px 6px 0 0;
+}
+.network-explorer .ne-code pre.ne-out-text { border-radius: 0 0 6px 6px; border-top: 1px solid var(--bs-border-color); color: var(--bs-secondary-color); }
+@media (prefers-reduced-motion: reduce) {
+  .network-explorer .ne-unit, .network-explorer .ne-fill { transition: none; }
+}

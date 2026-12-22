@@ -9,6 +9,8 @@ aliases:
 prerequisites:
   - text: "Hyperparameter Tuning"
     href: hyperparameter-tuning.qmd
+  - text: "How Neural Networks Learn"
+    href: how-neural-networks-learn.qmd
 courses: [bana-4080]
 # Trains five small networks on a CPU: about 12 minutes to render.
 # Needs the deep-learning dependency group (Keras 3 and PyTorch):
@@ -141,13 +143,11 @@ print((train_labels == 7).sum())   # 6265
 
 ## A dense network on pixels
 
-A **neural network** is a stack of **layers**, each taking in numbers and passing new ones on. In a **dense layer**, each **unit** takes a weighted sum of every number coming in and passes it through a small function. Training is how the network finds good weights. How it does that is the subject of How Neural Networks Learn; in this lesson, you'll let Keras handle it.
-
-A dense layer expects one long row of numbers, not a grid, so a `Flatten` layer first lays the 28 rows end to end as 784 values. Next is a **hidden layer** of 128 units (hidden because it sits between the input and the output), then an output layer of 10 units, one per digit. Every unit connects to every unit in the layer before it, which is what "dense" means:
+In [How Neural Networks Learn](how-neural-networks-learn.qmd), you trained a dense network on these digits and traced one through it by hand. `Flatten` lays each 28 by 28 grid out as 784 values, a hidden layer of 128 relu units reads all of them, and 10 softmax units give the chance of each digit. Every unit connects to every value before it, for 101,770 weights:
 
 ![](images/deep-learning-images-dense.svg){fig-alt="The lesson's dense network as circles joined by lines. The 28 by 28 image is flattened into 784 input values. Every input connects to every one of the 128 hidden units, and every hidden unit connects to every one of the 10 output units, one per digit. The first set of connections holds 100,480 weights and the second 1,290, for 101,770 in all."}
 
-Here's that network in Keras:
+Train it again here, with the same seed, so this lesson can compare against it:
 
 ```{python}
 #| label: dense-build
@@ -158,55 +158,16 @@ dense_model = keras.Sequential([
     layers.Dense(10, activation='softmax'),
 ])
 dense_model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
-```
+dense_model.fit(train_images, train_labels, epochs=5, validation_split=0.1, verbose=0)
 
-`relu` (short for rectified linear unit) passes a positive sum through unchanged and turns a negative one into 0. Without that bend at 0, stacking layers would add nothing, because a weighted sum of weighted sums is still one weighted sum, a straight line.
-
-![](images/deep-learning-images-relu.svg){fig-alt="The relu function on axes from minus 4 to 4. For negative sums the line is flat at 0; for positive sums it rises at 45 degrees, so the output equals the input. A sum of minus 3 comes out as 0, and a sum of 2 comes out as 2."}
-
-`softmax` turns the 10 output sums into 10 chances that add to 1, like `predict_proba()` in [Logistic Regression](logistic-regression.qmd). `compile()` picks how training measures its mistakes (`loss`) and adjusts the weights (`optimizer`).
-
-`fit()` trains it. An **epoch** is one pass through the training images. `validation_split=0.1` holds back the last 10% as a **validation set**, scored after each epoch, as in [Hyperparameter Tuning](hyperparameter-tuning.qmd):
-
-```{python}
-#| label: dense-fit
-dense_history = dense_model.fit(train_images, train_labels, epochs=5,
-                                validation_split=0.1, verbose=2)
-```
-
-Each line is one epoch. `accuracy` is scored on the 54,000 images the network trains on, and `val_accuracy` on the 6,000 it doesn't. Validation accuracy rises every epoch, from about 96.7% to 97.8%, so what the network learns carries over to digits it hasn't seen. Now score it once on the test set:
-
-```{python}
-#| label: dense-evaluate
 test_loss, test_accuracy = dense_model.evaluate(test_images, test_labels, verbose=0)
 print('Test accuracy:', round(test_accuracy, 4))
 ```
 
-It gets 97.4% of the 10,000 test digits right. `predict()` gives the 10 chances for each image. Try it on the first test image, a 7:
-
-```{python}
-#| label: dense-predict
-chances = dense_model.predict(test_images[:1], verbose=0)[0]
-print('Chance of each digit:', chances.round(3))
-print('Predicted digit:', chances.argmax())
-```
-
-`argmax()` picks the position of the largest chance, which is the predicted digit.
+It reads 97.4% of the 10,000 test digits right, as it did last lesson. That's the number to beat.
 
 ::: {.notebook-only}
-**Try it:** predict `test_images[:5]` instead. Print `.argmax(axis=1)` of the result next to `test_labels[:5]`.
-
-**Your turn:** how many weights does the network have? Use `dense_model.count_params()`.
-
-```python
-# Your code here
-```
-
-::: {.answer}
-```python
-print(dense_model.count_params())   # 101770
-```
-:::
+**Try it:** predict `test_images[:5]` with `dense_model.predict()`. Print `.argmax(axis=1)` of the result next to `test_labels[:5]`.
 :::
 
 ### What flattening throws away
@@ -806,8 +767,8 @@ print('Shifted, lesson model:', round(fashion_cnn.evaluate(shifted, fashion_test
 
 ## Going deeper
 
+- **[How Neural Networks Learn](how-neural-networks-learn.qmd)**: the previous lesson, on what the loss, the optimizer and an epoch do, and how the dense network here found its weights.
 - **Transfer Learning for Images**: start from a network already trained on millions of color photos, and retrain only its last layers on your own.
-- **How Neural Networks Learn**: what the loss, the optimizer and an epoch actually do, and how a network finds its weights.
 - **Embeddings and Text**: the next lesson in this stage, which turns words instead of pixels into numbers a network can use.
 - **[Hyperparameter Tuning](hyperparameter-tuning.qmd)**: validation sets and overfitting, the same ideas behind early stopping.
 - **[Evaluating Classification Models](classification-evaluation.qmd)**: per-category scores and the confusion matrix, for looking past one accuracy number.
