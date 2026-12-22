@@ -52,7 +52,7 @@ test-notebooks:
 # torch and transformers from the local-models group.
 test-slow-notebooks:
 	RUN_SLOW=1 uv run --locked --project paths/ml --group test --group deep-learning pytest --nbmake paths/ml/notebooks/deep-learning-basics.ipynb
-	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb paths/ai-engineering/notebooks/base-model.ipynb
+	RUN_SLOW=1 uv run --locked --project paths/ai-engineering --group test --group local-models pytest --nbmake paths/ai-engineering/notebooks/next-token-prediction.ipynb paths/ai-engineering/notebooks/sampling.ipynb paths/ai-engineering/notebooks/context-window.ipynb paths/ai-engineering/notebooks/base-model.ipynb paths/ai-engineering/notebooks/nondeterminism.ipynb
 
 # Check that every lesson's frozen results match its text, as the PR check does.
 check-freeze:

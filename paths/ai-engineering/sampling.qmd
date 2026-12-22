@@ -358,6 +358,8 @@ Step 1: send temperature=0 to Haiku 5.5
 
 A large model can put so much probability on its top answer that T = 1 looks exactly like T = 0. So identical output doesn't tell you what the temperature was, and setting T = 0 wasn't what made this output stable. Ten replies on one prompt is a small test, though: it shows temperature *can* have no visible effect, not that it never does. Sonnet 4.6 retires no sooner than 2027-02-17, so the last cell has an expiry date.
 
+**Go deeper:** [Non-determinism](nondeterminism.qmd) asks whether T = 0 gives the same reply every time, and what to build if it doesn't.
+
 ## AI in practice
 
 Let's ask an assistant to write the sampler, then check it against `next_distribution()` on the real model. The prompt has no private data in it, so it's fine to paste into any AI tool.
@@ -702,13 +704,13 @@ print(int((min_p_distribution(capital, 1.0, 0) > 0).sum()))
 - *"Higher temperature makes the model more creative."* It makes output more *varied* by drawing more often from lower-ranked tokens. It adds nothing the model hadn't already scored. The extra variety included wrong answers the model already ranked (Tokyo) and tail junk.
 - *"Top-p 0.9 keeps the top 90% of tokens."* It keeps the smallest top-ranked set holding at least 90% of the probability. On the capital prompt that was 27 tokens out of 49,152.
 - *"Same output every time means temperature is 0."* Sonnet 4.6 gave the same reply ten times at T = 1. A confident model looks deterministic at any temperature.
-- *"Temperature 0 is deterministic."* Not settled here. Greedy gave one reply 20 out of 20, and Sonnet 4.6 at T = 0 gave one reply 10 out of 10. That fits the claim but doesn't prove it. And this lesson's own re-run showed greedy's answer changing between library versions, because two top tokens were nearly tied. Hosted inference can vary for reasons outside sampling.
+- *"Temperature 0 is deterministic."* Not settled here. Greedy gave one reply 20 out of 20, and Sonnet 4.6 at T = 0 gave one reply 10 out of 10. That fits the claim but doesn't prove it. And this lesson's own re-run showed greedy's answer changing between library versions, because two top tokens were nearly tied. Hosted inference can vary for reasons outside sampling, and [Non-determinism](nondeterminism.qmd) settles it: it doesn't guarantee the same reply.
 
 ## Going deeper
 
 - **[Model tiers](model-tiers.qmd)**: what to change when the model's top-ranked answer is wrong, since sampling can't fix that.
 - **[Next-token prediction](next-token-prediction.qmd)**: where the probabilities come from, and the greedy loop this lesson's `reply()` extends.
-- **Non-determinism**: why the same request can give different output even without sampling, and what settles "temperature 0 is deterministic".
+- **[Non-determinism](nondeterminism.qmd)**: why the same request can give different output even without sampling, and what settles "temperature 0 is deterministic".
 - **[How to generate text](https://huggingface.co/blog/how-to-generate)**: Hugging Face's walkthrough of greedy search, sampling, top-k and top-p, with GPT-2.
 - **[The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751)**: the paper that introduced nucleus (top-p) sampling.
 
