@@ -13,4 +13,4 @@ We keep one stage per theme and size it with tiers: a stage's central lessons ar
 ## Consequences
 
 - Stages 1–3 are the spine; 4 (context and retrieval), 5 (agents, also needs 4) and 6 (production) are branches. Stage 7 is Alongside the path.
-- In Stage 1, Tokens, Next-token prediction, Sampling, Context window and Model tiers are core; Base model and post-training extends Next-token prediction, and Reasoning models extends Model tiers.
+- In Stage 1, Tokens, Next-token prediction, Sampling, Context window, Model tiers and Hallucination (added 2026-12-24, because evals and retrieval both build on it) are core; Base model and post-training extends Next-token prediction, and Reasoning models extends Model tiers.

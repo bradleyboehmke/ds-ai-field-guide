@@ -46,6 +46,14 @@ Notebooks opened in Colab read them from the repository's raw GitHub URL.
   `o200k_base` and pypdf's text extraction they are 245, 296 and 325 tokens. Changing a file changes
   the lesson's numbers.
 
+- `hallucination_runs.csv`: 150 recorded replies for the Hallucination lesson, five runs of the same 30
+  questions (Haiku 5.5 with four instructions, Opus 5.5 with one, 2026-12-24). Merged from
+  ai-engineering-notes `learning/llm-mechanics/experiments/hallucination_runs.csv` and
+  `hallucination_runs_opus.csv` (commit b42681c), keeping the model, instruction, group, question, true
+  answer, reply and label (`abstain` there is `abstained` here). `warned` was added here: for a wrong
+  answer, whether the reply said it was unsure. Two didn't. Some people and papers in the questions are
+  invented on purpose. Changing a row changes the lesson's numbers.
+
 ## Built here
 
 - `ames_sales_export.csv`: the 2,930 sales in `ames_raw.csv`, rewritten as a messy business export for

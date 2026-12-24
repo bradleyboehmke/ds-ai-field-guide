@@ -1,0 +1,72 @@
+/* Cost of a wrong answer calculator (widgets/guess-cost.js). Uses the theme's Bootstrap variables, so
+   it follows the site's light and dark modes. Green, pink and grey mean right, wrong and abstained, as
+   in the lesson's figures. The reader's system is the theme's primary colour; the two runs the lesson
+   compares are orange and teal, and the other two are grey, told apart by their dashes. */
+.guess-cost {
+  --gc-right: #198754;
+  --gc-wrong: #d6336c;
+  --gc-grey: #868e96;
+  --gc-yours: var(--bs-primary);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  font-size: .95rem;
+}
+/* The dark theme's primary is too dark to follow as a line. */
+.quarto-dark .guess-cost { --gc-yours: #4dabf7; }
+.guess-cost .gc-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem 1.2rem; }
+.guess-cost .gc-field { display: flex; flex-direction: column; margin: 0; font-size: .88rem; }
+.guess-cost input[type="range"] { width: 100%; margin: .35rem 0 0; accent-color: var(--gc-yours); }
+.guess-cost .gc-buttons { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+.guess-cost .gc-btn {
+  font: inherit; font-size: .8rem; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .7rem;
+}
+.guess-cost .gc-btn:hover:not(:disabled), .guess-cost .gc-btn:focus-visible { border-color: var(--bs-primary); }
+.guess-cost .gc-btn:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.guess-cost .gc-btn:disabled { opacity: .5; cursor: default; }
+.guess-cost .gc-btn[aria-pressed="true"] { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb, 13, 110, 253), .14); font-weight: 600; }
+.guess-cost .gc-mix { display: flex; gap: 2px; height: 24px; }
+.guess-cost .gc-seg {
+  flex: 0 1 0; min-width: 0; color: #fff; font-size: .78rem; font-weight: 600; line-height: 24px;
+  text-align: center; white-space: nowrap; border-radius: 4px;
+}
+.guess-cost .gc-seg-right { background: var(--gc-right); }
+.guess-cost .gc-seg-wrong { background: var(--gc-wrong); }
+.guess-cost .gc-seg-abstained { background: #6c757d; }
+.guess-cost .gc-sum { margin: .5rem 0 0; font-variant-numeric: tabular-nums; }
+.guess-cost .gc-head { margin: .9rem 0 .2rem; font-size: .82rem; font-weight: 600; }
+.guess-cost .gc-chart { display: block; width: 100%; height: auto; }
+.guess-cost .gc-tick { font-size: 12px; fill: var(--gc-grey); }
+.guess-cost .gc-grid { stroke: var(--gc-grey); stroke-opacity: .25; stroke-width: 1; }
+.guess-cost .gc-zero { stroke: var(--gc-grey); stroke-opacity: .8; stroke-width: 1; }
+.guess-cost .gc-now { stroke: var(--gc-grey); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.guess-cost .gc-line { fill: none; stroke-width: 2; stroke: var(--gc-grey); }
+.guess-cost .gc-dot { fill: var(--gc-grey); stroke: var(--bs-body-bg); stroke-width: 2; }
+.guess-cost .gc-line.gc-yours { stroke: var(--gc-yours); stroke-width: 4; }
+.guess-cost .gc-dot.gc-yours { fill: var(--gc-yours); }
+.guess-cost .gc-line.gc-opus-plain { stroke: #e8590c; }
+.guess-cost .gc-dot.gc-opus-plain { fill: #e8590c; }
+.guess-cost .gc-line.gc-haiku-target { stroke: #0c8599; }
+.guess-cost .gc-dot.gc-haiku-target { fill: #0c8599; }
+.guess-cost .gc-line.gc-haiku-plain { stroke-dasharray: 8 4; }
+.guess-cost .gc-line.gc-haiku-exam { stroke-dasharray: 2 4; }
+.guess-cost .gc-wrap { overflow-x: auto; margin: .6rem 0; }
+.guess-cost .gc-table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.guess-cost .gc-table th { font-size: .78rem; font-weight: 600; color: var(--bs-secondary-color); }
+.guess-cost .gc-table th, .guess-cost .gc-table td { padding: .28rem .4rem; border-bottom: 1px solid var(--bs-border-color); white-space: nowrap; }
+.guess-cost .gc-num { text-align: right; }
+.guess-cost .gc-key { width: 26px; height: 10px; margin-right: .5rem; vertical-align: middle; }
+.guess-cost tr.gc-best td { background: rgba(25, 135, 84, .14); }
+/* Not --bs-secondary-bg: the site's dark theme leaves it light. */
+.guess-cost .gc-code { margin: 0 0 .3rem; padding: .5rem .7rem; border-radius: 6px; font-size: .8rem; white-space: pre; overflow-x: auto; background: rgba(134, 142, 150, .15); }
+.guess-cost .gc-out { color: var(--bs-secondary-color); }
+.guess-cost .gc-live { margin: .6rem 0 0; padding: .5rem .7rem; border-left: 4px solid var(--gc-yours); line-height: 1.5; font-size: .88rem; }
+@media (max-width: 640px) {
+  .guess-cost { padding: .8rem; }
+  .guess-cost .gc-controls { grid-template-columns: minmax(0, 1fr); }
+  .guess-cost .gc-tick { font-size: 18px; }
+  .guess-cost .gc-table th, .guess-cost .gc-table td { padding: .28rem .2rem; font-size: .76rem; }
+  .guess-cost .gc-key { width: 16px; margin-right: .25rem; }
+}
