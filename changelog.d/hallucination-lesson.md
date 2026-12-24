@@ -11,3 +11,4 @@ The sixth core lesson of the AI Engineering path's Stage 1. Its one idea: knowin
 - **Environment.** pandas 2.3.0 joins the path's environment, as in wrangling.
 - **Hand-edited frozen results.** Next-token prediction, Base model and Reasoning models changed by one line each. Their frozen markdown and hashes were edited to match rather than re-rendered, as in earlier PRs.
 - **Notebook.** It reads the CSV from `main`, so it runs in Colab only after this merges. It was run top to bottom against the local file.
+- **Voice pass.** Brad asked for prose that sounds more like him, longer if needed. It's modeled on his original BANA 4080 chapters and his notes from the Study: clipped sentences joined with their reasons, and fuller explanations of why a model guesses, the knowledge cutoff and the break-even point. It's 4,487 words, under the 4,500 limit.
