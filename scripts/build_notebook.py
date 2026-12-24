@@ -28,7 +28,8 @@ A ```{.python .needs-api-key} block is code that calls a model API with the read
 own key. The website shows it as code, without running it (the lesson prints Brad's
 recorded results after it). In the notebook it becomes a code cell tagged
 `skip-execution`, so the weekly notebook test, which has no key, skips it; Colab
-ignores the tag and runs it.
+ignores the tag and runs it. It works inside a notebook-only block too, for a live
+experiment the website only mentions.
 
 A lesson marked `slow: true` in its front matter gets a notebook marked slow
 (metadata "field_guide": {"slow": true}), which the regular notebook job skips.
@@ -274,6 +275,8 @@ class Builder:
                 lines = b[2].split("\n")
                 raises = lines[0].strip() == "#| error: true"
                 self.code("\n".join(lines[1:]) if raises else b[2], raises=raises)
+            elif b[0] == "keyfence":
+                self.code(b[1], needs_key=True)
             elif b[0] == "list":
                 self.md(self.md_text("\n".join("\n".join(it) for it in b[1])))
             elif b[0] == "div" and "answer" in b[1]:

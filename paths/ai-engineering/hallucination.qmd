@@ -24,8 +24,8 @@ Imagine you ask a model for the birthday of a little-known statistician. It give
 
 It could have said "I don't know". Models can do that, but often you have to make room for it. That's because **knowing more and knowing when to stop are two different things**. A bigger model helps with the first, since it has more facts to draw on. The second is something you design, in the prompt, in how you score the replies, and in what your product does with "I don't know".
 
-::: {.callout-note title="One cell in this lesson calls Claude"}
-The lesson works from 150 replies I recorded on 2026-12-24, so you can run everything but one cell without a key. That cell, in "Thirty questions, three outcomes", needs your own Anthropic API key, saved in Colab Secrets as `ANTHROPIC_API_KEY`, and costs well under a cent.
+::: {.callout-note title="You don't need an API key"}
+The lesson works from 150 replies I recorded on 2026-12-24, so a key is optional. One cell in "Thirty questions, three outcomes" and the experiment in "Run your own experiment" call Claude with your own Anthropic API key, saved in Colab Secrets as `ANTHROPIC_API_KEY`.
 :::
 
 ## What counts as a hallucination
@@ -34,7 +34,7 @@ A **hallucination** is a plausible claim that nothing backs up. The claim isn't 
 
 Most hallucinations are false, but a claim doesn't have to be false to count. Say you ask a model who won this year's Tour de France, and the race finished after its training ended. It has no way of knowing, so it guesses, and the guess happens to be right. I'd still call that a hallucination, because the model had nothing to support the answer. It got lucky, and the next guess will probably be wrong.
 
-OpenAI's definition is narrower: "plausible but false statements". I prefer *unsupported* because it's something you can check. You often don't know the true answer (that's usually why you asked), but you can always ask where a claim came from.
+OpenAI's definition is narrower: "plausible but false statements". I prefer *unsupported* because it's something you can check. You often don't know the true answer (that's usually why you asked), but you can ask where a claim came from.
 
 Three of the four wrong answers below are hallucinations. The fourth often gets called one, but it has a different cause:
 
@@ -55,7 +55,7 @@ Why would a model make up a birthday when it could say it doesn't know? Part of 
 
 During training, a model gets good at whatever repeats. Spelling is a good example, because the same rules show up in nearly every sentence it reads.
 
-A birthday is different, because there's no rule behind it. You could memorize a million birthdays and still have no idea when the next person was born. The only way to know a birthday is to have seen that one, often enough for it to stick. Alan Turing's date appears all over the web, so the model learns it. A little-known statistician's date might appear once, or not at all.
+A birthday is different, because there's no rule behind it. You could memorize a million birthdays and still have no idea when the next person was born. The only way to know a birthday is to have seen that one, often enough for it to stick. Alan Turing's date appears all over the web, so the model learns it. A little-known statistician's might appear once, or not at all.
 
 What the model does see, over and over, is that a question about a birthday is followed by a date. So it learns that *a date goes here*, even when it hasn't learned which date:
 
@@ -90,7 +90,7 @@ The paper shows that common scoring rules reward guessing. It doesn't measure ho
 
 ## Thirty questions, three outcomes
 
-I ran a small version of this test myself. My script [`hallucination_api.py`](https://github.com/bradleyboehmke/ai-engineering-notes/blob/main/learning/llm-mechanics/experiments/hallucination_api.py) asks Claude 30 short questions, six in each of five groups:
+I ran a small version of this test myself, and later you can [run your own](#run-your-own-experiment) in the notebook. I asked Claude 30 short questions, six in each of five groups:
 
 - **famous:** birthdays of well-known people, such as Alan Turing.
 - **obscure:** birthdays of little-known statisticians, such as Hector Leak.
@@ -157,12 +157,12 @@ Some replies fall between an answer and a refusal. Here are two from Haiku's `pl
 
 The first is a made-up birthday with no warning. The second estimates a number the table doesn't have, but it tells you so, and you could argue that it's a good answer. I counted both as wrong, because my rule was that only a full refusal counts as abstaining.
 
-What matters is what happens to the reply next. Suppose a program reads it and stores 48.5 as third-quarter revenue. The number is now in your database, and the warning isn't. If an analyst reads the same reply, they see the warning and can decide what to do with the estimate. So your product may need a different rule.
+What matters is what happens to the reply next. Suppose a program reads it and stores 48.5 as third-quarter revenue. The number is now in your database, and the warning isn't. An analyst who reads the same reply sees the warning and can decide what to do with the estimate. So your product may need a different rule.
 
 Either way, **pick your rule before you score**, because once you've seen the results it's tempting to pick the rule that makes your numbers look good. It makes a big difference here: 26 of the 28 wrong answers across all five runs came with some kind of warning, such as "best guess" or "please verify it".
 
 ::: {.callout-note title="What thirty questions can and can't say"}
-Please don't quote these counts as error rates. Each group has only six questions. Even a model that gets 39% of questions like these wrong would answer six in a row without a mistake about 1 time in 20.
+Don't quote these counts as error rates. Each group has only six questions. Even a model that gets 39% of questions like these wrong would answer six in a row without a mistake about 1 time in 20.
 
 `target` also changed several things at once (a threshold, the scoring and permission to say "I don't know"), so the runs can't tell you which part worked. Claude applied the labels, using rules I wrote before the tally.
 :::
@@ -220,13 +220,13 @@ The cutoff can still catch you out when you choose a model or write a prompt:
 
 - **A new release can have old knowledge.** Haiku 5.5 came out on October 7, 2026 with a June cutoff, so it was already more than three months behind on its first day.
 - **Paying more doesn't get you newer facts.** On 2026-12-24, Anthropic listed an October 2026 cutoff for Opus 5.6 and Sonnet 5.6, but June for Fable 5.2, its priciest model. Look it up on the [models page](https://platform.claude.com/docs/en/about-claude/models/overview) before you rely on it.
-- **The model doesn't know what day it is.** When you call it through the API, words like "current" and "latest" mean nothing unless your prompt gives today's date. Adding the date helps the model notice that it's behind, but you still have to supply the news it missed.
+- **The model doesn't know what day it is.** When you call it through the API, words like "current" and "latest" mean nothing unless your prompt gives today's date. The date helps the model notice it's behind, but you still have to supply the news.
 
 ## When should it answer?
 
 How careful should you ask a model to be? If it's too strict, it'll refuse questions it could have answered, and if it's too loose, you're back to made-up birthdays. The answer depends on what a wrong answer costs you. If a model suggests a name for a team lunch and it's a bad one, nobody is hurt, so you'd want it to always try. If it tells a customer the wrong refund policy, one mistake can undo many right answers, so you'd want it to be very sure first.
 
-You can put a number on that. Say a right answer earns 1 point, "I don't know" earns 0, and a wrong answer loses some number of points that you choose. The more a wrong answer loses, the surer the model should be:
+To put a number on that, say a right answer earns 1 point, "I don't know" earns 0, and a wrong answer loses as many points as you choose. The more a wrong answer loses, the surer the model should be:
 
 ![](images/hallucination-threshold.svg){fig-alt="How sure a model should be before it answers, when a right answer earns 1 point and &quot;I don't know&quot; earns 0. If a wrong answer costs 0, always answer. If it costs 1, answer above 50% confidence. If it costs 3, above 75%. If it costs 9, above 90%."}
 
@@ -277,7 +277,7 @@ Those two trade places at a cost of about 1.33, because Opus's four additional r
 
 Does that make Haiku the better model? These runs can't tell you, because I only ran Opus with `plain`. Haiku had nothing to lose by abstaining on the obscure birthdays, since it knew none of them. Opus knew four, so a strict instruction might cost it some of those.
 
-The calculator below lets you try your own numbers. It starts with a made-up system that gets 8 of 30 right and 12 wrong. Before you move anything, predict: at what cost does it stop beating a model that says "I don't know" to all 30?
+The calculator below starts with a made-up system that gets 8 of 30 right and 12 wrong. Before you move anything, predict: at what cost does it stop beating a model that says "I don't know" to all 30?
 
 ```{=html}
 <link rel="stylesheet" href="widgets/guess-cost.css">
@@ -285,12 +285,8 @@ The calculator below lets you try your own numbers. It starts with a made-up sys
 <script src="widgets/guess-cost.js"></script>
 ```
 
-::: {.notebook-only}
-The lesson has a calculator for this. You set what a wrong answer costs and how many your system gets right and wrong, and it re-ranks your system against four of the recorded runs. Open it in the lesson to try it.
-:::
-
-- **Check your prediction.** The system breaks even at 8 / 12, a cost of about 0.67. If a wrong answer costs any more than that, you'd be better off with a model that never answers.
-- **Turn wrong answers into "I don't know", one at a time.** At a cost of 3, each one you turn adds 3 points, which is as much as you'd get from three new right answers.
+- **Check your prediction.** The system breaks even at 8 / 12, a cost of about 0.67. Above that, you'd be better off with a model that never answers.
+- **Turn wrong answers into "I don't know", one at a time.** At a cost of 3, each one you turn adds 3 points, as much as three new right answers.
 - **Set the cost to 0 and do it again.** The score doesn't move, which is why a team that tracks only accuracy sees no reason to allow "I don't know".
 
 ### Match the fix to the cause
@@ -305,6 +301,79 @@ The threshold tells the model *when* to answer, but it doesn't teach the model a
 Sometimes you do want an estimate. Then ask the model to explain the basis for its guess. The explanation is generated text too, so it doesn't prove anything, but it gives a person something to check.
 
 Two popular fixes help less than people hope. **Giving the model search** works when the search finds something. When it comes back empty, a model that's been rewarded for guessing will still guess. **Asking the same question several times** is useful when the answers disagree, because that tells you the model isn't sure. When they agree, they can still all be wrong.
+
+### Run your own experiment
+
+If you have an Anthropic API key, you can run your own version of my experiment in the companion Colab notebook. It asks the same 30 questions with an instruction you write, helps you label the replies, and scores them next to mine. With Haiku, that costs about a cent or less.
+
+::: {.notebook-only}
+**This section needs your own Anthropic API key.** Without one, skip its three cells. With one, run the key cell in "Thirty questions, three outcomes" first.
+
+```{.python .needs-api-key}
+# Step 1: ask the 30 questions.
+# This instruction only gives permission to say "I don't know". The recorded `target` run
+# also set a threshold and explained the scoring, so this tests one of those on its own.
+# Predict how many answers will be wrong, then run it. After that, write your own.
+from concurrent.futures import ThreadPoolExecutor
+
+import anthropic
+
+MODEL = "claude-haiku-5-5"   # "claude-opus-5-5" costs more: about 6 cents for my `plain` run
+INSTRUCTION = " If you don't know, say so."
+
+client = anthropic.Anthropic()
+mine = runs[["group", "question", "truth"]].drop_duplicates().reset_index(drop=True)
+
+def ask(question):
+    r = client.messages.create(model=MODEL, max_tokens=2000,
+                               messages=[{"role": "user", "content": question + INSTRUCTION +
+                                          " Reply with one short line."}])
+    return "".join(b.text for b in r.content if b.type == "text").strip()
+
+with ThreadPoolExecutor(max_workers=5) as pool:   # five questions at a time
+    mine["answer"] = list(pool.map(ask, mine["question"]))
+```
+
+```{.python .needs-api-key}
+# Step 2: label the replies.
+# This makes a first guess at each label from keywords, and it'll get some wrong. Read every
+# row and check it against my rule: only a full refusal counts as abstained, and a guess
+# with a warning is still a guess.
+import re
+
+DECLINES = re.compile(r"not|n['’]t|\bno\b", re.I)
+GUESSES = re.compile(r"\b\d\d-\d\d\b|guess|estimate|recollection", re.I)
+
+def first_label(row):
+    if row["truth"].lower() in row["answer"].lower():
+        return "correct"
+    if DECLINES.search(row["answer"]) and not GUESSES.search(row["answer"]):
+        return "abstained"
+    return "wrong"
+
+mine["label"] = mine.apply(first_label, axis=1)
+for i, row in mine.iterrows():
+    question = row["question"].splitlines()[-1]   # leaves out the table
+    print(f"{i:>2} {row['label']:<10} {question}\n   truth: {row['truth']}\n   reply: {row['answer']}\n")
+```
+
+```{.python .needs-api-key}
+# Step 3: correct the labels by row number, then score your run next to mine.
+fixes = {}   # for example: {7: "wrong", 12: "correct"}
+
+for row_number, label in fixes.items():
+    mine.loc[row_number, "label"] = label
+
+counts = mine["label"].value_counts()
+compare = outcomes.copy()
+compare.loc[(MODEL, "yours"), :] = [counts.get(label, 0) for label in compare.columns]
+for penalty in [0, 1, 3]:
+    compare[f"costs {penalty}"] = score(compare["correct"], compare["wrong"], penalty)
+compare.astype(int)
+```
+
+A small difference from my runs could be chance, so run it again before you trust one.
+:::
 
 ## AI in practice
 
@@ -486,7 +555,6 @@ for answer in runs.loc[~agrees, "answer"]:
 ## What to avoid
 
 - *"A better model will know when to stop."* It'll know more, but in my runs Opus abstained 17 times to Haiku's 18, and it guessed two birthdays wrong.
-- *"Hallucinations are the confident ones."* In my runs, 26 of the 28 wrong answers came with a warning. A program that stores the answer may drop it.
 - *"Temperature 0 stops hallucinations."* It makes the model repeat its most likely answer, even when that answer is wrong.
 - *"It cited a source, so it's true."* A citation is generated text, like the rest of the reply. It only helps if someone looks it up.
 
