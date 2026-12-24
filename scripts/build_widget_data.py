@@ -25,6 +25,7 @@ Usage (from the repo root, after `make widget-fixtures`):
     python3 scripts/build_widget_data.py sampler-explainer
     python3 scripts/build_widget_data.py tier-cost
     python3 scripts/build_widget_data.py thinking-cost
+    python3 scripts/build_widget_data.py guess-cost
 
 Some widgets and Explainers draw the lesson's real data, summarized. Each holds that data on
 one line that starts `const DATA =`. This replaces the line with values real
@@ -282,6 +283,11 @@ def thinking_cost(x):
     return {"prices": x["prices"], "runs": x["runs"]}
 
 
+def guess_cost(x):
+    # The Hallucination lesson's four main runs: right and wrong out of 30, as the reference counted them.
+    return {"runs": x["runs"]}
+
+
 WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "segment-explorer": segment_explorer, "call-binder": call_binder,
            "rolling-explorer": rolling_explorer, "correlation-explainer": correlation_explainer,
@@ -293,7 +299,8 @@ WIDGETS = {"plot-explorer": plot_explorer, "figure-explorer": figure_explorer,
            "default-curve": default_curve, "tree-explorer": tree_explorer,
            "selection-explainer": selection_explainer, "distance-explainer": distance_explainer,
            "descent-explainer": descent_explainer, "sampler-explainer": sampler_explainer,
-           "tier-cost": tier_cost, "thinking-cost": thinking_cost}
+           "tier-cost": tier_cost, "thinking-cost": thinking_cost,
+           "guess-cost": guess_cost}
 
 
 def main(name):

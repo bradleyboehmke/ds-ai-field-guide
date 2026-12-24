@@ -166,6 +166,8 @@ widget-fixtures:
 	uv run --project paths/ai-engineering --group local-models python -I tests/widgets/base_model_reference.py tests/widgets/base-model-figures.cases.json > tests/widgets/base-model-figures.expected.json
 	python3 -I tests/widgets/thinking_reference.py tests/widgets/thinking-cost.cases.json > tests/widgets/thinking-cost.expected.json
 	python3 scripts/build_widget_data.py thinking-cost
+	python3 -I tests/widgets/guess_reference.py tests/widgets/guess-cost.cases.json > tests/widgets/guess-cost.expected.json
+	python3 scripts/build_widget_data.py guess-cost
 
 preview:
 	quarto preview

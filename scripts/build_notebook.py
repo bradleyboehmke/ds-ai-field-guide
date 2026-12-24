@@ -95,6 +95,7 @@ WIDGET_NAMES = {
     "budget-checker": "budget checker",
     "tier-cost": "cost calculator",
     "thinking-cost": "thinking-cost calculator",
+    "guess-cost": "wrong-answer cost calculator",
 }
 
 
