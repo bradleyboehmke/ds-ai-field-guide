@@ -106,9 +106,15 @@ The lesson has a selection Explainer that reruns this contest on 1,000 splits an
 
 Choosing from all 40 trees, the winner's test score beats its new-patient score by 4.3 points on average, and it does worse on new patients in about two splits out of three. The lesson's split, at 7.9 points, is on the unlucky side, but a third of the splits do as badly or worse. With only the lesson's tree in the contest, the pile centers on 0: the same tree that looked lucky above gives nothing back on average. The gap comes from choosing, and the more candidates you choose from, the bigger it gets.
 
-Statisticians call this **selection bias**: a score used to choose something can't also measure it fairly. [your story: a model whose reported score didn't hold up once it was used, traced back to choosing on the test set]
+Statisticians call this **selection bias**: a score used to choose something can't also measure it fairly.
 
 So you need a second score to choose with, one that leaves the test set alone: cross-validation.
+
+::: {.callout-note title="My take"}
+The test score is usually the number that leaves your notebook. It goes on the slide and sets what people expect. If it's a winner's score, the model will seem to get worse once it's used, when it was never that good. And it rarely looks like cheating. It looks like "let me try one more depth", repeated until the test score stops climbing.
+
+**What to look for:** search your notebook for `X_test`. If it shows up inside a loop, or in any cell you used to make a choice (a depth, a set of features, which model to keep), your test score is a winner's score. Score the test set once, at the end, and report that number.
+:::
 
 ::: {.notebook-only}
 **Try it:** change both `random_state=42` values to `7`. Predict whether the picked tree will still drop on the new patients before you run both cells.

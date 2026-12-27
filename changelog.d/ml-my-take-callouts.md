@@ -1,0 +1,6 @@
+# Replace two story placeholders with "My take" tips (#284)
+
+- **What changed:** the `[your story: ...]` placeholders in [Cross-validation](/paths/ml/cross-validation.qmd) and [Hyperparameter Tuning](/paths/ml/hyperparameter-tuning.qmd) are gone. Each lesson now has a "My take" callout instead of a personal story: a short paragraph on why the idea matters, then a bold **What to look for:** tip naming a sign in your own analysis that the step was skipped or done wrong.
+- **Cross-validation:** the callout closes "The test set can only answer once", just before k-fold cross-validation. Why it matters: the test score is the number that gets reported, so a winner's score sets expectations the model can't meet. What to look for: `X_test` inside a loop, or in any cell used to make a choice.
+- **Hyperparameter Tuning:** the callout that already followed AI in practice now has content. Why it matters: a tuning gain is only fair when both sides are scored the same way (23 points at face value, about 7 on the same folds). What to look for: a test score far from the search's CV score, and a "before" number that can't be rerun on the same folds as the "after".
+- **Left out:** no personal anecdotes, at the author's request. The callouts give the author's view and a check, so nothing in them claims something happened that didn't.
