@@ -465,7 +465,7 @@ print('Tuned CV accuracy:', round(grid.best_score_, 3))
 :::
 
 ::: {.callout-note title="My take"}
-I wouldn't report a tuning gain until both sides were scored on the same folds. A gain is a comparison, and a "before" number from a different split or setup makes it an unfair one.
+Saying "tuning improved my model" compares two scores: the model's score before tuning and its score after. I'd only trust that comparison when both scores come from the same data, ideally the same cross-validation folds. Otherwise part of the "improvement" is just a different split, like the student's jump from 0.62 to 0.85.
 
 **What to look for:** a tuned model whose test score sits far from its CV score, in either direction. On a small test set, a gap like that is mostly the split, so report the CV comparison instead. And be wary of any "before" number you can't rerun on the same folds as the "after".
 :::
