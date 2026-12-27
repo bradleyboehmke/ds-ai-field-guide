@@ -465,9 +465,9 @@ print('Tuned CV accuracy:', round(grid.best_score_, 3))
 :::
 
 ::: {.callout-note title="My take"}
-A tuning gain is a comparison, and a comparison is only fair when both sides are scored the same way. Taken at face value, the student's numbers say tuning added 23 points. On the same folds it added about 7. That's the difference between "tuning fixed it" and "tuning helped a little, and the rest has to come from somewhere else."
+I wouldn't report a tuning gain until both sides were scored on the same folds. A gain is a comparison, and a "before" number from a different split or setup makes it an unfair one.
 
-**What to look for:** two warning signs. First, a tuned model's test score far from its CV score, in either direction: 0.85 against 0.707 here, then 0.66 on another split. On a small test set, the CV score is the steadier number, and a test score far from it is mostly the split. Second, a "before" number you can't rerun on the same folds as the "after". Score the untuned model with `cross_val_score` on the same `cv` the search used, and report the difference between those two.
+**What to look for:** a tuned model whose test score sits far from its CV score, in either direction. On a small test set, a gap like that is mostly the split, so report the CV comparison instead. And be wary of any "before" number you can't rerun on the same folds as the "after".
 :::
 
 ## Check yourself
