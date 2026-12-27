@@ -301,28 +301,31 @@ Every project I've worked on where the requirements and the definition of good e
 
 On many teams, the framing lives in a kickoff slide deck or in people's heads, and six months later nobody can find it. The reference system does it differently: its framing is written in plain text files inside the same repository as its code. That has three benefits worth copying:
 
-- **It's where people look.** A new team member opens the repository and the problem statement is on the first page they see, the README.
+- **It's where people look.** A new team member opens the repository and the problem statement is on the first page they see, the README. The same files also build the system's documentation site, so readers who never open the code find the framing there.
 - **It stays next to what it describes.** The promotion gate's rule sits in a settings file the code reads, so the written rule and the running rule can't disagree.
 - **Changes leave a record.** Changing what good enough means goes through the same review as a code change (you'll do one in [Changing the System Through a Pull Request](changing-the-system.qmd)), so there's always a note of who changed it, when, and why.
 
 Here's where each part of the framing lives:
 
-- The [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme) opens with the problem statement and shows how the first model scored against both yardsticks.
-- The [glossary](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/GLOSSARY.md) pins down terms like *issue time*, *target day* and *yardstick*, so everyone means the same thing.
+- The [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme) opens with the problem statement in two sentences.
+- The [design document](https://bradleyboehmke.github.io/grid-demand-forecasting/design/) spells the framing out. [The problem and its constraints](https://bradleyboehmke.github.io/grid-demand-forecasting/design/#the-problem-and-its-constraints) says what the system is for and what limits it has to live within, [the forecast definition](https://bradleyboehmke.github.io/grid-demand-forecasting/design/#the-forecast-definition) pins down exactly what gets forecast and when, and [the promotion gate](https://bradleyboehmke.github.io/grid-demand-forecasting/design/#the-promotion-gate) writes down what good enough means. Each decision comes with why it was made and the alternatives the team turned down.
+- The [Level 0 page](https://bradleyboehmke.github.io/grid-demand-forecasting/levels/level-0/) shows how the first model scored against both yardsticks.
+- The [glossary](https://bradleyboehmke.github.io/grid-demand-forecasting/glossary/) pins down terms like *issue time*, *target day* and *yardstick*, so everyone means the same thing.
 - [`config/operators.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/operators.yaml) lists the six operators with a sentence on why each is included.
 - [`config/gate.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/gate.yaml) holds the promotion gate's rule, with a comment explaining it.
 
 ### Try it: read the framing
 
-Open the README and the two config files above in your browser, and answer these:
+Open the Level 0 page, the design document's promotion gate section and the two config files above in your browser, and answer these:
 
-1. The README's holdout table shows MAPE for the model, naive and operator forecasts. For which operators did the first model beat the operator's own forecast?
+1. The Level 0 page's holdout table shows MAPE for the model, naive and operator forecasts. For which operators did the first model beat the operator's own forecast?
 2. For which operators didn't it? Given the framing above, is the system still worth running for those operators?
 3. `operators.yaml` says why SRP isn't in the promotion gate. In one sentence, what's the reason?
 4. `gate.yaml` explains why the limit on how much worse an operator may get is a percentage rather than a fixed number of points. What's the reason?
+5. The design document lists the alternatives the team turned down for the promotion gate. Why doesn't the gate require a new model to beat the operator forecast?
 
 ::: {.callout-note title="Never opened a config file?"}
-The two `.yaml` files are settings files written in YAML, a plain-text format built to be read by people as well as programs. Each line is a name, a colon and a value, and any line starting with `#` is a comment written for a human reader. You don't need to understand every line. Read the comments, look for the words in the questions, and skip what doesn't make sense yet. If the README's tables and links feel like a lot, that's normal on a first visit. Later lessons walk through the parts you need, one at a time.
+The two `.yaml` files are settings files written in YAML, a plain-text format built to be read by people as well as programs. Each line is a name, a colon and a value, and any line starting with `#` is a comment written for a human reader. You don't need to understand every line. Read the comments, look for the words in the questions, and skip what doesn't make sense yet. If the documentation's tables and links feel like a lot, that's normal on a first visit. Later lessons walk through the parts you need, one at a time.
 :::
 
 <details><summary>Show answer</summary>
@@ -331,6 +334,7 @@ The two `.yaml` files are settings files written in YAML, a plain-text format bu
 2. **ERCOT and PJM.** Their operator forecasts are excellent (about 1% and 3%). It depends on the agreement: the model still beats the naive forecast for both, so it clears the floor. For the power-buying team, the honest recommendation might be to use the operator forecast for those two and the model for the rest. Reporting per operator is what makes that choice visible.
 3. **Nobody can tell which of SRP's numbers is wrong.** From spring 2026 its demand and its own forecast disagree by 20 to 35%, so scores on SRP can't be trusted to judge a model.
 4. **So it treats operators alike.** The model's error sits near 3% for ERCOT and near 6% for PSCO. A fixed limit in percentage points would be loose for one and tight for the other.
+5. **Because the gate would refuse every candidate.** The model probably can't beat ERCOT's and PJM's operator forecasts, which use data it doesn't have, such as the most recent hours of demand. So the gate compares a candidate with the current champion, and the operator forecasts are reported beside the scores as yardsticks. That matches the agreement above: the floor and the bar tell you whether the model is worth using at all, and the gate decides only whether a new model is better than the one already running.
 
 </details>
 
@@ -423,5 +427,5 @@ Answer from memory, without scrolling up. Pulling an answer out of memory is wha
 
 ## Sources
 
-- The reference system's [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme), [glossary](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/GLOSSARY.md), [`config/operators.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/operators.yaml) and [`config/gate.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/gate.yaml), read 2026-12-17: the problem statement, the terms, the holdout MAPE table, the operators and the promotion gate.
+- The reference system's [README](https://github.com/bradleyboehmke/grid-demand-forecasting#readme), [design document](https://bradleyboehmke.github.io/grid-demand-forecasting/design/), [Level 0 page](https://bradleyboehmke.github.io/grid-demand-forecasting/levels/level-0/), [glossary](https://bradleyboehmke.github.io/grid-demand-forecasting/glossary/), [`config/operators.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/operators.yaml) and [`config/gate.yaml`](https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/config/gate.yaml), read 2026-12-27: the problem statement, the framing decisions, the holdout MAPE table, the terms, the operators and the promotion gate.
 - Google, [Rules of Machine Learning: Best Practices for ML Engineering](https://developers.google.com/machine-learning/guides/rules-of-ml), read 2026-12-17: launching without ML, and measuring before building.
