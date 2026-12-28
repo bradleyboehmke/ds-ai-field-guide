@@ -4,6 +4,25 @@ What changed in the Data Science & AI Field Guide, one weekly summary per week, 
 
 Each summary links the week's **change notes**: one per change, with the detail a future maintainer needs. Notes for weeks not yet summarized wait at the top of [`changelog.d/`](changelog.d/). A scheduled job writes each summary the Monday after the week ends ([`docs/agents/weekly-summary.md`](docs/agents/weekly-summary.md)), so PRs never edit this file: they add a change note instead ([`changelog.d/README.md`](changelog.d/README.md)).
 
+## 2026-W52 (2026-12-21 to 2026-12-27)
+
+The Machine Learning path now has two core lessons on deep learning. *How Neural Networks Learn* is new. It follows one digit through a network, then covers the loss, gradient descent, batches, the learning rate and when to stop, and a widget lets students draw a digit and watch the network read it. *Deep Learning for Images* replaces Deep Learning Basics, runs on Keras 3 with PyTorch, and has its own widget for pixels and filters. *Modern ML Algorithms* is retired: its old address leads to Gradient Boosting, which now points to the other algorithms it toured. BANA 4080 week 14 now assigns no reading. The deep learning cheat sheet is new, and the Modern ML one is retired. Cross-validation and Hyperparameter Tuning each gain a "My take" callout with a sign to look for in your own analysis.
+
+The AI Engineering path adds two Stage 1 lessons. *Hallucination*, a core lesson after Model tiers, covers why a model answers when it doesn't know, with a calculator for what a wrong answer costs. [ADR 0010](docs/adr/0010-ai-engineering-stages-stay-themes.md) now lists it. *Non-determinism*, an extension of Sampling, shows why the same request can get two answers even at temperature 0, and how to test and build for that.
+
+In Designing ML Systems, *What an ML System Is* and *Framing an ML Problem* now match the finished reference system and send students to its new documentation site. Across the site, the code boxes in widgets are now readable in dark mode.
+
+Review tiers: 8 PRs merged (low 1, mid 1, high 6); 0 reverted; 0 fixed after merging.
+
+- [Deep Learning for Images, ML stage 9 lesson 2 (#75)](changelog.d/2026-W52/deep-learning-for-images.md)
+- [Deep Learning for Images: re-render on the author's Mac, a voice pass and three new illustrations (#75)](changelog.d/2026-W52/deep-learning-images-mac-render.md)
+- [Widget code boxes readable in dark mode (#75)](changelog.d/2026-W52/widget-code-boxes-dark-mode.md)
+- [Non-determinism: an extension lesson after Sampling, on why temperature 0 can still give two answers (#287)](changelog.d/2026-W52/nondeterminism-lesson.md)
+- [How Neural Networks Learn, ML stage 9 lesson 1, and Modern ML Algorithms retired (#286)](changelog.d/2026-W52/how-neural-networks-learn.md)
+- [Hallucination: a core Stage 1 lesson on why a model answers when it doesn't know, and when it shouldn't](changelog.d/2026-W52/hallucination-lesson.md)
+- [Replace two story placeholders with "My take" tips (#284)](changelog.d/2026-W52/ml-my-take-callouts.md)
+- [What an ML System Is and Framing an ML Problem: catch up with the finished reference system](changelog.d/2026-W52/stage-1-reference-system-catch-up.md)
+
 ## 2026-W51 (2026-12-14 to 2026-12-20)
 
 Every BANA 4080 ML week, 8 to 13, now has its lab on the lab standard, and each course page links it. Week 8's lab is a workshop where everyone frames the Churn Project from one Regork Telecom memo and spots leaky columns themselves. It has no homework. Checkpoint 1 drops its framing and leakage steps, which move into the lab, and becomes "Meet the data". Weeks 9 to 13 (regression, classification, tree models, modeling workflow, unsupervised learning) each run Part A on the lessons' data with new Your turns, and keep all of the old challenges as homework questions with the same answers. Nothing installs ISLP any more: the labs read their data from GitHub, and the regression lab adds the Credit, Hitters and College files to the datasets page. Their answer keys are still to make.
